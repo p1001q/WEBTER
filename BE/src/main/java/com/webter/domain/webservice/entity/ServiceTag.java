@@ -14,7 +14,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 서비스에 붙은 태그(최대 5개) */
+/** 서비스에 붙은 태그(최대 10개) */
 @Getter
 @Entity
 @Table(name = "service_tags")

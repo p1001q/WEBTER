@@ -83,3 +83,9 @@ SET payload = jsonb_set(d.payload, '{cats}', coalesce((
   ) unique_ids), '[]'::jsonb))
 WHERE jsonb_typeof(d.payload -> 'cats') = 'array'
   AND d.payload -> 'cats' ?| ARRAY['prod', 'util', 'design', 'dev'];
+
+-- ============================================================
+-- (2) 태그: 서비스당 최대 5개 → 10개
+-- ============================================================
+ALTER TABLE service_tags DROP CONSTRAINT service_tags_sort_order_check;
+ALTER TABLE service_tags ADD CONSTRAINT service_tags_sort_order_check CHECK (sort_order BETWEEN 1 AND 10);

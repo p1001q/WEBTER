@@ -53,6 +53,9 @@ public class ServiceCommandService {
 	/** 한 계정이 하루에 등록할 수 있는 서비스 수(정책서 4.7) */
 	static final int DAILY_REGISTRATION_LIMIT = 5;
 
+	/** 서비스 하나에 붙일 수 있는 태그 수 */
+	static final int MAX_TAGS = 10;
+
 	private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
 
 	private final WebServiceRepository services;
@@ -352,7 +355,7 @@ public class ServiceCommandService {
 				}
 				unique.putIfAbsent(name.toLowerCase(), name);
 			}
-			if (unique.size() > 5) {
+			if (unique.size() > MAX_TAGS) {
 				throw new BusinessException(ServiceErrorCode.INVALID_TAG);
 			}
 			return List.copyOf(unique.values());

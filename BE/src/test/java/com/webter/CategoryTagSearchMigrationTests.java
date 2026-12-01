@@ -55,6 +55,8 @@ class CategoryTagSearchMigrationTests {
 		draft(alice, "[\"util\", \"design\", \"prod\"]");
 		draft(bob, "[\"play\", \"dev\", \"etc\"]");
 		draft(carol, "[]");
+		jdbc.update("INSERT INTO tags (name, normalized_name) VALUES ('타이머', '타이머')");
+		jdbc.update("INSERT INTO service_tags (service_id, tag_id, sort_order) SELECT ?, tag_id, 5 FROM tags", timer);
 
 		flyway(dataSource, null).migrate();
 	}
@@ -170,6 +172,16 @@ class CategoryTagSearchMigrationTests {
 	private static String draftCats(UUID user) {
 		return jdbc.queryForObject("SELECT payload -> 'cats' FROM service_registration_drafts WHERE user_id = ?",
 				String.class, user);
+	}
+
+	@Test
+	void tagsAllowUpToTenAndKeepExistingRows() {
+		Integer kept = jdbc.queryForObject("SELECT count(*) FROM service_tags WHERE service_id = ?", Integer.class, timer);
+		assertThat(kept).isEqualTo(1);
+		String check = jdbc.queryForObject("""
+				SELECT pg_get_constraintdef(oid) FROM pg_constraint
+				WHERE conrelid = 'service_tags'::regclass AND conname = 'service_tags_sort_order_check'""", String.class);
+		assertThat(check).contains("<= 10");
 	}
 
 }

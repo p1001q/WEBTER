@@ -16,7 +16,7 @@ public enum ServiceErrorCode implements ErrorCode {
 	INVALID_GITHUB_URL(HttpStatus.BAD_REQUEST, "SERVICE_400_04", "GitHub 저장소 주소만 입력할 수 있습니다."),
 	INVALID_CATEGORY(HttpStatus.BAD_REQUEST, "SERVICE_400_05", "선택할 수 없는 서비스 용도가 포함되어 있습니다."),
 	INVALID_IMAGE_URL(HttpStatus.BAD_REQUEST, "SERVICE_400_06", "이미지 주소가 올바르지 않습니다."),
-	INVALID_TAG(HttpStatus.BAD_REQUEST, "SERVICE_400_07", "태그는 최대 5개이며 한 개당 30자까지 입력할 수 있습니다."),
+	INVALID_TAG(HttpStatus.BAD_REQUEST, "SERVICE_400_07", "태그는 최대 10개이며 한 개당 30자까지 입력할 수 있습니다."),
 	STOP_REASON_REQUIRED(HttpStatus.BAD_REQUEST, "SERVICE_400_08", "운영 중지 사유를 입력해 주세요."),
 	REGISTRATION_AGREEMENT_REQUIRED(HttpStatus.BAD_REQUEST, "SERVICE_400_09", "등록 확인에 동의해 주세요."),
 	INVALID_VERSION(HttpStatus.BAD_REQUEST, "SERVICE_400_10", "버전 기록의 버전·제목·내용을 모두 입력해 주세요."),

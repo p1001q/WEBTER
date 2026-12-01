@@ -150,6 +150,16 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void upToTenTagsAreSaved() throws Exception {
+		String tags = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"#10\"]";
+		create(maker, body("태그 열 개", "https://tags.example.test", "[\"PLAY\"]", tags, "true"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.tags", hasSize(10)));
+		org.assertj.core.api.Assertions.assertThat(
+				jdbc.queryForObject("SELECT max(sort_order) FROM service_tags", Integer.class)).isEqualTo(10);
+	}
+
+	@Test
 	void invalidInputIsRejectedWithSpecificCodes() throws Exception {
 		create(maker, body("a", "http://insecure.example.test", "[\"PLAY\"]", "[]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_02"));
@@ -159,7 +169,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_05"));
 		create(maker, body("a", "https://ok.example.test", "[\"PLAY\",\"PLAY\"]", "[]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_05"));
-		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\"]", "true"))
+		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"10\",\"11\"]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_07"));
 		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[]", "false"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_09"));
