@@ -43,3 +43,12 @@ test("HTML 태그는 빼고, 잘려서 짝이 없는 강조 기호도 뺀다", (
     "html 그리고 잘린 굵",
   );
 });
+
+test("코드 블록·인라인 코드 안의 글자는 서식으로 보지 않고 그대로 둔다", () => {
+  assert.equal(
+    markdownPlainText(
+      "```js\nconst mask = a | b;\n# 주석 아님\n```\n`**literal**` 와 `a | b` 그리고 **굵게**",
+    ),
+    "const mask = a | b;\n# 주석 아님\n**literal** 와 a | b 그리고 굵게",
+  );
+});
