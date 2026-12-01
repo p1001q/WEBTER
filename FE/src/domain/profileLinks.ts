@@ -70,13 +70,17 @@ export function linkCheck(kind: LinkKind, value: string): string | null {
     address.indexOf("#") !== address.lastIndexOf("#")
   )
     return format;
-  // 경로의 점 세그먼트(. .. %2e %2E)는 주소를 다른 경로로 바꾸므로 거절한다. 경로의 대괄호도 거절한다
-  const rawPath = /^https?:\/\/[^/?#]*([^?#]*)/i.exec(address)?.[1] ?? "";
-  if (
-    rawPath.split("/").some((seg) => /^(?:\.|%2e){1,2}$/i.test(seg)) ||
-    /[[\]]/.test(rawPath)
-  )
-    return format;
+  // 경로의 점 세그먼트(. ..)는 주소를 다른 경로로 바꾸므로 거절한다. %2e 같은 인코딩과 %252e 같은 이중 인코딩도
+  // 최대 5번 풀어 보고, / 와 \\ 로 나눈 구간을 검사한다. 경로의 대괄호도 거절한다
+  let path = /^https?:\/\/[^/?#]*([^?#]*)/i.exec(address)?.[1] ?? "";
+  if (/[[\]]/.test(path)) return format;
+  for (let depth = 0; depth <= 5; depth++) {
+    if (path.split(/[/\\]/).some((seg) => seg === "." || seg === ".."))
+      return format;
+    path = path.replace(/%([0-9a-f]{2})/gi, (_, h: string) =>
+      String.fromCharCode(parseInt(h, 16)),
+    );
+  }
   let url: URL;
   try {
     url = new URL(address);
