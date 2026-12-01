@@ -12,8 +12,9 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
-import { MarkdownContent } from "@/components/ui/MarkdownContent";
+import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
+import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
 import { ReflectionWritePanel } from "./ReflectionWritePanel";
 import { inputClass, labelClass, selectClass } from "@/components/ui/field";
 import { useWt } from "@/providers/context";
@@ -310,6 +311,7 @@ export function ReflectionModal({
       conflict ||
       !title.trim() ||
       !body.trim() ||
+      body.length > POLICY.reflectionBodyMax ||
       (!note && !serviceId)
     )
       return;
@@ -464,7 +466,7 @@ export function ReflectionModal({
                 <>
                   <h4 className="mt-3 font-bold">{latest.title}</h4>
                   <div className="mt-2 max-h-60 overflow-auto rounded-sm bg-card p-3">
-                    <MarkdownContent>{latest.body}</MarkdownContent>
+                    <MarkdownViewer>{latest.body}</MarkdownViewer>
                   </div>
                   <Button
                     variant="ghost"
@@ -512,6 +514,7 @@ export function ReflectionModal({
                 conflict ||
                 !title.trim() ||
                 !body.trim() ||
+                body.length > POLICY.reflectionBodyMax ||
                 (!note && !serviceId)
               }
               onClick={() => {
@@ -529,7 +532,7 @@ export function ReflectionModal({
             {note?.serviceId == null && " · 삭제된 서비스"} · 나만 보기
           </p>
           <div className="mt-6">
-            <MarkdownContent>{note?.body ?? ""}</MarkdownContent>
+            <MarkdownViewer>{note?.body ?? ""}</MarkdownViewer>
           </div>
           <div className="mt-6 flex justify-between gap-2">
             <Button variant="text" onClick={() => setConfirm("delete")}>

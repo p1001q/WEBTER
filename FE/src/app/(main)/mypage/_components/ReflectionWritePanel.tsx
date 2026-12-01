@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { reflectionApi } from "@/api/real/reflectionApi";
 import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
+import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { inputClass, labelClass, selectClass } from "@/components/ui/field";
 
@@ -81,7 +82,13 @@ export function ReflectionWritePanel({
         )}
         <div className="flex justify-end">
           <Button
-            disabled={busy || !serviceId || !title.trim() || !body.trim()}
+            disabled={
+              busy ||
+              !serviceId ||
+              !title.trim() ||
+              !body.trim() ||
+              body.length > POLICY.reflectionBodyMax
+            }
             onClick={async () => {
               if (busy) return;
               setBusy(true);
