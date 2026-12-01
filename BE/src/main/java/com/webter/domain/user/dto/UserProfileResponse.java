@@ -5,7 +5,7 @@ import com.webter.global.entity.VisibilityStatus;
 import java.util.List;
 import java.util.UUID;
 
-/** 제작자 프로필(공개 정보). 로그인 이메일 등 비공개 항목은 담지 않고, 회원이 공개용으로 입력한 연락 이메일만 담는다. 집계는 공개된 서비스 기준이다. */
+/** 제작자 프로필(공개 정보). 로그인 이메일 등 비공개 항목은 담지 않고, 회원이 공개용으로 입력한 연락 이메일만 담는다. 비공개 처리된 프로필은 닉네임·사진·소개·연락 이메일을 가린다. 집계는 공개된 서비스 기준이다. */
 public record UserProfileResponse(UUID id, String username, String nickname, String avatarUrl, String bio,
 		List<LinkResponse> links, String contactEmail, long serviceCount, long receivedLikes, boolean moderated) {
 
@@ -20,7 +20,8 @@ public record UserProfileResponse(UUID id, String username, String nickname, Str
 		boolean moderated = user.getVisibilityStatus() != VisibilityStatus.PUBLIC;
 		return new UserProfileResponse(user.getId(), user.getUsername(), user.getPublicNickname(),
 				moderated ? null : user.getAvatarUrl(),
-				moderated || user.getBio() == null ? "" : user.getBio(), links, user.getContactEmail(), serviceCount, receivedLikes, moderated);
+				moderated || user.getBio() == null ? "" : user.getBio(), links,
+				moderated ? null : user.getContactEmail(), serviceCount, receivedLikes, moderated);
 	}
 
 }
