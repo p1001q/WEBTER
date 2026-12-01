@@ -12,7 +12,7 @@ import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Icon } from "@/components/ui/Icon";
 import { Note } from "@/components/ui/Note";
 import { Switch } from "@/components/ui/Switch";
-import { Tag } from "@/components/ui/Tag";
+import { Tag, tagClass } from "@/components/ui/Tag";
 import { boxClass } from "@/components/ui/box";
 import {
   checkClass,
@@ -33,6 +33,7 @@ import {
   normalizeCategoryIds,
 } from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
+import { suggestedTags, withTag } from "@/domain/tagSuggestions";
 import { githubCheck, urlFormat } from "@/domain/validation";
 import { cx } from "@/lib/cx";
 import { scrollFieldIntoFocus } from "@/lib/focusScroll";
@@ -205,14 +206,12 @@ export function ServiceFormEditor({
   const done = required.filter((r) => r[1]).length;
   const canSubmit = done === required.length && !ghErr && !limitHit;
   const addTag = (input: string) => {
-    const t = input.trim().replace(/^#/, "");
-    if (!t || f.tags.includes(t) || f.tags.length >= POLICY.maxTags) {
-      setTagIn("");
-      return;
-    }
-    set("tags", [...f.tags, t]);
+    const next = withTag(f.tags, input, POLICY.maxTags);
+    if (next !== f.tags) set("tags", [...next]);
     setTagIn("");
   };
+  const tagFull = f.tags.length >= POLICY.maxTags;
+  const tagSuggestions = suggestedTags(f.cats, f.tags);
   const submit = async () => {
     setTouched(true);
     if (!canSubmit || submitting.current) return;
@@ -647,7 +646,7 @@ export function ServiceFormEditor({
                       #{t}
                     </Tag>
                   ))}
-                  {f.tags.length < POLICY.maxTags && (
+                  {!tagFull && (
                     <input
                       id={P + "f-tag"}
                       className="h-[30px] min-w-[120px] flex-1 border-0 bg-transparent text-14 outline-0"
@@ -680,6 +679,29 @@ export function ServiceFormEditor({
                     />
                   )}
                 </div>
+                {tagSuggestions.length > 0 && (
+                  <div
+                    className="flex flex-wrap items-center gap-1.5"
+                    role="group"
+                    aria-label="추천 태그"
+                  >
+                    <span className={helpClass}>추천 태그</span>
+                    {tagSuggestions.map((t) => (
+                      <button
+                        type="button"
+                        key={t}
+                        className={cx(
+                          tagClass,
+                          "border border-border bg-card hover:border-navy hover:text-navy disabled:opacity-50 disabled:hover:border-border disabled:hover:text-text-2",
+                        )}
+                        disabled={tagFull}
+                        onClick={() => addTag(t)}
+                      >
+                        #{t}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className={twoColumnClass}>
                 <div className={fieldClass}>
