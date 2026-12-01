@@ -268,6 +268,8 @@ class MemberApiTests extends DomainFixtureTest {
 		for (var link : List.of(
 				List.of("github", "https://other.example/maker"),
 				List.of("github", "https://github.com:/maker"),
+				List.of("github", "https://github.com/maker/%2e%2e/"),
+				List.of("github", "\u00A0github.com/maker"),
 				List.of("notion", "https://team.notion.site.example.com/page"),
 				List.of("notion", "https://www.notion.so/page"),
 				List.of("tistory", "https://maker.tistory.com@other.example"),

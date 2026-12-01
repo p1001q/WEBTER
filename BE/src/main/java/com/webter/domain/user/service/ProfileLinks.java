@@ -4,13 +4,19 @@ import com.webter.domain.user.dto.LinkRequest;
 import com.webter.domain.user.exception.UserErrorCode;
 import com.webter.global.exception.BusinessException;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** 프로필 외부 링크 검증·정리. 주소는 http(s)만 허용하고 스킴이 없으면 https를 붙인다. */
+/**
+ * 프로필 외부 링크 검증·정리. 주소는 http(s)만 허용하고 스킴이 없으면 https를 붙인다.
+ * 앞뒤에서는 ASCII 공백(스페이스·탭·개행)만 지우고, 그 밖의 공백·제어문자(NBSP 등 유니코드 공백 포함)와
+ * 점 구간(`.`·`..`, 퍼센트 인코딩·이중 인코딩 포함)이 든 주소는 거절한다.
+ */
 final class ProfileLinks {
 
 	private static final Pattern HAS_SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://.*");
@@ -47,9 +53,57 @@ final class ProfileLinks {
 		return result;
 	}
 
+	private static String stripAsciiSpace(String s) {
+		int start = 0;
+		int end = s.length();
+		while (start < end && isAsciiSpace(s.charAt(start))) {
+			start++;
+		}
+		while (end > start && isAsciiSpace(s.charAt(end - 1))) {
+			end--;
+		}
+		return s.substring(start, end);
+	}
+
+	private static boolean isAsciiSpace(char c) {
+		return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+	}
+
+	private static boolean isBlockedChar(int c) {
+		return c <= 32 || c == 127 || Character.isISOControl(c) || Character.isWhitespace(c)
+				|| Character.isSpaceChar(c);
+	}
+
+	/** 경로를 퍼센트 인코딩(여러 번 포함)까지 풀었을 때 구간이 `.`·`..`이 되는 주소 */
+	private static boolean hasDotSegment(String rawPath) {
+		String decoded = rawPath;
+		for (int i = 0; i < 5; i++) {
+			String next = decodePercent(decoded);
+			if (next.equals(decoded)) {
+				break;
+			}
+			decoded = next;
+		}
+		for (String segment : decoded.split("[/\\\\]", -1)) {
+			if (segment.equals(".") || segment.equals("..")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static String decodePercent(String s) {
+		try {
+			return URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
+		}
+		catch (IllegalArgumentException e) {
+			return s;
+		}
+	}
+
 	private static String normalize(String kind, String raw) {
-		String url = raw.trim();
-		if (url.isEmpty() || url.chars().anyMatch(c -> c <= 32 || c == 127)) {
+		String url = stripAsciiSpace(raw);
+		if (url.isEmpty() || url.chars().anyMatch(ProfileLinks::isBlockedChar)) {
 			throw new BusinessException(UserErrorCode.INVALID_LINK);
 		}
 		if (!HAS_SCHEME.matcher(url).matches()) {
@@ -59,7 +113,7 @@ final class ProfileLinks {
 			throw new BusinessException(UserErrorCode.INVALID_LINK);
 		}
 		try {
-			URI uri = URI.create(url).normalize();
+			URI uri = URI.create(url);
 			boolean secure = "https".equalsIgnoreCase(uri.getScheme());
 			boolean web = secure || "http".equalsIgnoreCase(uri.getScheme());
 			Rule rule = RULES.get(kind);
@@ -67,7 +121,7 @@ final class ProfileLinks {
 					|| uri.getRawAuthority().endsWith(":")
 					|| (uri.getPort() != -1 && uri.getPort() != (secure ? 443 : 80))
 					|| !rule.host().matcher(uri.getHost().toLowerCase(Locale.ROOT)).matches()
-					|| !rule.path().matcher(uri.getRawPath()).matches()) {
+					|| !rule.path().matcher(uri.getRawPath()).matches() || hasDotSegment(uri.getRawPath())) {
 				throw new BusinessException(UserErrorCode.INVALID_LINK);
 			}
 		}
