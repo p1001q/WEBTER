@@ -288,7 +288,7 @@ export function SettingsPanel() {
               <span className={helpClass} data-component="handle-change-note">
                 {handleLocked
                   ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${hs.nextChangeAt ? ` ${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
-                  : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle !== me.handle ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""} 대문자는 소문자로 바뀌어요.`}
+                  : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle.toLowerCase() !== me.handle.toLowerCase() ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""} 대문자는 소문자로 바뀌어요.`}
               </span>
             </div>
           </div>
