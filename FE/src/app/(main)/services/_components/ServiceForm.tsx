@@ -26,7 +26,12 @@ import {
   requiredMarkClass,
   textareaClass,
 } from "@/components/ui/field";
-import { CATEGORIES, OPT, TYPE_SHORT } from "@/domain/options";
+import {
+  CATEGORIES,
+  OPT,
+  TYPE_SHORT,
+  normalizeCategoryIds,
+} from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
 import { githubCheck, urlFormat } from "@/domain/validation";
 import { cx } from "@/lib/cx";
@@ -867,5 +872,11 @@ function restoredForm(draft: DraftSession): FormState {
   const { tagInput, scrollY, ...fields } = draft.initial!.payload;
   void tagInput;
   void scrollY;
-  return { ...EMPTY_FORM, ...fields, agree: false };
+  // 카테고리 개편 전에 저장한 초안의 예전 id는 새 id로 바꾼다
+  return {
+    ...EMPTY_FORM,
+    ...fields,
+    cats: normalizeCategoryIds(fields.cats ?? []),
+    agree: false,
+  };
 }

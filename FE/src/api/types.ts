@@ -1,7 +1,7 @@
 /* WEBTER — 도메인 타입. 프론트가 데이터 접근 계약(WebterApi)으로 주고받는 값의 모양이며, 백엔드 HTTP API 명세를 확정한 것은 아니다. */
 
 export type CategoryId =
-  "play" | "life" | "learn" | "prod" | "design" | "util" | "dev" | "etc";
+  "play" | "creative" | "life" | "learn" | "tools" | "etc";
 export type ProjectType = "toy" | "side" | "pro";
 export type Device = "pc" | "mobile";
 export type Price = "free" | "paid" | "partial";

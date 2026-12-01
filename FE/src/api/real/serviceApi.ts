@@ -92,12 +92,10 @@ const PUB: Record<BackendService["visibility"], PubState> = {
 /** 이미지가 없는 서비스의 대표 그림(용도별 색). 실제 썸네일을 올리면 쓰이지 않는다 */
 const THUMB_BY_CAT: Record<CategoryId, ThumbSpec> = {
   play: { kind: "default", bg: "#E6EFE0", a: "#3E6B4F", b: "#F2DB94" },
+  creative: { kind: "default", bg: "#F1E0E3", a: "#7A3B4A", b: "#F7F5EF" },
   life: { kind: "default", bg: "#F1E7DC", a: "#8A5A36", b: "#F7F5EF" },
   learn: { kind: "default", bg: "#E2ECEB", a: "#2F5D62", b: "#F7F5EF" },
-  prod: { kind: "default", bg: "#E4E8F0", a: "#35445C", b: "#F2DB94" },
-  design: { kind: "default", bg: "#F1E0E3", a: "#7A3B4A", b: "#F7F5EF" },
-  util: { kind: "default", bg: "#E8E6F0", a: "#4A4470", b: "#F7F5EF" },
-  dev: { kind: "default", bg: "#E3E5E8", a: "#2E3440", b: "#9CC9B0" },
+  tools: { kind: "default", bg: "#E4E8F0", a: "#35445C", b: "#F2DB94" },
   etc: { kind: "default", bg: "#EBEAE4", a: "#55524A", b: "#F7F5EF" },
 };
 

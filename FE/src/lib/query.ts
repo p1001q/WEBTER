@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/domain/options";
+import { categoryIdOf } from "@/domain/options";
 import type { CategoryId } from "@/api/types";
 
 type Raw = string | string[] | undefined;
@@ -16,9 +16,6 @@ export function oneOf<T extends string>(
   return allowed.find((a) => a === x);
 }
 
-/** `?cat=` 값이 실제 카테고리일 때만 돌려준다 */
+/** `?cat=` 값이 실제 카테고리일 때만 돌려준다. 개편 전 id(`prod` 등)는 새 카테고리로 바꾼다 */
 export const categoryParam = (v: Raw): CategoryId | undefined =>
-  oneOf(
-    v,
-    CATEGORIES.map((c) => c.id),
-  );
+  categoryIdOf(firstParam(v));

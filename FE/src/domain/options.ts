@@ -17,19 +17,43 @@ export interface Category {
   fg: string;
 }
 
+/** 서비스 카테고리(노출 순서). 하위 카테고리는 없다 */
 export const CATEGORIES: Category[] = [
   { id: "play", label: "놀이", bg: "#E6EFE0", fg: "#3E6B4F" },
-  { id: "life", label: "일상", bg: "#F1E9DA", fg: "#7A5A2E" },
+  { id: "creative", label: "창작", bg: "#F3EADF", fg: "#9A5236" },
+  { id: "life", label: "생활", bg: "#F1E9DA", fg: "#7A5A2E" },
   { id: "learn", label: "학습", bg: "#E2ECEB", fg: "#2F5D62" },
-  { id: "prod", label: "업무", bg: "#E4E8F0", fg: "#35445C" },
-  { id: "design", label: "창작", bg: "#F3EADF", fg: "#9A5236" },
-  { id: "util", label: "간편 도구", bg: "#ECEAE4", fg: "#555555" },
-  { id: "dev", label: "개발 도구", bg: "#DCE1E8", fg: "#2A3749" },
+  { id: "tools", label: "도구", bg: "#E4E8F0", fg: "#35445C" },
   { id: "etc", label: "기타", bg: "#EFEDE7", fg: "#6B6B6B" },
 ];
 export const CAT = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c]),
 ) as Record<CategoryId, Category>;
+
+/** 개편 전 카테고리 id. 예전 링크(`?cat=prod`)나 저장해 둔 초안의 값을 새 카테고리로 바꿀 때 쓴다 */
+const LEGACY_CATEGORY: Record<string, CategoryId> = {
+  prod: "tools",
+  util: "tools",
+  design: "creative",
+  dev: "etc",
+};
+
+/** 화면 카테고리 id로 바꾼다. 예전 id는 새 id로 옮기고, 모르는 값은 undefined */
+export function categoryIdOf(v: string | undefined): CategoryId | undefined {
+  if (v === undefined) return undefined;
+  if (Object.hasOwn(CAT, v)) return v as CategoryId;
+  return Object.hasOwn(LEGACY_CATEGORY, v) ? LEGACY_CATEGORY[v] : undefined;
+}
+
+/** 카테고리 id 목록을 새 id로 바꾸고 모르는 값과 중복을 뺀다(처음 나온 순서 유지) */
+export function normalizeCategoryIds(ids: readonly string[]): CategoryId[] {
+  const out: CategoryId[] = [];
+  for (const v of ids) {
+    const id = categoryIdOf(v);
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
 
 type Opts<T extends string> = [T, string][];
 export const OPT: {
