@@ -493,6 +493,17 @@ export function WtProvider({
           setServices((l) => l.filter((x) => x.id !== sid));
       }
     },
+    adoptServices: (found, makers) => {
+      setServices((l) => {
+        const have = new Set(l.map((x) => x.id));
+        const added = found.filter((x) => !have.has(x.id));
+        return added.length ? [...l, ...added] : l;
+      });
+      setUsers((prev) => ({
+        ...Object.fromEntries(makers.map((u) => [u.id, u])),
+        ...prev,
+      }));
+    },
     respondInvite: realAuth
       ? (id, accept) => void realNotifications.respond(id, accept)
       : (id, accept) =>
