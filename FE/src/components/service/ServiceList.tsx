@@ -16,7 +16,6 @@ interface ServiceListProps {
   items: Service[];
   view?: "card" | "list";
   rankStart?: number;
-  reasons?: Record<string, string> | null;
   /** 카드형 열 수(기본 3) */
   cols?: number;
   /** 좁은 화면에서도 2열을 유지 */
@@ -34,7 +33,6 @@ export function ServiceList({
   items,
   view = "card",
   rankStart,
-  reasons,
   cols,
   m2,
   heading,
@@ -47,9 +45,7 @@ export function ServiceList({
       <div className={rowsClass}>
         {items.map((s, i) => (
           <ListItemTransition key={s.id}>
-            {renderRow?.(s) ?? (
-              <ServiceRow s={s} rank={rank(i)} reason={reasons?.[s.id]} />
-            )}
+            {renderRow?.(s) ?? <ServiceRow s={s} rank={rank(i)} />}
           </ListItemTransition>
         ))}
       </div>
@@ -66,12 +62,7 @@ export function ServiceList({
           <Fragment key={s.id}>{renderItem(s)}</Fragment>
         ) : (
           <ListItemTransition key={s.id}>
-            <ServiceCard
-              s={s}
-              heading={heading}
-              rank={rank(i)}
-              reason={reasons?.[s.id]}
-            />
+            <ServiceCard s={s} heading={heading} rank={rank(i)} />
           </ListItemTransition>
         ),
       )}

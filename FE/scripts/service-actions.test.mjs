@@ -38,7 +38,7 @@ const service = (over = {}) => ({
   url: "https://timer.example.test",
   owner: "u-1",
   created: "2026-11-10",
-  cats: ["prod", "util"],
+  cats: ["tools", "creative"],
   type: "pro",
   devices: ["pc", "mobile"],
   price: "partial",
@@ -94,7 +94,7 @@ test("서비스 등록 화면은 당일 3·4개까지 추가 등록을 허용하
 
 test("서비스 값을 등록 요청으로 바꾼다(코드값·이미지 주소 걸러내기)", () => {
   const r = toServiceRequest(service());
-  assert.deepEqual(r.categories, ["PRODUCTIVITY", "UTILITY"]);
+  assert.deepEqual(r.categories, ["TOOLS", "CREATIVE"]);
   assert.equal(r.projectType, "COMMERCIAL");
   assert.equal(r.priceType, "FREEMIUM");
   assert.deepEqual(r.devices, ["PC", "MOBILE"]);

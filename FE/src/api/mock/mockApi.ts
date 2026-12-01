@@ -22,7 +22,6 @@ import type {
   User,
 } from "../types";
 import type { WebterApi } from "../webterApi";
-import { mockAiSearch } from "./intents";
 import {
   ME_ID,
   SEED_COMMENTS,
@@ -48,7 +47,6 @@ export interface MockOptions {
   sample?: "none";
   mutate?: (services: Service[]) => Service[];
   noSaves?: boolean;
-  aiUsed?: number;
   todayCount?: number;
 }
 
@@ -76,7 +74,6 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
         saves: opts.me ? (opts.noSaves ? [] : [...MEMBER_SAVES]) : [],
         reported: [],
         guestReviewed: [],
-        aiUsed: opts.aiUsed || 0,
         todayCount: opts.todayCount || 0,
       };
 
@@ -402,6 +399,5 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
     },
 
     /** 일일 횟수 제한은 서버가 강제하는 항목이다. 목업에서는 화면 스토어가 횟수를 센다. */
-    aiSearch: async (q) => clone(mockAiSearch(q)),
   };
 }

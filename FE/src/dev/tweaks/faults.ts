@@ -13,7 +13,6 @@ const SILENT_OR_READ = new Set<keyof WebterApi>([
   "bootstrap",
   "recordView",
   "recordClick",
-  "aiSearch",
   "checkServiceUrl",
 ]);
 

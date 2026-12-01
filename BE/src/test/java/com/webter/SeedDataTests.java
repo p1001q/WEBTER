@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-// V2 기본 데이터: 정책서 4.8의 카테고리 8개와 약관·확인 문구 4종이 들어가는지 확인한다
+// 기본 데이터: 사용 중인 카테고리 6개(V12 개편 후)와 약관·확인 문구 4종이 들어가는지 확인한다
 class SeedDataTests extends IntegrationTest {
 
 	@Autowired
@@ -15,9 +15,10 @@ class SeedDataTests extends IntegrationTest {
 
 	@Test
 	void categoriesFollowPolicyOrder() {
-		List<String> names = jdbc.queryForList("SELECT name FROM categories ORDER BY sort_order", String.class);
+		List<String> names = jdbc.queryForList("SELECT name FROM categories WHERE is_active ORDER BY sort_order",
+				String.class);
 
-		assertThat(names).containsExactly("놀이", "생활", "학습", "생산성", "디자인·창작", "유틸리티", "개발자 도구", "기타");
+		assertThat(names).containsExactly("놀이", "창작", "생활", "학습", "도구", "기타");
 	}
 
 	@Test

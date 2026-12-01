@@ -136,7 +136,7 @@ class AuthApiTests extends IntegrationTest {
 			.with(pending("sub-ok"))
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(body("Alice.01", "앨리스 Kim", "[\"DEV_TOOLS\",\"PLAY\"]", CONSENTS)))
+			.content(body("Alice.01", "앨리스 Kim", "[\"ETC\",\"PLAY\"]", CONSENTS)))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.status").value("MEMBER"))
 			.andExpect(jsonPath("$.data.member.username").value("Alice.01"))
@@ -149,7 +149,7 @@ class AuthApiTests extends IntegrationTest {
 		assertThat(count("user_consents")).isEqualTo(3);
 		assertThat(jdbc.queryForList("""
 				SELECT c.code FROM user_interests i JOIN categories c USING (category_id) ORDER BY i.sort_order""",
-				String.class)).containsExactly("DEV_TOOLS", "PLAY");
+				String.class)).containsExactly("ETC", "PLAY");
 		assertThat(jdbc.queryForObject("SELECT email FROM users", String.class)).isEqualTo("sub-ok@example.test");
 
 		// 같은 세션이 이제 회원 로그인 상태다(구글 인증 정보는 더 이상 쓰이지 않는다)
@@ -157,7 +157,7 @@ class AuthApiTests extends IntegrationTest {
 		mockMvc.perform(get("/api/auth/session").session(after))
 			.andExpect(jsonPath("$.data.status").value("MEMBER"))
 			.andExpect(jsonPath("$.data.member.nickname").value("앨리스 Kim"))
-			.andExpect(jsonPath("$.data.member.interests[0]").value("DEV_TOOLS"));
+			.andExpect(jsonPath("$.data.member.interests[0]").value("ETC"));
 		mockMvc.perform(get("/api/anything").session(after)).andExpect(status().isNotFound());
 	}
 
@@ -251,7 +251,7 @@ class AuthApiTests extends IntegrationTest {
 
 	@Test
 	void interestsMustBeKnownDistinctAndAtMostThree() throws Exception {
-		for (String interests : List.of("[\"NOPE\"]", "[\"PLAY\",\"PLAY\"]")) {
+		for (String interests : List.of("[\"NOPE\"]", "[\"PLAY\",\"PLAY\"]", "[\"UTILITY\"]", "[\"DEV_TOOLS\"]")) {
 			mockMvc.perform(post("/api/auth/signup").with(pending("sub-cat"))
 				.with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
@@ -262,7 +262,7 @@ class AuthApiTests extends IntegrationTest {
 		mockMvc.perform(post("/api/auth/signup").with(pending("sub-cat"))
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(body("cat_user", "카테고리", "[\"PLAY\",\"LIFE\",\"LEARNING\",\"DESIGN\"]", CONSENTS)))
+			.content(body("cat_user", "카테고리", "[\"PLAY\",\"LIFE\",\"LEARNING\",\"CREATIVE\"]", CONSENTS)))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("COMMON_400_01"))
 			.andExpect(jsonPath("$.data.interests").exists());

@@ -15,7 +15,6 @@ import { StatusBadge } from "./StatusBadge";
 export interface ServiceItemProps {
   s: Service;
   rank?: number;
-  reason?: string;
   /** 마우스를 올린 것처럼 보여준다(화면 비교용) */
   hover?: boolean;
   /** 저장을 해제하면 항목이 사라지는 목록(저장한 서비스)에서 해제 전에 묻는다 */
@@ -43,7 +42,6 @@ interface ServiceCardProps extends ServiceItemProps {
 export function ServiceCard({
   s,
   rank,
-  reason,
   hover,
   heading: Heading = "h3",
   previewOnly,
@@ -91,11 +89,6 @@ export function ServiceCard({
           <p className="m-0 line-clamp-2 min-h-[2.9em] text-14 leading-[1.45] text-text-2 @max-[560px]/app:text-16">
             {s.tagline}
           </p>
-          {reason && (
-            <div className="mt-0.5 rounded-sm bg-navy-50 px-2 py-1.5 text-12 leading-[1.4] text-navy">
-              <b>추천 이유</b> · {reason}
-            </div>
-          )}
         </div>
       </RouteLink>
       <div className="relative order-1 block" inert={previewOnly}>
