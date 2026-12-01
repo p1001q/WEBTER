@@ -103,9 +103,9 @@ class ServiceQueryApiTests extends DomainFixtureTest {
 	void categoriesAreListedInOrderWithoutLogin() throws Exception {
 		mockMvc.perform(get("/api/categories"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data", hasSize(8)))
-			.andExpect(jsonPath("$.data[0].code").value("PLAY"))
-			.andExpect(jsonPath("$.data[7].code").value("ETC"));
+			.andExpect(jsonPath("$.data[*].code",
+					contains("PLAY", "CREATIVE", "LIFE", "LEARNING", "TOOLS", "ETC")))
+			.andExpect(jsonPath("$.data[*].name", contains("놀이", "창작", "생활", "학습", "도구", "기타")));
 	}
 
 	@Test
@@ -143,11 +143,11 @@ class ServiceQueryApiTests extends DomainFixtureTest {
 		category(game, "PLAY", 1);
 		jdbc.update("UPDATE services SET price_type = 'PAID', device_codes = '[\"MOBILE\"]'::jsonb WHERE service_id = ?", game.getId());
 		WebService tool = service("도구", "https://tool.example.test");
-		category(tool, "DEV_TOOLS", 1);
+		category(tool, "ETC", 1);
 		jdbc.update("UPDATE services SET availability_status = 'UNAVAILABLE', unavailable_reason = '점검 중' WHERE service_id = ?", tool.getId());
 		flushAndClear();
 
-		mockMvc.perform(get("/api/services").param("category", "PLAY", "DEV_TOOLS"))
+		mockMvc.perform(get("/api/services").param("category", "PLAY", "ETC"))
 			.andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("게임", "도구")));
 		mockMvc.perform(get("/api/services").param("category", "PLAY"))
 			.andExpect(jsonPath("$.data.items[*].name", contains("게임")));

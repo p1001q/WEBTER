@@ -83,7 +83,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	static String body(String url) {
-		return body("타이머", url, "[\"PRODUCTIVITY\",\"UTILITY\"]", "[\"집중\",\"#타이머\"]", "true");
+		return body("타이머", url, "[\"TOOLS\",\"CREATIVE\"]", "[\"집중\",\"#타이머\"]", "true");
 	}
 
 	static String body(String name, String url, String categories, String tags, String agree) {
@@ -110,7 +110,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 		create(maker, body("https://Timer.Example.test/"))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.name").value("타이머"))
-			.andExpect(jsonPath("$.data.categories", contains("PRODUCTIVITY", "UTILITY")))
+			.andExpect(jsonPath("$.data.categories", contains("TOOLS", "CREATIVE")))
 			// 앞의 #은 떼고 순서를 유지한다
 			.andExpect(jsonPath("$.data.tags", contains("집중", "타이머")))
 			.andExpect(jsonPath("$.data.registrantType").value("INDIVIDUAL"))

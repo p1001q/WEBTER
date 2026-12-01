@@ -113,14 +113,14 @@ class MemberApiTests extends DomainFixtureTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(profile("After.01", "새 닉네임", "\"한 줄 소개\"",
 					"[{\"kind\":\"github\",\"url\":\"github.com/after\"},{\"kind\":\"naver_blog\",\"url\":\"http://blog.naver.com/after\"}]",
-					"[\"DEV_TOOLS\",\"LIFE\"]")))
+					"[\"ETC\",\"LIFE\"]")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.username").value("After.01"))
 			.andExpect(jsonPath("$.data.nickname").value("새 닉네임"))
 			.andExpect(jsonPath("$.data.bio").value("한 줄 소개"))
 			.andExpect(jsonPath("$.data.links[?(@.kind=='github')].url").value("https://github.com/after"))
 			.andExpect(jsonPath("$.data.links[?(@.kind=='naver_blog')].url").value("http://blog.naver.com/after"))
-			.andExpect(jsonPath("$.data.interests[0]").value("DEV_TOOLS"));
+			.andExpect(jsonPath("$.data.interests[0]").value("ETC"));
 
 		flushAndClear();
 		assertThat(jdbc.queryForObject("SELECT username FROM users WHERE user_id = ?", String.class, user.getId()))
@@ -128,7 +128,7 @@ class MemberApiTests extends DomainFixtureTest {
 		assertThat(jdbc.queryForList("""
 				SELECT c.code FROM user_interests i JOIN categories c USING (category_id)
 				WHERE i.user_id = ? ORDER BY i.sort_order""", String.class, user.getId()))
-			.containsExactly("DEV_TOOLS", "LIFE");
+			.containsExactly("ETC", "LIFE");
 		mockMvc.perform(get("/api/auth/session").with(as(user)))
 			.andExpect(jsonPath("$.data.member.nickname").value("새 닉네임"))
 			.andExpect(jsonPath("$.data.member.bio").value("한 줄 소개"));
@@ -316,7 +316,7 @@ class MemberApiTests extends DomainFixtureTest {
 		User user = createUser("limits");
 		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(profile("x", "!", "\"" + "가".repeat(81) + "\"", "[]", "[\"PLAY\",\"LIFE\",\"LEARNING\",\"DESIGN\"]")))
+			.content(profile("x", "!", "\"" + "가".repeat(81) + "\"", "[]", "[\"PLAY\",\"LIFE\",\"LEARNING\",\"CREATIVE\"]")))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.data.username").exists())
 			.andExpect(jsonPath("$.data.nickname").exists())
