@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Crepe } from "@milkdown/crepe";
+import { remarkStringifyOptionsCtx } from "@milkdown/kit/core";
 // 쓰는 기능의 테마만 불러온다(코드 블록 CodeMirror·이미지 업로드·수식·AI는 끈다)
 import "@milkdown/crepe/theme/common/prosemirror.css";
 import "@milkdown/crepe/theme/common/reset.css";
@@ -78,6 +79,14 @@ export default function CrepeMarkdown({
         [Crepe.Feature.Placeholder]: { text: opts.placeholder, mode: "doc" },
       },
     });
+    // 저장할 때 목록·가로줄 기호를 흔히 쓰는 - 로 적는다(기본값 * 를 쓰면 기존 글의 표기가 바뀐다)
+    crepe.editor.config((ctx) =>
+      ctx.update(remarkStringifyOptionsCtx, (prev) => ({
+        ...prev,
+        bullet: "-" as const,
+        rule: "-" as const,
+      })),
+    );
     crepe.on((api) =>
       api.markdownUpdated((_ctx, markdown) => change.current?.(markdown)),
     );
