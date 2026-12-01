@@ -36,7 +36,8 @@ import { DEPARTED_MEMBER_NAME, DISPLAY, POLICY } from "@/domain/policy";
 import {
   IMAGE_UNREADABLE,
   handleCheck,
-  handleChangeStatus,
+  fmtChangeAt,
+  handleChangeInfo,
   imageError,
   imgSize,
   msgState,
@@ -89,9 +90,10 @@ export function SettingsPanel() {
     nick === me.nick
       ? { state: "ok" as const, msg: "현재 닉네임이에요." }
       : nickCheck(nick, { required: true });
-  const hs = handleChangeStatus(me.handleChanges, DISPLAY.demoToday);
-  // 아이디 변경 횟수 제한은 서버 규칙이 정해지기 전이라 실제 로그인에서는 걸지 않는다
-  const handleLocked = !realAuth && hs.left === 0;
+  // 서버가 준 변경 한도(실제 로그인). 목업은 같은 모양으로 계산한다
+  const hs =
+    me.usernameChange ?? handleChangeInfo(me.handleChanges, DISPLAY.demoToday);
+  const handleLocked = hs.remaining === 0;
   const dirty =
     nick !== me.nick ||
     handle !== me.handle ||
@@ -283,13 +285,11 @@ export function SettingsPanel() {
                   ? "현재 아이디예요. 바꿔도 내 서비스·리뷰 연결은 유지돼요."
                   : hc.msg}
               </FieldMessage>
-              {!realAuth && (
-                <span className={helpClass}>
-                  {handleLocked
-                    ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. ${hs.waitDays}일 뒤에 다시 바꿀 수 있어요.`
-                    : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.left}번)`}
-                </span>
-              )}
+              <span className={helpClass} data-component="handle-change-note">
+                {handleLocked
+                  ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${hs.nextChangeAt ? ` ${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
+                  : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle !== me.handle ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""} 대문자는 소문자로 바뀌어요.`}
+              </span>
             </div>
           </div>
           <div className={fieldClass}>

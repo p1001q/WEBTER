@@ -4,7 +4,11 @@ import { generateNickname } from "@/domain/nickname";
 import { isMaker } from "@/domain/maker";
 import { ApiError } from "../errors";
 import { CAT } from "@/domain/options";
-import { handleChangeStatus, normUrl } from "@/domain/validation";
+import {
+  handleChangeInfo,
+  handleChangeStatus,
+  normUrl,
+} from "@/domain/validation";
 import {
   contactEmailCheck,
   normalizeContactEmail,
@@ -228,6 +232,7 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
       if (nextHandle) u.handle = nextHandle;
       if (changed)
         u.handleChanges = [...(u.handleChanges ?? []), DISPLAY.demoToday];
+      u.usernameChange = handleChangeInfo(u.handleChanges, DISPLAY.demoToday);
       return clone(u);
     },
 

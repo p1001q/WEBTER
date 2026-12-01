@@ -107,6 +107,14 @@ export interface Service {
   thumb: ThumbSpec;
 }
 
+/** 공개 아이디 변경 한도 상태(서버가 계산한다). 한도는 최근 14일 안에 2번 */
+export interface UsernameChange {
+  /** 지금 더 바꿀 수 있는 횟수(0~2) */
+  remaining: number;
+  /** 한도를 모두 썼을 때 다시 바꿀 수 있게 되는 시각(ISO). 바꿀 수 있으면 null */
+  nextChangeAt: string | null;
+}
+
 export interface User {
   id: string;
   nick: string;
@@ -122,7 +130,9 @@ export interface User {
   links: [LinkKind, string][];
   interests?: CategoryId[];
   avatarImg?: string | null;
-  /** 아이디를 바꾼 날짜(YYYY-MM-DD). 최근 변경 횟수 제한에 쓴다 */
+  /** 공개 아이디 변경 한도(본인에게만 내려온다) */
+  usernameChange?: UsernameChange;
+  /** 목업에서 아이디를 바꾼 날짜(YYYY-MM-DD). usernameChange 를 계산하는 데 쓴다 */
   handleChanges?: string[];
 }
 

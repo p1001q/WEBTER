@@ -1,3 +1,4 @@
+import type { UsernameChange } from "@/api/types";
 import { POLICY } from "./policy";
 
 export type FieldState = "idle" | "format" | "ok" | "taken";
@@ -143,6 +144,31 @@ export function handleChangeStatus(
       ? 0
       : Math.ceil((recent[0] + POLICY.handleChangeDays * day - t) / day);
   return { left, waitDays };
+}
+
+/** 아이디 변경 한도를 서버 응답(`usernameChange`)과 같은 모양으로 계산한다(목업용) */
+export function handleChangeInfo(
+  changes: string[] | undefined,
+  today: string,
+): UsernameChange {
+  const { left, waitDays } = handleChangeStatus(changes, today);
+  const next = new Date(new Date(today).getTime() + waitDays * 86_400_000);
+  return {
+    remaining: left,
+    nextChangeAt: left > 0 ? null : next.toISOString(),
+  };
+}
+
+/** 다음 변경 가능 시각을 한국 시간으로 보여 준다. 예: 2026년 12월 3일 오후 2:30 */
+export function fmtChangeAt(iso: string): string {
+  return new Date(iso).toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 /* 이미지 파일 */
