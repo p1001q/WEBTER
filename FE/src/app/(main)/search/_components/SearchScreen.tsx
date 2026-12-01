@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { realAuth } from "@/api/auth/config";
+import { searchServices } from "@/api/real/serviceSearchApi";
+import type { CategoryId } from "@/api/types";
+import { Button } from "@/components/ui/Button";
 import { Footer } from "@/components/layout/Footer";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { ServiceList } from "@/components/service/ServiceList";
@@ -11,7 +15,13 @@ import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
 import { applyFilter } from "@/domain/filter";
-import { keywordSearch } from "@/domain/search";
+import {
+  arrangeSearchResults,
+  keywordSearch,
+  mappedResultNote,
+  type SearchOrder,
+} from "@/domain/search";
+import { CAT } from "@/domain/options";
 import { scoreOf } from "@/domain/score";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
@@ -90,32 +100,82 @@ function ServiceResults({
   setSort: (s: Sort) => void;
 }) {
   const wt = useWt();
-  // 검색 로딩 스켈레톤 — 고정 지연이라 같은 조건에 같은 결과
-  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [order, setOrder] = useState<SearchOrder | null>(null);
+  const [mappedCats, setMappedCats] = useState<CategoryId[]>([]);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 450);
-    return () => clearTimeout(t);
-  }, []);
+    let alive = true;
+    if (!realAuth) {
+      // 목업: 화면의 서비스에서 이름·태그·소개를 찾는다(표현 연결은 서버 검색에만 있다)
+      const t = setTimeout(() => {
+        const hits = keywordSearch(wt.publicServices, q).sort(
+          (a, b) => b.score - a.score,
+        );
+        if (!alive) return;
+        setOrder({ ids: hits.map((h) => h.s.id), directCount: hits.length });
+      }, 450);
+      return () => {
+        alive = false;
+        clearTimeout(t);
+      };
+    }
+    searchServices(q).then(
+      (r) => {
+        if (!alive) return;
+        setOrder(r);
+        setMappedCats(r.mappedCats);
+      },
+      () => {
+        if (alive) setFailed(true);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+    // 검색어마다 새로 만들어지는 화면이다. 다시 시도하면 attempt 가 바뀌어 한 번 더 찾는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
   const pool = applyFilter(
     wt.publicServices,
     st.f,
     wt.isMobile && st.mobileOnly,
   );
-  const hits = keywordSearch(pool, q);
-  hits.sort((a, b) =>
-    sort === "rel"
-      ? b.score - a.score
-      : sort === "pop"
-        ? scoreOf(b.s, "all") - scoreOf(a.s, "all")
-        : b.s.created.localeCompare(a.s.created),
-  );
-  const items = hits.map((h) => h.s);
+  const { direct, mapped } = order
+    ? arrangeSearchResults(
+        order,
+        pool,
+        sort === "rel"
+          ? undefined
+          : sort === "pop"
+            ? (a, b) => scoreOf(b, "all") - scoreOf(a, "all")
+            : (a, b) => b.created.localeCompare(a.created),
+      )
+    : { direct: [], mapped: [] };
+  const count = direct.length + mapped.length;
   const popular = [...wt.publicServices]
     .filter((s) => s.use === "live")
     .sort((a, b) => scoreOf(b, "m") - scoreOf(a, "m"))
     .slice(0, 4);
 
-  if (loading)
+  if (failed)
+    return (
+      <div className="py-10 text-center" role="alert">
+        <p className="mb-4 text-text-2">
+          서비스 검색 결과를 불러오지 못했어요.
+        </p>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          다시 시도
+        </Button>
+      </div>
+    );
+  if (!order)
     return (
       <div className="pt-7" aria-busy="true">
         <div className={`${helpClass} mb-4 flex items-center gap-1.5`}>
@@ -127,11 +187,11 @@ function ServiceResults({
     );
   return (
     <>
-      {items.length > 0 ? (
+      {count > 0 ? (
         <>
           <ListToolbar
             st={st}
-            count={items.length}
+            count={count}
             right={
               <SegmentedControl
                 label="정렬"
@@ -145,7 +205,24 @@ function ServiceResults({
               />
             }
           />
-          <ServiceList items={items} view={st.view} heading="h2" />
+          {direct.length > 0 && (
+            <ServiceList items={direct} view={st.view} heading="h2" />
+          )}
+          {mapped.length > 0 && (
+            <>
+              <p
+                className={`${helpClass} flex items-center gap-1.5 ${direct.length > 0 ? "mt-8" : ""} mb-4`}
+                data-component="mapped-note"
+              >
+                <Icon name="info" size={14} />
+                {mappedResultNote(
+                  q,
+                  mappedCats.map((c) => CAT[c].label),
+                )}
+              </p>
+              <ServiceList items={mapped} view={st.view} heading="h2" />
+            </>
+          )}
         </>
       ) : (
         <>

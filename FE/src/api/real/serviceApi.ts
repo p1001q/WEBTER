@@ -63,6 +63,8 @@ export interface BackendServicePage {
   page: number;
   size: number;
   total: number;
+  /** 검색어가 있을 때만 온다. 앞의 directTotal개가 직접 일치, 나머지는 표현으로 연결한 카테고리의 서비스 */
+  search?: { directTotal: number; mappedCategories: string[] } | null;
 }
 
 const TYPE: Record<BackendService["projectType"], ProjectType> = {
