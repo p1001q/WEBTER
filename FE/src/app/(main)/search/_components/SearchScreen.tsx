@@ -6,7 +6,6 @@ import { searchServices } from "@/api/real/serviceSearchApi";
 import type { CategoryId } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { Footer } from "@/components/layout/Footer";
-import { SectionHead } from "@/components/layout/SectionHead";
 import { ServiceList } from "@/components/service/ServiceList";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -153,10 +152,6 @@ function ServiceResults({
       )
     : { direct: [], mapped: [] };
   const count = direct.length + mapped.length;
-  const popular = [...wt.publicServices]
-    .filter((s) => s.use === "live")
-    .sort((a, b) => scoreOf(b, "m") - scoreOf(a, "m"))
-    .slice(0, 4);
 
   if (failed)
     return (
@@ -225,23 +220,11 @@ function ServiceResults({
           )}
         </>
       ) : (
-        <>
-          <EmptyState
-            title="검색 결과가 없어요"
-            desc={
-              popular.length
-                ? "다른 단어로 검색하거나, 아래 인기 서비스를 둘러보세요."
-                : "다른 단어로 검색해 보세요."
-            }
-            icon="search"
-          />
-          {popular.length > 0 && (
-            <section className="mt-4">
-              <SectionHead title="이번 달 인기 서비스" />
-              <ServiceList items={popular} />
-            </section>
-          )}
-        </>
+        <EmptyState
+          title="검색 결과가 없어요"
+          desc="다른 단어로 검색해 보세요."
+          icon="search"
+        />
       )}
     </>
   );
