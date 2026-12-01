@@ -6,6 +6,7 @@ import { Restricted } from "@/components/layout/Restricted";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { ServiceList } from "@/components/service/ServiceList";
 import { Avatar } from "@/components/ui/Avatar";
+import { CopyContactEmail } from "@/components/ui/CopyContactEmail";
 import { CopyHandle } from "@/components/ui/CopyHandle";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReportButton } from "@/components/modals/ReportButton";
@@ -17,7 +18,7 @@ import { linkCheck, normalizeLink } from "@/domain/profileLinks";
 import { useWt } from "@/providers/context";
 import { MyServiceList } from "../../../mypage/_components/MyServiceList";
 
-/** 제작자 프로필: 소개·외부 링크·등록한 서비스 */
+/** 제작자 프로필: 소개·연락 이메일·외부 링크·등록한 서비스 */
 export function ProfileScreen({ id }: { id: string }) {
   const wt = useWt();
   const { loadProfile } = wt;
@@ -59,6 +60,9 @@ export function ProfileScreen({ id }: { id: string }) {
               )}
             </h1>
             {u.bio && <p className="m-0 text-text-2">{u.bio}</p>}
+            {u.contactEmail?.trim() && (
+              <CopyContactEmail email={u.contactEmail.trim()} />
+            )}
             <div className="flex flex-wrap gap-5 text-14 text-muted">
               <span>
                 등록한 서비스

@@ -53,6 +53,91 @@ test("프로필의 웹 링크를 새 탭으로 연결하고 지원하지 않는 
   }
 });
 
+test("프로필에 연락 이메일이 있으면 주소와 복사 버튼을 보이고 mailto 링크는 두지 않는다", (t) => {
+  const user = profileToUser({
+    id: "u-2",
+    username: "mailer",
+    nickname: "연락",
+    bio: "",
+    links: [],
+    contactEmail: "hello@maker.example.com",
+  });
+  assert.equal(user.contactEmail, "hello@maker.example.com");
+  const empty = profileToUser({
+    id: "u-3",
+    username: "quiet",
+    nickname: "조용",
+    bio: "",
+    links: [],
+  });
+  assert.equal(empty.contactEmail, null);
+  const wt = {
+    users: { [user.id]: user, [empty.id]: empty },
+    publicServices: [],
+    loadProfile: async () => {},
+  };
+  const h = harness({ "@/providers/context": { useWt: () => wt } });
+  t.after(() => h.dispose());
+  const { ProfileScreen } = h.load(
+    "app/(main)/users/[id]/_components/ProfileScreen.tsx",
+  );
+  const shown = h.render(ProfileScreen, { id: user.id });
+  const copy = nodes(shown, (node) => node.type === "CopyContactEmail");
+  assert.equal(copy.length, 1);
+  assert.equal(copy[0].props.email, "hello@maker.example.com");
+  assert.equal(
+    nodes(shown, (node) => String(node.props?.href ?? "").startsWith("mailto:"))
+      .length,
+    0,
+  );
+  const hidden = h.render(ProfileScreen, { id: empty.id });
+  assert.equal(
+    nodes(hidden, (node) => node.type === "CopyContactEmail").length,
+    0,
+  );
+});
+
+test("내 계정 응답의 연락 이메일은 로그인 이메일과 따로 옮기고 저장할 때 공백을 지운다", async () => {
+  const sent = [];
+  const h = harness({
+    "../real/imageUpload": { uploadDataUrl: async () => "" },
+    "./http": {
+      putJson: async (path, body) => {
+        sent.push(body);
+        return body;
+      },
+    },
+  });
+  const { submitProfile, memberToUser } = h.load("api/auth/authApi.ts");
+  const member = {
+    id: "u-1",
+    username: "maker",
+    nickname: "제작자",
+    email: "login@example.com",
+    bio: "",
+    links: [],
+    interests: [],
+    contactEmail: "hello@maker.example.com",
+  };
+  const u = memberToUser(member);
+  assert.equal(u.email, "login@example.com");
+  assert.equal(u.contactEmail, "hello@maker.example.com");
+  assert.equal(
+    memberToUser({ ...member, contactEmail: null }).contactEmail,
+    null,
+  );
+
+  const base = { handle: "maker", nick: "제작자", links: [] };
+  await submitProfile({ ...base, contactEmail: "  hi@maker.example.com " });
+  await submitProfile({ ...base, contactEmail: "   " });
+  await submitProfile(base);
+  assert.deepEqual(
+    sent.map((b) => b.contactEmail),
+    ["hi@maker.example.com", null, null],
+  );
+  assert.ok(sent.every((b) => !("email" in b)));
+});
+
 test("서버 프로필을 화면용 사용자로 바꾼다(소개·외부 링크)", () => {
   const u = profileToUser({
     id: "u-1",
