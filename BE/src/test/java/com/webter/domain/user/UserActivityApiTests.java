@@ -100,6 +100,20 @@ class UserActivityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void moderatedProfileHidesContactEmail() throws Exception {
+		jdbc.update("UPDATE users SET contact_email = 'hello@fan.example.test', visibility_status = 'TEMP_HIDDEN' WHERE user_id = ?",
+				fan.getId());
+		em.clear();
+		mockMvc.perform(get("/api/users/" + fan.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.moderated").value(true))
+			.andExpect(jsonPath("$.data.contactEmail").value(nullValue()));
+		// 본인 계정 응답에는 저장된 값이 그대로 있다
+		mockMvc.perform(get("/api/auth/session").with(as(fan)))
+			.andExpect(jsonPath("$.data.member.contactEmail").value("hello@fan.example.test"));
+	}
+
+	@Test
 	void profileModerationMasksFieldsAndPrivateRoutesStillRequireLogin() throws Exception {
 		mockMvc.perform(get("/api/users/" + UUID.randomUUID())).andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.code").value("USER_404_01"));
