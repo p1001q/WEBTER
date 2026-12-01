@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Crepe } from "@milkdown/crepe";
 import { remarkStringifyOptionsCtx } from "@milkdown/kit/core";
+import { uploadConfig } from "@milkdown/kit/plugin/upload";
 // 쓰는 기능의 테마만 불러온다(코드 블록 CodeMirror·이미지 업로드·수식·AI는 끈다)
 import "@milkdown/crepe/theme/common/prosemirror.css";
 import "@milkdown/crepe/theme/common/reset.css";
@@ -80,13 +81,19 @@ export default function CrepeMarkdown({
       },
     });
     // 저장할 때 목록·가로줄 기호를 흔히 쓰는 - 로 적는다(기본값 * 를 쓰면 기존 글의 표기가 바뀐다)
-    crepe.editor.config((ctx) =>
+    crepe.editor.config((ctx) => {
       ctx.update(remarkStringifyOptionsCtx, (prev) => ({
         ...prev,
         bullet: "-" as const,
         rule: "-" as const,
-      })),
-    );
+      }));
+      // 이미지 업로드를 쓰지 않으므로 파일 붙여넣기·끌어 놓기로 이미지를 넣지 않는다
+      // (기본 동작은 다시 열면 사라지는 blob: 주소를 본문에 저장한다)
+      ctx.update(uploadConfig.key, (prev) => ({
+        ...prev,
+        uploader: async () => [],
+      }));
+    });
     crepe.on((api) =>
       api.markdownUpdated((_ctx, markdown) => change.current?.(markdown)),
     );
