@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
+import { markdownPlainText } from "@/domain/markdownText";
 import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
@@ -205,7 +206,7 @@ export function ReflectionsHome({
                     {opening === note.id ? "불러오는 중…" : note.title}
                   </h3>
                   <p className="mt-2 line-clamp-2 text-14 whitespace-pre-line text-text-2">
-                    {note.excerpt}
+                    {markdownPlainText(note.excerpt)}
                   </p>
                   <span className="mt-3 block text-12 text-muted">
                     {new Date(note.updatedAt).toLocaleDateString("ko-KR")} 수정
