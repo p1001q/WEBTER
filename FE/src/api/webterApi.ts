@@ -1,6 +1,5 @@
 import type { ReportInput, ReportReceipt } from "@/domain/report";
 import type {
-  AiSearchResult,
   Comment,
   CommentInput,
   Review,
@@ -74,7 +73,4 @@ export interface WebterApi {
   updateService(serviceId: string, patch: Partial<Service>): Promise<Service>;
   deleteService(serviceId: string): Promise<void>;
   checkServiceUrl(url: string, selfId?: string): Promise<UrlServerCheck>;
-
-  /* 검색 */
-  aiSearch(query: string): Promise<AiSearchResult>;
 }

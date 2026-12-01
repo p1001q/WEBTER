@@ -1,7 +1,6 @@
 import type { ReportInput, ReportReceipt, ReportTarget } from "@/domain/report";
 import type { Dispatch, SetStateAction } from "react";
 import type {
-  AiSearchResult,
   Comment,
   CommentInput,
   Notification,
@@ -73,7 +72,6 @@ export interface WtStore {
   notificationsReady: boolean;
   /** 로그인한 회원의 내 서비스(비공개 포함) 조회가 끝났는지(목업은 항상 true) */
   myServicesReady: boolean;
-  aiUsed: number;
   todayCount: number;
 
   view: ViewMode;
@@ -182,8 +180,4 @@ export interface WtStore {
   deleteService: (id: string) => Promise<boolean>;
   // 읽기 동작은 실패하면 ApiError 를 던진다. 화면이 그 자리에서 다시 시도할 수 있는 안내를 그린다.
   checkServiceUrl: (url: string, selfId?: string) => Promise<UrlServerCheck>;
-
-  aiSearch: (q: string) => Promise<AiSearchResult>;
-  /** AI 검색 1회 사용을 기록한다(실서비스에서는 서버가 횟수를 센다) */
-  recordAiUse: () => void;
 }

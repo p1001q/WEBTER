@@ -103,7 +103,6 @@ export function WtProvider({
   /** 의견 없이 추천·비추천만 누른 평가(서비스 id → 평가). 리뷰 목록에는 오르지 않고 집계에만 들어간다 */
   const [votes, setVotes] = useState<Record<string, "up" | "down">>({});
   const viewerEpoch = useRef(0);
-  const [aiUsed, setAiUsed] = useState(snap.session.aiUsed);
   const [todayCount, setTodayCount] = useState(snap.session.todayCount);
 
   const [side, setSide] = useState(false);
@@ -515,7 +514,6 @@ export function WtProvider({
     saves,
     reported,
     guestReviewed,
-    aiUsed,
     todayCount,
     takenHandles: realAuth ? [] : snap.takenHandles,
     sessionReady,
@@ -891,8 +889,6 @@ export function WtProvider({
     checkServiceUrl: (url, selfId) =>
       call(() => api.checkServiceUrl(url, selfId)),
 
-    aiSearch: (q) => call(() => api.aiSearch(q)),
-    recordAiUse: () => setAiUsed((n) => n + 1),
     myReviewStatus: realActions.myReviewStatus,
     loadMyReview: realActions.loadMyReview,
     reviewRevision: realActions.reviewRevision,

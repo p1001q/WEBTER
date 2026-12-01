@@ -39,7 +39,6 @@ export async function loadSnapshot(): Promise<Snapshot> {
       saves: [],
       reported: [],
       guestReviewed: [],
-      aiUsed: 0,
       todayCount: 0,
     },
   };

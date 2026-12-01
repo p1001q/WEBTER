@@ -28,7 +28,6 @@ const reveal =
 export function ServiceRow({
   s,
   rank,
-  reason,
   hover,
   confirmUnsave,
 }: ServiceItemProps) {
@@ -53,15 +52,7 @@ export function ServiceRow({
             </span>
             {down && <StatusBadge kind="stop" />}
           </div>
-          <div className={rowDescClass}>
-            {reason ? (
-              <>
-                <b className="text-navy">추천 이유</b> · {reason}
-              </>
-            ) : (
-              s.tagline
-            )}
-          </div>
+          <div className={rowDescClass}>{s.tagline}</div>
           <GradeBadge
             grade={agg.grade}
             count={agg.total}

@@ -6,8 +6,6 @@ export const POLICY = {
   trendingDays: 3, // 정책서 5.5 트렌딩 최근 3일 — 확정
   popularPeriods: ["w", "m", "all"] as const,
   popularDefault: "m" as "w" | "m" | "all", // 주간/월간/전체, 기본 월간
-  aiLimitGuest: 3, // 정책서 5.4 — 제안값
-  aiLimitMember: 20, // 정책서 5.4 — 제안값
   reportThreshold: 3, // 정책서 8 자동 임시 비공개 — 제안값
   dailyRegisterLimit: 5, // 정책서 4.7 — 확정: 회원당 하루 5개, 서버 제한과 동일
   maxCategories: 3, // 정책서 4.8 — 제안값

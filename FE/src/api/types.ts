@@ -254,7 +254,6 @@ export interface SessionState {
   /** 'review:r2' 처럼 type:id 형식 */
   reported: string[];
   guestReviewed: string[];
-  aiUsed: number;
   todayCount: number;
 }
 
@@ -318,11 +317,6 @@ export interface SignupInput {
   interests: CategoryId[];
   /** 실제 가입에서 동의한 문서 버전. 목업은 쓰지 않는다 */
   consents?: PolicyVersion[];
-}
-
-export interface AiSearchResult {
-  chips: string[];
-  picks: [serviceId: string, reason: string][];
 }
 
 export type UrlServerCheck =
