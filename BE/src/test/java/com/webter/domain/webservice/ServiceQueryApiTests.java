@@ -216,6 +216,85 @@ class ServiceQueryApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void expressionSearchAppendsMappedCategoryServicesAfterDirectMatches() throws Exception {
+		WebService sheet = service("시트 계산기", "https://sheet.example.test");
+		category(sheet, "TOOLS", 1);
+		tag(sheet, "엑셀", 1);
+		WebService memo = service("한 줄 메모", "https://memo.example.test");
+		category(memo, "TOOLS", 1);
+		WebService quiz = service("상식 퀴즈", "https://quiz.example.test");
+		category(quiz, "PLAY", 1);
+		WebService ladder = service("사다리 타기", "https://ladder.example.test");
+		category(ladder, "PLAY", 1);
+		WebService words = service("영단어 카드", "https://words.example.test");
+		category(words, "LEARNING", 1);
+		jdbc.update("UPDATE services SET description_markdown = '하루 10분 공부' WHERE service_id = ?", words.getId());
+		WebService other = service("반려식물 일지", "https://plant.example.test");
+		category(other, "LIFE", 1);
+		flushAndClear();
+
+		// 서비스명 검색은 그대로 동작한다
+		mockMvc.perform(get("/api/services").param("q", "사다리"))
+			.andExpect(jsonPath("$.data.items[*].name", contains("사다리 타기")))
+			.andExpect(jsonPath("$.data.search.directTotal").value(1))
+			.andExpect(jsonPath("$.data.search.mappedCategories", empty()));
+		// 태그로 직접 일치한 서비스가 먼저, 같은 카테고리의 서비스는 그 뒤에 한 번씩 붙는다
+		for (String q : List.of("엑셀", "엑셀 같은 것")) {
+			mockMvc.perform(get("/api/services").param("q", q))
+				.andExpect(jsonPath("$.data.items[*].name", contains("시트 계산기", "한 줄 메모")))
+				.andExpect(jsonPath("$.data.total").value(2))
+				.andExpect(jsonPath("$.data.search.directTotal").value(1))
+				.andExpect(jsonPath("$.data.search.mappedCategories", contains("TOOLS")));
+		}
+		// 영문 표기는 직접 일치가 없어 도구 카테고리 서비스로 찾는다
+		mockMvc.perform(get("/api/services").param("q", "Excel"))
+			.andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("시트 계산기", "한 줄 메모")))
+			.andExpect(jsonPath("$.data.search.directTotal").value(0));
+		// 표현으로만 연결된 결과(직접 일치 없음)
+		for (String q : List.of("심심풀이", "킬링타임", "놀만한 것")) {
+			mockMvc.perform(get("/api/services").param("q", q))
+				.andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("상식 퀴즈", "사다리 타기")))
+				.andExpect(jsonPath("$.data.search.directTotal").value(0))
+				.andExpect(jsonPath("$.data.search.mappedCategories", contains("PLAY")));
+		}
+		mockMvc.perform(get("/api/services").param("q", "공부에 도움 될만한 것"))
+			.andExpect(jsonPath("$.data.items[*].name", contains("영단어 카드")))
+			.andExpect(jsonPath("$.data.search.mappedCategories", contains("LEARNING")));
+		// 직접 일치도 표현도 없으면 결과가 없다
+		mockMvc.perform(get("/api/services").param("q", "냉장고"))
+			.andExpect(jsonPath("$.data.items", empty()))
+			.andExpect(jsonPath("$.data.total").value(0));
+		// 검색어가 없으면 검색 구성 정보도 없다
+		mockMvc.perform(get("/api/services")).andExpect(jsonPath("$.data.search").doesNotExist());
+	}
+
+	@Test
+	void specificMatchStaysAheadOfCategoryMatchesInEverySortAndPage() throws Exception {
+		// "퀴즈"는 놀이 표현이다. 이름이 일치한 학습 서비스가 새로 등록된 놀이 서비스보다 앞선다
+		WebService named = service("영어 퀴즈", "https://named.example.test");
+		category(named, "LEARNING", 1);
+		jdbc.update("UPDATE services SET created_at = now() - interval '10 days' WHERE service_id = ?", named.getId());
+		WebService game1 = service("블록 쌓기", "https://block.example.test");
+		category(game1, "PLAY", 1);
+		WebService game2 = service("숨은 그림", "https://hidden.example.test");
+		category(game2, "PLAY", 1);
+		flushAndClear();
+
+		for (String sort : List.of("RELEVANCE", "LATEST", "POPULAR", "TRENDING")) {
+			mockMvc.perform(get("/api/services").param("q", "퀴즈").param("sort", sort))
+				.andExpect(jsonPath("$.data.items[0].name").value("영어 퀴즈"))
+				.andExpect(jsonPath("$.data.total").value(3))
+				.andExpect(jsonPath("$.data.search.directTotal").value(1));
+		}
+		mockMvc.perform(get("/api/services").param("q", "퀴즈").param("size", "1").param("page", "1"))
+			.andExpect(jsonPath("$.data.items[0].name").value(org.hamcrest.Matchers.oneOf("블록 쌓기", "숨은 그림")));
+		// 필터와는 AND로 결합한다
+		mockMvc.perform(get("/api/services").param("q", "퀴즈").param("category", "PLAY"))
+			.andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("블록 쌓기", "숨은 그림")))
+			.andExpect(jsonPath("$.data.search.directTotal").value(0));
+	}
+
+	@Test
 	void aggregatesComeFromRecordedActivity() throws Exception {
 		WebService s = service("집계 서비스", "https://agg.example.test");
 		Instant now = Instant.now();
