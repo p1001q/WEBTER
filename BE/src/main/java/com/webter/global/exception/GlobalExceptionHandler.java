@@ -35,7 +35,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
 		ErrorCode errorCode = e.getErrorCode();
 		log.warn("업무 예외: {}", errorCode.getCode());
-		return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.fail(errorCode));
+		String message = e.getMessage();
+		return ResponseEntity.status(errorCode.getStatus())
+			.body(message == null || message.equals(errorCode.getMessage()) ? ApiResponse.fail(errorCode)
+					: ApiResponse.failWithMessage(errorCode, message));
 	}
 
 	// 예상하지 못한 예외. 내부 내용은 응답에 담지 않고 로그에만 남긴다.

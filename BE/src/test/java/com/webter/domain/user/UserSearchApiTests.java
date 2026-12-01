@@ -90,7 +90,7 @@ class UserSearchApiTests extends DomainFixtureTest {
 
 	@Test
 	void sqlWildcardsAreTreatedAsLiteralText() throws Exception {
-		member("qaXsearch", "별도 이름", "");
+		member("qaxsearch", "별도 이름", "");
 		mockMvc.perform(get("/api/users/search").param("q", "qa_search"))
 			.andExpect(jsonPath("$.data.total").value(3));
 		mockMvc.perform(get("/api/users/search").param("q", "%"))
