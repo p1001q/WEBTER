@@ -89,3 +89,10 @@ WHERE jsonb_typeof(d.payload -> 'cats') = 'array'
 -- ============================================================
 ALTER TABLE service_tags DROP CONSTRAINT service_tags_sort_order_check;
 ALTER TABLE service_tags ADD CONSTRAINT service_tags_sort_order_check CHECK (sort_order BETWEEN 1 AND 10);
+
+-- ============================================================
+-- (3) AI 검색 제거: 하루 사용량에서 AI 검색 기록을 지우고 서비스 등록만 허용한다
+-- ============================================================
+DELETE FROM daily_usage WHERE usage_type = 'AI_SEARCH';
+ALTER TABLE daily_usage DROP CONSTRAINT daily_usage_usage_type_check;
+ALTER TABLE daily_usage ADD CONSTRAINT daily_usage_usage_type_check CHECK (usage_type IN ('SERVICE_REGISTRATION'));

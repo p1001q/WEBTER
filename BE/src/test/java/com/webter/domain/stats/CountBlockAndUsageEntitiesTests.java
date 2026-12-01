@@ -10,6 +10,7 @@ import com.webter.domain.stats.entity.ServiceCountBlock;
 import com.webter.domain.stats.entity.UsageType;
 import com.webter.domain.stats.repository.DailyUsageRepository;
 import com.webter.domain.stats.repository.ServiceCountBlockRepository;
+import com.webter.domain.user.entity.User;
 import com.webter.domain.webservice.entity.WebService;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,16 +45,18 @@ class CountBlockAndUsageEntitiesTests extends DomainFixtureTest {
 	@Test
 	void usageCountIncreases() {
 		LocalDate today = LocalDate.now();
-		DailyUsage usage = usageRepository.save(new DailyUsage("actor-1", today, UsageType.AI_SEARCH, null));
+		User member = createUser("usage_member");
+		DailyUsage usage = usageRepository.save(
+				new DailyUsage("actor-1", today, UsageType.SERVICE_REGISTRATION, member));
 		usage.increase();
 		usage.increase();
 		flushAndClear();
 
-		DailyUsage found = usageRepository.findById(new DailyUsageId("actor-1", today, UsageType.AI_SEARCH))
+		DailyUsage found = usageRepository.findById(new DailyUsageId("actor-1", today, UsageType.SERVICE_REGISTRATION))
 			.orElseThrow();
 
 		assertThat(found.getUsedCount()).isEqualTo(2);
-		assertThat(found.getUser()).isNull();
+		assertThat(found.getUser().getId()).isEqualTo(member.getId());
 		assertThat(found.getUpdatedAt()).isNotNull();
 	}
 

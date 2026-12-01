@@ -1,6 +1,7 @@
 package com.webter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -55,6 +57,8 @@ class CategoryTagSearchMigrationTests {
 		draft(alice, "[\"util\", \"design\", \"prod\"]");
 		draft(bob, "[\"play\", \"dev\", \"etc\"]");
 		draft(carol, "[]");
+		jdbc.update("INSERT INTO daily_usage (actor_key, usage_date, usage_type, used_count) VALUES ('guest', current_date, 'AI_SEARCH', 2)");
+		jdbc.update("INSERT INTO daily_usage (actor_key, usage_date, usage_type, user_id, used_count) VALUES ('member', current_date, 'SERVICE_REGISTRATION', ?, 1)", alice);
 		jdbc.update("INSERT INTO tags (name, normalized_name) VALUES ('타이머', '타이머')");
 		jdbc.update("INSERT INTO service_tags (service_id, tag_id, sort_order) SELECT ?, tag_id, 5 FROM tags", timer);
 
@@ -182,6 +186,15 @@ class CategoryTagSearchMigrationTests {
 				SELECT pg_get_constraintdef(oid) FROM pg_constraint
 				WHERE conrelid = 'service_tags'::regclass AND conname = 'service_tags_sort_order_check'""", String.class);
 		assertThat(check).contains("<= 10");
+	}
+
+	@Test
+	void aiSearchUsageIsRemovedAndNoLongerAllowed() {
+		assertThat(jdbc.queryForList("SELECT usage_type FROM daily_usage", String.class))
+			.containsExactly("SERVICE_REGISTRATION");
+		assertThatThrownBy(() -> jdbc.update(
+				"INSERT INTO daily_usage (actor_key, usage_date, usage_type) VALUES ('guest2', current_date, 'AI_SEARCH')"))
+			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 }
