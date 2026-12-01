@@ -3,6 +3,7 @@ package com.webter.domain.webservice.repository;
 import com.webter.domain.webservice.dto.ScorePeriod;
 import com.webter.domain.webservice.dto.ServiceSearchCondition;
 import com.webter.domain.webservice.dto.ServiceSort;
+import com.webter.domain.webservice.service.SearchExpressions;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -42,8 +44,16 @@ public class ServiceQueryRepository {
 
 	private final NamedParameterJdbcTemplate jdbc;
 
-	public record IdPage(List<Long> ids, long total) {
+	/**
+	 * 한 페이지의 서비스 id. directTotal은 검색어와 직접 일치한 서비스 수이고, 정렬에서 이들이 표현으로만 연결된 서비스보다 앞선다.
+	 * mappedCategories는 검색어의 표현으로 연결한 카테고리 코드다.
+	 */
+	public record IdPage(List<Long> ids, long total, long directTotal, List<String> mappedCategories) {
 	}
+
+	/** 검색어 어절 중 혼자서는 찾을 대상이 아닌 말. 다른 어절이 있을 때만 뺀다 */
+	private static final Set<String> FILLER_WORDS = Set.of("같은", "비슷한", "관련", "추천", "도움", "좋은", "만한", "될만한",
+			"쓸만한", "할만한");
 
 	public record Counts(long views, long clicks, long likes, long saves, long up, long down, long none,
 			long score3, long scoreWeek, long scoreMonth) {
@@ -88,9 +98,23 @@ public class ServiceQueryRepository {
 			params.addValue("languages", names(c.languages()));
 		}
 
+		// 검색: 이름·소개·설명·태그·카테고리 이름과 직접 일치하거나, 검색어의 표현과 연결된 카테고리의 서비스
 		String relevance = relevance(c.query(), params);
-		if (relevance != null) {
-			where.add("(" + relevance + ") > 0");
+		List<String> mapped = SearchExpressions.categoriesFor(c.query());
+		String direct = relevance == null ? null : "(" + relevance + ") > 0";
+		String groupOrder = "";
+		if (direct != null) {
+			if (mapped.isEmpty()) {
+				where.add(direct);
+			}
+			else {
+				params.addValue("mapped", mapped);
+				where.add("(" + direct + " OR EXISTS (SELECT 1 FROM service_categories msc"
+						+ " JOIN categories mc ON mc.category_id = msc.category_id"
+						+ " WHERE msc.service_id = s.service_id AND mc.is_active AND mc.code IN (:mapped)))");
+				// 직접 일치한 서비스를 표현으로만 연결된 서비스보다 항상 앞에 둔다
+				groupOrder = "CASE WHEN " + direct + " THEN 0 ELSE 1 END, ";
+			}
 		}
 
 		String join = "";
@@ -105,14 +129,18 @@ public class ServiceQueryRepository {
 		else if (c.sort() == ServiceSort.RELEVANCE && relevance != null) {
 			order = "(" + relevance + ") DESC, " + order;
 		}
+		order = groupOrder + order;
 
 		String from = " FROM services s" + join + " WHERE " + String.join(" AND ", where);
 		Long total = jdbc.queryForObject("SELECT count(*)" + from, params, Long.class);
+		Long directTotal = groupOrder.isEmpty() ? total
+				: jdbc.queryForObject("SELECT count(*)" + from + " AND " + direct, params, Long.class);
 		params.addValue("limit", c.size());
 		params.addValue("offset", (long) c.page() * c.size());
 		List<Long> ids = jdbc.queryForList("SELECT s.service_id" + from + " ORDER BY " + order
 				+ " LIMIT :limit OFFSET :offset", params, Long.class);
-		return new IdPage(ids, total == null ? 0 : total);
+		return new IdPage(ids, total == null ? 0 : total, directTotal == null ? 0 : directTotal,
+				direct == null ? List.of() : mapped);
 	}
 
 	/** 한 회원이 등록했거나 팀원으로 참여한 서비스의 id(공개 여부와 무관, 최신순). */
@@ -122,26 +150,38 @@ public class ServiceQueryRepository {
 				+ "ORDER BY s.created_at DESC, s.service_id DESC", new MapSqlParameterSource("owner", ownerId), Long.class);
 	}
 
-	// 검색어의 어절마다 이름 3점, 태그 2점, 한 줄 소개·설명 1점을 더한다(어절 중 하나라도 맞으면 결과에 든다)
+	// 검색어의 어절마다 이름 3점, 태그 2점, 한 줄 소개·설명·카테고리 이름 1점을 더한다(어절 중 하나라도 맞으면 결과에 든다)
 	private String relevance(String query, MapSqlParameterSource params) {
 		if (query.isEmpty()) {
 			return null;
 		}
 		List<String> terms = new ArrayList<>();
 		int i = 0;
-		for (String word : query.toLowerCase().split("\\s+")) {
-			if (word.isBlank()) {
-				continue;
-			}
+		for (String word : searchWords(query)) {
 			String name = "w" + i++;
 			params.addValue(name, "%" + escapeLike(word) + "%");
 			terms.add("(CASE WHEN lower(s.name) LIKE :" + name + " ESCAPE '\\' THEN 3 ELSE 0 END"
 					+ " + CASE WHEN EXISTS (SELECT 1 FROM service_tags st JOIN tags t ON t.tag_id = st.tag_id"
 					+ " WHERE st.service_id = s.service_id AND lower(t.name) LIKE :" + name + " ESCAPE '\\') THEN 2 ELSE 0 END"
 					+ " + CASE WHEN lower(s.tagline || ' ' || coalesce(s.description_markdown, '')) LIKE :" + name
-					+ " ESCAPE '\\' THEN 1 ELSE 0 END)");
+					+ " ESCAPE '\\' THEN 1 ELSE 0 END"
+					+ " + CASE WHEN EXISTS (SELECT 1 FROM service_categories rsc JOIN categories rc ON rc.category_id = rsc.category_id"
+					+ " WHERE rsc.service_id = s.service_id AND rc.is_active AND lower(rc.name) LIKE :" + name
+					+ " ESCAPE '\\') THEN 1 ELSE 0 END)");
 		}
 		return terms.isEmpty() ? null : String.join(" + ", terms);
+	}
+
+	/**
+	 * 검색어를 어절로 나눈다. 다른 어절이 있으면 한 글자 어절(예: "것")과 꾸밈말(예: "같은")은 빼서
+	 * "엑셀 같은 것"이 "것"이 들어간 무관한 서비스와 직접 일치하지 않게 한다.
+	 */
+	static List<String> searchWords(String query) {
+		List<String> words = java.util.Arrays.stream(query.toLowerCase().split("\\s+")).filter(w -> !w.isBlank()).toList();
+		List<String> meaningful = words.stream()
+			.filter(w -> w.codePointCount(0, w.length()) > 1 && !FILLER_WORDS.contains(w))
+			.toList();
+		return meaningful.isEmpty() ? words : meaningful;
 	}
 
 	private static String escapeLike(String word) {

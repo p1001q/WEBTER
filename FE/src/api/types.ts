@@ -1,7 +1,7 @@
 /* WEBTER — 도메인 타입. 프론트가 데이터 접근 계약(WebterApi)으로 주고받는 값의 모양이며, 백엔드 HTTP API 명세를 확정한 것은 아니다. */
 
 export type CategoryId =
-  "play" | "life" | "learn" | "prod" | "design" | "util" | "dev" | "etc";
+  "play" | "creative" | "life" | "learn" | "tools" | "etc";
 export type ProjectType = "toy" | "side" | "pro";
 export type Device = "pc" | "mobile";
 export type Price = "free" | "paid" | "partial";
@@ -113,7 +113,10 @@ export interface User {
   handle: string;
   color: string;
   bio: string;
+  /** 로그인 계정 이메일(본인에게만 내려온다) */
   email?: string;
+  /** 프로필에 공개하는 연락 이메일(선택). 로그인 이메일과 별개다 */
+  contactEmail?: string | null;
   role?: "USER" | "ADMIN";
   profileModerated?: boolean;
   links: [LinkKind, string][];
@@ -254,7 +257,6 @@ export interface SessionState {
   /** 'review:r2' 처럼 type:id 형식 */
   reported: string[];
   guestReviewed: string[];
-  aiUsed: number;
   todayCount: number;
 }
 
@@ -318,11 +320,6 @@ export interface SignupInput {
   interests: CategoryId[];
   /** 실제 가입에서 동의한 문서 버전. 목업은 쓰지 않는다 */
   consents?: PolicyVersion[];
-}
-
-export interface AiSearchResult {
-  chips: string[];
-  picks: [serviceId: string, reason: string][];
 }
 
 export type UrlServerCheck =

@@ -1,3 +1,4 @@
+import { normalizeContactEmail } from "@/domain/contactEmail";
 import { mapProfileLinks } from "@/domain/profileLinks";
 import type { CategoryId, PolicyVersion, User } from "../types";
 import { CODE_BY_ID, ID_BY_CODE } from "../real/codes";
@@ -13,6 +14,7 @@ export interface BackendMember {
   avatarUrl?: string | null;
   bio: string;
   links: { kind: string; url: string }[];
+  contactEmail?: string | null;
   role: "USER" | "ADMIN";
   accountStatus: string;
   profileModerated: boolean;
@@ -33,6 +35,7 @@ export function memberToUser(m: BackendMember): User {
     color: "#E3E8F0",
     bio: m.bio ?? "",
     email: m.email ?? undefined,
+    contactEmail: m.contactEmail ?? null,
     avatarImg: m.avatarUrl ?? null,
     role: m.role,
     profileModerated: m.profileModerated,
@@ -77,7 +80,7 @@ export async function submitSignup(input: {
   return session.member;
 }
 
-/** 프로필 수정 저장. 편집 항목 전체를 보내며 링크·관심 카테고리는 보낸 목록으로 바뀐다 */
+/** 프로필 수정 저장. 편집 항목 전체를 보내며 링크·관심 카테고리는 보낸 목록으로 바뀌고 연락 이메일은 비우면 지워진다 */
 export async function submitProfile(
   u: User,
   avatarChange?: string | null,
@@ -94,6 +97,7 @@ export async function submitProfile(
     bio: u.bio,
     links: u.links.map(([kind, url]) => ({ kind, url })),
     interests: (u.interests ?? []).map((id) => CODE_BY_ID[id]),
+    contactEmail: normalizeContactEmail(u.contactEmail),
     avatarUrl,
   });
 }

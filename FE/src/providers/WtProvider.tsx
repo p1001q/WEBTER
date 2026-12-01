@@ -21,6 +21,7 @@ import {
   submitSignup,
   submitWithdraw,
 } from "@/api/auth/authApi";
+import { shareVersion } from "@/domain/shareLink";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
 import { getJson } from "@/api/auth/http";
@@ -102,7 +103,6 @@ export function WtProvider({
   /** 의견 없이 추천·비추천만 누른 평가(서비스 id → 평가). 리뷰 목록에는 오르지 않고 집계에만 들어간다 */
   const [votes, setVotes] = useState<Record<string, "up" | "down">>({});
   const viewerEpoch = useRef(0);
-  const [aiUsed, setAiUsed] = useState(snap.session.aiUsed);
   const [todayCount, setTodayCount] = useState(snap.session.todayCount);
 
   const [side, setSide] = useState(false);
@@ -514,7 +514,6 @@ export function WtProvider({
     saves,
     reported,
     guestReviewed,
-    aiUsed,
     todayCount,
     takenHandles: realAuth ? [] : snap.takenHandles,
     sessionReady,
@@ -724,7 +723,10 @@ export function WtProvider({
       );
     },
     copyLink: async (s) => {
-      const url = window.location.origin + pathFor("detail", { id: s.id });
+      // 미리보기 값이 바뀐 서비스는 주소도 달라지게 해 메신저의 이전 미리보기 캐시를 피한다
+      const url =
+        window.location.origin +
+        pathFor("detail", { id: s.id, v: shareVersion(s) });
       let ok = false;
       try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -887,8 +889,6 @@ export function WtProvider({
     checkServiceUrl: (url, selfId) =>
       call(() => api.checkServiceUrl(url, selfId)),
 
-    aiSearch: (q) => call(() => api.aiSearch(q)),
-    recordAiUse: () => setAiUsed((n) => n + 1),
     myReviewStatus: realActions.myReviewStatus,
     loadMyReview: realActions.loadMyReview,
     reviewRevision: realActions.reviewRevision,

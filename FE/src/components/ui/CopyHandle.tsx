@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { copyText } from "@/lib/copyText";
 import { useWt } from "@/providers/context";
 import { Icon } from "./Icon";
 
@@ -12,25 +13,7 @@ export function CopyHandle({ handle }: { handle: string }) {
     if (copying.current) return;
     copying.current = true;
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(handle);
-      } else {
-        // Clipboard API가 없는 환경에서는 기존 링크 복사와 같은 방식으로 처리한다.
-        const previous = document.activeElement as HTMLElement | null;
-        const field = document.createElement("textarea");
-        field.value = handle;
-        field.readOnly = true;
-        field.style.position = "fixed";
-        field.style.left = "-9999px";
-        try {
-          document.body.appendChild(field);
-          field.select();
-          if (!document.execCommand("copy")) throw new Error("Copy failed");
-        } finally {
-          field.remove();
-          previous?.focus({ preventScroll: true });
-        }
-      }
+      await copyText(handle);
       wt.toast("아이디를 복사했어요.");
     } catch {
       wt.toast("아이디를 복사하지 못했어요. 다시 시도해 주세요.", {

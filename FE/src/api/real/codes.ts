@@ -3,12 +3,10 @@ import type { CategoryId } from "../types";
 /** 백엔드 카테고리 코드 ↔ 화면의 카테고리 id */
 export const CODE_BY_ID: Record<CategoryId, string> = {
   play: "PLAY",
+  creative: "CREATIVE",
   life: "LIFE",
   learn: "LEARNING",
-  prod: "PRODUCTIVITY",
-  design: "DESIGN",
-  util: "UTILITY",
-  dev: "DEV_TOOLS",
+  tools: "TOOLS",
   etc: "ETC",
 };
 export const ID_BY_CODE = Object.fromEntries(

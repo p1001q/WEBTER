@@ -6,7 +6,7 @@ import { mapComment, mapReview } from "./interactionApi";
 type BackendReview = Parameters<typeof mapReview>[0];
 type BackendComment = Parameters<typeof mapComment>[0];
 
-/** 제작자 프로필(GET /api/users/{id}). 이메일 등 비공개 항목은 없다 */
+/** 제작자 프로필(GET /api/users/{id}). 로그인 이메일 등 비공개 항목은 없고, 회원이 공개용으로 입력한 연락 이메일만 있다 */
 interface BackendProfile {
   id: string;
   username: string;
@@ -14,6 +14,7 @@ interface BackendProfile {
   avatarUrl?: string | null;
   bio: string;
   links: { kind: string; url: string }[];
+  contactEmail?: string | null;
   serviceCount: number;
   receivedLikes: number;
   moderated: boolean;
@@ -28,6 +29,7 @@ export const profileToUser = (p: BackendProfile): User => ({
   avatarImg: p.avatarUrl ?? null,
   profileModerated: p.moderated,
   links: mapProfileLinks(p.links),
+  contactEmail: p.contactEmail ?? null,
 });
 
 /** 프로필·마이페이지가 쓰는 서버 조회 */

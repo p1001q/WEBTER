@@ -83,7 +83,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	static String body(String url) {
-		return body("타이머", url, "[\"PRODUCTIVITY\",\"UTILITY\"]", "[\"집중\",\"#타이머\"]", "true");
+		return body("타이머", url, "[\"TOOLS\",\"CREATIVE\"]", "[\"집중\",\"#타이머\"]", "true");
 	}
 
 	static String body(String name, String url, String categories, String tags, String agree) {
@@ -110,7 +110,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 		create(maker, body("https://Timer.Example.test/"))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.name").value("타이머"))
-			.andExpect(jsonPath("$.data.categories", contains("PRODUCTIVITY", "UTILITY")))
+			.andExpect(jsonPath("$.data.categories", contains("TOOLS", "CREATIVE")))
 			// 앞의 #은 떼고 순서를 유지한다
 			.andExpect(jsonPath("$.data.tags", contains("집중", "타이머")))
 			.andExpect(jsonPath("$.data.registrantType").value("INDIVIDUAL"))
@@ -150,6 +150,16 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void upToTenTagsAreSaved() throws Exception {
+		String tags = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"#10\"]";
+		create(maker, body("태그 열 개", "https://tags.example.test", "[\"PLAY\"]", tags, "true"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.tags", hasSize(10)));
+		org.assertj.core.api.Assertions.assertThat(
+				jdbc.queryForObject("SELECT max(sort_order) FROM service_tags", Integer.class)).isEqualTo(10);
+	}
+
+	@Test
 	void invalidInputIsRejectedWithSpecificCodes() throws Exception {
 		create(maker, body("a", "http://insecure.example.test", "[\"PLAY\"]", "[]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_02"));
@@ -159,7 +169,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_05"));
 		create(maker, body("a", "https://ok.example.test", "[\"PLAY\",\"PLAY\"]", "[]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_05"));
-		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\"]", "true"))
+		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"10\",\"11\"]", "true"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_07"));
 		create(maker, body("a", "https://ok.example.test", "[\"PLAY\"]", "[]", "false"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SERVICE_400_09"));

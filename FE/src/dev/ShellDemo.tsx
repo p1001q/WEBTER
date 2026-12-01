@@ -143,21 +143,12 @@ export function ShellDemo() {
           }}
         >
           {down && <ServiceCard s={down} />}
-          {first && (
-            <ServiceCard s={first} hover reason="친구와 바로 즐길 수 있어요" />
-          )}
+          {first && <ServiceCard s={first} hover />}
         </div>
         <h2 style={{ margin: "32px 0 16px", fontSize: 22, fontWeight: 800 }}>
           목록형
         </h2>
-        <ServiceList
-          view="list"
-          items={pub.slice(4, 8)}
-          rankStart={1}
-          reasons={
-            first && pub[4] ? { [pub[4].id]: "공부 시간을 관리해 줘요" } : null
-          }
-        />
+        <ServiceList view="list" items={pub.slice(4, 8)} rankStart={1} />
       </div>
       <Footer />
     </div>

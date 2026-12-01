@@ -52,8 +52,10 @@ public class ServiceQueryService {
 		}
 		Instant now = Instant.now();
 		var page = queries.findPublicIds(condition, now);
+		ServicePageResponse.Search search = condition.query().isEmpty() ? null
+				: new ServicePageResponse.Search(page.directTotal(), page.mappedCategories());
 		return new ServicePageResponse(assemble(page.ids(), now, null), condition.page(), condition.size(),
-				page.total());
+				page.total(), search);
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

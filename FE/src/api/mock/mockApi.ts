@@ -5,6 +5,10 @@ import { isMaker } from "@/domain/maker";
 import { ApiError } from "../errors";
 import { CAT } from "@/domain/options";
 import { handleChangeStatus, normUrl } from "@/domain/validation";
+import {
+  contactEmailCheck,
+  normalizeContactEmail,
+} from "@/domain/contactEmail";
 import type {
   Comment,
   CommentInput,
@@ -18,7 +22,6 @@ import type {
   User,
 } from "../types";
 import type { WebterApi } from "../webterApi";
-import { mockAiSearch } from "./intents";
 import {
   ME_ID,
   SEED_COMMENTS,
@@ -44,7 +47,6 @@ export interface MockOptions {
   sample?: "none";
   mutate?: (services: Service[]) => Service[];
   noSaves?: boolean;
-  aiUsed?: number;
   todayCount?: number;
 }
 
@@ -72,7 +74,6 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
         saves: opts.me ? (opts.noSaves ? [] : [...MEMBER_SAVES]) : [],
         reported: [],
         guestReviewed: [],
-        aiUsed: opts.aiUsed || 0,
         todayCount: opts.todayCount || 0,
       };
 
@@ -214,7 +215,16 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
             `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. ${waitDays}일 뒤에 다시 바꿀 수 있어요.`,
           );
       }
+      if (patch.links && patch.links.length > POLICY.maxProfileLinks)
+        throw new Error(
+          `외부 링크는 최대 ${POLICY.maxProfileLinks}개까지 입력할 수 있어요.`,
+        );
+      const emailError =
+        patch.contactEmail && contactEmailCheck(patch.contactEmail);
+      if (emailError) throw new Error(emailError);
       Object.assign(u, patch);
+      if ("contactEmail" in patch)
+        u.contactEmail = normalizeContactEmail(patch.contactEmail);
       if (nextHandle) u.handle = nextHandle;
       if (changed)
         u.handleChanges = [...(u.handleChanges ?? []), DISPLAY.demoToday];
@@ -389,6 +399,5 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
     },
 
     /** 일일 횟수 제한은 서버가 강제하는 항목이다. 목업에서는 화면 스토어가 횟수를 센다. */
-    aiSearch: async (q) => clone(mockAiSearch(q)),
   };
 }

@@ -15,7 +15,7 @@ public record RegistrationDraftPayload(
 		@NotNull @Size(max = 2) List<@Pattern(regexp = "pc|mobile") String> devices,
 		@Pattern(regexp = "|free|partial|paid") String price, @Pattern(regexp = "|solo|team") String owner,
 		@NotNull @Size(max = 30) String team, @NotNull @Size(max = 5000) String desc,
-		@NotNull @Size(max = 5) List<@Size(max = 100) String> tags, @NotNull @Size(max = 2048) String github,
+		@NotNull @Size(max = 10) List<@Size(max = 100) String> tags, @NotNull @Size(max = 2048) String github,
 		@NotNull @Size(max = 2) List<@Pattern(regexp = "ko|en") String> langs,
 		@Size(max = 2048) String iconImg, @Size(max = 2048) String thumbImg,
 		@NotNull @Size(max = 8) List<@NotNull @Size(max = 2048) String> pv,

@@ -422,7 +422,6 @@ async function provider(t, fetchSession, extra = {}, mine = []) {
     saves: [],
     reported: [],
     guestReviewed: [],
-    aiUsed: 0,
     todayCount: 0,
   };
   const snap = {

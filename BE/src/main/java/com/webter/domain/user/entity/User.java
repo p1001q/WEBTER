@@ -46,6 +46,10 @@ public class User extends BaseTimeEntity {
 
 	private String bio;
 
+	/** 프로필에 공개하는 연락 이메일. 로그인 계정 이메일(email)과 별개다. */
+	@Column(name = "contact_email", length = 254)
+	private String contactEmail;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	private UserRole role = UserRole.USER;
@@ -84,12 +88,14 @@ public class User extends BaseTimeEntity {
 		}
 	}
 
-	/** 회원이 직접 고칠 수 있는 프로필 항목을 바꾼다(아이디·닉네임·한 줄 소개·외부 링크). */
-	public void updateProfile(String username, String nickname, String bio, Map<String, String> profileLinks) {
+	/** 회원이 직접 고칠 수 있는 프로필 항목을 바꾼다(아이디·닉네임·한 줄 소개·외부 링크·연락 이메일). */
+	public void updateProfile(String username, String nickname, String bio, Map<String, String> profileLinks,
+			String contactEmail) {
 		this.username = username;
 		this.nickname = nickname;
 		this.bio = bio;
 		this.profileLinks = new HashMap<>(profileLinks);
+		this.contactEmail = contactEmail;
 	}
 
 	public void updateAvatar(String avatarUrl) {

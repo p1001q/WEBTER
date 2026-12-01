@@ -42,22 +42,22 @@ final class DemoContent {
 			.bio("퇴근 후 작은 도구를 만드는 사이드 프로젝트 러버")
 			.link("github", "https://github.com/p1001q").link("velog", "https://velog.io/@p1001q/posts")
 			.link("instagram", "https://www.instagram.com/p.1o0l/").link("tistory", "https://p1001q.tistory.com/")
-			.interests("PRODUCTIVITY", "DEV_TOOLS", "LIFE");
+			.interests("TOOLS", "ETC", "LIFE");
 		p.member("b", "jiwoo.dev", "지우").joined(160).bio("모바일 웹을 좋아하는 프론트엔드 개발자")
 			.link("naver_blog", "https://blog.naver.com/tndussy123").interests("LIFE", "PLAY");
 		p.member("c", "review.cat", "리뷰하는고양이").avatar("avatar-2").joined(150).interests("PLAY");
-		p.member("d", "mint.byte", "민트바이트").joined(90).interests("DESIGN");
+		p.member("d", "mint.byte", "민트바이트").joined(90).interests("CREATIVE");
 		p.member("e", "sol.maker", "솔메이커").avatar("avatar-3").joined(140).bio("요리와 식물을 좋아하는 메이커")
-			.link("instagram", "https://www.instagram.com/p.1o0l/").interests("LIFE", "DESIGN");
+			.link("instagram", "https://www.instagram.com/p.1o0l/").interests("LIFE", "CREATIVE");
 		p.member("f", "pixel.han", "픽셀한").avatar("avatar-4").joined(130).bio("도트 그림과 디자인 도구를 만들어요")
-			.link("github", "https://github.com/p1001q").interests("DESIGN", "PLAY", "DEV_TOOLS");
+			.link("github", "https://github.com/p1001q").interests("CREATIVE", "PLAY", "ETC");
 		p.member("g", "studyroom", "공부방장").joined(125).bio("같이 공부하는 서비스를 만듭니다")
 			.link("velog", "https://velog.io/@p1001q/posts").interests("LEARNING");
-		p.member("h", "plan.b", "플랜비").joined(120).interests("UTILITY", "PRODUCTIVITY");
+		p.member("h", "plan.b", "플랜비").joined(120).interests("TOOLS");
 		p.member("j", "cozy.lab", "코지랩").avatar("avatar-5").joined(110).bio("세 명이 함께 만드는 작은 팀")
 			.link("tistory", "https://p1001q.tistory.com/").link("naver_blog", "https://blog.naver.com/tndussy123")
-			.interests("PRODUCTIVITY", "DESIGN");
-		p.member("k", "hello.world", "헬로월드").avatar("avatar-6").joined(100).interests("PLAY", "UTILITY");
+			.interests("TOOLS", "CREATIVE");
+		p.member("k", "hello.world", "헬로월드").avatar("avatar-6").joined(100).interests("PLAY", "TOOLS");
 		p.member("l", "night.owl", "올빼미").joined(95).interests("PLAY", "LEARNING");
 		for (String[] m : EXTRA_MAKERS) {
 			p.member(m[0], m[1], m[2]).joined(Double.parseDouble(m[3])).bio(m[4]);
@@ -82,7 +82,7 @@ final class DemoContent {
 
 	private static void meServices(DemoPlan p) {
 		Svc habit = p.service("habit", ME, "하루콩", "체크 한 번으로 쌓는 하루 습관 기록")
-			.team("콩팀").cats("LIFE", "PRODUCTIVITY").tags("습관", "루틴", "자기계발").github(GITHUB)
+			.team("콩팀").cats("LIFE", "TOOLS").tags("습관", "루틴", "자기계발").github(GITHUB)
 			.icon("icon-habit").thumb("habit-1").previews("habit-1", "habit-2", "habit-3")
 			.allow(true, true, true).created(75)
 			.desc("""
@@ -116,7 +116,7 @@ final class DemoContent {
 		habit.comment("hc4", "r17", "친구 초대 링크는 어디서 만드나요?", 0.8);
 
 		Svc memo = p.service("memo", ME, "메모 한 줄", "떠오른 생각을 한 줄로 빠르게 남기는 메모장")
-			.type("TOY").devices("PC").cats("PRODUCTIVITY").tags("메모", "생산성").created(50)
+			.type("TOY").devices("PC").cats("TOOLS").tags("메모", "생산성").created(50)
 			.likes(4, 2, 45).launches(12, 1, 45).views(90, 0.5, 48);
 		memo.review("m1", "b", "UP", "가볍게 쓰기 좋아요. 열자마자 바로 입력할 수 있는 게 장점이에요.", 30);
 		memo.review("m2", "k", "UP", "단축키 지원이 편해요.", 10).edited(9);
@@ -125,19 +125,19 @@ final class DemoContent {
 		memo.comment("mc2", "n", "메모 내보내기 기능이 있으면 좋겠어요.", 1.2);
 
 		p.service("weather", ME, "주말 날씨 요약", "이번 주말 날씨를 한 문장으로 알려 줘요")
-			.cats("LIFE", "UTILITY").tags("날씨").icon("icon-weather").created(45)
+			.cats("LIFE", "TOOLS").tags("날씨").icon("icon-weather").created(45)
 			.stopped("날씨 API를 바꾸는 중이에요. 12월 초에 다시 열어요.")
 			.launches(20, 30, 44).views(120, 1, 44).likes(3, 20, 40)
 			.review("we1", "l", "UP", "주말 계획 세울 때 유용했어요. 다시 열리면 좋겠어요.", 40);
 
-		p.service("focus", ME, "모각코 타이머", "함께 집중하는 50분 모각코 타이머").cats("PRODUCTIVITY").created(25)
+		p.service("focus", ME, "모각코 타이머", "함께 집중하는 50분 모각코 타이머").cats("TOOLS").created(25)
 			.launches(15, 3, 24).views(80, 2, 24);
 
 		p.service("lunch", ME, "랜덤 점심 룰렛", "오늘 점심 메뉴를 룰렛으로 골라 드려요").type("TOY").cats("PLAY", "LIFE")
 			.icon("icon-lunch").created(35).launches(10, 8, 34).views(60, 7, 34);
 
 		Svc diary = p.service("diary", ME, "색깔 일기", "오늘의 기분을 색 하나로 기록하는 일기장")
-			.cats("LIFE", "DESIGN").tags("일기", "감정").icon("icon-diary").created(60)
+			.cats("LIFE", "CREATIVE").tags("일기", "감정").icon("icon-diary").created(60)
 			.likes(6, 5, 55).launches(25, 1, 55).views(150, 0.5, 58);
 		diary.review("d1", "e", "UP", "말로 하기 어려운 날도 색으로 남길 수 있어서 좋아요.", 22)
 			.reply(ME, "따뜻한 리뷰 감사해요!", 21.5);
@@ -163,7 +163,7 @@ final class DemoContent {
 		walk.comment("wc1", "n", "강변 코스 최고예요.", 8);
 
 		Svc planner = p.service("planner", "j", "코지 플래너", "주간 계획과 회고를 한 화면에서 정리하는 플래너")
-			.team("코지랩").type("COMMERCIAL").price("FREEMIUM").cats("PRODUCTIVITY").tags("플래너", "회고", "생산성")
+			.team("코지랩").type("COMMERCIAL").price("FREEMIUM").cats("TOOLS").tags("플래너", "회고", "생산성")
 			.icon("icon-planner").created(40).launches(30, 1, 38).views(180, 0.3, 39).likes(7, 1, 38)
 			.version("0.9.0", "베타 공개", "주간 계획 보드를 먼저 열었어요.", 38)
 			.version("1.0.0", "정식 공개", "회고 템플릿과 팀 공유를 추가했어요.", 10);
@@ -205,7 +205,7 @@ final class DemoContent {
 	private static void naturalServices(DemoPlan p) {
 		// R14·C2: 리뷰·댓글이 20개를 넘어 "더 보기"가 생기는 서비스, A3: 전체 기간 인기 1위
 		Svc json = p.service("json", "a", "JSON 정리기", "붙여 넣기만 하면 JSON을 보기 좋게 정리해요")
-			.type("TOY").devices("PC").langs("KO", "EN").cats("DEV_TOOLS", "UTILITY").tags("JSON", "개발도구", "포매터")
+			.type("TOY").devices("PC").langs("KO", "EN").cats("ETC", "TOOLS").tags("JSON", "개발도구", "포매터")
 			.github(GITHUB).icon("icon-json").created(90)
 			.desc("""
 					## 기능
@@ -246,7 +246,7 @@ final class DemoContent {
 
 		// A3: 트렌딩(최근 3일) 1위
 		Svc pomodoro = p.service("pomodoro", "a", "포모도로 메이트", "25분 집중, 5분 휴식을 친구와 함께")
-			.cats("PRODUCTIVITY").tags("집중", "타이머", "공부").icon("icon-timer").created(20)
+			.cats("TOOLS").tags("집중", "타이머", "공부").icon("icon-timer").created(20)
 			.likes(12, 0.2, 18).saves(5, 0.1, 2.8).launches(70, 0.05, 2.8).launches(10, 4, 18).views(500, 0, 19)
 			.mine(true, false);
 		pomodoro.review("po1", "l", "UP", "친구랑 같이 타이머를 맞추니까 공부가 잘 돼요.", 2);
@@ -294,7 +294,7 @@ final class DemoContent {
 
 		// I5 16:9 COVER 가로 원본
 		Svc pixel = p.service("pixel", "f", "픽셀 캔버스", "브라우저에서 바로 그리는 16x16 도트 그림판")
-			.type("SIDE").devices("PC").cats("DESIGN", "PLAY").tags("도트", "픽셀아트", "그림").icon("icon-pixel")
+			.type("SIDE").devices("PC").cats("CREATIVE", "PLAY").tags("도트", "픽셀아트", "그림").icon("icon-pixel")
 			.thumb("pixel-1").previews("pixel-1", "pixel-2", "pixel-3").created(70)
 			.likes(16, 5, 65).saves(4, 10, 60).launches(60, 2, 65).views(380, 0.5, 69).mine(true, false);
 		pixel.review("pi1", "c", "UP", "색 고르는 팔레트가 예뻐요.", 40);
@@ -303,7 +303,7 @@ final class DemoContent {
 		pixel.ratings(3, 0, 10, 60);
 
 		p.service("palette", "j", "팔레트 픽커", "사진에서 어울리는 색 다섯 개를 뽑아 줘요")
-			.cats("DESIGN").tags("색상", "디자인").icon("icon-palette").thumb("square-palette").previews("palette-1")
+			.cats("CREATIVE").tags("색상", "디자인").icon("icon-palette").thumb("square-palette").previews("palette-1")
 			.created(28).likes(6, 2, 25).launches(30, 1, 26).views(160, 0.5, 27);
 
 		p.service("plant", "e", "물주기 알림", "반려식물 물 주는 날을 놓치지 않게 알려 줘요")
@@ -327,19 +327,19 @@ final class DemoContent {
 		balance.comment("bac1", "k", "최신 밸런스 게임은 제 채널에서 보세요!", 4);
 
 		p.service("resume", "h", "이력서 템플릿 스튜디오", "직무별 이력서 템플릿을 골라 바로 작성해요")
-			.type("COMMERCIAL").price("PAID").devices("PC").cats("PRODUCTIVITY").tags("이력서", "취업", "템플릿")
+			.type("COMMERCIAL").price("PAID").devices("PC").cats("TOOLS").tags("이력서", "취업", "템플릿")
 			.created(64).launches(20, 5, 60).views(130, 1, 63)
 			.desc("월 구독으로 모든 템플릿을 쓸 수 있어요. 첫 일주일은 무료예요.");
 		p.service("meeting", "j", "회의록 요약 노트", "회의 메모를 붙여 넣으면 할 일만 골라 정리해요")
-			.type("COMMERCIAL").price("FREEMIUM").devices("PC").langs("KO", "EN").cats("PRODUCTIVITY", "UTILITY")
+			.type("COMMERCIAL").price("FREEMIUM").devices("PC").langs("KO", "EN").cats("TOOLS")
 			.tags("회의록", "생산성").team("코지랩").created(52).launches(25, 2, 50).views(140, 1, 51).likes(4, 3, 45);
 		p.service("grocery", "e", "자취생 장보기", "일주일 식단에 맞춘 장보기 목록 만들기")
 			.type("TOY").cats("LIFE").tags("자취", "장보기").created(22).launches(10, 1, 20).views(70, 1, 21);
 		p.service("shadow", "a", "CSS 그림자 생성기", "슬라이더로 만드는 box-shadow 코드")
-			.type("TOY").devices("PC").langs("KO", "EN").cats("DEV_TOOLS", "DESIGN").tags("CSS", "프론트엔드")
+			.type("TOY").devices("PC").langs("KO", "EN").cats("ETC", "CREATIVE").tags("CSS", "프론트엔드")
 			.created(68).launches(30, 5, 65).views(160, 1, 67).likes(6, 5, 60);
 		p.service("regex", "f", "Regex Tester", "Test regular expressions with live highlighting")
-			.type("TOY").devices("PC").langs("EN").cats("DEV_TOOLS").tags("regex", "개발도구").created(80)
+			.type("TOY").devices("PC").langs("EN").cats("ETC").tags("regex", "개발도구").created(80)
 			.launches(15, 10, 75).views(90, 2, 78);
 		p.service("books", "g", "독서 기록장", "읽은 책과 밑줄 친 문장을 모아 두는 기록장")
 			.cats("LIFE", "LEARNING").tags("독서", "기록").created(42).launches(18, 2, 40).views(100, 1, 41)
@@ -348,10 +348,10 @@ final class DemoContent {
 			.type("TOY").cats("ETC", "PLAY").tags("롤링페이퍼", "축하").created(18).launches(12, 1, 16)
 			.views(80, 0.5, 17);
 		p.service("timetable", "h", "대학 시간표 짜기", "강의를 끌어다 놓으면 겹치는 시간을 알려 줘요")
-			.devices("PC").cats("UTILITY", "LEARNING").tags("시간표", "대학생").created(85).launches(20, 30, 80)
+			.devices("PC").cats("TOOLS", "LEARNING").tags("시간표", "대학생").created(85).launches(20, 30, 80)
 			.views(110, 5, 84);
 		p.service("fonts", "j", "폰트 미리보기", "내 문장으로 무료 한글 폰트를 비교해요")
-			.devices("PC").cats("DESIGN", "UTILITY").tags("폰트", "디자인").created(16).launches(10, 0.5, 15)
+			.devices("PC").cats("CREATIVE", "TOOLS").tags("폰트", "디자인").created(16).launches(10, 0.5, 15)
 			.views(70, 0.2, 15);
 		p.service("tarot", "k", "타로 한 장", "오늘의 운세를 카드 한 장으로")
 			.type("TOY").devices("MOBILE").cats("PLAY", "ETC").tags("타로", "운세").created(12).launches(14, 0.5, 11)
@@ -359,12 +359,12 @@ final class DemoContent {
 		p.service("chords", "f", "기타 코드 사전", "코드 이름을 누르면 운지법을 보여 줘요")
 			.cats("ETC", "LEARNING").tags("기타", "음악").created(95).launches(10, 40, 90).views(60, 10, 90);
 		p.service("subway", "k", "지하철 막차 알리미", "지금 출발하면 막차를 탈 수 있는지 알려 줘요")
-			.devices("MOBILE").cats("UTILITY", "LIFE").tags("지하철", "막차").created(57)
+			.devices("MOBILE").cats("TOOLS", "LIFE").tags("지하철", "막차").created(57)
 			.stopped("운행 시간표 데이터를 갱신하고 있어요.").launches(25, 20, 55).views(130, 1, 56);
 		p.service("pronounce", "g", "Speak Check", "Record your English and compare it with native audio")
 			.langs("EN").cats("LEARNING").tags("영어", "발음").created(37).launches(12, 2, 35).views(80, 1, 36);
 		p.service("colorpick", "f", "사진 색감 추출기", "사진의 분위기 색을 코드로 뽑아 줘요")
-			.cats("DESIGN").tags("색상", "사진").created(9).launches(8, 0.5, 8).views(50, 0.2, 8);
+			.cats("CREATIVE").tags("색상", "사진").created(9).launches(8, 0.5, 8).views(50, 0.2, 8);
 
 		extraServices(p);
 
@@ -574,36 +574,36 @@ final class DemoContent {
 
 	/** 이름·소개·카테고리·유형·가격·기기·언어·태그·등록 경과일 */
 	private static final String[][] EXTRAS = {
-			{ "x01", "mo", "오늘 할 일 셋", "하루 할 일을 딱 세 개만 적는 미니 투두", "PRODUCTIVITY", "TOY", "FREE", "PC,MOBILE", "KO", "할일,투두", "14" },
-			{ "x02", "hana", "코드 스니펫 노트", "자주 쓰는 코드 조각을 태그로 모아 두는 노트", "DEV_TOOLS", "SIDE", "FREE", "PC", "KO,EN", "코드,스니펫", "48" },
-			{ "x03", "studio", "웹툰 콘티 보드", "칸 나누기와 말풍선 배치를 연습하는 콘티 도구", "DESIGN", "SIDE", "FREEMIUM", "PC", "KO", "웹툰,콘티,그림", "62" },
+			{ "x01", "mo", "오늘 할 일 셋", "하루 할 일을 딱 세 개만 적는 미니 투두", "TOOLS", "TOY", "FREE", "PC,MOBILE", "KO", "할일,투두", "14" },
+			{ "x02", "hana", "코드 스니펫 노트", "자주 쓰는 코드 조각을 태그로 모아 두는 노트", "ETC", "SIDE", "FREE", "PC", "KO,EN", "코드,스니펫", "48" },
+			{ "x03", "studio", "웹툰 콘티 보드", "칸 나누기와 말풍선 배치를 연습하는 콘티 도구", "CREATIVE", "SIDE", "FREEMIUM", "PC", "KO", "웹툰,콘티,그림", "62" },
 			{ "x04", "rain", "비 오는 날 플레이리스트", "날씨에 맞춰 노래를 골라 주는 플레이리스트", "PLAY,LIFE", "TOY", "FREE", "MOBILE", "KO", "음악,날씨", "23" },
-			{ "x05", "toy", "사다리 게임 만들기", "참가자와 결과를 넣으면 바로 사다리를 그려요", "PLAY,UTILITY", "TOY", "FREE", "PC,MOBILE", "KO", "게임,사다리", "77" },
-			{ "x06", "jun", "API 응답 비교기", "두 JSON 응답의 차이를 색으로 보여 줘요", "DEV_TOOLS", "SIDE", "FREE", "PC", "EN", "API,diff,개발도구", "36" },
-			{ "x07", "sena", "인터뷰 질문 카드", "직무별 면접 질문을 카드로 뽑아 연습해요", "LEARNING,PRODUCTIVITY", "SIDE", "FREE", "PC,MOBILE", "KO", "면접,취업", "29" },
-			{ "x08", "beta", "팀 회고 보드", "스프린트 회고를 카드로 모으고 투표해요", "PRODUCTIVITY", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "회고,협업,애자일", "88" },
+			{ "x05", "toy", "사다리 게임 만들기", "참가자와 결과를 넣으면 바로 사다리를 그려요", "PLAY,TOOLS", "TOY", "FREE", "PC,MOBILE", "KO", "게임,사다리", "77" },
+			{ "x06", "jun", "API 응답 비교기", "두 JSON 응답의 차이를 색으로 보여 줘요", "ETC", "SIDE", "FREE", "PC", "EN", "API,diff,개발도구", "36" },
+			{ "x07", "sena", "인터뷰 질문 카드", "직무별 면접 질문을 카드로 뽑아 연습해요", "LEARNING,TOOLS", "SIDE", "FREE", "PC,MOBILE", "KO", "면접,취업", "29" },
+			{ "x08", "beta", "팀 회고 보드", "스프린트 회고를 카드로 모으고 투표해요", "TOOLS", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "회고,협업,애자일", "88" },
 			{ "x09", "mo", "물 마시기 챌린지", "하루 물 섭취량을 컵 단위로 기록해요", "LIFE", "TOY", "FREE", "MOBILE", "KO", "건강,습관", "11" },
-			{ "x10", "hana", "깃허브 잔디 달력", "커밋 기록을 달력 이미지로 만들어 줘요", "DEV_TOOLS,DESIGN", "TOY", "FREE", "PC", "KO,EN", "깃허브,잔디", "54" },
-			{ "x11", "studio", "캐릭터 이름 짓기", "성격과 분위기를 고르면 캐릭터 이름을 추천해요", "DESIGN,PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "창작,이름", "40" },
+			{ "x10", "hana", "깃허브 잔디 달력", "커밋 기록을 달력 이미지로 만들어 줘요", "ETC,CREATIVE", "TOY", "FREE", "PC", "KO,EN", "깃허브,잔디", "54" },
+			{ "x11", "studio", "캐릭터 이름 짓기", "성격과 분위기를 고르면 캐릭터 이름을 추천해요", "CREATIVE,PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "창작,이름", "40" },
 			{ "x12", "rain", "동네 날씨 일기", "오늘 날씨와 기분을 함께 남기는 짧은 일기", "LIFE", "SIDE", "FREE", "MOBILE", "KO", "일기,날씨", "33" },
 			{ "x13", "toy", "숫자 야구", "세 자리 숫자를 맞히는 추리 게임", "PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "게임,추리", "95" },
-			{ "x14", "jun", "커밋 메시지 린터", "커밋 메시지 규칙을 붙여 넣고 검사해요", "DEV_TOOLS", "SIDE", "FREE", "PC", "KO,EN", "깃,커밋", "18" },
-			{ "x15", "sena", "발표 타이머", "발표 시간과 남은 슬라이드를 함께 보여 줘요", "PRODUCTIVITY,UTILITY", "TOY", "FREE", "PC", "KO", "발표,타이머", "57" },
-			{ "x16", "beta", "고객 문의 템플릿", "자주 받는 문의에 쓸 답변 템플릿 모음", "PRODUCTIVITY", "COMMERCIAL", "PAID", "PC", "KO", "CS,템플릿", "70" },
-			{ "x17", "mo", "자취방 체크리스트", "방 보러 갈 때 확인할 항목을 체크해요", "LIFE,UTILITY", "TOY", "FREE", "MOBILE", "KO", "자취,부동산", "26" },
-			{ "x18", "hana", "SQL 연습장", "예제 테이블로 바로 쿼리를 연습해요", "LEARNING,DEV_TOOLS", "SIDE", "FREE", "PC", "KO", "SQL,DB,공부", "64" },
-			{ "x19", "studio", "컬러 팔레트 퀴즈", "색 이름과 색을 맞히는 디자인 감각 퀴즈", "DESIGN,PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "색상,퀴즈", "21" },
+			{ "x14", "jun", "커밋 메시지 린터", "커밋 메시지 규칙을 붙여 넣고 검사해요", "ETC", "SIDE", "FREE", "PC", "KO,EN", "깃,커밋", "18" },
+			{ "x15", "sena", "발표 타이머", "발표 시간과 남은 슬라이드를 함께 보여 줘요", "TOOLS", "TOY", "FREE", "PC", "KO", "발표,타이머", "57" },
+			{ "x16", "beta", "고객 문의 템플릿", "자주 받는 문의에 쓸 답변 템플릿 모음", "TOOLS", "COMMERCIAL", "PAID", "PC", "KO", "CS,템플릿", "70" },
+			{ "x17", "mo", "자취방 체크리스트", "방 보러 갈 때 확인할 항목을 체크해요", "LIFE,TOOLS", "TOY", "FREE", "MOBILE", "KO", "자취,부동산", "26" },
+			{ "x18", "hana", "SQL 연습장", "예제 테이블로 바로 쿼리를 연습해요", "LEARNING,ETC", "SIDE", "FREE", "PC", "KO", "SQL,DB,공부", "64" },
+			{ "x19", "studio", "컬러 팔레트 퀴즈", "색 이름과 색을 맞히는 디자인 감각 퀴즈", "CREATIVE,PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "색상,퀴즈", "21" },
 			{ "x20", "rain", "주말 산책 코스 추천", "걸을 시간을 넣으면 근처 산책 코스를 골라요", "LIFE", "SIDE", "FREE", "MOBILE", "KO", "산책,주말", "44" },
 			{ "x21", "toy", "밸런스 투표방", "친구들과 밸런스 질문에 투표하는 방 만들기", "PLAY", "TOY", "FREE", "MOBILE", "KO", "투표,게임", "15" },
-			{ "x22", "jun", "정규식 치트시트", "자주 쓰는 정규식 패턴을 예제와 함께 정리", "DEV_TOOLS,LEARNING", "TOY", "FREE", "PC", "KO,EN", "정규식,치트시트", "100" },
-			{ "x23", "sena", "자기소개서 글자 수 세기", "공백 포함·제외 글자 수와 바이트를 세어 줘요", "UTILITY,PRODUCTIVITY", "TOY", "FREE", "PC,MOBILE", "KO", "취업,글자수", "39" },
-			{ "x24", "beta", "온라인 화이트보드", "링크 하나로 함께 그리는 화이트보드", "PRODUCTIVITY,DESIGN", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "협업,화이트보드", "82" },
+			{ "x22", "jun", "정규식 치트시트", "자주 쓰는 정규식 패턴을 예제와 함께 정리", "ETC,LEARNING", "TOY", "FREE", "PC", "KO,EN", "정규식,치트시트", "100" },
+			{ "x23", "sena", "자기소개서 글자 수 세기", "공백 포함·제외 글자 수와 바이트를 세어 줘요", "TOOLS", "TOY", "FREE", "PC,MOBILE", "KO", "취업,글자수", "39" },
+			{ "x24", "beta", "온라인 화이트보드", "링크 하나로 함께 그리는 화이트보드", "TOOLS,CREATIVE", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "협업,화이트보드", "82" },
 			{ "x25", "mo", "가습기 청소 알림", "가습기·필터 교체 주기를 알려 줘요", "LIFE", "TOY", "FREE", "MOBILE", "KO", "알림,생활", "52" },
-			{ "x26", "hana", "README 생성기", "프로젝트 정보를 넣으면 README 초안을 만들어요", "DEV_TOOLS,PRODUCTIVITY", "SIDE", "FREE", "PC", "KO,EN", "README,문서", "31" },
-			{ "x27", "studio", "손글씨 폰트 테스트", "내 문장으로 손글씨 폰트를 비교해요", "DESIGN", "TOY", "FREE", "PC", "KO", "폰트,손글씨", "68" },
+			{ "x26", "hana", "README 생성기", "프로젝트 정보를 넣으면 README 초안을 만들어요", "ETC,TOOLS", "SIDE", "FREE", "PC", "KO,EN", "README,문서", "31" },
+			{ "x27", "studio", "손글씨 폰트 테스트", "내 문장으로 손글씨 폰트를 비교해요", "CREATIVE", "TOY", "FREE", "PC", "KO", "폰트,손글씨", "68" },
 			{ "x28", "toy", "끝말잇기 봇", "혼자서도 할 수 있는 끝말잇기 상대", "PLAY,LEARNING", "TOY", "FREE", "PC,MOBILE", "KO", "게임,단어", "47" },
-			{ "x29", "jun", "HTTP 상태 코드 사전", "상태 코드의 뜻과 쓰임을 예시로 설명해요", "DEV_TOOLS,LEARNING", "TOY", "FREE", "PC", "KO,EN", "HTTP,개발도구", "73" },
-			{ "x30", "sena", "스터디 시간표 공유", "스터디원끼리 가능한 시간을 겹쳐 보여 줘요", "LEARNING,UTILITY", "SIDE", "FREE", "PC,MOBILE", "KO", "스터디,일정", "24" }
+			{ "x29", "jun", "HTTP 상태 코드 사전", "상태 코드의 뜻과 쓰임을 예시로 설명해요", "ETC,LEARNING", "TOY", "FREE", "PC", "KO,EN", "HTTP,개발도구", "73" },
+			{ "x30", "sena", "스터디 시간표 공유", "스터디원끼리 가능한 시간을 겹쳐 보여 줘요", "LEARNING,TOOLS", "SIDE", "FREE", "PC,MOBILE", "KO", "스터디,일정", "24" }
 	};
 
 	/** 키·아이디·닉네임·가입 경과일·소개 */

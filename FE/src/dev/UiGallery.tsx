@@ -15,6 +15,8 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/Switch";
 import { Tabs } from "@/components/ui/Tabs";
 import { Toast } from "@/components/ui/Toast";
+import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
+import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
 import { SEED_USERS } from "@/api/mock/seed";
 import { pathFor, safeBackPath } from "@/lib/routes";
 import { DEV_ONLY_MARKER } from "./marker";
@@ -96,11 +98,45 @@ function Section({
   );
 }
 
+const SAMPLE_MD = `# 2주차 회고
+
+이번 주는 **로그인 흐름**을 정리하고 *공유 미리보기*를 붙였다. 설정 값은 \`NEXT_PUBLIC_SITE_URL\`로 받는다.
+
+## 잘한 점
+
+- 정책서 기준으로 화면 문구를 맞췄다
+- 테스트를 먼저 썼다
+  - 서비스 미리보기 테스트
+
+## 아쉬운 점
+
+1. 배포 전에 카카오 캐시를 확인하지 못했다
+2. 편집기 도구를 아직 고르지 못했다
+
+> 다음 주에는 실시간 서식 편집기를 붙인다.
+
+- [x] 공유 미리보기 PR 머지
+- [ ] 한국어 조합 입력 확인
+
+\`\`\`ts
+export const done = true;
+\`\`\`
+
+| 항목 | 상태 |
+| --- | --- |
+| 홈 미리보기 | 완료 |
+
+[WEBTER](https://app.webter.store/) · [실행 링크](javascript:alert(1))
+
+<img src=x onerror="alert(1)">
+`;
+
 export function UiGallery() {
   const [tab, setTab] = useState("a");
   const [seg, setSeg] = useState("x");
   const [sw, setSw] = useState(true);
   const [modal, setModal] = useState(false);
+  const [md, setMd] = useState(SAMPLE_MD);
   const [toast, setToast] = useState<null | {
     msg: string;
     err?: boolean;
@@ -313,6 +349,25 @@ export function UiGallery() {
               {String(safeBackPath("/mypage"))} ·{" "}
               {String(safeBackPath("//evil.example"))} ·{" "}
               {String(safeBackPath("https://evil.example"))}
+            </div>
+          </div>
+        </Section>
+
+        <Section title="회고 편집기 · 읽기 화면">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+              gap: 24,
+              alignItems: "start",
+            }}
+          >
+            <MarkdownEditor value={md} onChange={setMd} />
+            <div>
+              <div style={{ marginBottom: 8, fontSize: 13, fontWeight: 700 }}>
+                읽기 화면
+              </div>
+              <MarkdownViewer>{md}</MarkdownViewer>
             </div>
           </div>
         </Section>

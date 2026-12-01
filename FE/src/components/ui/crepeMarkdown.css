@@ -1,0 +1,153 @@
+/*
+ * 회고 편집기(Crepe)의 글 스타일. 쓰는 화면(.wt-crepe-edit)과 읽는 화면(.wt-crepe-view)이 같은 규칙을 쓴다.
+ * 크기·여백은 서비스 소개 등 마크다운 읽기 화면(MarkdownContent)과 맞춘다.
+ */
+.wt-crepe .milkdown {
+  --crepe-color-background: transparent;
+  --crepe-color-on-background: var(--color-ink);
+  --crepe-color-surface: var(--color-light);
+  --crepe-color-on-surface: var(--color-ink);
+  --crepe-color-on-surface-variant: var(--color-muted);
+  --crepe-color-outline: var(--color-border);
+  --crepe-color-primary: var(--color-navy);
+  --crepe-color-hover: var(--color-light);
+  --crepe-color-selected: var(--color-navy-100);
+  --crepe-color-inline-code: var(--color-ink);
+  --crepe-font-default: var(--font-sans);
+  --crepe-font-title: var(--font-sans);
+  --crepe-font-code: var(--font-mono);
+  background: transparent;
+}
+
+.wt-crepe .milkdown .ProseMirror {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+  outline: none;
+}
+.wt-crepe-edit .milkdown .ProseMirror {
+  min-height: 360px;
+  padding: 20px 24px 24px 56px;
+}
+.wt-crepe-view .milkdown .ProseMirror {
+  padding: 0;
+}
+
+.wt-crepe .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: normal;
+  line-height: 1.4;
+  padding: 0;
+}
+.wt-crepe .milkdown .ProseMirror h1 {
+  margin: 24px 0 12px;
+  font-size: 26px;
+}
+.wt-crepe .milkdown .ProseMirror h2 {
+  margin: 20px 0 8px;
+  font-size: var(--text-22);
+}
+.wt-crepe .milkdown .ProseMirror :is(h3, h4, h5, h6) {
+  margin: 16px 0 8px;
+  font-size: var(--text-18);
+}
+.wt-crepe .milkdown .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.wt-crepe .milkdown .ProseMirror p {
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--color-ink);
+  padding: 0;
+}
+.wt-crepe .milkdown .ProseMirror :is(ul, ol) {
+  margin: 12px 0;
+  padding-left: 4px;
+  list-style: none;
+}
+.wt-crepe .milkdown .ProseMirror li {
+  margin: 4px 0;
+}
+.wt-crepe .milkdown .ProseMirror li p {
+  margin: 0;
+}
+.wt-crepe .milkdown .milkdown-list-item-block .list-item {
+  gap: 4px;
+  align-items: flex-start;
+}
+.wt-crepe .milkdown .milkdown-list-item-block .label-wrapper {
+  height: 27px;
+  color: var(--color-muted);
+}
+.wt-crepe .milkdown .ProseMirror blockquote {
+  margin: 16px 0;
+  padding: 0 0 0 16px;
+  border-left: 4px solid var(--color-border);
+  color: var(--color-muted);
+}
+/* Crepe가 따로 그리는 인용 세로줄은 끄고 위 테두리 하나만 쓴다 */
+.wt-crepe .milkdown .ProseMirror blockquote::before {
+  display: none;
+}
+.wt-crepe .milkdown .ProseMirror blockquote p {
+  color: var(--color-muted);
+}
+.wt-crepe .milkdown .ProseMirror pre {
+  margin: 16px 0;
+  padding: 16px;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-light);
+  font-family: var(--font-mono);
+  font-size: var(--text-13);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.wt-crepe .milkdown .ProseMirror code {
+  border-radius: var(--radius-sm);
+  background: var(--color-light);
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--color-ink);
+}
+.wt-crepe .milkdown .ProseMirror pre code {
+  padding: 0;
+  font-size: inherit;
+}
+.wt-crepe .milkdown .ProseMirror table {
+  margin: 16px 0;
+  width: 100%;
+  border-collapse: collapse;
+}
+.wt-crepe .milkdown .ProseMirror :is(td, th) {
+  border: 1px solid var(--color-border);
+  padding: 8px;
+  text-align: left;
+}
+.wt-crepe .milkdown .ProseMirror th {
+  background: var(--color-light);
+  font-weight: 700;
+}
+.wt-crepe .milkdown .ProseMirror hr {
+  margin: 24px 0;
+  height: 1px;
+  border: 0;
+  background: var(--color-border);
+}
+.wt-crepe .milkdown .ProseMirror a {
+  color: var(--color-navy);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wt-crepe .milkdown .ProseMirror strong {
+  font-weight: 700;
+}
+.wt-crepe .milkdown .ProseMirror img {
+  max-width: 100%;
+}

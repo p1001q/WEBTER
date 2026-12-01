@@ -23,29 +23,19 @@ const CAT_GLYPH: Record<string, ReactNode> = {
       <path d="M7 10v5c2 2 8 2 10 0v-5" />
     </>
   ),
-  prod: (
+  tools: (
     <>
       <rect x="4" y="5" width="16" height="15" rx="2" />
       <path d="M4 10h16M9 3v4M15 3v4" />
       <path d="M8 14l2 2 4-4" />
     </>
   ),
-  design: (
+  creative: (
     <>
       <path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-1-.8-1.4-.8-2.4 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.6-4-8.4-9-8.4z" />
       <circle cx="7.5" cy="11" r="1" />
       <circle cx="10" cy="7" r="1" />
       <circle cx="14.5" cy="7" r="1" />
-    </>
-  ),
-  util: (
-    <>
-      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z" />
-    </>
-  ),
-  dev: (
-    <>
-      <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12" />
     </>
   ),
   etc: (

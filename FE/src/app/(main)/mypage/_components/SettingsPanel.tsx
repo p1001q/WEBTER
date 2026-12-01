@@ -6,6 +6,13 @@ import {
   normalizeLink,
   PROFILE_LINK_MAX,
 } from "@/domain/profileLinks";
+import {
+  CONTACT_EMAIL_DOMAINS,
+  contactEmailCheck,
+  joinContactEmail,
+  normalizeContactEmail,
+  splitContactEmail,
+} from "@/domain/contactEmail";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, LinkKind } from "@/api/types";
 import { Avatar } from "@/components/ui/Avatar";
@@ -56,6 +63,11 @@ export function SettingsPanel() {
   const [nick, setNick] = useState(me.nick);
   const [handle, setHandle] = useState(me.handle);
   const [bio, setBio] = useState(me.bio || "");
+  const [emailDraft, setEmailDraft] = useState(() =>
+    splitContactEmail(me.contactEmail),
+  );
+  const contactEmail = joinContactEmail(emailDraft);
+  const emailErr = contactEmailCheck(contactEmail);
   const [links, setLinks] = useState<[LinkKind, string][]>(
     me.links.map((l) => [...l]),
   );
@@ -83,6 +95,8 @@ export function SettingsPanel() {
     nick !== me.nick ||
     handle !== me.handle ||
     bio !== (me.bio || "") ||
+    normalizeContactEmail(contactEmail) !==
+      normalizeContactEmail(me.contactEmail) ||
     JSON.stringify(links.filter((l) => l[1].trim())) !==
       JSON.stringify(me.links) ||
     JSON.stringify(cats) !== JSON.stringify(me.interests || []) ||
@@ -100,6 +114,7 @@ export function SettingsPanel() {
     hc.state === "ok" &&
     nc.state === "ok" &&
     linkErrs.every((e) => !e) &&
+    !emailErr &&
     !dupKind;
   const pickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -133,6 +148,7 @@ export function SettingsPanel() {
     setNick(me.nick);
     setHandle(me.handle);
     setBio(me.bio || "");
+    setEmailDraft(splitContactEmail(me.contactEmail));
     setLinks(me.links.map((l) => [...l]));
     setCats(me.interests || []);
     setAvatarDraft(undefined);
@@ -152,6 +168,7 @@ export function SettingsPanel() {
       nick,
       handle,
       bio,
+      contactEmail: normalizeContactEmail(contactEmail),
       links: sent,
       interests: cats,
       ...(avatarChanged && { avatarImg: avatar }),
@@ -275,6 +292,77 @@ export function SettingsPanel() {
             </div>
           </div>
           <div className={fieldClass}>
+            <label className={labelClass} htmlFor={P + "set-email"}>
+              연락 이메일 <span className={optionalClass}>선택</span>
+            </label>
+            <div
+              role="group"
+              aria-label="연락 이메일"
+              className="grid grid-cols-[1fr_auto_140px] gap-2"
+            >
+              <input
+                id={P + "set-email"}
+                className={cx(inputClass, emailErr && "border-wine!")}
+                aria-label="이메일 앞부분"
+                aria-invalid={!!emailErr}
+                autoComplete="off"
+                inputMode="email"
+                spellCheck={false}
+                value={emailDraft.local}
+                onChange={(e) =>
+                  setEmailDraft({ ...emailDraft, local: e.target.value })
+                }
+              />
+              <span className="self-center text-muted" aria-hidden>
+                @
+              </span>
+              <select
+                className={selectClass}
+                aria-label="이메일 도메인"
+                value={emailDraft.domain}
+                onChange={(e) =>
+                  setEmailDraft({ ...emailDraft, domain: e.target.value })
+                }
+              >
+                {CONTACT_EMAIL_DOMAINS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+                <option value="custom">직접 입력</option>
+              </select>
+              {emailDraft.domain === "custom" && (
+                <input
+                  className={cx(
+                    inputClass,
+                    "col-span-3",
+                    emailErr && "border-wine!",
+                  )}
+                  aria-label="도메인 직접 입력"
+                  aria-invalid={!!emailErr}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="example.com"
+                  value={emailDraft.customDomain}
+                  onChange={(e) =>
+                    setEmailDraft({
+                      ...emailDraft,
+                      customDomain: e.target.value,
+                    })
+                  }
+                />
+              )}
+            </div>
+            {emailErr ? (
+              <FieldMessage state="err">{emailErr}</FieldMessage>
+            ) : (
+              <span className={helpClass}>
+                입력하면 프로필을 보는 누구에게나 공개돼요. 로그인 이메일과는
+                별개예요.
+              </span>
+            )}
+          </div>
+          <div className={fieldClass}>
             <label className={labelClass} htmlFor={P + "set-bio"}>
               한 줄 소개 <span className={optionalClass}>선택</span>
               <span className={counterClass}>{bio.length}/80</span>
@@ -347,7 +435,7 @@ export function SettingsPanel() {
                 같은 종류의 링크는 하나만 저장할 수 있어요.
               </FieldMessage>
             )}
-            {links.length < 5 && nextLinkKind && (
+            {links.length < POLICY.maxProfileLinks && nextLinkKind && (
               <Button
                 variant="ghost"
                 size="sm"

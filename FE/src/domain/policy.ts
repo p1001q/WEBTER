@@ -6,12 +6,11 @@ export const POLICY = {
   trendingDays: 3, // 정책서 5.5 트렌딩 최근 3일 — 확정
   popularPeriods: ["w", "m", "all"] as const,
   popularDefault: "m" as "w" | "m" | "all", // 주간/월간/전체, 기본 월간
-  aiLimitGuest: 3, // 정책서 5.4 — 제안값
-  aiLimitMember: 20, // 정책서 5.4 — 제안값
   reportThreshold: 3, // 정책서 8 자동 임시 비공개 — 제안값
   dailyRegisterLimit: 5, // 정책서 4.7 — 확정: 회원당 하루 5개, 서버 제한과 동일
   maxCategories: 3, // 정책서 4.8 — 제안값
-  maxTags: 5, // 정책서 4.1 — 확정
+  maxProfileLinks: 6, // 정책서 2.2 외부 링크 최대 6개 — 확정, 서버 제한과 동일
+  maxTags: 10, // 정책서 4.1 — 확정: 서버 제한과 동일
   maxPreviewImages: 8, // 정책서 4.4 — 확정
   imageMaxMB: 5, // 정책서 4.4 — 확정
   imageTypes: ["image/jpeg", "image/png", "image/webp"],
@@ -26,6 +25,7 @@ export const POLICY = {
   nickMin: 1, // 정책서 2.1 닉네임 — 확정: 최소 1글자
   nickMax: 9, // 공백 포함 실제 글자 수. 한글·영문·숫자·공백을 각각 1글자로 센다
   replyPerReview: 1, // 정책서 6.2 — 제안값
+  reflectionBodyMax: 10000, // 회고 본문 글자 수 — 서버 검증과 같다
 } as const;
 
 /* 표현 설정 — 화면 제안값(정책 아님) */
