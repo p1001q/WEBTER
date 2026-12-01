@@ -3,6 +3,7 @@ package com.webter.domain.user;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -83,6 +84,33 @@ class UserActivityApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.serviceCount").value(1))
 			.andExpect(jsonPath("$.data.receivedLikes").value(1))
 			.andExpect(jsonPath("$.data.email").doesNotExist());
+	}
+
+	@Test
+	void publicProfileShowsContactEmailOnlyWhenEntered() throws Exception {
+		jdbc.update("UPDATE users SET contact_email = 'hello@maker.example.test' WHERE user_id = ?", maker.getId());
+		em.clear();
+		mockMvc.perform(get("/api/users/" + maker.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.contactEmail").value("hello@maker.example.test"))
+			.andExpect(jsonPath("$.data.email").doesNotExist());
+		mockMvc.perform(get("/api/users/" + fan.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.contactEmail").value(nullValue()));
+	}
+
+	@Test
+	void moderatedProfileHidesContactEmail() throws Exception {
+		jdbc.update("UPDATE users SET contact_email = 'hello@fan.example.test', visibility_status = 'TEMP_HIDDEN' WHERE user_id = ?",
+				fan.getId());
+		em.clear();
+		mockMvc.perform(get("/api/users/" + fan.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.moderated").value(true))
+			.andExpect(jsonPath("$.data.contactEmail").value(nullValue()));
+		// 본인 계정 응답에는 저장된 값이 그대로 있다
+		mockMvc.perform(get("/api/auth/session").with(as(fan)))
+			.andExpect(jsonPath("$.data.member.contactEmail").value("hello@fan.example.test"));
 	}
 
 	@Test

@@ -1,6 +1,8 @@
 package com.webter.domain.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -286,6 +288,109 @@ class MemberApiTests extends DomainFixtureTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("COMMON_400_01"));
 		}
+	}
+
+	@Test
+	void allSixLinkKindsCanBeSavedButSevenLinksAreRejected() throws Exception {
+		User user = createUser("six_links");
+		String six = """
+				{"kind":"github","url":"github.com/maker"},
+				{"kind":"instagram","url":"instagram.com/maker"},
+				{"kind":"velog","url":"velog.io/@maker"},
+				{"kind":"notion","url":"maker.notion.site"},
+				{"kind":"naver_blog","url":"blog.naver.com/maker"},
+				{"kind":"tistory","url":"maker.tistory.com"}""";
+		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(profile("six_links", "닉네임", "\"\"", "[" + six + "]", "[]")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.links[*].kind",
+					contains("github", "instagram", "naver_blog", "notion", "tistory", "velog")));
+
+		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(profile("six_links", "닉네임", "\"\"",
+					"[" + six + ",{\"kind\":\"github\",\"url\":\"github.com/other\"}]", "[]")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("COMMON_400_01"))
+			.andExpect(jsonPath("$.data.links").value("외부 링크는 최대 6개까지 입력할 수 있습니다."));
+		assertThat(count("SELECT count(*) FROM jsonb_object_keys((SELECT profile_links FROM users WHERE user_id = ?))",
+				user.getId())).isEqualTo(6);
+	}
+
+	static String withContactEmail(String json, String contactEmail) {
+		return json.substring(0, json.length() - 1) + ",\"contactEmail\":" + contactEmail + "}";
+	}
+
+	@Test
+	void contactEmailIsSavedSeparatelyFromLoginEmailAndCanBeCleared() throws Exception {
+		User user = createUser("contact_me");
+		flushAndClear();
+		jdbc.update("UPDATE users SET email = 'login@example.test' WHERE user_id = ?", user.getId());
+		String base = profile("contact_me", "닉네임", "\"\"", "[]", "[]");
+
+		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(withContactEmail(base, "\"  Maker.Dev_01+web%team@mail-box.example.co  \"")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.contactEmail").value("Maker.Dev_01+web%team@mail-box.example.co"))
+			.andExpect(jsonPath("$.data.email").value("login@example.test"));
+		assertThat(jdbc.queryForObject("SELECT contact_email FROM users WHERE user_id = ?", String.class, user.getId()))
+			.isEqualTo("Maker.Dev_01+web%team@mail-box.example.co");
+		mockMvc.perform(get("/api/auth/session").with(as(user)))
+			.andExpect(jsonPath("$.data.member.contactEmail").value("Maker.Dev_01+web%team@mail-box.example.co"));
+
+		// 비우면 null로 저장하고 조회에도 값이 없다. 생략해도 같다.
+		for (String empty : List.of("\"   \"", "\"\"", "null")) {
+			jdbc.update("UPDATE users SET contact_email = 'old@example.test' WHERE user_id = ?", user.getId());
+			flushAndClear();
+			mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(withContactEmail(base, empty)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.contactEmail").value(nullValue()));
+			assertThat(jdbc.queryForObject("SELECT contact_email FROM users WHERE user_id = ?", String.class,
+					user.getId())).isNull();
+		}
+		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(base))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.contactEmail").value(nullValue()));
+		mockMvc.perform(get("/api/auth/session").with(as(user)))
+			.andExpect(jsonPath("$.data.member.contactEmail").value(nullValue()))
+			.andExpect(jsonPath("$.data.member.email").value("login@example.test"));
+	}
+
+	@Test
+	void malformedContactEmailIsRejected() throws Exception {
+		User user = createUser("bad_contact");
+		flushAndClear();
+		jdbc.update("UPDATE users SET contact_email = 'keep@example.test' WHERE user_id = ?", user.getId());
+		String base = profile("bad_contact", "닉네임", "\"\"", "[]", "[]");
+		for (String bad : List.of("maker", "maker@", "@example.com", "maker@example", "maker@@example.com",
+				"ma ker@example.com", "메이커@example.com", "maker!@example.com", "maker@exa_mple.com",
+				"maker@-example.com", "maker@example-.com", "maker@example..com", "maker@example.c",
+				"maker@example.c0m", "maker@example.123", "a".repeat(65) + "@example.com",
+				"maker@" + "a".repeat(245) + ".com")) {
+			mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(withContactEmail(base, "\"" + bad + "\"")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("USER_400_05"))
+				.andExpect(jsonPath("$.message").value("연락 이메일 형식이 올바르지 않습니다. 예: name@example.com"));
+		}
+		assertThat(jdbc.queryForObject("SELECT contact_email FROM users WHERE user_id = ?", String.class, user.getId()))
+			.isEqualTo("keep@example.test");
+
+		// 앞부분 64자, 전체 254자는 허용한다.
+		String longest = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(57) + ".com";
+		assertThat(longest).hasSize(254);
+		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(withContactEmail(base, "\"" + longest + "\"")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.contactEmail").value(longest));
 	}
 
 	@Test

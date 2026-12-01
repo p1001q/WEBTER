@@ -113,7 +113,10 @@ export interface User {
   handle: string;
   color: string;
   bio: string;
+  /** 로그인 계정 이메일(본인에게만 내려온다) */
   email?: string;
+  /** 프로필에 공개하는 연락 이메일(선택). 로그인 이메일과 별개다 */
+  contactEmail?: string | null;
   role?: "USER" | "ADMIN";
   profileModerated?: boolean;
   links: [LinkKind, string][];

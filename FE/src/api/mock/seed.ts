@@ -24,6 +24,7 @@ export const SEED_USERS: Record<string, User> = {
     handle: "bori_tea",
     color: "#D9E4D2",
     bio: "친구랑 5분 안에 끝나는 게임만 만듭니다.",
+    contactEmail: "bori.tea@example.com",
     links: [
       ["github", "github.com/bori-tea-demo"],
       ["instagram", "instagram.com/bori.makes"],
