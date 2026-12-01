@@ -43,6 +43,7 @@ public class AccountService {
 			throw new BusinessException(UserErrorCode.INVALID_NICKNAME);
 		}
 		var links = ProfileLinks.toMap(request.links());
+		String contactEmail = ContactEmails.normalize(request.contactEmail());
 		List<Category> selected = categories.resolveActive(request.interests());
 		// 대소문자만 바꾸는 경우는 본인 아이디라 중복이 아니다
 		if (!request.username().equalsIgnoreCase(user.getUsername())
@@ -56,7 +57,8 @@ public class AccountService {
 			}
 			user.updateAvatar(avatarUrl.isEmpty() ? null : avatarUrl);
 		}
-		user.updateProfile(request.username(), request.nickname(), request.bio() == null ? "" : request.bio(), links);
+		user.updateProfile(request.username(), request.nickname(), request.bio() == null ? "" : request.bio(), links,
+				contactEmail);
 		try {
 			users.saveAndFlush(user);
 		}
