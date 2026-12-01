@@ -11,8 +11,11 @@ import com.webter.domain.user.exception.UserErrorCode;
 import com.webter.domain.user.repository.UserInterestRepository;
 import com.webter.domain.user.repository.UserRepository;
 import com.webter.domain.user.validation.NicknamePolicy;
+import com.webter.domain.user.validation.PublicIdPolicy;
 import com.webter.global.exception.BusinessException;
 import com.webter.global.exception.CommonErrorCode;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,11 @@ public class AccountService {
 
 	private final JdbcClient jdbc;
 
+	private final UsernameChanges usernameChanges;
+
+	private static final DateTimeFormatter NEXT_CHANGE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm(한국 시간)")
+		.withZone(ZoneId.of("Asia/Seoul"));
+
 	@Transactional
 	public MemberResponse updateProfile(UUID userId, UpdateProfileRequest request) {
 		User user = users.findLockedById(userId).orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED));
@@ -45,11 +53,20 @@ public class AccountService {
 		var links = ProfileLinks.toMap(request.links());
 		String contactEmail = ContactEmails.normalize(request.contactEmail());
 		List<Category> selected = categories.resolveActive(request.interests());
-		// 대소문자만 바꾸는 경우는 본인 아이디라 중복이 아니다
-		if (!request.username().equalsIgnoreCase(user.getUsername())
-				&& users.existsByUsernameIgnoreCase(request.username())) {
-			throw new BusinessException(UserErrorCode.USERNAME_DUPLICATED);
+		// 아이디는 소문자로 저장·비교한다. 같은 값이면 바꾸지 않는 것이라 중복·변경 제한을 보지 않는다.
+		String username = PublicIdPolicy.normalize(request.username());
+		boolean usernameChanged = !username.equals(user.getUsername());
+		if (usernameChanged) {
+			var status = usernameChanges.statusOf(userId);
+			if (status.remaining() == 0) {
+				throw new BusinessException(UserErrorCode.USERNAME_CHANGE_LIMIT, "아이디는 14일 안에 2번까지 바꿀 수 있습니다. "
+						+ NEXT_CHANGE_FORMAT.format(status.nextChangeAt()) + " 이후에 다시 바꿀 수 있습니다.");
+			}
+			if (users.existsByUsernameIgnoreCase(username)) {
+				throw new BusinessException(UserErrorCode.USERNAME_DUPLICATED);
+			}
 		}
+		String previousUsername = user.getUsername();
 		String avatarUrl = request.avatarUrl();
 		if (avatarUrl != null && !avatarUrl.equals(user.getAvatarUrl())) {
 			if (!avatarUrl.isEmpty()) {
@@ -57,7 +74,7 @@ public class AccountService {
 			}
 			user.updateAvatar(avatarUrl.isEmpty() ? null : avatarUrl);
 		}
-		user.updateProfile(request.username(), request.nickname(), request.bio() == null ? "" : request.bio(), links,
+		user.updateProfile(username, request.nickname(), request.bio() == null ? "" : request.bio(), links,
 				contactEmail);
 		try {
 			users.saveAndFlush(user);
@@ -69,6 +86,9 @@ public class AccountService {
 			}
 			throw e;
 		}
+		if (usernameChanged) {
+			usernameChanges.record(userId, previousUsername, username);
+		}
 		interests.deleteAll(interests.findAllWithCategoryByUserId(userId));
 		interests.flush();
 		short order = 1;
@@ -76,7 +96,7 @@ public class AccountService {
 			interests.save(UserInterest.builder().user(user).category(category).sortOrder(order++).build());
 		}
 		interests.flush();
-		return MemberResponse.of(user, selected.stream().map(Category::getCode).toList());
+		return MemberResponse.of(user, selected.stream().map(Category::getCode).toList(), usernameChanges.statusOf(userId));
 	}
 
 	/**

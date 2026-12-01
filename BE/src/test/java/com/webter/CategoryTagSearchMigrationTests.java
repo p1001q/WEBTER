@@ -30,6 +30,8 @@ class CategoryTagSearchMigrationTests {
 
 	static UUID carol = UUID.randomUUID();
 
+	static UUID mixedCase = UUID.randomUUID();
+
 	static long timer;
 
 	static long formatter;
@@ -48,6 +50,7 @@ class CategoryTagSearchMigrationTests {
 			jdbc.update("INSERT INTO users (user_id, username, nickname) VALUES (?, ?, ?)", id,
 					"u" + id.toString().substring(0, 8), "회원");
 		}
+		jdbc.update("INSERT INTO users (user_id, username, nickname) VALUES (?, 'Mixed.Case_Id', '대문자')", mixedCase);
 		timer = service(alice, "타이머", "PRODUCTIVITY", "UTILITY", "LIFE");
 		formatter = service(alice, "포매터", "DEV_TOOLS", "UTILITY", "ETC");
 		game = service(bob, "게임", "PLAY", "DESIGN");
@@ -194,6 +197,20 @@ class CategoryTagSearchMigrationTests {
 			.containsExactly("SERVICE_REGISTRATION");
 		assertThatThrownBy(() -> jdbc.update(
 				"INSERT INTO daily_usage (actor_key, usage_date, usage_type) VALUES ('guest2', current_date, 'AI_SEARCH')"))
+			.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	void existingUsernamesAreLowerCasedAndChangeHistoryTableExists() {
+		assertThat(jdbc.queryForObject("SELECT username FROM users WHERE user_id = ?", String.class, mixedCase))
+			.isEqualTo("mixed.case_id");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username <> lower(username)", Integer.class))
+			.isZero();
+		jdbc.update("INSERT INTO username_changes (user_id, old_username, new_username) VALUES (?, 'mixed.case_id', 'next_id')",
+				mixedCase);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM username_changes WHERE user_id = ?", Integer.class, mixedCase))
+			.isEqualTo(1);
+		assertThatThrownBy(() -> jdbc.update("UPDATE users SET username = 'Upper' WHERE user_id = ?", alice))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 

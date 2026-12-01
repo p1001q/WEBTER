@@ -17,6 +17,11 @@ public record ApiResponse<T>(boolean success, String code, String message, T dat
 		return new ApiResponse<>(false, errorCode.getCode(), errorCode.getMessage(), null);
 	}
 
+	/** 오류 코드의 기본 문구 대신 상황에 맞는 안내를 담는다. */
+	public static ApiResponse<Void> failWithMessage(ErrorCode errorCode, String message) {
+		return new ApiResponse<>(false, errorCode.getCode(), message, null);
+	}
+
 	// 입력 검증 실패처럼 필드별 상세를 data에 담을 때 쓴다
 	public static <T> ApiResponse<T> fail(ErrorCode errorCode, T data) {
 		return new ApiResponse<>(false, errorCode.getCode(), errorCode.getMessage(), data);

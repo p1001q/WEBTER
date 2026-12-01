@@ -139,7 +139,7 @@ class AuthApiTests extends IntegrationTest {
 			.content(body("Alice.01", "앨리스 Kim", "[\"ETC\",\"PLAY\"]", CONSENTS)))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.status").value("MEMBER"))
-			.andExpect(jsonPath("$.data.member.username").value("Alice.01"))
+			.andExpect(jsonPath("$.data.member.username").value("alice.01"))
 			.andExpect(jsonPath("$.data.member.role").value("USER"))
 			.andReturn();
 
