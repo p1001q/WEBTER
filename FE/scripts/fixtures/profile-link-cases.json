@@ -1,0 +1,422 @@
+[
+  {
+    "url": "github.com/maker",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "http://github.com/maker",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://www.github.com/maker/repo",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "HTTPS://GitHub.com/maker",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "  github.com/maker  ",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "\tgithub.com/maker\n",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com:443/maker",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker?tab=repositories#readme",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker/한글",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker?q=a[1]",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker/a%2Fb",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker/..foo",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker/a.b",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "https://github.com/maker/%E4%B8%AD",
+    "kind": "github",
+    "accepted": true
+  },
+  {
+    "url": "instagram.com/maker.01",
+    "kind": "instagram",
+    "accepted": true
+  },
+  {
+    "url": "https://www.instagram.com/maker_/",
+    "kind": "instagram",
+    "accepted": true
+  },
+  {
+    "url": "https://instagram.com/maker/?x=1",
+    "kind": "instagram",
+    "accepted": true
+  },
+  {
+    "url": "velog.io/@maker",
+    "kind": "velog",
+    "accepted": true
+  },
+  {
+    "url": "https://velog.io/@maker.dev/posts",
+    "kind": "velog",
+    "accepted": true
+  },
+  {
+    "url": "maker.notion.site",
+    "kind": "notion",
+    "accepted": true
+  },
+  {
+    "url": "https://team-1.notion.site/Page-abc?pvs=4",
+    "kind": "notion",
+    "accepted": true
+  },
+  {
+    "url": "blog.naver.com/maker_1",
+    "kind": "naver_blog",
+    "accepted": true
+  },
+  {
+    "url": "https://blog.naver.com/maker/",
+    "kind": "naver_blog",
+    "accepted": true
+  },
+  {
+    "url": "maker.tistory.com",
+    "kind": "tistory",
+    "accepted": true
+  },
+  {
+    "url": "https://a-b.tistory.com/123",
+    "kind": "tistory",
+    "accepted": true
+  },
+  {
+    "url": "maker.notion.site/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "kind": "notion",
+    "accepted": true
+  },
+  {
+    "url": "maker.notion.site/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "kind": "notion",
+    "accepted": false
+  },
+  {
+    "url": "javascript:alert(1)",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "ftp://github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/%2e%2e/",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/%2E%2E",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/..",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/../x",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/./x",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/%2e",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/.%2e/x",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/%2e%2e/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/%2e%2E/x",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": " github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker ",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/ma ker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker　",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker ",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/ma ker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/ma\u0001ker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker\u000b",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "\u000bgithub.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://user@github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://user:pw@github.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com:8080/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "http://github.com:443/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com:/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com.evil.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://evilgithub.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com@evil.com/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://other.example/maker",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker?a=\"b\"",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker?a=<b>",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/{x}",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a|b",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a^b",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a`b",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker\\x",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a%zz",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a%2",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/a[1]",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker#a#b",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker?q=%",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker",
+    "kind": "instagram",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker",
+    "kind": "notion",
+    "accepted": false
+  },
+  {
+    "url": "velog.io/maker",
+    "kind": "velog",
+    "accepted": false
+  },
+  {
+    "url": "https://velog.io/@",
+    "kind": "velog",
+    "accepted": false
+  },
+  {
+    "url": "https://blog.naver.com/",
+    "kind": "naver_blog",
+    "accepted": false
+  },
+  {
+    "url": "https://blog.naver.com/a/b",
+    "kind": "naver_blog",
+    "accepted": false
+  },
+  {
+    "url": "https://tistory.com",
+    "kind": "tistory",
+    "accepted": false
+  },
+  {
+    "url": "https://a.b.tistory.com/x",
+    "kind": "tistory",
+    "accepted": false
+  },
+  {
+    "url": "https://www.notion.so/page",
+    "kind": "notion",
+    "accepted": false
+  },
+  {
+    "url": "https://team.notion.site.example.com/page",
+    "kind": "notion",
+    "accepted": false
+  },
+  {
+    "url": "https://instagram.com/ma%2eker/../x",
+    "kind": "instagram",
+    "accepted": false
+  }
+]

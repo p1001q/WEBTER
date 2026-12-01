@@ -5,6 +5,7 @@ import {
   linkCheck,
   normalizeLink,
   PROFILE_LINK_MAX,
+  trimLink,
 } from "@/domain/profileLinks";
 import {
   CONTACT_EMAIL_DOMAINS,
@@ -97,7 +98,7 @@ export function SettingsPanel() {
     bio !== (me.bio || "") ||
     normalizeContactEmail(contactEmail) !==
       normalizeContactEmail(me.contactEmail) ||
-    JSON.stringify(links.filter((l) => l[1].trim())) !==
+    JSON.stringify(links.filter((l) => trimLink(l[1]))) !==
       JSON.stringify(me.links) ||
     JSON.stringify(cats) !== JSON.stringify(me.interests || []) ||
     avatarChanged;
@@ -108,8 +109,8 @@ export function SettingsPanel() {
   // 서버는 같은 종류의 링크를 하나만 저장한다
   const dupKind =
     realAuth &&
-    new Set(links.filter((l) => l[1].trim()).map((l) => l[0])).size <
-      links.filter((l) => l[1].trim()).length;
+    new Set(links.filter((l) => trimLink(l[1])).map((l) => l[0])).size <
+      links.filter((l) => trimLink(l[1])).length;
   const ok =
     hc.state === "ok" &&
     nc.state === "ok" &&
@@ -159,7 +160,7 @@ export function SettingsPanel() {
   const save = async () => {
     setSaving(true);
     const sent = links
-      .filter((l) => l[1].trim())
+      .filter((l) => trimLink(l[1]))
       .map(([k, u]): [LinkKind, string] => [
         k,
         realAuth ? normalizeLink(u) : u,
