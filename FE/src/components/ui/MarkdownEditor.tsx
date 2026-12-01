@@ -1,21 +1,23 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { MarkdownContent } from "./MarkdownContent";
-import { SegmentedControl } from "./SegmentedControl";
-import { labelClass, textareaClass } from "./field";
+import dynamic from "next/dynamic";
+import { useId } from "react";
+import { POLICY } from "@/domain/policy";
+import { labelClass } from "./field";
 
-const formats = [
-  ["제목", "## ", ""],
-  ["굵게", "**", "**"],
-  ["기울임", "_", "_"],
-  ["코드", "`", "`"],
-  ["코드 블록", "\n```\n", "\n```\n"],
-  ["목록", "- ", ""],
-  ["인용", "> ", ""],
-  ["링크", "[", "](https://)"],
-] as const;
+const MAX = POLICY.reflectionBodyMax;
 
+// 편집기는 브라우저에서만 동작하므로 서버 렌더링에서 빼고, 회고 화면을 열 때만 불러온다
+const CrepeMarkdown = dynamic(() => import("./CrepeMarkdown"), {
+  ssr: false,
+  loading: () => (
+    <p className="min-h-[360px] p-5 text-14 text-muted">
+      편집기를 불러오는 중…
+    </p>
+  ),
+});
+
+/** 회고 본문 편집기: 서식이 보이는 상태로 쓰고 마크다운으로 저장한다 */
 export function MarkdownEditor({
   value,
   onChange,
@@ -26,95 +28,36 @@ export function MarkdownEditor({
   disabled?: boolean;
 }) {
   const id = useId();
-  const textarea = useRef<HTMLTextAreaElement>(null);
-  const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const over = value.length > MAX;
   return (
     <div className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <label className={labelClass} htmlFor={id}>
+      <div className="mb-2">
+        <span className={labelClass} id={id}>
           회고 내용
-        </label>
-        <SegmentedControl
-          label="마크다운 보기"
-          value={mode}
-          onChange={setMode}
-          options={[
-            ["edit", "편집"],
-            ["preview", "미리보기"],
-          ]}
+        </span>
+      </div>
+      <div className="rounded-md border border-border bg-card">
+        <CrepeMarkdown
+          value={value}
+          onChange={onChange}
+          readOnly={disabled}
+          labelledBy={id}
+          placeholder="배운 점과 다음 계획을 적어 보세요. / 를 입력하면 제목·목록·표 등을 고를 수 있어요."
         />
       </div>
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <div
-          className="flex flex-wrap gap-1 border-b border-border bg-light/50 p-2"
-          role="toolbar"
-          aria-label="마크다운 서식"
-        >
-          {formats.map(([label, prefix, suffix]) => (
-            <button
-              key={label}
-              type="button"
-              disabled={disabled || mode !== "edit"}
-              className="rounded-sm px-2 py-1 text-12 font-semibold text-muted hover:bg-light hover:text-ink disabled:opacity-35"
-              onClick={() => {
-                const el = textarea.current;
-                if (!el) return;
-                const start = el.selectionStart,
-                  end = el.selectionEnd;
-                const selected = value.slice(start, end) || "내용";
-                const next =
-                  value.slice(0, start) +
-                  prefix +
-                  selected +
-                  suffix +
-                  value.slice(end);
-                if (next.length > 10000) return;
-                onChange(next);
-                requestAnimationFrame(() => {
-                  el.focus();
-                  el.setSelectionRange(
-                    start + prefix.length,
-                    start + prefix.length + selected.length,
-                  );
-                });
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {mode === "edit" ? (
-          <textarea
-            id={id}
-            ref={textarea}
-            className={`${textareaClass} min-h-[360px] rounded-none! border-0! font-mono text-14!`}
-            maxLength={10000}
-            value={value}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            placeholder={
-              "## 잘된 점\n\n- 이번에 배운 내용을 적어보세요.\n\n## 아쉬운 점\n\n## 다음에 시도할 일"
-            }
-          />
-        ) : (
-          <div
-            className="min-h-[360px] overflow-x-auto p-5"
-            aria-label="회고 미리보기"
-          >
-            {value.trim() ? (
-              <MarkdownContent>{value}</MarkdownContent>
-            ) : (
-              <p className="text-14 text-muted">
-                내용을 입력하면 마크다운 미리보기가 표시돼요.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
       <div className="mt-2 flex justify-between gap-2 text-12 text-muted">
-        <span>마크다운 지원 · 제목, 목록, 표, 체크리스트, 코드 블록</span>
-        <span>{value.length.toLocaleString()} / 10,000</span>
+        <span>
+          ## 제목, - 목록, &gt; 인용, ``` 코드 블록처럼 바로 입력해도 돼요
+        </span>
+        <span className={over ? "font-semibold text-wine" : undefined}>
+          {value.length.toLocaleString()} / {MAX.toLocaleString()}
+        </span>
       </div>
+      {over && (
+        <p role="alert" className="mt-1 text-12 text-wine">
+          {MAX.toLocaleString()}자를 넘으면 저장할 수 없어요.
+        </p>
+      )}
     </div>
   );
 }
