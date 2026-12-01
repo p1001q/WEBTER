@@ -17,7 +17,7 @@
     "accepted": true
   },
   {
-    "url": "https://github.com/maker/한글",
+    "url": "https://github.com/maker/\ud55c\uae00",
     "kind": "github",
     "accepted": true
   },
@@ -128,17 +128,17 @@
     "kind": "github",
     "accepted": false
   },
-  { "url": " github.com/maker", "kind": "github", "accepted": false },
-  { "url": "github.com/maker ", "kind": "github", "accepted": false },
-  { "url": "github.com/ma ker", "kind": "github", "accepted": false },
-  { "url": "github.com/maker　", "kind": "github", "accepted": false },
-  { "url": "github.com/maker ", "kind": "github", "accepted": false },
+  { "url": "\u00a0github.com/maker", "kind": "github", "accepted": false },
+  { "url": "github.com/maker\u00a0", "kind": "github", "accepted": false },
+  { "url": "github.com/ma\u00a0ker", "kind": "github", "accepted": false },
+  { "url": "github.com/maker\u3000", "kind": "github", "accepted": false },
+  { "url": "github.com/maker\u2003", "kind": "github", "accepted": false },
   { "url": "github.com/ma ker", "kind": "github", "accepted": false },
   { "url": "github.com/ma\u0001ker", "kind": "github", "accepted": false },
   { "url": "github.com/maker\u000b", "kind": "github", "accepted": false },
-  { "url": "github.com/maker", "kind": "github", "accepted": false },
+  { "url": "github.com/ma\u007fker", "kind": "github", "accepted": false },
   { "url": "\u000bgithub.com/maker", "kind": "github", "accepted": false },
-  { "url": "github.com/maker", "kind": "github", "accepted": false },
+  { "url": "github.com/maker\u0085", "kind": "github", "accepted": false },
   {
     "url": "https://user@github.com/maker",
     "kind": "github",
@@ -263,6 +263,11 @@
   },
   {
     "url": "https://github.com/maker/a%5c..%5cb",
+    "kind": "github",
+    "accepted": false
+  },
+  {
+    "url": "https://github.com/maker/%252e%252e/",
     "kind": "github",
     "accepted": false
   }
