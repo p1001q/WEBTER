@@ -4,6 +4,7 @@ import { useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
 import { fetchTeamServices } from "@/api/real/teamApi";
+import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
 import type { TeamDetail, TeamMemberView } from "@/api/teamTypes";
 import { Footer } from "@/components/layout/Footer";
@@ -11,6 +12,7 @@ import { LoadView } from "@/components/layout/LoadView";
 import { ReportButton } from "@/components/modals/ReportButton";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { ServiceList } from "@/components/service/ServiceList";
+import { CollectionCard } from "../../collections/_components/CollectionCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CopyContactEmail } from "@/components/ui/CopyContactEmail";
@@ -29,7 +31,7 @@ import { usePagedList } from "@/lib/usePagedList";
 import { useWt } from "@/providers/context";
 import type { LinkKind } from "@/api/types";
 
-type Tab = "services" | "members";
+type Tab = "services" | "collections" | "members";
 
 /** 팀 프로필(공개). 구성원 명단은 비회원에게도 보인다. 제재된 팀은 이름·아이디·소개·연락 정보를 가린다 */
 export function TeamProfileScreen({ id }: { id: string }) {
@@ -75,6 +77,10 @@ function Profile({ team }: { team: TeamDetail }) {
               .length,
           }),
     `s|${team.id}`,
+  );
+  const collections = usePagedList(
+    (page) => collectionApi.ofTeam(team.id, page),
+    `c|${team.id}`,
   );
   const members = usePagedList(
     (page) =>
@@ -182,6 +188,7 @@ function Profile({ team }: { team: TeamDetail }) {
           onChange={setTab}
           items={[
             ["services", "서비스", services.total],
+            ["collections", "모음터", team.collectionCount],
             ["members", "구성원", team.memberCount],
           ]}
         />
@@ -211,6 +218,38 @@ function Profile({ team }: { team: TeamDetail }) {
               <EmptyState
                 title="공개된 서비스가 없어요"
                 desc="팀이 공개한 서비스가 생기면 이곳에 보여요."
+                icon="grid"
+              />
+            )}
+          </div>
+        ) : tab === "collections" ? (
+          <div className="mt-6">
+            {collections.status === "loading" ? (
+              <p className="text-muted" aria-busy="true">
+                불러오는 중…
+              </p>
+            ) : collections.status === "error" ? (
+              <div role="alert" className="py-8 text-center">
+                <p className="mb-3 text-text-2">모음터를 불러오지 못했어요.</p>
+                <Button variant="ghost" onClick={collections.retry}>
+                  다시 시도
+                </Button>
+              </div>
+            ) : collections.items.length ? (
+              <>
+                <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
+                  {collections.items.map((c) => (
+                    <li key={c.id} className="min-w-0">
+                      <CollectionCard c={c} />
+                    </li>
+                  ))}
+                </ul>
+                <MoreButton list={collections} />
+              </>
+            ) : (
+              <EmptyState
+                title="공개된 모음터가 없어요"
+                desc="팀이 공개한 모음터가 생기면 이곳에 보여요."
                 icon="grid"
               />
             )}
