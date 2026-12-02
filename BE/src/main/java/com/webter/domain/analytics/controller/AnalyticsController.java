@@ -1,0 +1,90 @@
+package com.webter.domain.analytics.controller;
+
+import com.webter.domain.analytics.service.AnalyticsIngestService;
+import com.webter.domain.analytics.service.AnalyticsReadService;
+import com.webter.domain.analytics.service.CollectionClickService;
+import com.webter.domain.stats.service.ClientIpHmac;
+import com.webter.global.exception.BusinessException;
+import com.webter.global.exception.CommonErrorCode;
+import com.webter.global.response.ApiResponse;
+import com.webter.global.security.SessionPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+public class AnalyticsController {
+
+	/** 같은 IP 해시의 수집 요청 상한(분당). 정상 일괄 전송을 막지 않는 느슨한 값이다. */
+	static final int INGEST_PER_MINUTE = 120;
+
+	private final AnalyticsIngestService ingest;
+	private final AnalyticsReadService reads;
+	private final CollectionClickService clicks;
+	private final ClientIpHmac ipHmac;
+
+	private final Map<String, long[]> windows = new ConcurrentHashMap<>();
+
+	public record ServiceClick(Long serviceId) {
+	}
+
+	/** 자체 상세 분석 수집. 선택 동의가 없거나 기능이 꺼져 있으면 저장하지 않는다. */
+	@PostMapping("/api/analytics/events")
+	public ApiResponse<Map<String, Object>> events(@RequestBody AnalyticsIngestService.Batch batch,
+			@AuthenticationPrincipal SessionPrincipal principal, HttpServletRequest request) {
+		if (principal instanceof SessionPrincipal.PendingSignup) {
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
+		}
+		if (!allow(ipHmac.hash(request.getRemoteAddr()))) {
+			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
+		}
+		UUID viewer = principal instanceof SessionPrincipal.Member member ? member.userId() : null;
+		int stored = ingest.ingest(batch, viewer, request.getHeader("User-Agent"));
+		return ApiResponse.ok(Map.of("accepted", stored, "enabled", ingest.enabled()));
+	}
+
+	/** 모음터에서 포함 서비스 상세로 이동한 횟수 기록(공식 기본 집계). */
+	@PostMapping("/api/collections/{id}/service-clicks")
+	public ApiResponse<Void> serviceClick(@PathVariable long id, @RequestBody ServiceClick body,
+			@AuthenticationPrincipal SessionPrincipal principal, HttpServletRequest request) {
+		if (principal instanceof SessionPrincipal.PendingSignup || body == null || body.serviceId() == null) {
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
+		}
+		clicks.record(id, body.serviceId(), principal instanceof SessionPrincipal.Member member ? member.userId() : null,
+				request.getRemoteAddr());
+		return ApiResponse.ok();
+	}
+
+	/** 제작자 전용 일별 집계. 권한이 없으면 대상이 없는 것과 같은 응답을 준다. */
+	@GetMapping("/api/analytics/{targetType}/{targetId}/daily")
+	public ApiResponse<List<AnalyticsReadService.Row>> daily(@PathVariable String targetType, @PathVariable String targetId,
+			@RequestParam LocalDate from, @RequestParam LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
+		if (!(principal instanceof SessionPrincipal.Member member)) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		return ApiResponse.ok(reads.daily(targetType, targetId, from, to, member.userId()));
+	}
+
+	private boolean allow(String key) {
+		long minute = System.currentTimeMillis() / 60_000;
+		if (windows.size() > 10_000) {
+			windows.clear();
+		}
+		long[] w = windows.compute(key, (k, old) -> old == null || old[0] != minute ? new long[] { minute, 1 }
+				: new long[] { minute, old[1] + 1 });
+		return w[1] <= INGEST_PER_MINUTE;
+	}
+
+}

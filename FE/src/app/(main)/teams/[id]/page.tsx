@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
+import { realAuth } from "@/api/auth/config";
+import { teamMetadata } from "@/api/real/entityMeta";
 import { TeamProfileScreen } from "../_components/TeamProfileScreen";
 
-export const metadata: Metadata = { title: "팀" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  if (!realAuth) return { title: "팀" };
+  const { id } = await params;
+  return (await teamMetadata(id)) ?? { title: "팀" };
+}
 
 export default async function TeamPage({
   params,

@@ -19,7 +19,10 @@ import { Avatar } from "@/components/ui/Avatar";
 import { CopyContactEmail } from "@/components/ui/CopyContactEmail";
 import { CopyHandle } from "@/components/ui/CopyHandle";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ShareButton } from "@/components/share/ShareButton";
+import { pathFor } from "@/lib/routes";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { fmtNum } from "@/domain/format";
@@ -37,6 +40,7 @@ export function ProfileScreen({ id }: { id: string }) {
     loadProfile(id).catch(() => {});
   }, [id, loadProfile]);
   const u = Object.hasOwn(wt.users, id) ? wt.users[id] : undefined;
+  useOwnPageview("PROFILE", u && !u.profileModerated ? u.id : null);
   // 소속 팀(제재된 팀 제외)과 서비스 탭: 전체·개인·팀
   const teams = useLoad(() => teamApi.userTeams(id), id);
   const [scope, setScope] = useState<"all" | "personal" | "team">("all");
@@ -149,6 +153,16 @@ export function ProfileScreen({ id }: { id: string }) {
             </div>
           )}
           <div className="flex gap-2">
+            {!u.profileModerated && (
+              <ShareButton
+                target={{
+                  type: "profile",
+                  id: u.id,
+                  path: pathFor("profile", { id: u.id }),
+                  title: u.nick,
+                }}
+              />
+            )}
             {!u.profileModerated && (
               <ReportButton
                 target={{

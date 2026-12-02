@@ -66,7 +66,8 @@ export interface ReviewCounts {
   none: number;
 }
 /** 점수 집계 구간: [최근 3일, 주간, 월간] */
-export type ScoreBuckets = [number, number, number];
+/** 점수 기간별 합: 3일·7일·30일·오늘(KST 0시부터) */
+export type ScoreBuckets = [number, number, number, number];
 
 /** 현재 보는 회원이 이 서비스를 다룰 수 있는지(서비스 상세·내 서비스 응답에만 있다) */
 export interface ServiceViewer {

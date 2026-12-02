@@ -11,6 +11,7 @@ import { reportKey, type ReportRef } from "@/domain/report";
 import { useWt } from "@/providers/context";
 import { AdminActionForm } from "./AdminActionForm";
 import { AdminDetail } from "./AdminDetail";
+import { AnalyticsLinks } from "./AnalyticsLinks";
 import {
   actionName,
   AdminDenied,
@@ -69,6 +70,7 @@ function AdminWorkspace() {
     <>
       <div className="page-wrap grid gap-5 py-8">
         <h1 className="m-0 text-28 font-extrabold">관리자 페이지</h1>
+        <AnalyticsLinks />
         <nav className="flex flex-wrap gap-2" aria-label="관리자 메뉴">
           {tabs.map((tab) => (
             <Button

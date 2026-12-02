@@ -13,6 +13,10 @@ import {
   type SetStateAction,
   type RefObject,
 } from "react";
+import {
+  beginAnalyticsAction,
+  trackAnalyticsEvent,
+} from "@/lib/analyticsEvents";
 import { API_BASE, realAuth } from "@/api/auth/config";
 import { ApiError, failureText, toApiError } from "@/api/errors";
 import {
@@ -463,6 +467,7 @@ export function useRealInteractions({
     done: (on: boolean) => void,
   ) =>
     interact(`reaction:${sid}`, what, async (current) => {
+      const emit = beginAnalyticsAction();
       const old = await readReaction(sid);
       if (!current()) return;
       const { on } = await interactionApi.setReaction(
@@ -476,6 +481,10 @@ export function useRealInteractions({
       reactionStates.current.set(sid, Promise.resolve(next));
       setLikes((all) => updateSet(all, sid, next.liked));
       setSaves((all) => updateSet(all, sid, next.saved));
+      if (type === "SAVE" && on !== old.saved)
+        emit(on ? "service_saved" : "service_unsaved", {
+          target_type: "service",
+        });
       done(on);
       refreshCounts(sid);
     });
@@ -541,9 +550,18 @@ export function useRealInteractions({
         const markGuestReviewed = () =>
           setGuestReviewed((old) => updateSet(old, s.id, true));
         try {
+          const emit = beginAnalyticsAction();
+          const previousRating =
+            myReviews[s.id]?.rate ?? myRatings[s.id] ?? "none";
           const entry = await interactionApi.addReview(s.id, v, guest);
           if (!current()) return;
           if (guest) markGuestReviewed();
+          emit("review_created", { target_type: "service" });
+          if (previousRating !== (entry.item.rate ?? "none"))
+            emit("service_rating_changed", {
+              target_type: "service",
+              rating_state: entry.item.rate ?? "none",
+            });
           rememberReview(entry, true);
           refreshReviews(s.id);
           refreshCounts(s.id);
@@ -566,8 +584,14 @@ export function useRealInteractions({
           const r = findReview(id);
           if (!r) throw new ApiError("notFound");
           if (r.permissions?.canEdit === false) throw new ApiError("forbidden");
+          const emit = beginAnalyticsAction();
           const entry = await interactionApi.updateReview(r.sid, id, v);
           if (!current()) return;
+          if ((r.rate ?? "none") !== (entry.item.rate ?? "none"))
+            emit("service_rating_changed", {
+              target_type: "service",
+              rating_state: entry.item.rate ?? "none",
+            });
           rememberReview(entry);
           refreshReviews(r.sid);
           refreshCounts(r.sid);
@@ -581,8 +605,15 @@ export function useRealInteractions({
         async (current) => {
           const r = findReview(id);
           if (!r) throw new ApiError("notFound");
+          const emit = beginAnalyticsAction();
           await interactionApi.deleteReview(r.sid, id);
           if (!current()) return;
+          emit("review_deleted", { target_type: "service" });
+          if (r.rate === "up" || r.rate === "down")
+            emit("service_rating_changed", {
+              target_type: "service",
+              rating_state: "none",
+            });
           setReviews((all) => all.filter((x) => x.id !== id));
           setMyReviews((old) => ({ ...old, [r.sid]: null }));
           refreshReviews(r.sid);
@@ -609,8 +640,10 @@ export function useRealInteractions({
         `comment:${s.id}`,
         parentId ? "답글을 남기지" : "댓글을 남기지",
         async (current) => {
+          const emit = beginAnalyticsAction();
           const entry = await interactionApi.addComment(s.id, v, parentId);
           if (!current()) return;
+          emit("comment_created", { target_type: "service" });
           rememberComment(entry, true);
           refreshComments(s.id);
           toast(parentId ? "답글을 남겼어요." : "댓글을 남겼어요.");
@@ -637,8 +670,10 @@ export function useRealInteractions({
         async (current) => {
           const c = findComment(id);
           if (!c) throw new ApiError("notFound");
+          const emit = beginAnalyticsAction();
           await interactionApi.deleteComment(c.sid, id);
           if (!current()) return;
+          emit("comment_deleted", { target_type: "service" });
           setComments((all) => all.filter((x) => x.id !== id));
           refreshComments(c.sid);
           toast("댓글을 삭제했어요.");
@@ -707,8 +742,19 @@ export function useRealInteractions({
     setVote: (sid, next) => {
       if (myReviews[sid]?.text) return;
       void interact(`my-review:${sid}`, "평가를 바꾸지", async (current) => {
+        const emit = beginAnalyticsAction();
+        const previous = myReviews[sid]?.rate ?? myRatings[sid] ?? "none";
         const entry = await interactionApi.setRating(sid, next);
         if (!current()) return;
+        const confirmed =
+          entry?.item.rate === "up" || entry?.item.rate === "down"
+            ? entry.item.rate
+            : "none";
+        if ((previous ?? "none") !== confirmed)
+          emit("service_rating_changed", {
+            target_type: "service",
+            rating_state: confirmed,
+          });
         setMyReviews((old) => ({ ...old, [sid]: entry?.item ?? null }));
         setMyRatings((old) => {
           const updated = { ...old };
@@ -727,6 +773,8 @@ export function useRealInteractions({
         "_blank",
         "noopener,noreferrer",
       );
+      if (s.pub === "public")
+        trackAnalyticsEvent("service_launched", { target_type: "service" });
       record(s.id, "LAUNCH");
     },
     countView: (s) => record(s.id, "VIEW"),

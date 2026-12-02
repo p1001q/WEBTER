@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
+import { realAuth } from "@/api/auth/config";
+import { collectionMetadata } from "@/api/real/entityMeta";
 import { CollectionDetailScreen } from "../_components/CollectionDetailScreen";
 
-export const metadata: Metadata = { title: "모음터" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  if (!realAuth) return { title: "모음터" };
+  const { id } = await params;
+  return (await collectionMetadata(id)) ?? { title: "모음터" };
+}
 
 export default async function CollectionPage({
   params,

@@ -11,6 +11,8 @@ import { failureText, toApiError } from "@/api/errors";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ShareButton } from "@/components/share/ShareButton";
+import { pathFor } from "@/lib/routes";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -20,6 +22,9 @@ import { RouteLink } from "@/components/ui/RouteLink";
 import { SafeImg } from "@/components/ui/SafeImg";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import { useLoad } from "@/lib/useLoad";
+import { realAuth } from "@/api/auth/config";
+import { recordCollectionServiceClick } from "@/api/real/collectionClick";
+import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { useWt } from "@/providers/context";
 import { CollectionManagePanel } from "./CollectionManagePanel";
 
@@ -45,11 +50,20 @@ export function CollectionDetailScreen({ id }: { id: string }) {
   );
 }
 
-function ServiceRow({ s }: { s: ServiceBrief }) {
+function ServiceRow({
+  s,
+  collectionId,
+}: {
+  s: ServiceBrief;
+  collectionId: string;
+}) {
   return (
     <RouteLink
       to="detail"
       params={{ id: s.id }}
+      onClick={() => {
+        if (realAuth) recordCollectionServiceClick(collectionId, s.id);
+      }}
       className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 hover:border-border-strong"
     >
       <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-light">
@@ -80,7 +94,13 @@ function ServiceRow({ s }: { s: ServiceBrief }) {
 }
 
 /** 읽기 전용 계층 표시. 분류 이름은 깊이에 따라 제목 크기와 들여쓰기를 달리한다 */
-function TreeView({ node }: { node: CollectionNode }) {
+function TreeView({
+  node,
+  collectionId,
+}: {
+  node: CollectionNode;
+  collectionId: string;
+}) {
   return (
     <div className={node.id ? "mt-6 border-l-2 border-border pl-4" : ""}>
       {node.name && (
@@ -96,14 +116,14 @@ function TreeView({ node }: { node: CollectionNode }) {
             (i) =>
               i.service && (
                 <li key={i.itemId}>
-                  <ServiceRow s={i.service} />
+                  <ServiceRow s={i.service} collectionId={collectionId} />
                 </li>
               ),
           )}
         </ul>
       )}
       {node.children.map((child) => (
-        <TreeView key={child.id} node={child} />
+        <TreeView key={child.id} node={child} collectionId={collectionId} />
       ))}
     </div>
   );
@@ -111,6 +131,7 @@ function TreeView({ node }: { node: CollectionNode }) {
 
 function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
   const wt = useWt();
+  useOwnPageview("COLLECTION", c.visibility === "PUBLIC" ? c.id : null);
   const [likeBusy, setLikeBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const visible = c.serviceCount;
@@ -194,6 +215,15 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             <Icon name="heart" size={14} />
             {c.liked ? "좋아요 취소" : "좋아요"}
           </Button>
+          <ShareButton
+            target={{
+              type: "collection",
+              id: c.id,
+              path: pathFor("collection", { id: c.id }),
+              title: c.title,
+              isPublic: c.visibility === "PUBLIC",
+            }}
+          />
           {c.manage && (
             <RouteLink
               to="collectionEdit"
@@ -239,7 +269,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           (c.tree.items.length === 0 && c.tree.children.length === 0 ? (
             <p className="text-muted">아직 담긴 서비스가 없어요.</p>
           ) : (
-            <TreeView node={c.tree} />
+            <TreeView node={c.tree} collectionId={c.id} />
           ))}
       </section>
       {deleting && (

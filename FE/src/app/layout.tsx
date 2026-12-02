@@ -15,12 +15,18 @@ import {
 
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: SITE_URL } : {}),
-  ...(process.env.SITE_NOINDEX === "true" ? { robots: { index: false } } : {}),
+  ...(process.env.SITE_NOINDEX === "true" ||
+  process.env.NEXT_PUBLIC_VERCEL_ENV !== "production"
+    ? { robots: { index: false } }
+    : {}),
   title: {
     default: SITE_TITLE,
     template: "%s | WEBTER",
   },
   description: SITE_DESCRIPTION,
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
   ...shareMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION }),
 };
 
@@ -33,7 +39,7 @@ export default async function RootLayout({
   await connection();
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body data-clarity-mask="true">{children}</body>
     </html>
   );
 }

@@ -157,7 +157,7 @@ const S0 = {
   likes: 0,
   saves: 0,
   rv: { up: 0, down: 0, none: 0 },
-  sc: [0, 0, 0],
+  sc: [0, 0, 0, 0],
   versions: [],
 } satisfies Omit<
   Service,
@@ -196,7 +196,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 1284,
     saves: 412,
     rv: { up: 36, down: 11, none: 5 },
-    sc: [248, 610, 2100],
+    sc: [248, 610, 2100, 83],
     versions: [
       {
         id: "v1",
@@ -242,7 +242,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 976,
     saves: 688,
     rv: { up: 10, down: 2, none: 1 },
-    sc: [160, 700, 2600],
+    sc: [160, 700, 2600, 53],
     versions: [
       {
         id: "v1",
@@ -271,7 +271,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 842,
     saves: 590,
     rv: { up: 22, down: 8, none: 3 },
-    sc: [95, 380, 1900],
+    sc: [95, 380, 1900, 32],
     thumb: { kind: "calendar", bg: "#E4E8F0", a: "#35445C", b: "#F2DB94" },
   }),
   mk({
@@ -294,7 +294,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 1530,
     saves: 1104,
     rv: { up: 46, down: 4, none: 3 },
-    sc: [210, 820, 3300],
+    sc: [210, 820, 3300, 70],
     thumb: {
       kind: "palette",
       bg: "#F3EADF",
@@ -320,7 +320,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 1102,
     saves: 873,
     rv: { up: 8, down: 6, none: 2 },
-    sc: [120, 520, 2800],
+    sc: [120, 520, 2800, 40],
     thumb: { kind: "pdf", bg: "#EFE6E3", a: "#823F43", b: "#fff" },
   }),
   mk({
@@ -341,7 +341,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 688,
     saves: 201,
     rv: { up: 15, down: 3, none: 2 },
-    sc: [140, 300, 900],
+    sc: [140, 300, 900, 47],
     thumb: { kind: "typing", bg: "#242424", a: "#F2DB94", b: "#858585" },
   }),
   mk({
@@ -365,7 +365,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 734,
     saves: 655,
     rv: { up: 13, down: 12, none: 4 },
-    sc: [20, 160, 1300],
+    sc: [20, 160, 1300, 7],
     thumb: { kind: "api", bg: "#1F2633", a: "#F2DB94", b: "#9FB3C8" },
   }),
   mk({
@@ -387,7 +387,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 212,
     saves: 330,
     rv: { up: 1, down: 1 },
-    sc: [180, 260, 260],
+    sc: [180, 260, 260, 60],
     thumb: { kind: "travel", bg: "#E5ECE6", a: "#3E6B4F", b: "#F2DB94" },
   }),
   mk({
@@ -406,7 +406,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 521,
     saves: 344,
     rv: { up: 7, down: 1 },
-    sc: [22, 140, 700],
+    sc: [22, 140, 700, 7],
     thumb: { kind: "books", bg: "#F1E9DA", a: "#823F43", b: "#35445C" },
   }),
   mk({
@@ -426,7 +426,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 389,
     saves: 276,
     rv: { up: 1, none: 1 },
-    sc: [30, 120, 600],
+    sc: [30, 120, 600, 10],
     versions: [
       {
         id: "v1",
@@ -461,7 +461,7 @@ export const SEED_SERVICES: Service[] = [
     clicks: 1630,
     likes: 297,
     saves: 158,
-    sc: [40, 130, 380],
+    sc: [40, 130, 380, 13],
     thumb: { kind: "poll", bg: "#E8EBF1", a: "#35445C", b: "#F2DB94" },
   }),
   mk({
@@ -484,7 +484,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 1410,
     saves: 960,
     rv: { up: 52, down: 6, none: 7 },
-    sc: [175, 900, 3600],
+    sc: [175, 900, 3600, 58],
     thumb: { kind: "image", bg: "#EDE8DF", a: "#35445C", b: "#F2DB94" },
   }),
   mk({
@@ -504,7 +504,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 455,
     saves: 187,
     rv: { up: 6, down: 17, none: 3 },
-    sc: [60, 330, 980],
+    sc: [60, 330, 980, 20],
     thumb: { kind: "puzzle", bg: "#F1EBDA", a: "#823F43", b: "#35445C" },
   }),
   mk({
@@ -522,7 +522,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 603,
     saves: 244,
     rv: { up: 9, down: 5 },
-    sc: [150, 410, 1500],
+    sc: [150, 410, 1500, 50],
     thumb: { kind: "board", bg: "#E9DFCB", a: "#242424", b: "#C9A86A" },
   }),
   mk({
@@ -543,7 +543,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 512,
     saves: 471,
     rv: { up: 4 },
-    sc: [28, 220, 1150],
+    sc: [28, 220, 1150, 9],
     thumb: { kind: "flash", bg: "#E6E9DA", a: "#35445C", b: "#F2DB94" },
   }),
   mk({
@@ -566,7 +566,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 268,
     saves: 199,
     rv: { up: 2, down: 8, none: 1 },
-    sc: [2, 8, 90],
+    sc: [2, 8, 90, 1],
     thumb: { kind: "code", bg: "#DCE1E8", a: "#35445C", b: "#242424" },
   }),
   mk({
@@ -587,7 +587,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 61,
     saves: 22,
     rv: { up: 3, down: 20, none: 2 },
-    sc: [35, 90, 420],
+    sc: [35, 90, 420, 12],
     thumb: { kind: "poll", bg: "#EAE4F0", a: "#5B4B73", b: "#F2DB94" },
   }),
   mk({
@@ -608,7 +608,7 @@ export const SEED_SERVICES: Service[] = [
     clicks: 210,
     likes: 38,
     saves: 51,
-    sc: [70, 70, 70],
+    sc: [70, 70, 70, 23],
     thumb: { kind: "calendar", bg: "#E5ECE6", a: "#3E6B4F", b: "#F2DB94" },
   }),
   /* 제작자 관리용 — 일반 사용자에게 노출되지 않음 */
@@ -631,7 +631,7 @@ export const SEED_SERVICES: Service[] = [
     likes: 14,
     saves: 9,
     rv: { up: 1, down: 2 },
-    sc: [0, 10, 40],
+    sc: [0, 10, 40, 0],
     thumb: { kind: "roulette", bg: "#F4ECD3", a: "#823F43", b: "#35445C" },
   }),
   mk({
@@ -652,7 +652,7 @@ export const SEED_SERVICES: Service[] = [
     clicks: 400,
     likes: 52,
     saves: 20,
-    sc: [0, 0, 120],
+    sc: [0, 0, 120, 0],
     thumb: { kind: "puzzle", bg: "#F3E6EA", a: "#823F43", b: "#F2DB94" },
   }),
 ];

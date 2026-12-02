@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
+import { useEffect, useRef, useState } from "react";
 import type { Service } from "@/api/types";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
@@ -24,6 +25,15 @@ export function Lightbox({
   const [i, setI] = useState(index || 0);
   const n = s.previews?.count ?? 0;
   const port = s.previews?.ratio === "port";
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (recorded.current || s.pub !== "public" || n < 1) return;
+    recorded.current = true;
+    trackAnalyticsEvent("preview_image_expanded", {
+      target_type: "service",
+      image_position: (index || 0) + 1,
+    });
+  }, [s.pub, n, index]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();

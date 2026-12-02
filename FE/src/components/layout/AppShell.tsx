@@ -1,4 +1,7 @@
 import { Suspense, type ReactNode } from "react";
+import { OwnAnalyticsHost } from "@/components/analytics/OwnAnalytics";
+import { Analytics } from "@/components/analytics/Analytics";
+import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { Header } from "./Header";
 import { InertWhenOverlay } from "./InertWhenOverlay";
@@ -10,7 +13,13 @@ import { ToastHost } from "./ToastHost";
  * 헤더 · 본문 · 사이드바 · 모달 · 토스트로 이루어진 앱 셸. provider 안쪽에 둔다.
  * `shell` 은 전체 화면, `app` 은 사이드바를 제외한 본문의 반응형 기준이다.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  analyticsNonce,
+}: {
+  children: ReactNode;
+  analyticsNonce: string;
+}) {
   return (
     <div className="relative min-h-screen @container/shell">
       <InertWhenOverlay>
@@ -38,6 +47,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <ModalHost />
       <ToastHost />
+      <Suspense fallback={null}>
+        <Analytics settings={ANALYTICS_SETTINGS} nonce={analyticsNonce} />
+      </Suspense>
+      <OwnAnalyticsHost />
     </div>
   );
 }

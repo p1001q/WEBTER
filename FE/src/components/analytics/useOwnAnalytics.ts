@@ -1,0 +1,117 @@
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import { OWN_ANALYTICS_ENABLED, ownTrack } from "./OwnAnalytics";
+import type { OwnTargetType } from "@/lib/ownAnalytics";
+
+const SHARE_REF: Record<string, "link" | "qr" | "native_share"> = {
+  share: "link",
+  qr: "qr",
+  native_share: "native_share",
+};
+
+/**
+ * 상세 화면 하나의 방문을 기록한다: 조회(모음터·프로필·팀), 공유 주소로 들어온 방문(ref), 활성 화면 표시 시간.
+ * 서비스 상세 조회는 공식 VIEW 가 따로 있어 여기서 중복 기록하지 않는다.
+ * 표시 시간은 탭이 보이는 동안만 더하고 숨겨지거나 화면을 떠날 때 한 번 기록한다(최대 30분, 1초 미만은 버림).
+ */
+export function useOwnPageview(
+  targetType: OwnTargetType,
+  targetId: string | null,
+) {
+  useEffect(() => {
+    if (!OWN_ANALYTICS_ENABLED || !targetId) return;
+    if (targetType === "COLLECTION")
+      ownTrack({ type: "collection_viewed", targetType, targetId });
+    else if (targetType === "PROFILE" || targetType === "TEAM")
+      ownTrack({ type: "profile_viewed", targetType, targetId });
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && ref in SHARE_REF)
+      ownTrack({
+        type: "shared_content_viewed",
+        targetType,
+        targetId,
+        shareMethod: SHARE_REF[ref],
+      });
+    let visibleSince: number | null =
+      document.visibilityState === "visible" ? Date.now() : null;
+    let total = 0;
+    const pause = () => {
+      if (visibleSince !== null) {
+        total += Date.now() - visibleSince;
+        visibleSince = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") visibleSince = Date.now();
+      else pause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      pause();
+      const ms = Math.min(Math.round(total), 30 * 60 * 1000);
+      if (ms >= 1000)
+        ownTrack({
+          type: "active_display_time_recorded",
+          targetType,
+          targetId,
+          durationMs: ms,
+        });
+    };
+  }, [targetType, targetId]);
+}
+
+/** 서비스 카드가 50% 이상 1초 넘게 실제로 보이면 노출 1회(같은 카드는 이 화면에서 한 번만). */
+export function useOwnImpressionRef(serviceId: string, disabled = false) {
+  const observer = useRef<IntersectionObserver | null>(null);
+  const timer = useRef<number | null>(null);
+  const done = useRef(false);
+  const clear = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(
+    () => () => {
+      observer.current?.disconnect();
+      clear();
+    },
+    [],
+  );
+  return useCallback(
+    (node: Element | null) => {
+      observer.current?.disconnect();
+      clear();
+      if (
+        !node ||
+        disabled ||
+        done.current ||
+        !OWN_ANALYTICS_ENABLED ||
+        typeof IntersectionObserver === "undefined"
+      )
+        return;
+      observer.current = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            if (timer.current === null)
+              timer.current = window.setTimeout(() => {
+                if (document.visibilityState === "visible" && !done.current) {
+                  done.current = true;
+                  ownTrack({
+                    type: "service_impression",
+                    targetType: "SERVICE",
+                    targetId: serviceId,
+                  });
+                  observer.current?.disconnect();
+                }
+                timer.current = null;
+              }, 1000);
+          } else clear();
+        },
+        { threshold: [0, 0.5] },
+      );
+      observer.current.observe(node);
+    },
+    [serviceId, disabled],
+  );
+}

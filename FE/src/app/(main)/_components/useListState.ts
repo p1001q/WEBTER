@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type SetStateAction } from "react";
+import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { FILTER_DEFAULT, type FilterState } from "@/domain/filter";
 import { inListTransition } from "@/lib/listTransition";
 import { useWt } from "@/providers/context";
@@ -30,8 +31,12 @@ export function useListState(
   const f = shared ? wt.listFilter : local;
   const setFilter = shared ? setListFilter : setLocal;
   const setF = useCallback(
-    (next: SetStateAction<FilterState>) =>
-      inListTransition(() => setFilter(next)),
+    (next: SetStateAction<FilterState>) => {
+      const path = window.location.pathname;
+      const list = path === "/" ? "home" : path.slice(1);
+      trackAnalyticsEvent("filter_applied", { list_type: list });
+      inListTransition(() => setFilter(next));
+    },
     [setFilter],
   );
   const [open, setOpen] = useState(!!opts.filterOpen);

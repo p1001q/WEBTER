@@ -2,6 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import {
+  beginAnalyticsAction,
+  trackAnalyticsEvent,
+} from "@/lib/analyticsEvents";
+import { analyticsNavigate } from "@/lib/analyticsRuntime";
+import {
   Suspense,
   useCallback,
   useEffect,
@@ -63,6 +68,7 @@ import { useRealNotifications } from "./useRealNotifications";
 import type { ModalState, ToastOptions, ViewMode, WtStore } from "./types";
 
 const MOBILE_MAX = 560;
+const LOGIN_PENDING_KEY = "webter.login-pending";
 const subscribeResize = (cb: () => void) => {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
@@ -235,6 +241,9 @@ export function WtProvider({
     };
   }, []);
 
+  const [analyticsSessionVerified, setAnalyticsSessionVerified] =
+    useState(!realAuth);
+
   /** API 호출을 감싼다. 성공하면 연결 문제 표시를 걷고, 실패하면 공통 처리(연결 배너·로그인 만료 모달)를 한 뒤 다시 던진다 */
   const call = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
     const epoch = viewerEpoch.current;
@@ -247,7 +256,10 @@ export function WtProvider({
       // 서버가 응답했다면(오류 응답이라도) 연결은 되어 있는 것이다
       if (epoch === viewerEpoch.current) {
         setOffline(err.kind === "network");
-        if (err.kind === "auth") setModal({ type: "session" });
+        if (err.kind === "auth") {
+          setAnalyticsSessionVerified(false);
+          setModal({ type: "session" });
+        }
       }
       throw err;
     }
@@ -275,6 +287,7 @@ export function WtProvider({
   const goPath = useCallback(
     (path: string, replace = false) => {
       closeOverlays();
+      if (analyticsNavigate(path, replace)) return;
       if (replace) {
         // 같은 주소로의 replace 는 주소가 바뀌지 않아 표시가 남지 않도록 건너뛴다
         replaced.current =
@@ -313,6 +326,7 @@ export function WtProvider({
         : navCount.current > 0 || sameOriginReferrer();
     if (canGoBack) {
       closeOverlays();
+      analyticsNavigate("/analytics-history-boundary");
       router.back();
     } else go("home");
   }, [router, closeOverlays, go]);
@@ -421,6 +435,11 @@ export function WtProvider({
       try {
         const s = await fetchSession();
         if (!live) return;
+        setAnalyticsSessionVerified(
+          s.status === "ANONYMOUS" ||
+            (s.status === "MEMBER" &&
+              (s.member?.role === "USER" || s.member?.role === "ADMIN")),
+        );
         const r = await api.adoptMember(
           s.status === "MEMBER" ? memberToUser(s.member) : null,
         );
@@ -435,6 +454,14 @@ export function WtProvider({
         });
         applySession(r.session);
         if (s.status === "MEMBER") {
+          try {
+            if (window.sessionStorage.getItem(LOGIN_PENDING_KEY)) {
+              window.sessionStorage.removeItem(LOGIN_PENDING_KEY);
+              trackAnalyticsEvent("login", { method: "google" });
+            }
+          } catch {
+            // 저장소를 읽지 못하면 login 이벤트만 생략한다
+          }
           // 공개 목록에 없는 내 서비스(비공개 상태 등)도 내 서비스 관리·마이페이지에 보이게 한다
           void (async () => {
             try {
@@ -464,6 +491,7 @@ export function WtProvider({
       } catch {
         // 저장된 목업 회원 상태가 서버 확인 실패 뒤에 남지 않도록 비운다
         if (live) {
+          setAnalyticsSessionVerified(false);
           setMyServicesReady(true);
           const r = await api.adoptMember(null);
           if (live) applySession(r.session);
@@ -574,6 +602,7 @@ export function WtProvider({
     todayCount,
     takenHandles: realAuth ? [] : snap.takenHandles,
     sessionReady,
+    analyticsSessionVerified,
     notificationsReady: realAuth ? realNotifications.ready : true,
     myServicesReady,
     publicServices: services.filter((s) => s.pub === "public"),
@@ -630,6 +659,12 @@ export function WtProvider({
     login: (backPath) => {
       if (realAuth) {
         // 구글 로그인은 백엔드를 거쳐 다녀온다. 끝나면 보던 페이지(신규 사용자는 온보딩)로 돌아온다
+        try {
+          // 구글에서 돌아온 문서가 로그인 복귀인지 알기 위한 표시(값은 개인정보가 아니다)
+          window.sessionStorage.setItem(LOGIN_PENDING_KEY, "1");
+        } catch {
+          // 표시를 못 남기면 login 이벤트만 생략한다
+        }
         window.location.assign(googleLoginUrl(safeBackPath(backPath) ?? "/"));
         return Promise.resolve(true);
       }
@@ -642,6 +677,7 @@ export function WtProvider({
         return true;
       }
       let policyChanged = false;
+      const emit = beginAnalyticsAction();
       const saved = await act("가입하지", async () => {
         const signup = async () => {
           if (!data.consents)
@@ -667,6 +703,8 @@ export function WtProvider({
             });
         setUsers(r.users);
         applySession(r.session);
+        // 가입이 서버에서 끝난 뒤 한 번만 보낸다(본문·아이디·관심사는 보내지 않는다)
+        emit("sign_up", { method: "google" });
         const to = safeBackPath(backPath);
         if (to) goPath(to);
         else go("home");
@@ -782,6 +820,11 @@ export function WtProvider({
         const url = s.github?.trim();
         if (url && !githubCheck(url)) {
           window.open(url, "_blank", "noopener,noreferrer");
+          if (s.pub === "public")
+            trackAnalyticsEvent("github_link_clicked", {
+              target_type: "service",
+              link_type: "github",
+            });
         }
         return;
       }
@@ -793,6 +836,7 @@ export function WtProvider({
       );
     },
     copyLink: async (s) => {
+      const emit = beginAnalyticsAction();
       // 미리보기 값이 바뀐 서비스는 주소도 달라지게 해 메신저의 이전 미리보기 캐시를 피한다
       const url =
         window.location.origin +
@@ -821,8 +865,14 @@ export function WtProvider({
           ok = false;
         }
       }
-      if (ok) toast("링크를 복사했어요.");
-      else
+      if (ok) {
+        if (s.pub === "public")
+          emit("share_link_copied", {
+            target_type: "service",
+            share_method: "link",
+          });
+        toast("링크를 복사했어요.");
+      } else
         toast(
           <span>
             링크를 복사하지 못했어요. 주소를 직접 복사해 주세요:{" "}
