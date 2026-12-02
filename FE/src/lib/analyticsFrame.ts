@@ -28,6 +28,10 @@ export function analyticsFrameScript(gaId: string): string {
     if (data.kind === "init" && !initialized) {
       if (!["direct_or_unknown", "internal", "google_search", "naver_search", "social", "other"].includes(data.entry_channel)) return;
       initialized = true;
+      // 실제 GA4는 config에 send_page_view:false를 줘도 태그가 불러와질 때 자동 page_view를 하나 보낸다(2026-12-03 실측).
+      // 그 자동 page_view가 프레임 주소(/analytics/ga-frame)로 기록되고 우리가 보내던 page_view와 겹쳐 두 번 집계됐다.
+      // 프레임 주소를 부모의 허용된 정적 경로로 맞춰 자동 page_view 하나만 그 경로로 나가게 하고 직접 보내던 것은 없앤다.
+      history.replaceState(null, "", new URL(data.page).pathname);
       window.gtag("consent", "default", {
         analytics_storage: "granted", ad_storage: "denied",
         ad_user_data: "denied", ad_personalization: "denied"
@@ -53,9 +57,6 @@ export function analyticsFrameScript(gaId: string): string {
       };
       script.nonce = document.currentScript?.nonce || document.querySelector("script[nonce]")?.nonce || "";
       document.head.appendChild(script);
-      window.gtag("event", "page_view", {
-        send_to: gaId, page_location: data.page, page_referrer: "", page_title: "WEBTER"
-      });
     } else if (initialized && data.kind === "event" && validEvent(data)) {
       window.gtag("event", data.name, {
         ...data.params, send_to: gaId,
