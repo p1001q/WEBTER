@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { useEffect, useMemo, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, Service } from "@/api/types";
@@ -220,7 +221,11 @@ function ResultsFrame({
             <SegmentedControl
               label="정렬"
               value={sort}
-              onChange={setSort}
+              onChange={(next) => {
+                if (next !== sort)
+                  trackAnalyticsEvent("sort_changed", { list_type: "search" });
+                setSort(next);
+              }}
               options={[
                 ["rel", "관련도"],
                 ["pop", "인기"],

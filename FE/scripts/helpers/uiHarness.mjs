@@ -38,7 +38,7 @@ export function text(tree) {
 export const button = (tree, label) =>
   nodes(tree, (n) => n.type === "Button" && text(n) === label)[0];
 
-export function harness(imports = {}) {
+export function harness(imports = {}, { clientSnapshots = false } = {}) {
   const cells = [];
   const cache = new Map();
   let cursor = 0,
@@ -86,10 +86,11 @@ export function harness(imports = {}) {
     },
     useSyncExternalStore(_subscribe, _client, server) {
       cursor++;
-      return server();
+      return clientSnapshots ? _client() : server();
     },
     Suspense: "Suspense",
   };
+  hooks.useLayoutEffect = hooks.useEffect;
   const jsx = (type, props) => ({ type, props });
   function load(path) {
     const file = [path, path + ".ts", path + ".tsx", path + "/index.ts"].find(

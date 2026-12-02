@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { loadSnapshot } from "@/api";
 import { WtProvider } from "@/providers/WtProvider";
 import { AppShell } from "./AppShell";
@@ -10,7 +11,8 @@ import { AppShell } from "./AppShell";
  */
 export async function AppFrame({ children }: { children: ReactNode }) {
   const snapshot = await loadSnapshot();
-  const shell = <AppShell>{children}</AppShell>;
+  const nonce = (await headers()).get("x-nonce") ?? "";
+  const shell = <AppShell analyticsNonce={nonce}>{children}</AppShell>;
   if (process.env.NODE_ENV === "development") {
     const { DevFrame } = await import("@/dev/tweaks/DevFrame");
     return <DevFrame snapshot={snapshot}>{shell}</DevFrame>;
