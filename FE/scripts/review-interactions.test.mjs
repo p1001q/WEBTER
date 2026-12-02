@@ -17,6 +17,7 @@ function mountInteractions(t, api, overrides = {}) {
     viewerEpoch: { current: 1 },
     me: { id: "member" },
     meId: "member",
+    myTeamIds: new Set(["t1"]),
     reviews: [],
     comments: [],
     setReviews: noop,
@@ -36,13 +37,13 @@ function mountInteractions(t, api, overrides = {}) {
   return () => h.render(useRealInteractions, props).actions;
 }
 
-test("등록자와 수락한 팀원은 역할 값을 바꿔도 본인 서비스 리뷰를 요청할 수 없다", async (t) => {
+test("개인 소유자와 소속 팀 구성원은 역할 값을 바꿔도 본인 서비스 리뷰를 요청할 수 없다", async (t) => {
   const write = t.mock.fn();
   const render = mountInteractions(t, { addReview: write });
   const input = { text: "리뷰 시도", rate: "none" };
   for (const service of [
     { id: "owned", owner: "member" },
-    { id: "team", owner: "other", members: ["member"] },
+    { id: "team", owner: "", team: { id: "t1" } },
   ]) {
     for (const role of ["member", "maker", "guest"]) {
       await assert.rejects(

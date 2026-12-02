@@ -26,7 +26,9 @@ import { ListHead } from "../../_components/ListHead";
 import { ListToolbar } from "../../_components/ListToolbar";
 import { SearchExamples } from "../../_components/SearchExamples";
 import { useListState, type ListState } from "../../_components/useListState";
+import { CollectionResults } from "./CollectionResults";
 import { MemberResults } from "./MemberResults";
+import { TeamResults } from "./TeamResults";
 import { useServerSearch } from "./useServerSearch";
 import { shownCount } from "@/api/real/serviceSearchApi";
 
@@ -66,7 +68,9 @@ function SearchResults({
   sort: Sort;
   setSort: (s: Sort) => void;
 }) {
-  const [tab, setTab] = useState<"services" | "members">("services");
+  const [tab, setTab] = useState<
+    "services" | "members" | "teams" | "collections"
+  >("services");
   return (
     <>
       <ListHead title={<>“{q}” 검색 결과</>} variant="result" />
@@ -77,6 +81,8 @@ function SearchResults({
           items={[
             ["services", "서비스"],
             ["members", "회원"],
+            ["teams", "팀"],
+            ["collections", "모음터"],
           ]}
         />
       </div>
@@ -84,6 +90,8 @@ function SearchResults({
         <ServiceResults q={q} {...props} />
       </div>
       {tab === "members" && <MemberResults q={q} />}
+      {tab === "teams" && <TeamResults q={q} />}
+      {tab === "collections" && <CollectionResults q={q} />}
     </>
   );
 }

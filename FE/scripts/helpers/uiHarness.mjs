@@ -68,6 +68,11 @@ export function harness(imports = {}) {
       if (!same(cells[i]?.deps, deps)) cells[i] = { fn, deps };
       return cells[i].fn;
     },
+    useMemo(fn, deps) {
+      const i = cursor++;
+      if (!same(cells[i]?.deps, deps)) cells[i] = { value: fn(), deps };
+      return cells[i].value;
+    },
     useEffect(fn, deps) {
       const i = cursor++;
       if (!same(cells[i]?.deps, deps)) {

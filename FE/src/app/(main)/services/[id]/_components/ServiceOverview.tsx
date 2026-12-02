@@ -6,11 +6,12 @@ import {
   RetryMyReview,
   useServiceRating,
 } from "@/components/review/RatingVote";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { RouteLink } from "@/components/ui/RouteLink";
+import { ownServiceLabel } from "@/domain/maker";
+import { MakerLink } from "@/components/service/MakerLink";
 import { ServiceIcon } from "@/components/service/ServiceIcon";
 import { fmt } from "@/domain/format";
 import { CAT, OPTL } from "@/domain/options";
@@ -30,7 +31,6 @@ export function ServiceOverview({
   isOwner: boolean;
 }) {
   const wt = useWt();
-  const owner = wt.users[s.owner];
   const saved = wt.saves.has(s.id);
   const down = s.use === "stop";
   const rating = useServiceRating(s);
@@ -77,16 +77,10 @@ export function ServiceOverview({
           </div>
         </div>
         <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-6 @max-[560px]/app:gap-x-4">
-          <RouteLink
-            to="profile"
-            params={{ id: owner.id }}
+          <MakerLink
+            s={s}
             className="group inline-flex min-w-0 items-center justify-center gap-1.5 text-14 text-ink"
-          >
-            <Avatar user={owner} size={26} />
-            <b className="min-w-0 truncate font-bold group-hover:underline">
-              {owner.nick}
-            </b>
-          </RouteLink>
+          />
           <div className="flex flex-wrap gap-y-1.5 text-13 text-text-3">
             <span className={meta}>
               <Icon
@@ -109,7 +103,7 @@ export function ServiceOverview({
                 <>
                   팀 ·{" "}
                   <b className="font-semibold text-ink [overflow-wrap:anywhere]">
-                    {s.team}
+                    {s.team.name}
                   </b>
                 </>
               ) : (
@@ -156,7 +150,9 @@ export function ServiceOverview({
             )}
             aria-pressed={saved}
             disabled={isOwner}
-            title={isOwner ? "본인 서비스는 저장할 수 없어요" : undefined}
+            title={
+              isOwner ? `${ownServiceLabel(s)}는 저장할 수 없어요` : undefined
+            }
             onClick={save}
           >
             <Icon name="bookmark" size={16} fill={saved} />
@@ -186,7 +182,9 @@ export function ServiceOverview({
         )}
         {isOwner && (
           <p className="m-0 text-12 text-muted">
-            본인 서비스에는 평가와 저장을 할 수 없어요.
+            {s.team
+              ? "소속 팀의 서비스에는 역할과 상관없이 평가와 저장을 할 수 없어요."
+              : "본인 서비스에는 평가와 저장을 할 수 없어요."}
           </p>
         )}
         <p className="mt-0.5 mb-0 text-12 leading-[1.5] text-muted">

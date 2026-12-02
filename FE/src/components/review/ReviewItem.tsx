@@ -31,7 +31,7 @@ const text =
 export function ReviewItem({ r, s }: { r: Review; s: Service }) {
   const wt = useWt();
   const revealRef = useRevealWhenFresh(r.id, r.fresh);
-  const isOwner = isMaker(s, wt.me?.id);
+  const isOwner = isMaker(s, wt.me?.id, wt.myTeamIds);
   const mine = r.permissions?.mine ?? (!!wt.me && r.a.uid === wt.me.id);
   const canEdit = !isOwner && (r.permissions?.canEdit ?? mine);
   const canDelete = r.permissions?.canDelete ?? mine;

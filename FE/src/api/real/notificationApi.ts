@@ -5,6 +5,7 @@ import type {
   NotificationKind,
   User,
 } from "../types";
+import type { TeamRole } from "../teamTypes";
 import { makerToUser, ymd } from "./serviceApi";
 
 /** GET /api/notifications 의 한 건 */
@@ -19,6 +20,9 @@ interface BackendNotification {
   /** 최종 비공개·등록 제한의 처리 사유 */
   reason: string | null;
   invitation: { id: string; status: InviteStatus } | null;
+  team: { id: string; name: string; publicId: string | null } | null;
+  role: TeamRole | null;
+  collection: { id: string; title: string } | null;
   read: boolean;
   createdAt: string;
 }
@@ -37,6 +41,12 @@ const KIND: Record<string, NotificationKind> = {
   TEAM_INVITATION: "invite",
   TEAM_INVITATION_ACCEPTED: "invite-accepted",
   TEAM_INVITATION_DECLINED: "invite-declined",
+  TEAM_ROLE_CHANGED: "team-role",
+  TEAM_REMOVED: "team-removed",
+  TEAM_DELETED: "team-deleted",
+  TEAM_EMPTY_WARNING: "team-empty",
+  COLLECTION_HIDDEN: "collection-hidden",
+  COLLECTION_UNHIDDEN: "collection-unhidden",
   SERVICE_HIDDEN: "hidden",
   SERVICE_UNHIDDEN: "unhidden",
   SERVICE_BLOCKED: "blocked",
@@ -67,6 +77,9 @@ export function mapNotification(b: BackendNotification): MappedNotification[] {
         quote: b.quote ?? b.reason ?? undefined,
         targetKind: b.targetKind ?? undefined,
         invite: b.invitation ?? undefined,
+        team: b.team ?? undefined,
+        role: b.role ?? undefined,
+        collection: b.collection ?? undefined,
       },
       actor: b.actor ? makerToUser(b.actor) : undefined,
     },
@@ -90,41 +103,11 @@ export const notificationApi = {
   /** 지울 수 있는 알림을 모두 지운다(대기 중인 초대 알림은 남는다) */
   clear: () => deleteJson<null>("/api/notifications"),
   accept: (invitationId: string) =>
-    postJson<{ id: string; serviceId: string; status: InviteStatus }>(
+    postJson<{ id: string; teamId: string; status: InviteStatus }>(
       `/api/invitations/${invitationId}/accept`,
     ),
   decline: (invitationId: string) =>
-    postJson<{ id: string; serviceId: string; status: InviteStatus }>(
+    postJson<{ id: string; teamId: string; status: InviteStatus }>(
       `/api/invitations/${invitationId}/decline`,
     ),
-};
-
-/** 서비스 팀 구성(GET /api/services/{id}/team) */
-export interface TeamState {
-  owner: TeamUser;
-  members: { user: TeamUser; joinedAt: string }[];
-  invitations: { id: string; invitee: TeamUser; createdAt: string }[];
-  canManage: boolean;
-  memberLimit: number;
-}
-export interface TeamUser {
-  id: string;
-  username: string;
-  nickname: string;
-}
-
-export const teamApi = {
-  team: (sid: string) => getJson<TeamState>(`/api/services/${sid}/team`),
-  candidates: (sid: string, q: string) =>
-    getJson<TeamUser[]>(
-      `/api/services/${sid}/team/candidates?q=${encodeURIComponent(q)}`,
-    ),
-  invite: (sid: string, username: string) =>
-    postJson<{ id: string }>(`/api/services/${sid}/team/invitations`, {
-      username,
-    }),
-  cancel: (sid: string, invitationId: string) =>
-    deleteJson<null>(`/api/services/${sid}/team/invitations/${invitationId}`),
-  remove: (sid: string, userId: string) =>
-    deleteJson<null>(`/api/services/${sid}/team/members/${userId}`),
 };

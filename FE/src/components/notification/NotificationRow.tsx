@@ -9,7 +9,12 @@ import { notificationTarget, notificationText } from "@/domain/notification";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
-const INVITE_RESULT = { ACCEPTED: "수락함", DECLINED: "거절함" } as const;
+const INVITE_RESULT = {
+  ACCEPTED: "수락함",
+  DECLINED: "거절함",
+  CANCELED: "취소됨",
+  EXPIRED: "만료됨",
+} as const;
 
 /** 알림 한 건. 누르면 읽음으로 바뀌고 해당 화면으로 이동한다. 대기 중인 팀 초대는 수락·거절 버튼을 보인다 */
 export function NotificationRow({
@@ -25,6 +30,7 @@ export function NotificationRow({
   const wt = useWt();
   const actor = n.actor ? wt.users[n.actor] : undefined;
   const service = wt.svc(n.sid)?.name ?? n.serviceName ?? "삭제된 서비스";
+  const teamName = n.team?.name ?? "삭제된 팀";
   // 익명·비회원이 남긴 글은 작성자를 알리지 않는다
   const actorName =
     actor?.nick ?? (n.kind.startsWith("invite") ? "알 수 없음" : "익명");
@@ -77,7 +83,7 @@ export function NotificationRow({
           <Button
             size="sm"
             onClick={() => wt.respondInvite(n.id, true)}
-            aria-label={`${service} 팀원 초대 수락`}
+            aria-label={`${teamName} 팀 초대 수락`}
           >
             수락
           </Button>
@@ -85,7 +91,7 @@ export function NotificationRow({
             size="sm"
             variant="ghost"
             onClick={() => wt.respondInvite(n.id, false)}
-            aria-label={`${service} 팀원 초대 거절`}
+            aria-label={`${teamName} 팀 초대 거절`}
           >
             거절
           </Button>

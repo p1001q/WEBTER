@@ -123,7 +123,7 @@ test("검색어·필터·정렬·페이지를 서버 쿼리로 보낸다", () =>
   assert.equal(p.get("type"), "COMMERCIAL");
   assert.equal(p.get("device"), "PC");
   assert.equal(p.get("price"), "FREE,FREEMIUM");
-  assert.equal(p.get("registrant"), "TEAM");
+  assert.equal(p.get("registrant"), null);
   assert.equal(p.get("language"), "KO");
   assert.equal(p.get("availability"), "AVAILABLE,UNAVAILABLE");
   assert.equal(searchParams(query({ sort: "new" }), 0).get("sort"), "LATEST");
@@ -358,4 +358,35 @@ test("안내 문구는 검색어와 카테고리 이름을 자연스럽게 잇�
     mappedResultNote("Excel", ["도구"]),
     "'Excel'와(과) 관련된 도구 서비스예요",
   );
+});
+
+test("등록 주체 필터는 서버에 보내지 않고 받은 결과에서 개인·팀만 남긴다", async () => {
+  const team = {
+    id: "5",
+    publicId: "t",
+    name: "팀",
+    avatarUrl: null,
+    moderated: false,
+  };
+  const get = async () => ({
+    items: [
+      backend("p1", {
+        owner: { id: "u1", username: "m", nickname: "n" },
+        team: null,
+      }),
+      backend("t1", { owner: null, team }),
+    ],
+    page: 0,
+    size: 20,
+    total: 2,
+    search: { directTotal: 2, mappedCategories: [] },
+  });
+  const only = async (owner) =>
+    (
+      await fetchSearchPage(query({ filter: { ...filter, owner } }), 0, get)
+    ).direct.map((s) => s.id);
+  assert.deepEqual(await only(["team"]), ["t1"]);
+  assert.deepEqual(await only(["solo"]), ["p1"]);
+  assert.deepEqual(await only(["solo", "team"]), ["p1", "t1"]);
+  assert.deepEqual(await only([]), ["p1", "t1"]);
 });

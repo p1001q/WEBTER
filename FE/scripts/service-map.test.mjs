@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness, nodes, text } from "./helpers/uiHarness.mjs";
 
-const { makersOf, mapService, ownerToUser, ymd } = harness().load(
+const { makersOf, makerToUser, mapService, ymd } = harness().load(
   "api/real/serviceApi.ts",
 );
 
@@ -14,15 +14,14 @@ const backend = (over = {}) => ({
   url: "https://timer.example.test",
   githubUrl: null,
   owner: { id: "u-1", username: "maker_one", nickname: "제작자" },
-  members: [{ id: "u-2", username: "maker_two", nickname: "팀원" }],
+  team: null,
+  viewer: null,
   createdAt: "2026-11-09T16:30:00Z",
   categories: ["TOOLS", "CREATIVE"],
   tags: ["타이머"],
   projectType: "COMMERCIAL",
   devices: ["PC", "MOBILE"],
   priceType: "FREEMIUM",
-  registrantType: "TEAM",
-  teamName: "얼렁뚱땅",
   languages: ["KO", "EN"],
   availability: "UNAVAILABLE",
   unavailableReason: "점검 중",
@@ -54,57 +53,116 @@ const backend = (over = {}) => ({
   ...over,
 });
 
-for (const realAuth of [true, false]) {
-  test(
-    realAuth
-      ? "서비스 상세에 수락한 팀원의 닉네임과 프로필 링크를 표시한다"
-      : "팀원 필드가 없는 목업 서비스 상세에는 등록자만 표시한다",
-    (t) => {
-      const response = backend({ visibility: "PUBLIC" });
-      const service = mapService(response);
-      if (!realAuth) delete service.members;
-      const wt = {
-        svc: () => service,
-        users: Object.fromEntries(makersOf(response).map((u) => [u.id, u])),
-        agg: () => ({ up: 0, down: 0, none: 0 }),
-        comments: [],
-        publicServices: [],
-        countView() {},
-      };
-      const h = harness({
-        "@/api/auth/config": { realAuth },
-        "@/providers/context": { useWt: () => wt },
-        "./ServiceOverview": { ServiceOverview: "ServiceOverview" },
-        "./ServiceVersions": { ServiceVersions: "ServiceVersions" },
-      });
-      t.after(() => h.dispose());
-      const { ServiceDetailScreen } = h.load(
-        "app/(main)/services/[id]/_components/ServiceDetailScreen.tsx",
-      );
-      const tree = h.render(ServiceDetailScreen, { id: service.id });
-      const card = nodes(
-        tree,
-        (n) => n.props?.["data-component"] === "maker-card",
-      )[0];
-      const teamLinks = nodes(card, (n) => n.props?.params?.id === "u-2");
-      assert.deepEqual(teamLinks.map(text), realAuth ? ["팀원"] : []);
-      if (realAuth) assert.equal(teamLinks[0].props.to, "profile");
-      assert.match(text(card), /제작자/);
-    },
+const teamRef = {
+  id: "5",
+  publicId: "webter.crew",
+  name: "웹터 제작단",
+  avatarUrl: null,
+  moderated: false,
+};
+
+function detail(t, over) {
+  const response = backend({ visibility: "PUBLIC", ...over });
+  const service = mapService(response);
+  const wt = {
+    svc: () => service,
+    users: Object.fromEntries(makersOf(response).map((u) => [u.id, u])),
+    agg: () => ({ up: 0, down: 0, none: 0 }),
+    comments: [],
+    publicServices: [],
+    myTeamIds: new Set(),
+    countView() {},
+  };
+  const h = harness({
+    "@/api/auth/config": { realAuth: true },
+    "@/providers/context": { useWt: () => wt },
+    "./ServiceOverview": { ServiceOverview: "ServiceOverview" },
+    "./ServiceVersions": { ServiceVersions: "ServiceVersions" },
+  });
+  t.after(() => h.dispose());
+  const { ServiceDetailScreen } = h.load(
+    "app/(main)/services/[id]/_components/ServiceDetailScreen.tsx",
   );
+  return {
+    service,
+    wt,
+    tree: h.render(ServiceDetailScreen, { id: service.id }),
+  };
 }
+
+test("서비스 상세의 제작자 카드는 서비스를 넘겨 개인·팀을 구분해 그린다", (t) => {
+  const { service, tree } = detail(t, { owner: null, team: teamRef });
+  const card = nodes(
+    tree,
+    (n) => n.props?.["data-component"] === "maker-card",
+  )[0];
+  const body = nodes(card, (n) => n.type === "MakerCardBody")[0];
+  assert.equal(body.props.s, service);
+  assert.equal(service.owner, "");
+  assert.equal(service.team.name, "웹터 제작단");
+  assert.match(text(card), /제작자/);
+});
+
+test("제작자 카드: 개인은 프로필, 팀은 팀 프로필로 연결하고 제재된 팀은 연결하지 않는다", (t) => {
+  const make = (service, users = {}) => {
+    const wt = { users };
+    const h = harness({ "@/providers/context": { useWt: () => wt } });
+    t.after(() => h.dispose());
+    const { MakerCardBody, MakerLink } = h.load(
+      "components/service/MakerLink.tsx",
+    );
+    return {
+      card: h.render(MakerCardBody, { s: service }),
+      line: h.render(MakerLink, { s: service }),
+    };
+  };
+  const personal = mapService(backend());
+  const owner = makerToUser(backend().owner);
+  const p = make(personal, { "u-1": owner });
+  assert.equal(
+    nodes(p.card, (n) => n.props?.to === "profile").every(
+      (n) => n.props.params.id === "u-1",
+    ),
+    true,
+  );
+  const teamService = mapService(backend({ owner: null, team: teamRef }));
+  const t1 = make(teamService);
+  assert.deepEqual(
+    nodes(t1.card, (n) => n.props?.to === "team").map((n) => n.props.params.id),
+    ["5", "5"],
+  );
+  assert.match(text(t1.card), /@webter\.crew/);
+  assert.match(text(t1.line), /웹터 제작단/);
+  const hidden = mapService(
+    backend({
+      owner: null,
+      team: {
+        id: "6",
+        publicId: null,
+        name: "비공개된 팀",
+        avatarUrl: null,
+        moderated: true,
+      },
+    }),
+  );
+  const t2 = make(hidden);
+  assert.equal(nodes(t2.card, (n) => n.props?.to === "team").length, 0);
+  assert.equal(nodes(t2.line, (n) => n.props?.to === "team").length, 0);
+  assert.match(text(t2.card), /비공개된 팀/);
+  assert.doesNotMatch(text(t2.card), /@/);
+});
 
 test("서버 서비스를 화면용 서비스로 바꾼다(코드값·집계·상태)", () => {
   const s = mapService(backend());
   assert.equal(s.id, "7");
   assert.equal(s.owner, "u-1");
-  assert.deepEqual(s.members, ["u-2"]);
+  assert.equal(s.viewer, null);
   assert.deepEqual(s.cats, ["tools", "creative"]);
   assert.equal(s.type, "pro");
   assert.equal(s.price, "partial");
   assert.deepEqual(s.devices, ["pc", "mobile"]);
   assert.deepEqual(s.langs, ["ko", "en"]);
-  assert.equal(s.team, "얼렁뚱땅");
+  assert.equal(s.team, null);
   assert.equal(s.use, "stop");
   assert.equal(s.stopReason, "점검 중");
   assert.equal(s.pub, "temp");
@@ -177,9 +235,7 @@ test("날짜는 한국 시간 기준이다", () => {
 });
 
 test("개인 등록은 team이 null이고 이미지가 없으면 용도별 대표 그림을 쓴다", () => {
-  const s = mapService(
-    backend({ registrantType: "INDIVIDUAL", teamName: null }),
-  );
+  const s = mapService(backend());
   assert.equal(s.team, null);
   assert.equal(s.hasIcon, false);
   assert.equal(s.hasThumb, false);
@@ -221,7 +277,7 @@ test("알 수 없는 카테고리 코드는 건너뛰고 설명이 없으면 빈
 });
 
 test("제작자는 공개 항목만 담는다", () => {
-  const u = ownerToUser(backend());
+  const u = makerToUser(backend().owner);
   assert.deepEqual(u, {
     id: "u-1",
     nick: "제작자",
@@ -232,13 +288,23 @@ test("제작자는 공개 항목만 담는다", () => {
   });
 });
 
-test("등록자와 팀원 모두를 제작자 회원 정보로 바꾼다", () => {
-  const makers = makersOf(backend());
+test("개인 서비스만 소유자를 제작자 회원 정보로 바꾸고 팀 서비스는 비운다", () => {
   assert.deepEqual(
-    makers.map((u) => [u.id, u.handle, u.nick]),
-    [
-      ["u-1", "maker_one", "제작자"],
-      ["u-2", "maker_two", "팀원"],
-    ],
+    makersOf(backend()).map((u) => [u.id, u.handle, u.nick]),
+    [["u-1", "maker_one", "제작자"]],
   );
+  assert.deepEqual(makersOf(backend({ owner: null, team: teamRef })), []);
+});
+
+test("서비스 응답의 팀과 권한(viewer)을 그대로 옮긴다", () => {
+  const s = mapService(
+    backend({
+      owner: null,
+      team: teamRef,
+      viewer: { canManage: true, canDelete: false },
+    }),
+  );
+  assert.equal(s.owner, "");
+  assert.deepEqual({ ...s.team }, teamRef);
+  assert.deepEqual({ ...s.viewer }, { canManage: true, canDelete: false });
 });
