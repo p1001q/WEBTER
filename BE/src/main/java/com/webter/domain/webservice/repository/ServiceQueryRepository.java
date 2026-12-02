@@ -287,6 +287,17 @@ public class ServiceQueryRepository {
 		return result;
 	}
 
+	/** 주어진 서비스 중 지금 공개 상태인 것만, 받은 순서를 유지해 돌려준다. */
+	public List<Long> publicAmong(List<Long> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		Set<Long> visible = new java.util.HashSet<>(jdbc.queryForList(
+				"SELECT service_id FROM services WHERE service_id IN (:ids) AND visibility_status = 'PUBLIC'",
+				new MapSqlParameterSource("ids", ids), Long.class));
+		return ids.stream().filter(visible::contains).toList();
+	}
+
 	/** 서비스별 카테고리 코드(선택 순서). */
 	public Map<Long, List<String>> categoryCodes(Collection<Long> ids) {
 		return strings(ids, """
