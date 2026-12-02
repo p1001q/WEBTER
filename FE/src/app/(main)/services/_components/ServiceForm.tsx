@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
+import { teamApi } from "@/api/teams";
 import type { Price, ProjectType, Service, ServiceInput } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { isMaker } from "@/domain/maker";
@@ -124,6 +125,8 @@ export function ServiceFormEditor({
   const draftSave = useRegistrationDraft(draft, f, tagIn);
   const composingTag = useRef(false);
   const [touched, setTouched] = useState(false);
+  /** 서버가 이미 쓰고 있다고 알려 준 새 팀 공개 아이디 */
+  const [takenHandle, setTakenHandle] = useState("");
   /** 진행 중인 접속 검사 번호. 주소를 고치거나 화면을 떠나면 올려서 이전 결과를 버린다 */
   const checkRun = useRef(0);
   /** 등록·수정 요청을 보냈는지. 화면이 넘어가기 전에 버튼을 또 눌러도 한 번만 보낸다 */
@@ -201,7 +204,9 @@ export function ServiceFormEditor({
     f.teamChoice === "new" ? teamNameCheck(f.newTeamName) : null;
   const ownerTeamReady =
     f.teamChoice === "new"
-      ? !newTeamNameErr && newTeamHandleCheck.state === "ok"
+      ? !newTeamNameErr &&
+        newTeamHandleCheck.state === "ok" &&
+        takenHandle !== f.newTeamHandle
       : !!f.teamChoice;
   const required: [string, boolean][] = [
     ["서비스 이름", !!f.name.trim()],
@@ -688,8 +693,23 @@ export function ServiceFormEditor({
                           onChange={(e) =>
                             set("newTeamHandle", e.target.value.toLowerCase())
                           }
+                          onBlur={async () => {
+                            const h = f.newTeamHandle;
+                            if (newTeamHandleCheck.state !== "ok") return;
+                            try {
+                              if (!(await teamApi.handleAvailable(h)))
+                                setTakenHandle(h);
+                            } catch {
+                              // 확인하지 못해도 등록할 때 서버가 다시 검사한다
+                            }
+                          }}
                           placeholder="예: team.name"
                         />
+                        {takenHandle === f.newTeamHandle && f.newTeamHandle && (
+                          <FieldMessage state="err">
+                            이미 사용 중인 공개 아이디예요.
+                          </FieldMessage>
+                        )}
                         {(f.newTeamHandle || touched) &&
                           newTeamHandleCheck.state !== "ok" && (
                             <FieldMessage state="err">
