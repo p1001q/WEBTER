@@ -59,6 +59,8 @@ public class CollectionService {
 
 	private final JdbcClient jdbc;
 
+	private final com.webter.global.cache.ListCache listCache;
+
 	private final TeamAccess teams;
 
 	private final TeamEmptiness emptiness;
@@ -239,7 +241,54 @@ public class CollectionService {
 		String order = popular
 				? "(c.service_click_count + 3 * (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id)) DESC, c.created_at DESC, c.collection_id DESC"
 				: "c.created_at DESC, c.collection_id DESC";
+		if (q.isEmpty() && listCache.enabled()) {
+			return cachedPage("collections:explore:" + (popular ? "pop" : "new") + ":" + page + ":" + size, where, order, params,
+					viewer, page, size);
+		}
 		return page(where, order, params, viewer, page, size);
+	}
+
+	/**
+	 * 공개 탐색 목록의 정렬 결과(ID 순서·전체 수)를 캐시하고, 보여 줄 내용은 매번 DB에서 읽는다.
+	 * 읽을 때 현재 공개·정상 상태를 다시 확인하므로 비공개·제재 전환은 캐시 시간과 상관없이 바로 반영된다.
+	 */
+	private PageResult<Summary> cachedPage(String key, String where, String order, Map<String, Object> params, UUID viewer,
+			int page, int size) {
+		if (page < 0 || size < 1 || size > 100) {
+			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+		}
+		var hit = listCache.get(key);
+		com.webter.global.cache.ListCache.Ids entry;
+		if (hit.isPresent()) {
+			entry = hit.get();
+		}
+		else {
+			var count = jdbc.sql("SELECT count(*) FROM collections c LEFT JOIN users u ON u.user_id = c.owner_user_id "
+					+ "LEFT JOIN teams t ON t.team_id = c.owner_team_id WHERE " + where);
+			var ids = jdbc.sql("SELECT c.collection_id FROM collections c LEFT JOIN users u ON u.user_id = c.owner_user_id "
+					+ "LEFT JOIN teams t ON t.team_id = c.owner_team_id WHERE " + where + " ORDER BY " + order
+					+ " LIMIT :size OFFSET :offset");
+			for (var e : params.entrySet()) {
+				count = count.param(e.getKey(), e.getValue());
+				ids = ids.param(e.getKey(), e.getValue());
+			}
+			long total = count.query(Long.class).single();
+			List<Long> found = ids.param("size", size).param("offset", (long) page * size).query(Long.class).list();
+			entry = new com.webter.global.cache.ListCache.Ids(found, total);
+			listCache.put(key, entry);
+		}
+		if (entry.ids().isEmpty()) {
+			return new PageResult<>(List.of(), page, size, entry.total());
+		}
+		Map<Long, Summary> byId = new HashMap<>();
+		jdbc.sql(SUMMARY_SELECT + " WHERE " + PUBLIC_ONLY + " AND c.collection_id IN (:ids)")
+			.param("ids", entry.ids())
+			.param("viewer", viewer)
+			.query(CollectionService::summary)
+			.list()
+			.forEach(s -> byId.put(Long.parseLong(s.id()), s));
+		List<Summary> items = entry.ids().stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+		return new PageResult<>(items, page, size, entry.total());
 	}
 
 	@Transactional(readOnly = true)

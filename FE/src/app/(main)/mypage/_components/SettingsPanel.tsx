@@ -16,6 +16,7 @@ import {
 } from "@/domain/contactEmail";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, LinkKind } from "@/api/types";
+import { AnalyticsConsentToggle } from "@/components/analytics/AnalyticsConsentToggle";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { FieldMessage } from "@/components/ui/FieldMessage";
@@ -515,6 +516,10 @@ export function SettingsPanel() {
             <Icon name="logout" size={15} />
             로그아웃
           </Button>
+        </div>
+        <div className={`${boxClass} flex flex-col gap-2.5 p-5`}>
+          <b>분석 동의</b>
+          <AnalyticsConsentToggle />
         </div>
         <div
           className={`${boxClass} flex flex-col gap-2.5 p-5`}

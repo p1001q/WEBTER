@@ -15,6 +15,7 @@ export interface BackendMember {
   bio: string;
   links: { kind: string; url: string }[];
   contactEmail?: string | null;
+  analyticsConsent?: boolean;
   /** 공개 아이디 변경 한도. 서버가 아직 보내지 않으면 없다 */
   usernameChange?: UsernameChange | null;
   role: "USER" | "ADMIN";
@@ -38,6 +39,7 @@ export function memberToUser(m: BackendMember): User {
     bio: m.bio ?? "",
     email: m.email ?? undefined,
     contactEmail: m.contactEmail ?? null,
+    analyticsConsent: m.analyticsConsent ?? false,
     usernameChange: m.usernameChange ?? undefined,
     avatarImg: m.avatarUrl ?? null,
     role: m.role,
@@ -61,8 +63,13 @@ export async function checkUsername(username: string): Promise<boolean> {
   return r.available;
 }
 
-/** 가입에 필요한 동의 문서 */
-const REQUIRED_CONSENTS = ["TERMS", "PRIVACY", "AGE_CONFIRMATION"];
+/** 가입 요청에 실을 수 있는 동의 문서(앞의 셋은 필수, 마지막은 선택) */
+const ACCEPTED_CONSENTS = [
+  "TERMS",
+  "PRIVACY",
+  "AGE_CONFIRMATION",
+  "ANALYTICS_OPTIONAL",
+];
 
 export async function submitSignup(input: {
   handle: string;
@@ -75,13 +82,19 @@ export async function submitSignup(input: {
     nickname: input.nick || null,
     interests: input.interests.map((id) => CODE_BY_ID[id]),
     consents: input.consents
-      .filter((c) => REQUIRED_CONSENTS.includes(c.documentType))
+      .filter((c) => ACCEPTED_CONSENTS.includes(c.documentType))
       .map(({ documentType, version }) => ({ documentType, version })),
   });
   if (session.status !== "MEMBER")
     throw new Error("가입 결과를 확인하지 못했어요.");
   return session.member;
 }
+
+/** 자체 상세 분석(선택) 동의를 바꾼다. 철회하면 서버가 연결된 분석 기록의 식별 정보를 지운다 */
+export const setAnalyticsConsent = (granted: boolean) =>
+  putJson<{ granted: boolean }>("/api/users/me/analytics-consent", {
+    granted,
+  });
 
 /** 프로필 수정 저장. 편집 항목 전체를 보내며 링크·관심 카테고리는 보낸 목록으로 바뀌고 연락 이메일은 비우면 지워진다 */
 export async function submitProfile(

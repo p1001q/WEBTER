@@ -120,6 +120,50 @@ async function mutate<T>(
 
 export const postJson = <T>(path: string, json?: unknown) =>
   mutate<T>("POST", path, json);
+let csrfCache: { headerName: string; token: string; at: number } | null = null;
+const CSRF_TTL_MS = 2 * 60 * 1000;
+
+async function freshCsrf() {
+  const value = await send<{ headerName: string; token: string }>(
+    "/api/auth/csrf",
+  );
+  csrfCache = { ...value, at: Date.now() };
+  return csrfCache;
+}
+
+/** 화면이 보이는 동안 CSRF 토큰을 미리 받아 둔다. 떠나는 순간에 토큰 응답을 기다리지 않기 위해서다 */
+export const warmCsrf = () => {
+  if (!csrfCache || Date.now() - csrfCache.at > CSRF_TTL_MS)
+    freshCsrf().catch(() => {});
+};
+
+/**
+ * 화면을 떠나는 중에도 요청이 끝까지 가도록 keepalive 로 보낸다(본문 64KB 이하).
+ * 미리 받아 둔 토큰이 있으면 바로 보내고, 서버가 거절하면 토큰을 버려 다음에 새로 받는다. 일반 요청의 CSRF 확인은 그대로다.
+ */
+export async function postJsonKeepalive<T>(
+  path: string,
+  json?: unknown,
+): Promise<T> {
+  const csrf =
+    csrfCache && Date.now() - csrfCache.at <= CSRF_TTL_MS
+      ? csrfCache
+      : await freshCsrf();
+  try {
+    return await send<T>(path, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        [csrf.headerName]: csrf.token,
+      },
+      body: json === undefined ? undefined : JSON.stringify(json),
+    });
+  } catch (e) {
+    csrfCache = null;
+    throw e;
+  }
+}
 export const putJson = <T>(path: string, json?: unknown) =>
   mutate<T>("PUT", path, json);
 export const patchJson = <T>(path: string, json: unknown) =>

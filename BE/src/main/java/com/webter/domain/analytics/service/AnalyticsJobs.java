@@ -29,8 +29,15 @@ public class AnalyticsJobs {
 	@Scheduled(fixedDelayString = "${app.analytics.aggregate-delay-ms:300000}", initialDelayString = "${app.analytics.aggregate-delay-ms:300000}")
 	public void aggregateScheduled() {
 		LocalDate today = LocalDate.now(KST);
-		aggregateDay(today.minusDays(1));
-		aggregateDay(today);
+		for (LocalDate day : new LocalDate[] { today.minusDays(1), today }) {
+			try {
+				aggregateDay(day);
+			}
+			catch (RuntimeException e) {
+				// 한 날짜가 실패해도 다음 날짜는 계속 계산한다
+				log.warn("analytics aggregation failed for {}: {}", day, e.getClass().getSimpleName());
+			}
+		}
 	}
 
 	/** 한 날짜의 집계를 원본에서 다시 계산한다. 같은 날짜를 여러 번 실행해도 결과가 같다. */
@@ -38,6 +45,14 @@ public class AnalyticsJobs {
 		Instant start = day.atStartOfDay(KST).toInstant();
 		Instant end = day.plusDays(1).atStartOfDay(KST).toInstant();
 		tx.executeWithoutResult(status -> {
+			// 여러 인스턴스나 수동 실행이 겹치면 한쪽만 계산한다(다른 쪽은 다음 주기에 맡긴다)
+			Boolean locked = jdbc.sql("SELECT pg_try_advisory_xact_lock(hashtextextended('analytics_daily:' || :d, 0))")
+				.param("d", day.toString())
+				.query(Boolean.class)
+				.single();
+			if (!Boolean.TRUE.equals(locked)) {
+				return;
+			}
 			jdbc.sql("DELETE FROM analytics_daily WHERE day = :d").param("d", java.sql.Date.valueOf(day)).update();
 			jdbc.sql("""
 					INSERT INTO analytics_daily (day, target_type, target_id, metric, entry_source, events, visitors, duration_ms)
@@ -67,11 +82,13 @@ public class AnalyticsJobs {
 		removed += purge("DELETE FROM collection_service_clicks WHERE click_id IN (SELECT click_id FROM collection_service_clicks WHERE created_at < :t LIMIT :n)",
 				java.sql.Timestamp.from(now.minusSeconds(90L * 24 * 3600)));
 		jdbc.sql("DELETE FROM analytics_daily WHERE day < :d").param("d", java.sql.Date.valueOf(today.minusYears(5))).update();
-		for (String table : new String[] { "analytics_events", "analytics_daily" }) {
-			removed += jdbc.sql("DELETE FROM " + table + " WHERE target_type = 'SERVICE' AND target_id NOT IN (SELECT service_id::text FROM services)").update();
-			removed += jdbc.sql("DELETE FROM " + table + " WHERE target_type = 'COLLECTION' AND target_id NOT IN (SELECT collection_id::text FROM collections)").update();
-			removed += jdbc.sql("DELETE FROM " + table + " WHERE target_type = 'TEAM' AND target_id NOT IN (SELECT team_id::text FROM teams)").update();
-			removed += jdbc.sql("DELETE FROM " + table + " WHERE target_type = 'PROFILE' AND target_id NOT IN (SELECT user_id::text FROM users)").update();
+		String[][] orphans = { { "SERVICE", "service_id", "services" }, { "COLLECTION", "collection_id", "collections" },
+				{ "TEAM", "team_id", "teams" }, { "PROFILE", "user_id", "users" } };
+		for (String[] o : orphans) {
+			removed += purge("DELETE FROM analytics_events WHERE event_id IN (SELECT event_id FROM analytics_events WHERE target_type = '"
+					+ o[0] + "' AND target_id NOT IN (SELECT " + o[1] + "::text FROM " + o[2] + ") LIMIT :n)", null);
+			removed += purge("DELETE FROM analytics_daily WHERE (day, target_type, target_id, metric, entry_source) IN (SELECT day, target_type, target_id, metric, entry_source FROM analytics_daily WHERE target_type = '"
+					+ o[0] + "' AND target_id NOT IN (SELECT " + o[1] + "::text FROM " + o[2] + ") LIMIT :n)", null);
 		}
 		if (removed > 0) {
 			log.info("analytics retention removed {} rows", removed);
@@ -83,7 +100,8 @@ public class AnalyticsJobs {
 		int total = 0;
 		int n;
 		do {
-			n = jdbc.sql(sql).param("t", threshold).param("n", PURGE_BATCH).update();
+			var statement = jdbc.sql(sql).param("n", PURGE_BATCH);
+			n = (threshold == null ? statement : statement.param("t", threshold)).update();
 			total += n;
 		}
 		while (n == PURGE_BATCH);

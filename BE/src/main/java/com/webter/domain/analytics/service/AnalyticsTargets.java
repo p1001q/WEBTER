@@ -84,6 +84,25 @@ public class AnalyticsTargets {
 		}
 	}
 
+	/** 대상 ID를 표준 형태(숫자는 앞자리 0·부호 없는 십진수, UUID는 소문자 8-4-4-4-12)로 바꾼다. 형식이 틀리면 비어 있다. */
+	public Optional<String> canonicalId(Type type, String id) {
+		try {
+			if (type == Type.PROFILE) {
+				if (!id.matches("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")) {
+					return Optional.empty();
+				}
+				return Optional.of(UUID.fromString(id).toString());
+			}
+			if (!id.matches("^[0-9]{1,18}$")) {
+				return Optional.empty();
+			}
+			return Optional.of(Long.toString(Long.parseLong(id)));
+		}
+		catch (IllegalArgumentException e) {
+			return Optional.empty();
+		}
+	}
+
 	public Optional<Type> parse(String value) {
 		try {
 			return Optional.of(Type.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
