@@ -25,6 +25,11 @@ export const EXTERNAL_EVENTS = {
     share_method: ["native_share"],
   },
   preview_image_expanded: { target_type: target, image_position: [] },
+  // 별도 계약 공백 해소: 가입 성공·로그인 복귀·등록 시작·검색 결과 없음
+  sign_up: { method: ["google"] },
+  login: { method: ["google"] },
+  service_registration_started: { target_type: target },
+  search_no_results: { list_type: ["search"] },
 } as const;
 
 export type ExternalEventName = keyof typeof EXTERNAL_EVENTS;

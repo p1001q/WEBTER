@@ -68,6 +68,7 @@ import { useRealNotifications } from "./useRealNotifications";
 import type { ModalState, ToastOptions, ViewMode, WtStore } from "./types";
 
 const MOBILE_MAX = 560;
+const LOGIN_PENDING_KEY = "webter.login-pending";
 const subscribeResize = (cb: () => void) => {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
@@ -453,6 +454,14 @@ export function WtProvider({
         });
         applySession(r.session);
         if (s.status === "MEMBER") {
+          try {
+            if (window.sessionStorage.getItem(LOGIN_PENDING_KEY)) {
+              window.sessionStorage.removeItem(LOGIN_PENDING_KEY);
+              trackAnalyticsEvent("login", { method: "google" });
+            }
+          } catch {
+            // 저장소를 읽지 못하면 login 이벤트만 생략한다
+          }
           // 공개 목록에 없는 내 서비스(비공개 상태 등)도 내 서비스 관리·마이페이지에 보이게 한다
           void (async () => {
             try {
@@ -650,6 +659,12 @@ export function WtProvider({
     login: (backPath) => {
       if (realAuth) {
         // 구글 로그인은 백엔드를 거쳐 다녀온다. 끝나면 보던 페이지(신규 사용자는 온보딩)로 돌아온다
+        try {
+          // 구글에서 돌아온 문서가 로그인 복귀인지 알기 위한 표시(값은 개인정보가 아니다)
+          window.sessionStorage.setItem(LOGIN_PENDING_KEY, "1");
+        } catch {
+          // 표시를 못 남기면 login 이벤트만 생략한다
+        }
         window.location.assign(googleLoginUrl(safeBackPath(backPath) ?? "/"));
         return Promise.resolve(true);
       }
@@ -662,6 +677,7 @@ export function WtProvider({
         return true;
       }
       let policyChanged = false;
+      const emit = beginAnalyticsAction();
       const saved = await act("가입하지", async () => {
         const signup = async () => {
           if (!data.consents)
@@ -687,6 +703,8 @@ export function WtProvider({
             });
         setUsers(r.users);
         applySession(r.session);
+        // 가입이 서버에서 끝난 뒤 한 번만 보낸다(본문·아이디·관심사는 보내지 않는다)
+        emit("sign_up", { method: "google" });
         const to = safeBackPath(backPath);
         if (to) goPath(to);
         else go("home");

@@ -72,3 +72,47 @@ test("모음터 미리보기: 공개·정상만 고유 정보를 낸다", async 
   serve(200, { ...base, visibility: "PUBLIC", moderation: "TEMP_HIDDEN" });
   assert.equal(await collectionMetadata("5"), null);
 });
+
+test("공유·가입·검색 이벤트 계약은 허용된 값만 통과시킨다", () => {
+  const { externalEvent } = h.load("lib/analyticsEvents.ts");
+  assert.ok(
+    externalEvent("share_link_copied", {
+      target_type: "team",
+      share_method: "link",
+    }),
+  );
+  assert.ok(
+    externalEvent("qr_downloaded", {
+      target_type: "collection",
+      share_method: "qr",
+    }),
+  );
+  assert.equal(
+    externalEvent("qr_downloaded", {
+      target_type: "collection",
+      share_method: "link",
+    }),
+    null,
+  );
+  assert.ok(
+    externalEvent("native_share_completed", {
+      target_type: "profile",
+      share_method: "native_share",
+    }),
+  );
+  assert.ok(externalEvent("sign_up", { method: "google" }));
+  assert.equal(
+    externalEvent("sign_up", { method: "google", email: "a@b.c" }),
+    null,
+  );
+  assert.ok(externalEvent("login", { method: "google" }));
+  assert.ok(externalEvent("search_no_results", { list_type: "search" }));
+  // 검색어 원문 같은 알 수 없는 필드가 섞이면 전체를 거부한다
+  assert.equal(
+    externalEvent("search_no_results", { list_type: "search", q: "엑셀" }),
+    null,
+  );
+  assert.ok(
+    externalEvent("service_registration_started", { target_type: "service" }),
+  );
+});
