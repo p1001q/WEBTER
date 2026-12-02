@@ -34,7 +34,8 @@ export function useServerSearch(query: ServiceSearchQuery) {
 
   useEffect(() => {
     const ctl = new AbortController();
-    const adopt = (p: ServiceSearchPage) => adoptServices(p.services, p.makers);
+    const adopt = (p: ServiceSearchPage) =>
+      adoptServices([...p.direct, ...p.mapped], p.makers);
     fetchSearchPage(query, 0, getJson, ctl.signal).then(
       (p) => {
         if (ctl.signal.aborted) return;
@@ -45,7 +46,11 @@ export function useServerSearch(query: ServiceSearchQuery) {
         if (!ctl.signal.aborted) setState({ key, failed: true });
       },
     );
-    return () => ctl.abort();
+    return () => {
+      ctl.abort();
+      // 같은 조건으로 돌아와도 이전 실행의 결과를 재사용하지 않는다(새 첫 페이지가 올 때까지 로딩)
+      setState(null);
+    };
     // 조건이 같으면(key) 다시 받지 않는다. 다시 시도하면 attempt 가 바뀐다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt]);
@@ -63,7 +68,7 @@ export function useServerSearch(query: ServiceSearchQuery) {
     fetchSearchPage(query, results.page + 1, getJson, ctl.signal).then(
       (p) => {
         if (ctl.signal.aborted) return;
-        adoptServices(p.services, p.makers);
+        adoptServices([...p.direct, ...p.mapped], p.makers);
         setState((s) =>
           s?.key === key && s.results
             ? { key, results: appendResults(s.results, p) }

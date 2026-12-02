@@ -82,34 +82,49 @@ function deviceFilter({ filter: f, mobileOnly }: ServiceSearchQuery) {
   return { devices: f.devices, mobileCheck: true };
 }
 
-/** 서버가 준 검색 결과 한 페이지. 서비스는 서버 응답 그대로다 */
+/** 서버가 준 검색 결과 한 페이지. 서비스는 서버 응답 그대로이고 직접 일치와 표현 연결로 나뉘어 있다 */
 export interface ServiceSearchPage {
-  services: Service[];
+  /** 직접 일치한 서비스(서버 순서) */
+  direct: Service[];
+  /** 검색어의 표현으로 연결한 카테고리로만 찾은 서비스(서버 순서) */
+  mapped: Service[];
   makers: User[];
   page: number;
-  /** 조건에 맞는 전체 서비스 수 */
+  /** 조건에 맞는 서버의 전체 서비스 수. 다음 페이지가 있는지 판단하는 데 쓴다 */
   total: number;
-  /** 정렬 순서에서 앞의 directTotal개가 직접 일치한 서비스, 나머지는 표현으로 연결한 카테고리의 서비스 */
-  directTotal: number;
   mappedCats: CategoryId[];
+  /** 받은 서비스 중 일부를 화면에서 걸렀는지(모바일 지원만 보기). 걸렀다면 화면 개수는 total 이 아니다 */
+  filtered: boolean;
 }
 
+/**
+ * 응답을 직접 일치와 표현 연결로 먼저 나눈 뒤(서버 정렬에서 앞의 directTotal개가 직접 일치, 위치는 페이지를 이은 순번)
+ * 화면에서 거를 항목이 있으면 두 묶음에 각각 적용한다. 거른 뒤에 구분하면 직접 일치가 빠질 때 구분이 어긋난다.
+ */
 export function toSearchPage(
   data: BackendServicePage,
   mobileCheck = false,
 ): ServiceSearchPage {
-  const items = mobileCheck
-    ? data.items.filter((s) => s.devices.includes("MOBILE"))
-    : data.items;
+  const directTotal = data.search?.directTotal ?? data.total;
+  const start = data.page * data.size;
+  const keep = (s: BackendServicePage["items"][number]) =>
+    !mobileCheck || s.devices.includes("MOBILE");
+  const direct = data.items.filter(
+    (s, i) => start + i < directTotal && keep(s),
+  );
+  const mapped = data.items.filter(
+    (s, i) => start + i >= directTotal && keep(s),
+  );
   return {
-    services: items.map(mapService),
-    makers: items.flatMap(makersOf),
+    direct: direct.map(mapService),
+    mapped: mapped.map(mapService),
+    makers: [...direct, ...mapped].flatMap(makersOf),
     page: data.page,
     total: data.total,
-    directTotal: Math.min(data.search?.directTotal ?? data.total, data.total),
     mappedCats: (data.search?.mappedCategories ?? []).flatMap((c) =>
       ID_BY_CODE[c] ? [ID_BY_CODE[c]] : [],
     ),
+    filtered: mobileCheck,
   };
 }
 
@@ -129,21 +144,24 @@ export async function fetchSearchPage(
 
 /** 지금까지 받은 결과 */
 export interface ServiceSearchResults {
-  services: Service[];
+  direct: Service[];
+  mapped: Service[];
+  /** 서버의 전체 수(다음 페이지 판단용) */
   total: number;
-  directTotal: number;
   mappedCats: CategoryId[];
   /** 마지막으로 받은 페이지 번호 */
   page: number;
+  filtered: boolean;
 }
 
 /** 첫 페이지 */
 export const startResults = (p: ServiceSearchPage): ServiceSearchResults => ({
-  services: p.services,
+  direct: p.direct,
+  mapped: p.mapped,
   total: p.total,
-  directTotal: p.directTotal,
   mappedCats: p.mappedCats,
   page: p.page,
+  filtered: p.filtered,
 });
 
 /** 다음 페이지를 이어 붙인다. 페이지 사이에 순서가 밀려 겹친 서비스는 한 번만 둔다 */
@@ -151,17 +169,25 @@ export function appendResults(
   prev: ServiceSearchResults,
   p: ServiceSearchPage,
 ): ServiceSearchResults {
-  const seen = new Set(prev.services.map((s) => s.id));
+  const seen = new Set([...prev.direct, ...prev.mapped].map((s) => s.id));
+  const fresh = (list: Service[]) => list.filter((s) => !seen.has(s.id));
   return {
     ...prev,
-    services: [...prev.services, ...p.services.filter((s) => !seen.has(s.id))],
+    direct: [...prev.direct, ...fresh(p.direct)],
+    mapped: [...prev.mapped, ...fresh(p.mapped)],
     total: p.total,
-    directTotal: p.directTotal,
     mappedCats: p.mappedCats,
     page: p.page,
+    filtered: p.filtered,
   };
 }
 
 /** 더 받을 결과가 있는지(서버가 아는 전체 수 기준) */
 export const hasMoreResults = (r: ServiceSearchResults) =>
   (r.page + 1) * SEARCH_PAGE_SIZE < r.total;
+
+/** 툴바에 보일 결과 수. 화면에서 걸렀고 더 받을 페이지가 있으면 아직 알 수 없다(null) */
+export const shownCount = (r: ServiceSearchResults): number | null => {
+  if (!r.filtered) return r.total;
+  return hasMoreResults(r) ? null : r.direct.length + r.mapped.length;
+};

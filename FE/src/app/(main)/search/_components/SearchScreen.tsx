@@ -28,6 +28,7 @@ import { SearchExamples } from "../../_components/SearchExamples";
 import { useListState, type ListState } from "../../_components/useListState";
 import { MemberResults } from "./MemberResults";
 import { useServerSearch } from "./useServerSearch";
+import { shownCount } from "@/api/real/serviceSearchApi";
 
 type Sort = "rel" | "pop" | "new";
 
@@ -108,8 +109,6 @@ function ServerResults({ q, st, sort, setSort }: ResultProps) {
   );
   const search = useServerSearch(query);
   const r = search.results;
-  const direct = r ? r.services.slice(0, r.directTotal) : [];
-  const mapped = r ? r.services.slice(r.directTotal) : [];
   return (
     <ResultsFrame
       q={q}
@@ -118,9 +117,9 @@ function ServerResults({ q, st, sort, setSort }: ResultProps) {
       setSort={setSort}
       status={search.status}
       onRetry={search.retry}
-      direct={direct}
-      mapped={mapped}
-      count={r?.total ?? 0}
+      direct={r?.direct ?? []}
+      mapped={r?.mapped ?? []}
+      count={r ? shownCount(r) : null}
       mappedCats={r?.mappedCats ?? []}
       more={
         search.hasMore
@@ -172,7 +171,7 @@ function MockResults({ q, st, sort, setSort }: ResultProps) {
       onRetry={() => {}}
       direct={direct}
       mapped={mapped}
-      count={direct.length + mapped.length}
+      count={order ? direct.length + mapped.length : null}
       mappedCats={[]}
     />
   );
@@ -195,51 +194,53 @@ function ResultsFrame({
   onRetry: () => void;
   direct: Service[];
   mapped: Service[];
-  count: number;
+  /** 툴바에 보일 결과 수. 아직 알 수 없으면 null */
+  count: number | null;
   mappedCats: CategoryId[];
   more?: { state?: "loading" | "failed"; onMore: () => void };
 }) {
-  if (status === "failed")
-    return (
-      <div className="py-10 text-center" role="alert">
-        <p className="mb-4 text-text-2">
-          서비스 검색 결과를 불러오지 못했어요.
-        </p>
-        <Button variant="ghost" onClick={onRetry}>
-          다시 시도
-        </Button>
-      </div>
-    );
-  if (status === "loading")
-    return (
-      <div className="pt-7" aria-busy="true">
-        <div className={`${helpClass} mb-4 flex items-center gap-1.5`}>
-          <Icon name="search" size={14} />
-          검색하고 있어요…
-        </div>
-        <ServiceListSkeleton view={st.view} />
-      </div>
-    );
+  const empty = direct.length + mapped.length === 0;
   return (
     <>
-      {direct.length + mapped.length > 0 ? (
+      {/* 툴바는 검색 중에도 같은 자리에 두어 정렬·필터를 바꿀 때 포커스를 잃지 않게 한다 */}
+      {(status !== "ready" || !empty || !!more) && (
+        <ListToolbar
+          st={st}
+          count={count ?? 0}
+          showCount={count !== null && status === "ready"}
+          right={
+            <SegmentedControl
+              label="정렬"
+              value={sort}
+              onChange={setSort}
+              options={[
+                ["rel", "관련도"],
+                ["pop", "인기"],
+                ["new", "최신"],
+              ]}
+            />
+          }
+        />
+      )}
+      {status === "failed" ? (
+        <div className="py-10 text-center" role="alert">
+          <p className="mb-4 text-text-2">
+            서비스 검색 결과를 불러오지 못했어요.
+          </p>
+          <Button variant="ghost" onClick={onRetry}>
+            다시 시도
+          </Button>
+        </div>
+      ) : status === "loading" ? (
+        <div className="pt-1" aria-busy="true">
+          <div className={`${helpClass} mb-4 flex items-center gap-1.5`}>
+            <Icon name="search" size={14} />
+            검색하고 있어요…
+          </div>
+          <ServiceListSkeleton view={st.view} />
+        </div>
+      ) : (
         <>
-          <ListToolbar
-            st={st}
-            count={count}
-            right={
-              <SegmentedControl
-                label="정렬"
-                value={sort}
-                onChange={setSort}
-                options={[
-                  ["rel", "관련도"],
-                  ["pop", "인기"],
-                  ["new", "최신"],
-                ]}
-              />
-            }
-          />
           {direct.length > 0 && (
             <ServiceList items={direct} view={st.view} heading="h2" />
           )}
@@ -258,6 +259,7 @@ function ResultsFrame({
               <ServiceList items={mapped} view={st.view} heading="h2" />
             </>
           )}
+          {/* 받은 항목을 화면에서 모두 걸렀더라도 다음 페이지가 있으면 더 보기를 보여 준다 */}
           {more && (
             <div className="mt-8 text-center" data-component="search-more">
               {more.state === "failed" && (
@@ -278,13 +280,14 @@ function ResultsFrame({
               </Button>
             </div>
           )}
+          {empty && !more && (
+            <EmptyState
+              title="검색 결과가 없어요"
+              desc="다른 단어로 검색해 보세요."
+              icon="search"
+            />
+          )}
         </>
-      ) : (
-        <EmptyState
-          title="검색 결과가 없어요"
-          desc="다른 단어로 검색해 보세요."
-          icon="search"
-        />
       )}
     </>
   );
