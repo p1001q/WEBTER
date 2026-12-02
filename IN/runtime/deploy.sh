@@ -163,10 +163,6 @@ rollback() {
   fi
 }
 
-# 공개 목록 캐시는 배포의 성공 조건이 아니다. 시작하지 못해도 앱은 DB로 조회한다.
-/usr/local/sbin/webter-compose up -d --no-deps cache \
-  || echo "Cache Redis did not start; the application will read from the database" >&2
-
 if ! /usr/local/sbin/webter-compose config --quiet \
   || ! /usr/local/sbin/webter-compose up -d --wait --wait-timeout 180 db redis \
   || ! /usr/local/sbin/webter-compose run --rm --no-deps -T \
