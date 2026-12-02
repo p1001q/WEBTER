@@ -50,7 +50,7 @@ export interface BackendService {
   likes: number;
   saves: number;
   reviews: { up: number; down: number; none: number };
-  scores: { threeDays: number; week: number; month: number };
+  scores: { threeDays: number; week: number; month: number; day?: number };
   versions: {
     id: string;
     version: string;
@@ -154,7 +154,7 @@ export function mapService(b: BackendService): Service {
     likes: b.likes,
     saves: b.saves,
     rv: { up: b.reviews.up, down: b.reviews.down, none: b.reviews.none },
-    sc: [b.scores.threeDays, b.scores.week, b.scores.month],
+    sc: [b.scores.threeDays, b.scores.week, b.scores.month, b.scores.day ?? 0],
     versions: b.versions.map((v) => ({
       id: v.id,
       ver: v.version,
@@ -209,7 +209,7 @@ export function savedHiddenService(
     likes: 0,
     saves: 0,
     rv: { up: 0, down: 0, none: 0 },
-    sc: [0, 0, 0],
+    sc: [0, 0, 0, 0],
     versions: [],
     thumb: THUMB_BY_CAT.etc,
   };

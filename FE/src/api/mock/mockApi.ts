@@ -402,7 +402,7 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
         saves: 0,
         thumb: { kind: "default", bg: c.bg, a: c.fg },
         rv: { up: 0, down: 0, none: 0 },
-        sc: [0, 0, 0],
+        sc: [0, 0, 0, 0],
         versions: [],
       };
       services.unshift(s);

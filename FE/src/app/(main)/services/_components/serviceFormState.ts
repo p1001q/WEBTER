@@ -88,7 +88,7 @@ export const BLANK_PREVIEW: Service = {
   likes: 0,
   saves: 0,
   rv: { up: 0, down: 0, none: 0 },
-  sc: [0, 0, 0],
+  sc: [0, 0, 0, 0],
   versions: [],
   thumb: { kind: "default", bg: "#EFEDE7", a: "#35445C" },
 };

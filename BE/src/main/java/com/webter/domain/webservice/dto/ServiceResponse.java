@@ -37,7 +37,7 @@ public record ServiceResponse(String id, String name, String tagline, String des
 	}
 
 	/** 기간별 인기 점수(이용하기 ×1 + 좋아요 ×3 + 저장 ×5). 최근 3일·주간·월간 순이다. */
-	public record Scores(long threeDays, long week, long month) {
+	public record Scores(long threeDays, long week, long month, long day) {
 	}
 
 	public record VersionEntry(String id, String version, String title, String content, Instant createdAt) {

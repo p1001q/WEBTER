@@ -210,7 +210,7 @@ public class ServiceQueryService {
 				s.getPreviewRatio(), s.getPreviewFit(), s.getPreviewImages(), s.isAllowGuestReviews(),
 				s.isAllowAnonymousReviews(), s.isAllowAnonymousComments(), c.views(), c.clicks(), c.likes(), c.saves(),
 				new ServiceResponse.ReviewCounts(c.up(), c.down(), c.none()),
-				new ServiceResponse.Scores(c.score3(), c.scoreWeek(), c.scoreMonth()),
+				new ServiceResponse.Scores(c.score3(), c.scoreWeek(), c.scoreMonth(), c.scoreDay()),
 				versions.stream()
 					.map(v -> new ServiceResponse.VersionEntry(String.valueOf(v.getId()), v.getVersion(), v.getTitle(),
 							v.getContent(), v.getCreatedAt()))

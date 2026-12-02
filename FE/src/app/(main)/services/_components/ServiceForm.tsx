@@ -346,7 +346,7 @@ export function ServiceFormEditor({
     thumbImg: f.thumbImg,
     hasThumb: !!f.thumbImg || (src ? !src.thumbImg && src.hasThumb : false),
     rv: { up: 0, down: 0, none: 0 },
-    sc: [0, 0, 0],
+    sc: [0, 0, 0, 0],
   };
   const urlState: UrlStateName = urlSt.state === "pass" ? "idle" : urlSt.state;
   const urlMsgState = (

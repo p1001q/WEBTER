@@ -11,7 +11,7 @@ export default async function Page({
 }) {
   const sp = await searchParams;
   const cat = categoryParam(sp.cat);
-  const period = oneOf(sp.period, ["w", "m", "all"] as const);
+  const period = oneOf(sp.period, ["d", "w", "m", "all"] as const);
   return (
     <RankedListScreen
       key={`${cat}|${period}`}
