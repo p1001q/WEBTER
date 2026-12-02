@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { OWN_ANALYTICS_ENABLED, ownTrack } from "./OwnAnalytics";
+import { OWN_ANALYTICS_ENABLED, ownAnalytics, ownTrack } from "./OwnAnalytics";
 import type { OwnTargetType } from "@/lib/ownAnalytics";
 
 const SHARE_REF: Record<string, "link" | "qr" | "native_share"> = {
@@ -58,7 +58,11 @@ export function useOwnPageview(
     // 탭을 닫거나 새로고침해도 정리가 실행되지 않으므로 숨겨질 때마다 기록한다
     const onVisibility = () => {
       if (document.visibilityState === "visible") visibleSince = Date.now();
-      else record();
+      else {
+        record();
+        // 5초 타이머를 기다리지 않고 방금 기록한 표시 시간까지 바로 보낸다
+        void ownAnalytics().flush();
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {

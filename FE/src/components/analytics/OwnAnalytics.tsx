@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
-import { postJsonKeepalive } from "@/api/auth/http";
+import { postJsonKeepalive, warmCsrf } from "@/api/auth/http";
 import { useWt } from "@/providers/context";
 import { Button } from "@/components/ui/Button";
 import {
@@ -69,6 +69,10 @@ export function OwnAnalyticsHost() {
     const store = ownAnalytics();
     if (store.snapshot() !== "granted") store.choose("granted");
   }, [active, memberConsent]);
+  useEffect(() => {
+    // 허용된 동안에만 토큰을 미리 받아 둔다(화면을 떠날 때 바로 보내기 위해)
+    if (active && choice === "granted") warmCsrf();
+  }, [active, choice, path]);
   useEffect(() => {
     if (!active) return;
     const store = ownAnalytics();
