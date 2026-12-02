@@ -4,8 +4,6 @@ import com.webter.domain.user.dto.LinkRequest;
 import com.webter.domain.user.exception.UserErrorCode;
 import com.webter.global.exception.BusinessException;
 import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -92,13 +90,26 @@ final class ProfileLinks {
 		return false;
 	}
 
+	/** 유효한 %HH(ASCII 범위)만 문자로 바꾼다. 잘못된 %는 그대로 두어 이중 인코딩된 점 구간 검사가 중단되지 않게 한다. */
 	private static String decodePercent(String s) {
-		try {
-			return URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
+		StringBuilder out = new StringBuilder(s.length());
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (c == '%' && i + 2 < s.length() && isHex(s.charAt(i + 1)) && isHex(s.charAt(i + 2))) {
+				int value = Integer.parseInt(s.substring(i + 1, i + 3), 16);
+				if (value < 128) {
+					out.append((char) value);
+					i += 2;
+					continue;
+				}
+			}
+			out.append(c);
 		}
-		catch (IllegalArgumentException e) {
-			return s;
-		}
+		return out.toString();
+	}
+
+	private static boolean isHex(char c) {
+		return Character.digit(c, 16) >= 0 && c < 128;
 	}
 
 	private static String normalize(String kind, String raw) {

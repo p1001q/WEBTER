@@ -48,7 +48,7 @@ class ProfileLinksSharedCasesTests {
 						+ c.get("url").toString());
 			}
 		}
-		assertThat(cases.size()).isGreaterThanOrEqualTo(87);
+		assertThat(cases.size()).isGreaterThanOrEqualTo(89);
 		assertThat(mismatches).isEmpty();
 	}
 
