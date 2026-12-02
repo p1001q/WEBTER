@@ -118,7 +118,8 @@ function ServerResults({ q, st, sort, setSort }: ResultProps) {
   );
   const search = useServerSearch(query);
   const r = search.results;
-  const empty = search.status === "ready" && r !== undefined && shownCount(r) === 0;
+  const empty =
+    search.status === "ready" && r !== undefined && shownCount(r) === 0;
   // 검색어 하나당 결과가 없다는 사실을 한 번만 알린다(검색어·결과 원문은 보내지 않는다)
   const reported = useRef<string | null>(null);
   useEffect(() => {
