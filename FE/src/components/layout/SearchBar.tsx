@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
@@ -28,6 +29,8 @@ export function SearchBar({
   }
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (q.trim())
+      trackAnalyticsEvent("search_submitted", { list_type: "search" });
     wt.go("search", q.trim() ? { q: q.trim() } : {});
   };
   const sm = size === "sm";

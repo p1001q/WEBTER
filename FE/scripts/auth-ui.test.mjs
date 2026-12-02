@@ -467,6 +467,7 @@ for (const state of ["ANONYMOUS", "SIGNUP_PENDING", "NETWORK_FAILURE"]) {
     });
     const store = render();
     assert.equal(store.sessionReady, true);
+    assert.equal(store.analyticsSessionVerified, state === "ANONYMOUS");
     assert.equal(store.me, null);
     assert.equal(store.likes.size, 0);
     assert.equal(store.saves.size, 0);
@@ -476,13 +477,17 @@ for (const state of ["ANONYMOUS", "SIGNUP_PENDING", "NETWORK_FAILURE"]) {
 test("서버 세션 MEMBER: 서버가 알려 준 회원으로 로그인 상태를 복원한다", async (t) => {
   const { render } = await provider(
     t,
-    async () => ({ status: "MEMBER", member: { id: "restored" } }),
+    async () => ({
+      status: "MEMBER",
+      member: { id: "restored", role: "USER" },
+    }),
     {
       memberToUser: (m) => ({ id: m.id, handle: "restored", nick: "복원" }),
     },
   );
   const store = render();
   assert.equal(store.sessionReady, true);
+  assert.equal(store.analyticsSessionVerified, true);
   assert.equal(store.me?.id, "restored");
   assert.equal(store.me?.nick, "복원");
 });

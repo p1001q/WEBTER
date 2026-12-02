@@ -1,4 +1,6 @@
 import { realAuth } from "@/api/auth/config";
+import { AnalyticsSettingsButton } from "@/components/analytics/Analytics";
+import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { Wordmark } from "./Wordmark";
 
@@ -19,6 +21,11 @@ export function Footer() {
             <RouteLink to="terms" className={link}>
               이용약관
             </RouteLink>
+            <AnalyticsSettingsButton
+              enabled={
+                ANALYTICS_SETTINGS.enabled && Boolean(ANALYTICS_SETTINGS.gaId)
+              }
+            />
             <RouteLink to="privacy" className={link}>
               개인정보 취급 방침
             </RouteLink>

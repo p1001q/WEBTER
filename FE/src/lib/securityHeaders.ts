@@ -3,6 +3,7 @@ type PolicyOptions = {
   development: boolean;
   apiBase?: string;
   uploadOrigins?: string;
+  analytics?: { gaId: string; clarityId: string; enabled: boolean };
 };
 
 /** 설정값이 CSP 지시어를 추가하지 못하도록 HTTP(S) origin만 사용한다. */
@@ -27,11 +28,13 @@ export function securityHeaders({
   development,
   apiBase,
   uploadOrigins,
+  analytics,
 }: PolicyOptions): Record<string, string> {
   if (!/^[A-Za-z0-9+/=_-]{22,}$/.test(nonce))
     throw new Error("CSP nonce 형식이 올바르지 않습니다.");
   const connections = new Set(["'self'", "data:", "blob:"]);
   if (apiBase) connections.add(originOf(apiBase, development));
+  void analytics; // Vendor connections are allowed only by the disposable frame response.
   for (const value of (uploadOrigins ?? "").split(",").filter((v) => v.trim()))
     connections.add(originOf(value.trim(), development));
   if (development) {
@@ -51,7 +54,7 @@ export function securityHeaders({
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    `frame-src ${development ? "'self'" : "'none'"}`,
+    "frame-src 'self'",
     `frame-ancestors ${development ? "'self'" : "'none'"}`,
   ];
   return {
