@@ -13,7 +13,14 @@ import {
   modalIconClass,
 } from "./modalStyles";
 
-export function WithdrawModal({ onClose }: { onClose: () => void }) {
+export function WithdrawModal({
+  teams,
+  onClose,
+}: {
+  /** 마지막 소유자라 탈퇴가 거절된 팀 */
+  teams?: { id: string; name: string }[];
+  onClose: () => void;
+}) {
   const wt = useWt();
   const hid = useId();
   const [ok, setOk] = useState(false);
@@ -26,8 +33,12 @@ export function WithdrawModal({ onClose }: { onClose: () => void }) {
       <h3 id={hid}>정말 탈퇴할까요?</h3>
       <ul className="mt-2 list-disc pl-[18px] text-14 leading-[1.8] text-text-2">
         <li>
-          팀원이 없는 내 서비스는 <b>삭제</b>돼요. 팀원이 있는 서비스는 가장
-          먼저 합류한 팀원이 등록자가 돼요.
+          내 <b>개인 서비스와 모음터</b>는 삭제돼요. 속한 팀에서는 소속만
+          빠지고, 팀 서비스와 모음터는 그대로 남아요.
+        </li>
+        <li>
+          마지막 소유자인 팀이 있으면 다른 소유자를 지정하거나 팀을 삭제한 뒤에
+          탈퇴할 수 있어요.
         </li>
         <li>
           남아 있는 서비스에 작성한 리뷰와 댓글은{" "}
@@ -37,6 +48,33 @@ export function WithdrawModal({ onClose }: { onClose: () => void }) {
           저장 기록은 <b>삭제</b>돼요.
         </li>
       </ul>
+      {teams && teams.length > 0 && (
+        <div
+          role="alert"
+          className="mt-3 rounded-md border border-wine-50 bg-wine-50 px-3.5 py-2.5 text-13 text-wine"
+          data-component="withdraw-blocked-teams"
+        >
+          <b>마지막 소유자인 팀이 있어 탈퇴할 수 없어요.</b>
+          <ul className="m-0 mt-1 list-disc pl-[18px]">
+            {teams.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  className="underline underline-offset-[3px]"
+                  onClick={() => {
+                    onClose();
+                    wt.go("teamManage", { id: t.id });
+                  }}
+                >
+                  {t.name}
+                </button>{" "}
+                — 구성원 탭에서 다른 소유자를 지정하거나 삭제·유지 탭에서 팀을
+                삭제하세요.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <label className={`${checkClass} mt-4`}>
         <input
           type="checkbox"

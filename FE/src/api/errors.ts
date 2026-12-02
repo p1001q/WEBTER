@@ -13,12 +13,20 @@ export type ApiErrorKind =
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly code?: string;
+  /** 서버가 오류 응답에 담아 준 부가 정보(예: 탈퇴를 막은 팀 목록) */
+  readonly data?: unknown;
 
-  constructor(kind: ApiErrorKind, message?: string, code?: string) {
+  constructor(
+    kind: ApiErrorKind,
+    message?: string,
+    code?: string,
+    data?: unknown,
+  ) {
     super(message ?? DEFAULT_MESSAGE[kind]);
     this.name = "ApiError";
     this.kind = kind;
     this.code = code;
+    this.data = data;
   }
 }
 

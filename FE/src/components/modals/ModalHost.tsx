@@ -134,7 +134,7 @@ function ModalBody({ m }: { m: ModalState }) {
     case "lightbox":
       return s ? <Lightbox s={s} index={m.index} onClose={close} /> : null;
     case "withdraw":
-      return <WithdrawModal onClose={close} />;
+      return <WithdrawModal teams={m.blockedTeams} onClose={close} />;
     case "session":
       return <SessionExpiredModal onClose={close} />;
     default:

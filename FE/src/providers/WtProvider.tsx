@@ -27,6 +27,7 @@ import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
 import { getJson } from "@/api/auth/http";
 import { teamApi } from "@/api/teams";
+import { blockedTeamsOf } from "@/domain/team";
 import type { TeamSummary } from "@/api/teamTypes";
 import { ApiError, failureText, toApiError } from "@/api/errors";
 import {
@@ -698,7 +699,20 @@ export function WtProvider({
     withdraw: () =>
       act("탈퇴 처리하지", async () => {
         // 실제 로그인에서는 서버가 계정을 지운 뒤에 화면의 서비스·리뷰 목업 상태를 정리한다
-        if (realAuth) await submitWithdraw();
+        if (realAuth) {
+          try {
+            await submitWithdraw();
+          } catch (e) {
+            // 마지막 소유자인 팀이 있으면 서버가 거절한다. 탈퇴 창에 그 팀을 알려 정리하도록 안내한다
+            const err = toApiError(e);
+            if (err.code === "USER_409_04")
+              setModal({
+                type: "withdraw",
+                blockedTeams: blockedTeamsOf(err.data),
+              });
+            throw e;
+          }
+        }
         const r = await api.withdraw().catch(async (e) => {
           // 서버 계정은 이미 삭제됐으므로 화면의 로그인 상태도 해제한다
           if (realAuth) {

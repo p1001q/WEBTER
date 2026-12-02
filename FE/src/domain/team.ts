@@ -74,3 +74,14 @@ export function teamNameCheck(name: string): string | null {
 
 /** 가입 코드 입력 정리: 앞뒤 공백을 지운다 */
 export const cleanJoinCode = (v: string) => v.trim();
+
+/** 회원 탈퇴를 막은 팀 목록(USER_409_04 응답의 data.teams). 모양이 다르면 빈 목록 */
+export function blockedTeamsOf(data: unknown): { id: string; name: string }[] {
+  const teams = (data as { teams?: unknown } | null)?.teams;
+  if (!Array.isArray(teams)) return [];
+  return teams.flatMap((t) =>
+    t && typeof t.id === "string" && typeof t.name === "string"
+      ? [{ id: t.id, name: t.name }]
+      : [],
+  );
+}

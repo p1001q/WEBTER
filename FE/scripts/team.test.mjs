@@ -12,6 +12,7 @@ const {
   ownerCount,
   remainingLabel,
   teamNameCheck,
+  blockedTeamsOf,
 } = h.load("domain/team.ts");
 const { createTeamMock } = h.load("api/mock/teamMock.ts");
 
@@ -109,4 +110,13 @@ test("목업: 초대는 한 번만, 만료 전 재전송은 불가, 삭제는 �
   await assert.rejects(api.remove("1", "wrong"), /달라요/);
   await api.remove("1", "webter.crew");
   await assert.rejects(api.get("1"), /찾을 수 없어요/);
+});
+
+test("탈퇴를 막은 팀 목록을 서버 응답에서 꺼낸다", () => {
+  assert.deepEqual(
+    blockedTeamsOf({ teams: [{ id: "1", name: "팀", x: 1 }, { id: 2 }, null] }),
+    [{ id: "1", name: "팀" }],
+  );
+  assert.deepEqual(blockedTeamsOf(null), []);
+  assert.deepEqual(blockedTeamsOf({ teams: "x" }), []);
 });

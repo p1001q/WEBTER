@@ -38,7 +38,7 @@ export type ModalState =
   | { type: "unsave"; sid: string }
   | { type: "versions"; sid: string }
   | { type: "lightbox"; sid: string; index: number }
-  | { type: "withdraw" }
+  | { type: "withdraw"; blockedTeams?: { id: string; name: string }[] }
   | { type: "session" };
 
 export type ToastOptions = Omit<ToastContent, "msg">;
