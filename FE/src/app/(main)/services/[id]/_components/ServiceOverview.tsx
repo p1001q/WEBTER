@@ -15,7 +15,10 @@ import { MakerLink } from "@/components/service/MakerLink";
 import { ServiceIcon } from "@/components/service/ServiceIcon";
 import { fmt } from "@/domain/format";
 import { CAT, OPTL } from "@/domain/options";
+import { ShareButton } from "@/components/share/ShareButton";
+import { shareVersion } from "@/domain/shareLink";
 import { cx } from "@/lib/cx";
+import { pathFor } from "@/lib/routes";
 import { useWt } from "@/providers/context";
 
 const meta =
@@ -166,6 +169,15 @@ export function ServiceOverview({
           >
             <Icon name="copy" size={17} />
           </IconButton>
+          <ShareButton
+            iconOnly
+            target={{
+              type: "service",
+              path: pathFor("detail", { id: s.id, v: shareVersion(s) }),
+              title: s.name,
+              isPublic: s.pub === "public",
+            }}
+          />
           {s.github ? (
             <IconButton
               shape="square"

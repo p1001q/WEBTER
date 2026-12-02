@@ -11,6 +11,8 @@ import { failureText, toApiError } from "@/api/errors";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ShareButton } from "@/components/share/ShareButton";
+import { pathFor } from "@/lib/routes";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -194,6 +196,14 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             <Icon name="heart" size={14} />
             {c.liked ? "좋아요 취소" : "좋아요"}
           </Button>
+          <ShareButton
+            target={{
+              type: "collection",
+              path: pathFor("collection", { id: c.id }),
+              title: c.title,
+              isPublic: c.visibility === "PUBLIC",
+            }}
+          />
           {c.manage && (
             <RouteLink
               to="collectionEdit"

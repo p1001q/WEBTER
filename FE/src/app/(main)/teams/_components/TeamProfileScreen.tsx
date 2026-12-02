@@ -10,6 +10,8 @@ import type { TeamDetail, TeamMemberView } from "@/api/teamTypes";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ShareButton } from "@/components/share/ShareButton";
+import { pathFor } from "@/lib/routes";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { ServiceList } from "@/components/service/ServiceList";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
@@ -167,6 +169,15 @@ function Profile({ team }: { team: TeamDetail }) {
             <Button variant="ghost" size="sm" onClick={() => setLeaving(true)}>
               팀 탈퇴
             </Button>
+          )}
+          {!team.moderated && (
+            <ShareButton
+              target={{
+                type: "team",
+                path: pathFor("team", { id: team.id }),
+                title: team.name,
+              }}
+            />
           )}
           {!team.moderated && (
             <ReportButton

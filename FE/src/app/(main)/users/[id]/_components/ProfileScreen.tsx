@@ -20,6 +20,8 @@ import { CopyContactEmail } from "@/components/ui/CopyContactEmail";
 import { CopyHandle } from "@/components/ui/CopyHandle";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ShareButton } from "@/components/share/ShareButton";
+import { pathFor } from "@/lib/routes";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { fmtNum } from "@/domain/format";
@@ -149,6 +151,15 @@ export function ProfileScreen({ id }: { id: string }) {
             </div>
           )}
           <div className="flex gap-2">
+            {!u.profileModerated && (
+              <ShareButton
+                target={{
+                  type: "profile",
+                  path: pathFor("profile", { id: u.id }),
+                  title: u.nick,
+                }}
+              />
+            )}
             {!u.profileModerated && (
               <ReportButton
                 target={{
