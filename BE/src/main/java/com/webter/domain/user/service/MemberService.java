@@ -1,5 +1,6 @@
 package com.webter.domain.user.service;
 
+import com.webter.domain.team.service.PublicHandles;
 import com.webter.domain.user.dto.MemberResponse;
 import com.webter.domain.user.entity.OAuthProvider;
 import com.webter.domain.user.entity.User;
@@ -27,6 +28,8 @@ public class MemberService {
 
 	private final UsernameChanges usernameChanges;
 
+	private final PublicHandles handles;
+
 	/** 이미 가입한 구글 계정이면 회원을 돌려준다. 없으면 비어 있다(온보딩이 필요한 신규 사용자). */
 	@Transactional(readOnly = true)
 	public Optional<User> findByGoogleSubject(String subject) {
@@ -50,7 +53,7 @@ public class MemberService {
 
 	@Transactional(readOnly = true)
 	public boolean isUsernameAvailable(String username) {
-		return !users.existsByUsernameIgnoreCase(PublicIdPolicy.normalize(username));
+		return !handles.isTaken(PublicIdPolicy.normalize(username));
 	}
 
 }

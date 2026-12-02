@@ -35,9 +35,12 @@ public class ReportTargetStore {
 	/** 리뷰·답글·댓글은 일반 작성/수정/삭제와 같은 서비스 행을 잠근 뒤 다시 읽는다. */
 	public Optional<Target> lock(TargetRef ref) {
 		Shape shape = Shape.valueOf(ref.targetType().name());
-		boolean profile = ref.targetType() == ReportTargetType.PROFILE;
-		String rootTable = profile ? "users" : "services";
-		String rootId = profile ? "user_id" : "service_id";
+		boolean own = switch (ref.targetType()) {
+			case PROFILE, TEAM, COLLECTION -> true;
+			default -> false;
+		};
+		String rootTable = own ? shape.table : "services";
+		String rootId = own ? shape.id : "service_id";
 		String sql = "select " + rootId + " from " + rootTable + " where " + rootId
 			+ " = (select t." + rootId + " from " + shape.table + " t where t." + shape.id + " = :id)"
 			+ " for no key update";
@@ -71,9 +74,12 @@ public class ReportTargetStore {
 
 	public void changeVisibility(TargetRef ref, VisibilityStatus status, String reason) {
 		Shape shape = Shape.valueOf(ref.targetType().name());
+		// 모음터의 운영자 제재 상태는 정상을 NORMAL로 저장한다
+		String stored = ref.targetType() == ReportTargetType.COLLECTION && status == VisibilityStatus.PUBLIC ? "NORMAL"
+				: status.name();
 		jdbc.sql("update " + shape.table + " set " + shape.visibility + " = :status, " + shape.reason
 				+ " = :reason where " + shape.id + " = :id")
-			.param("status", status.name()).param("reason", reason).param("id", id(ref)).update();
+			.param("status", stored).param("reason", reason).param("id", id(ref)).update();
 	}
 
 	public void delete(Target target) {
@@ -81,12 +87,12 @@ public class ReportTargetStore {
 		switch (ref.targetType()) {
 			case REVIEW_REPLY -> reviews.removeReply(target.rowId());
 			case COMMENT -> comments.removeForModeration(target.rowId());
-			case SERVICE, REVIEW -> {
+			case SERVICE, REVIEW, COLLECTION -> {
 				Shape shape = Shape.valueOf(ref.targetType().name());
 				jdbc.sql("delete from " + shape.table + " where " + shape.id + " = :id")
 					.param("id", id(ref)).update();
 			}
-			case PROFILE -> throw new IllegalArgumentException("프로필은 회원 탈퇴와 분리한다.");
+			case PROFILE, TEAM -> throw new IllegalArgumentException("프로필과 팀은 삭제 조치와 분리한다.");
 		}
 	}
 
@@ -115,7 +121,7 @@ public class ReportTargetStore {
 				}
 				yield uuid;
 			}
-			case SERVICE, REVIEW, COMMENT -> {
+			case SERVICE, REVIEW, COMMENT, TEAM, COLLECTION -> {
 				long id = Long.parseLong(ref.targetId());
 				if (id <= 0) {
 					throw new IllegalArgumentException();
@@ -134,6 +140,8 @@ public class ReportTargetStore {
 				case REVIEW_REPLY -> Report.forReviewReply(reporter, UUID.fromString(ref.targetId()), reason, detail);
 				case COMMENT -> Report.forComment(reporter, rowId, reason, detail);
 				case PROFILE -> Report.forProfile(reporter, UUID.fromString(ref.targetId()), reason, detail);
+				case TEAM -> Report.forTeam(reporter, rowId, reason, detail);
+				case COLLECTION -> Report.forCollection(reporter, rowId, reason, detail);
 			};
 		}
 	}
@@ -155,7 +163,12 @@ public class ReportTargetStore {
 				+ " s.visibility_status = 'PUBLIC' and (p.comment_id is null or p.visibility_status = 'PUBLIC')",
 			" join services s on s.service_id = t.service_id left join service_comments p on p.comment_id = t.parent_comment_id"),
 		PROFILE("users", "user_id", "visibility_status", "hidden_reason", "true",
-			"t.nickname, t.bio, t.user_id, null::bigint, null::bigint, true", "");
+			"t.nickname, t.bio, t.user_id, null::bigint, null::bigint, true", ""),
+		TEAM("teams", "team_id", "visibility_status", "hidden_reason", "true",
+			"t.name, t.bio, t.created_by, null::bigint, t.team_id, true", ""),
+		COLLECTION("collections", "collection_id", "moderation_status", "hidden_reason", "true",
+			"t.title, t.summary, t.owner_user_id, null::bigint, t.collection_id,"
+				+ " t.visibility = 'PUBLIC'", "");
 
 		private final String table;
 		private final String id;
@@ -165,10 +178,15 @@ public class ReportTargetStore {
 		private final String fields;
 		private final String joins;
 
+		private String visibilityExpr() {
+			return this == COLLECTION ? "case t.moderation_status when 'NORMAL' then 'PUBLIC' else t.moderation_status end"
+					: "t." + visibility;
+		}
+
 		String select() {
 			return "select '" + name() + "' as target_type, t." + id + "::text as target_key, "
-				+ "v.title, v.content, v.author_id, v.service_id, v.row_id, v.parent_public, t."
-				+ visibility + " as visibility, t." + reason + " as reason from " + table + " t" + joins
+				+ "v.title, v.content, v.author_id, v.service_id, v.row_id, v.parent_public, "
+				+ visibilityExpr() + " as visibility, t." + reason + " as reason from " + table + " t" + joins
 				+ " cross join lateral (values (" + fields
 				+ ")) v(title, content, author_id, service_id, row_id, parent_public)";
 		}

@@ -10,7 +10,6 @@ import com.webter.domain.webservice.entity.DeviceCode;
 import com.webter.domain.webservice.entity.LanguageCode;
 import com.webter.domain.webservice.entity.PriceType;
 import com.webter.domain.webservice.entity.ProjectType;
-import com.webter.domain.webservice.entity.RegistrantType;
 import com.webter.domain.webservice.service.ServiceQueryService;
 import com.webter.global.response.ApiResponse;
 import java.util.List;
@@ -40,12 +39,12 @@ public class WebServiceController {
 			@RequestParam(required = false) List<ProjectType> type,
 			@RequestParam(required = false) List<DeviceCode> device,
 			@RequestParam(required = false) List<PriceType> price,
-			@RequestParam(required = false) List<RegistrantType> registrant,
+			@RequestParam(required = false) Long team, @RequestParam(required = false) java.util.UUID ownerUser,
 			@RequestParam(required = false) List<LanguageCode> language,
 			@RequestParam(required = false) List<AvailabilityStatus> availability,
 			@RequestParam(required = false) ServiceSort sort, @RequestParam(required = false) ScorePeriod period,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "0") int size) {
-		return ApiResponse.ok(queries.list(new ServiceSearchCondition(q, category, type, device, price, registrant,
+		return ApiResponse.ok(queries.list(new ServiceSearchCondition(q, category, type, device, price, team, ownerUser,
 				language, availability, sort, period, page, size)));
 	}
 

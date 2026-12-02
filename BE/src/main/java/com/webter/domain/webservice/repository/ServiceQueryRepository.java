@@ -81,9 +81,13 @@ public class ServiceQueryRepository {
 			where.add("s.price_type IN (:prices)");
 			params.addValue("prices", names(c.prices()));
 		}
-		if (!c.registrants().isEmpty()) {
-			where.add("s.registrant_type IN (:registrants)");
-			params.addValue("registrants", names(c.registrants()));
+		if (c.teamId() != null) {
+			where.add("s.team_id = :teamId");
+			params.addValue("teamId", c.teamId());
+		}
+		if (c.ownerUserId() != null) {
+			where.add("s.team_id IS NULL AND s.owner_id = :ownerUser");
+			params.addValue("ownerUser", c.ownerUserId());
 		}
 		if (!c.availabilities().isEmpty()) {
 			where.add("s.availability_status IN (:availabilities)");
@@ -143,11 +147,43 @@ public class ServiceQueryRepository {
 				direct == null ? List.of() : mapped);
 	}
 
-	/** 한 회원이 등록했거나 팀원으로 참여한 서비스의 id(공개 여부와 무관, 최신순). */
+	/** 한 회원의 개인 서비스와 소속 팀의 서비스 id(공개 여부와 무관, 최신순). */
 	public List<Long> findOwnedIds(java.util.UUID ownerId) {
-		return jdbc.queryForList("SELECT s.service_id FROM services s WHERE s.owner_id = :owner "
-				+ "OR EXISTS (SELECT 1 FROM service_members m WHERE m.service_id = s.service_id AND m.user_id = :owner) "
+		return jdbc.queryForList("SELECT s.service_id FROM services s WHERE (s.team_id IS NULL AND s.owner_id = :owner) "
+				+ "OR s.team_id IN (SELECT m.team_id FROM team_members m WHERE m.user_id = :owner) "
 				+ "ORDER BY s.created_at DESC, s.service_id DESC", new MapSqlParameterSource("owner", ownerId), Long.class);
+	}
+
+	/**
+	 * 프로필 서비스 탭용 공개 서비스 id. scope: personal(개인 서비스), team(소속 팀의 서비스), all(둘 다). 최신순.
+	 */
+	public IdPage findUserPublicIds(java.util.UUID userId, String scope, int page, int size) {
+		String owner = switch (scope) {
+			case "personal" -> "(s.team_id IS NULL AND s.owner_id = :user)";
+			case "team" -> "s.team_id IN (SELECT m.team_id FROM team_members m WHERE m.user_id = :user)";
+			default -> "((s.team_id IS NULL AND s.owner_id = :user) OR s.team_id IN "
+					+ "(SELECT m.team_id FROM team_members m WHERE m.user_id = :user))";
+		};
+		String from = " FROM services s WHERE s.visibility_status = 'PUBLIC' AND " + owner;
+		MapSqlParameterSource params = new MapSqlParameterSource("user", userId);
+		Long total = jdbc.queryForObject("SELECT count(*)" + from, params, Long.class);
+		params.addValue("limit", size).addValue("offset", (long) page * size);
+		List<Long> ids = jdbc.queryForList("SELECT s.service_id" + from
+				+ " ORDER BY s.created_at DESC, s.service_id DESC LIMIT :limit OFFSET :offset", params, Long.class);
+		long t = total == null ? 0 : total;
+		return new IdPage(ids, t, t, List.of());
+	}
+
+	/** 한 팀의 공개 서비스 id(최신순). */
+	public IdPage findTeamPublicIds(long teamId, int page, int size) {
+		String from = " FROM services s WHERE s.visibility_status = 'PUBLIC' AND s.team_id = :team";
+		MapSqlParameterSource params = new MapSqlParameterSource("team", teamId);
+		Long total = jdbc.queryForObject("SELECT count(*)" + from, params, Long.class);
+		params.addValue("limit", size).addValue("offset", (long) page * size);
+		List<Long> ids = jdbc.queryForList("SELECT s.service_id" + from
+				+ " ORDER BY s.created_at DESC, s.service_id DESC LIMIT :limit OFFSET :offset", params, Long.class);
+		long t = total == null ? 0 : total;
+		return new IdPage(ids, t, t, List.of());
 	}
 
 	// 검색어의 어절마다 이름 3점, 태그 2점, 한 줄 소개·설명·카테고리 이름 1점을 더한다(어절 중 하나라도 맞으면 결과에 든다)

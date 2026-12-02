@@ -5,7 +5,6 @@ import com.webter.domain.webservice.entity.DeviceCode;
 import com.webter.domain.webservice.entity.LanguageCode;
 import com.webter.domain.webservice.entity.PriceType;
 import com.webter.domain.webservice.entity.ProjectType;
-import com.webter.domain.webservice.entity.RegistrantType;
 import java.util.List;
 
 /**
@@ -13,7 +12,7 @@ import java.util.List;
  * categories는 카테고리 코드, query는 이름·소개·태그에서 찾을 검색어다.
  */
 public record ServiceSearchCondition(String query, List<String> categories, List<ProjectType> projectTypes,
-		List<DeviceCode> devices, List<PriceType> prices, List<RegistrantType> registrants,
+		List<DeviceCode> devices, List<PriceType> prices, Long teamId, java.util.UUID ownerUserId,
 		List<LanguageCode> languages, List<AvailabilityStatus> availabilities, ServiceSort sort, ScorePeriod period,
 		int page, int size) {
 
@@ -26,7 +25,6 @@ public record ServiceSearchCondition(String query, List<String> categories, List
 		projectTypes = projectTypes == null ? List.of() : projectTypes;
 		devices = devices == null ? List.of() : devices;
 		prices = prices == null ? List.of() : prices;
-		registrants = registrants == null ? List.of() : registrants;
 		languages = languages == null ? List.of() : languages;
 		availabilities = availabilities == null ? List.of() : availabilities;
 		query = query == null ? "" : query.trim();

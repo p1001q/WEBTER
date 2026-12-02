@@ -18,6 +18,8 @@ public enum UserErrorCode implements ErrorCode {
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_404_01", "사용자를 찾을 수 없습니다."),
 	USERNAME_DUPLICATED(HttpStatus.CONFLICT, "USER_409_01", "이미 사용 중인 아이디입니다."),
 	ALREADY_REGISTERED(HttpStatus.CONFLICT, "USER_409_02", "이미 가입된 계정입니다."),
+	LAST_OWNER_TEAMS(HttpStatus.CONFLICT, "USER_409_04",
+			"마지막 소유자인 팀이 있습니다. 다른 소유자를 지정하거나 팀을 삭제한 뒤 탈퇴해 주세요."),
 	POLICY_VERSION_CHANGED(HttpStatus.CONFLICT, "USER_409_03", "약관이 변경되었습니다. 최신 내용을 확인한 뒤 다시 동의해 주세요.");
 
 	private final HttpStatus status;

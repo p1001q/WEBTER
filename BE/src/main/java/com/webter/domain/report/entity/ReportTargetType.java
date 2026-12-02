@@ -5,5 +5,7 @@ public enum ReportTargetType {
 	REVIEW,
 	REVIEW_REPLY,
 	COMMENT,
-	PROFILE
+	PROFILE,
+	TEAM,
+	COLLECTION
 }

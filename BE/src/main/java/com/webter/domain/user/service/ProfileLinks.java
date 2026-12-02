@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * 앞뒤에서는 ASCII 공백(스페이스·탭·개행)만 지우고, 그 밖의 공백·제어문자(NBSP 등 유니코드 공백 포함)와
  * 점 구간(`.`·`..`, 퍼센트 인코딩·이중 인코딩 포함)이 든 주소는 거절한다.
  */
-final class ProfileLinks {
+public final class ProfileLinks {
 
 	private static final Pattern HAS_SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://.*");
 
@@ -38,7 +38,7 @@ final class ProfileLinks {
 	private ProfileLinks() {
 	}
 
-	static Map<String, String> toMap(List<LinkRequest> links) {
+	public static Map<String, String> toMap(List<LinkRequest> links) {
 		Map<String, String> result = new LinkedHashMap<>();
 		if (links == null) {
 			return result;

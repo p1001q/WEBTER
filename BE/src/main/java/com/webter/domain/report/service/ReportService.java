@@ -100,6 +100,9 @@ public class ReportService {
 				notifications.contentHidden(preview.authorId(), "REVIEW_REPLY", serviceId, target.rowId(), null);
 			case COMMENT -> notifications.contentHidden(preview.authorId(), "COMMENT", serviceId, null, target.rowId());
 			case PROFILE -> notifications.contentHidden(preview.authorId(), "PROFILE", null, null, null);
+			case TEAM -> notifications.teamHidden(target.rowId());
+			case COLLECTION ->
+				notifications.collectionModerated(NotificationType.COLLECTION_HIDDEN, target.rowId(), null);
 		}
 	}
 
