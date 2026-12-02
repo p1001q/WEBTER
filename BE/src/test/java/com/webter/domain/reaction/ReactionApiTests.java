@@ -10,10 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.webter.DomainFixtureTest;
-import com.webter.domain.team.entity.ServiceInvitation;
-import com.webter.domain.team.entity.ServiceMember;
-import com.webter.domain.team.repository.ServiceInvitationRepository;
-import com.webter.domain.team.repository.ServiceMemberRepository;
 import com.webter.domain.user.entity.User;
 import com.webter.global.security.SessionPrincipal;
 import org.junit.jupiter.api.Test;
@@ -31,12 +27,6 @@ class ReactionApiTests extends DomainFixtureTest {
 
 	@Autowired
 	JdbcTemplate jdbc;
-
-	@Autowired
-	ServiceInvitationRepository invitations;
-
-	@Autowired
-	ServiceMemberRepository members;
 
 	@Test
 	void requiresMemberAndCsrfButAllowsPublicRead() throws Exception {
@@ -65,12 +55,9 @@ class ReactionApiTests extends DomainFixtureTest {
 		var owner = createUser("re_owner");
 		var teammate = createUser("re_team");
 		var member = createUser("re_member");
-		var service = createService(owner, "https://example.com/re-idempotent");
-		var invitation = invitations.saveAndFlush(ServiceInvitation.builder().webService(service)
-			.inviter(owner).invitee(teammate).build());
-		invitation.accept();
-		invitations.flush();
-		members.saveAndFlush(ServiceMember.builder().webService(service).user(teammate).invitation(invitation).build());
+		long team = createTeam(owner, "re_team_id");
+		addTeamMember(team, teammate, "MEMBER");
+		var service = createTeamService(team, owner, "https://example.com/re-idempotent");
 		String url = "/api/services/" + service.getId() + "/reactions";
 
 		mvc.perform(put(url + "/LIKE").with(as(owner)).with(csrf())).andExpect(status().isForbidden());

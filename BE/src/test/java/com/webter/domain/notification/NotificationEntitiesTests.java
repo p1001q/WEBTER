@@ -56,7 +56,7 @@ class NotificationEntitiesTests extends DomainFixtureTest {
 		User actor = createUser("actor");
 		WebService service = createService(owner, "https://example.com/notify-delete");
 		Notification notification = notificationRepository
-			.save(Notification.teamInvitation(owner, actor, service.getId(), null));
+			.save(Notification.reviewCreated(owner, actor, service.getId(), null));
 		flushAndClear();
 
 		em.createNativeQuery("DELETE FROM users WHERE user_id = :id").setParameter("id", actor.getId())

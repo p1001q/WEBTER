@@ -89,7 +89,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	static String body(String name, String url, String categories, String tags, String agree) {
 		return """
 				{"name":"%s","tagline":"집중을 돕는 타이머","url":"%s","githubUrl":"https://github.com/maker/timer",
-				 "categories":%s,"projectType":"SIDE","devices":["PC","MOBILE"],"priceType":"FREE","teamName":null,
+				 "categories":%s,"projectType":"SIDE","devices":["PC","MOBILE"],"priceType":"FREE","ownership":{"type":"PERSONAL"},
 				 "description":"## 소개\\n타이머예요","tags":%s,"languages":["KO"],"agreeRegistration":%s}"""
 			.formatted(name, url, categories, tags, agree);
 	}
@@ -113,7 +113,7 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.categories", contains("TOOLS", "CREATIVE")))
 			// 앞의 #은 떼고 순서를 유지한다
 			.andExpect(jsonPath("$.data.tags", contains("집중", "타이머")))
-			.andExpect(jsonPath("$.data.registrantType").value("INDIVIDUAL"))
+			.andExpect(jsonPath("$.data.team").doesNotExist())
 			.andExpect(jsonPath("$.data.availability").value("AVAILABLE"))
 			.andExpect(jsonPath("$.data.visibility").value("PUBLIC"))
 			.andExpect(jsonPath("$.data.owner.username").value("maker_two"))
@@ -124,11 +124,18 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void teamNameMakesATeamRegistration() throws Exception {
-		create(maker, body("팀 서비스", "https://team.example.test", "[\"PLAY\"]", "[]", "true").replace("\"teamName\":null", "\"teamName\":\" 얼렁뚱땅 \""))
+	void existingTeamOwnershipMakesATeamService() throws Exception {
+		long team = createTeam(maker, "owner_team");
+		em.flush();
+		create(maker, body("팀 서비스", "https://team.example.test", "[\"PLAY\"]", "[]", "true")
+			.replace("{\"type\":\"PERSONAL\"}", "{\"type\":\"TEAM\",\"teamId\":" + team + "}"))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.data.registrantType").value("TEAM"))
-			.andExpect(jsonPath("$.data.teamName").value("얼렁뚱땅"));
+			.andExpect(jsonPath("$.data.team.publicId").value("owner_team"))
+			.andExpect(jsonPath("$.data.owner").doesNotExist());
+		// 구성원이 아닌 팀으로는 등록할 수 없다
+		create(other, body("남의 팀", "https://other-team.example.test", "[\"PLAY\"]", "[]", "true")
+			.replace("{\"type\":\"PERSONAL\"}", "{\"type\":\"TEAM\",\"teamId\":" + team + "}"))
+			.andExpect(status().isForbidden());
 	}
 
 	@Test
