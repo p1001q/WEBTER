@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { fetchUserServices } from "@/api/real/teamApi";
+import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
+import { CollectionCard } from "../../../collections/_components/CollectionCard";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
@@ -40,6 +42,11 @@ export function ProfileScreen({ id }: { id: string }) {
   const [scope, setScope] = useState<"all" | "personal" | "team">("all");
   const teamIds = new Set(
     teams.status === "ready" ? teams.data.map((t) => t.id) : [],
+  );
+  // 이 회원이 만든 공개 모음터와 이 회원이 소유자·관리자인 팀의 공개 모음터
+  const collections = usePagedList(
+    (page) => collectionApi.ofUser(id, page),
+    `c|${id}`,
   );
   const scoped = usePagedList(async (page) => {
     if (realAuth) return fetchUserServices(id, scope, page);
@@ -211,6 +218,29 @@ export function ProfileScreen({ id }: { id: string }) {
             />
           )}
         </section>
+        {collections.status === "ready" && collections.items.length > 0 && (
+          <section className="mt-8" aria-label="모음터">
+            <SectionHead title="모음터" sub={`${collections.total}개`} />
+            <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
+              {collections.items.map((c) => (
+                <li key={c.id} className="min-w-0">
+                  <CollectionCard c={c} />
+                </li>
+              ))}
+            </ul>
+            {collections.hasMore && (
+              <div className="mt-6 text-center">
+                <Button
+                  variant="ghost"
+                  disabled={collections.more === "loading"}
+                  onClick={collections.loadMore}
+                >
+                  {collections.more === "loading" ? "불러오는 중…" : "더 보기"}
+                </Button>
+              </div>
+            )}
+          </section>
+        )}
       </div>
       <Footer />
     </>

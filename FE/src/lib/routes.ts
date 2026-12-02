@@ -14,6 +14,7 @@ export type RouteName =
   | "teamManage"
   | "collections"
   | "collectionNew"
+  | "collectionsMine"
   | "collection"
   | "collectionEdit"
   | "login"
@@ -48,6 +49,7 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["team", "/teams/:id"],
   ["collections", "/collections"],
   ["collectionNew", "/collections/new"],
+  ["collectionsMine", "/collections/mine"],
   ["collectionEdit", "/collections/:id/edit"],
   ["collection", "/collections/:id"],
   ["login", "/login"],
@@ -72,6 +74,7 @@ export const AUTH_ONLY: ReadonlySet<RouteName> = new Set([
   "teamJoin",
   "teamManage",
   "collectionNew",
+  "collectionsMine",
   "collectionEdit",
 ]);
 
