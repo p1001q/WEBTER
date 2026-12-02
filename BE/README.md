@@ -76,6 +76,7 @@ Docker 이미지는 JVM 힙을 컨테이너 메모리의 60%로 제한합니다(
 | `IMAGE_S3_ENDPOINT` / `IMAGE_S3_PUBLIC_ENDPOINT` | 없음 | AWS가 아닌 S3 호환 저장소(로컬)를 쓸 때만 지정. 앞은 서버가, 뒤는 브라우저가 접속하는 주소 |
 | `IMAGE_PUBLIC_BASE_URL` | 없음 | 저장한 이미지 주소의 앞부분(CloudFront 주소 등). 이 주소로 시작하는 이미지만 서비스에 연결할 수 있다 |
 | `IMAGE_S3_ACCESS_KEY` / `IMAGE_S3_SECRET_KEY` | 없음 | 저장소 접근 키. 로컬은 S3 호환 저장소용 임의 값, 운영은 전용 IAM 사용자 키. 비우면 AWS 기본 자격증명 체인을 쓴다 |
+| `APP_ANALYTICS_ENABLED` | `false` | 자체 상세 분석 수집 API의 저장 스위치. 꺼져 있으면 요청은 검증만 하고 저장하지 않는다. 처리 근거·고지 검토 뒤에만 켠다 |
 | `SESSION_TIMEOUT` | `30m` | 비활동 기준 만료 시간. 메모리·Redis 세션 공통이며 현재 구현값이고 운영 정책은 미정 |
 | `SESSION_COOKIE_SECURE` | `true` (`local`은 `false`) | HTTPS 환경은 Secure 쿠키 사용 |
 
@@ -254,11 +255,18 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 모음터 API
 
-- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 좋아요 수↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
+- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
 - **분류·서비스**: `POST .../nodes`, `PUT .../nodes/{id}`, `POST .../nodes/{id}/move`, `GET .../nodes/{id}/impact`, `DELETE .../nodes/{id}`, `POST .../items`, `POST .../items/{id}/move`, `DELETE .../items/{id}`. 분류는 모음터 포함 3단계·50개, 서비스는 200개(숨김 포함)이고 같은 모음터에 중복할 수 없습니다. 비공개·임시 비공개 서비스는 공개 응답에서 빠지고 관리 응답에는 `hidden: true` 자리표시자만 옵니다.
 - **좋아요**: `PUT/DELETE .../like`. 개인 소유자·소속 팀원은 자기 모음터에 좋아요할 수 없고 비회원도 불가합니다.
 - **목록**: `GET /api/users/me/collections`, `GET /api/users/{id}/collections`, `GET /api/teams/{id}/collections`, `GET /api/services/{id}/collections`.
 - **신고·제재**: `POST /api/reports`의 `targetType`에 `TEAM`·`COLLECTION`이 있습니다. 서로 다른 회원 4명이면 자동 임시 비공개이고 모음터 제재는 원 서비스에 전파하지 않습니다.
+
+## 분석 API
+
+- **모음터 이동 기록**: `POST /api/collections/{id}/service-clicks`(`{serviceId}`). 모음터에서 포함 서비스 상세로 이동한 횟수를 `collections.service_click_count`에 누적하는 공식 기본 집계다. 공개·정상 모음터의 공개 서비스만 받고, 제작자·소속 팀원은 제외, 같은 주체의 같은 모음터 이동이 1분 10회를 넘으면 제외한다. 회원 UUID 또는 IP HMAC만 어뷰징 판단용으로 90일 보관한다.
+- **자체 상세 분석 수집**: `POST /api/analytics/events`(`consent: true`, 방문자 키·분석 세션 ID, 최대 50개). 선택 동의가 없으면 400, `APP_ANALYTICS_ENABLED`가 꺼져 있으면 저장 없이 `accepted: 0`. 대상이 공개·정상일 때만 저장하고 제작자·팀원은 `excluded`로 표시하며 이벤트 ID로 멱등 처리, 봇 UA 제외, 같은 IP 분당 120회 제한. 로그인하면 같은 분석 세션의 이전 비회원 기록만 회원과 연결한다.
+- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 서비스는 제작자·소속 팀원 전원, 모음터·팀 프로필은 팀 소유자·관리자(개인 자산은 본인), 개인 프로필은 본인만 볼 수 있고 권한이 없으면 404다.
+- **배치**: 5분마다 KST 어제·오늘 일별 집계(`analytics_daily`)를 원본에서 다시 계산하고, 매일 03:30에 원본 13개월·모음터 이동 상세 90일·집계 5년 보관을 정리하며 삭제된 대상의 기록도 지운다. 회원 탈퇴 시 식별값은 지우고 본인 프로필 기록은 삭제한다.
 
 ## 이미지 업로드 API
 

@@ -9,6 +9,7 @@ import { teamApi } from "@/api/teams";
 import type { TeamDetail, TeamMemberView } from "@/api/teamTypes";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
+import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { ReportButton } from "@/components/modals/ReportButton";
 import { ShareButton } from "@/components/share/ShareButton";
 import { pathFor } from "@/lib/routes";
@@ -61,6 +62,7 @@ function Profile({ team }: { team: TeamDetail }) {
   const wt = useWt();
   const [tab, setTab] = useState<Tab>("services");
   const [leaving, setLeaving] = useState(false);
+  useOwnPageview("TEAM", team.moderated ? null : team.id);
   const mine = team.role !== null;
   const links = team.links.flatMap(({ kind, url }) =>
     kind in LINK_LABEL && trimLink(url) && !linkCheck(kind as LinkKind, url)
@@ -174,6 +176,7 @@ function Profile({ team }: { team: TeamDetail }) {
             <ShareButton
               target={{
                 type: "team",
+                id: team.id,
                 path: pathFor("team", { id: team.id }),
                 title: team.name,
               }}

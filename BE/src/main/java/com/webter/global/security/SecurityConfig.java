@@ -69,7 +69,8 @@ public class SecurityConfig {
 				.permitAll()
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/services/*/reviews/guest").anonymous()
-				.requestMatchers(HttpMethod.POST, "/api/services/*/events/VIEW", "/api/services/*/events/LAUNCH")
+				.requestMatchers(HttpMethod.POST, "/api/services/*/events/VIEW", "/api/services/*/events/LAUNCH",
+						"/api/analytics/events", "/api/collections/*/service-clicks")
 				.permitAll()
 				.requestMatchers("/api/auth/signup", "/api/auth/username-available")
 				.hasRole(SessionPrincipal.ROLE_SIGNUP_PENDING)

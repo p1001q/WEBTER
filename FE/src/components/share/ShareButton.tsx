@@ -10,12 +10,15 @@ import {
   type ShareTargetType,
 } from "@/domain/shareTarget";
 import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
+import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { copyText } from "@/lib/copyText";
 import { makeQrPng } from "@/lib/qrImage";
 import { useWt } from "@/providers/context";
 
 interface ShareTarget {
   type: ShareTargetType;
+  /** 대상의 불변 식별자 */
+  id: string;
   /** 기존 상세 주소(쿼리 포함 가능). 불변 식별자 기반 경로여야 한다 */
   path: string;
   title: string;
@@ -93,6 +96,14 @@ function ShareDialog({
     method: string,
   ) => {
     if (target.isPublic === false) return;
+    // 자체 상세 분석(별도 동의)에도 기록한다. 외부 분석과는 독립이다
+    ownTrack({
+      type: name,
+      targetType: target.type.toUpperCase() as "SERVICE",
+      targetId: target.id,
+      shareMethod:
+        method === "link" || method === "qr" ? method : "native_share",
+    });
     trackAnalyticsEvent(name, {
       target_type: target.type,
       share_method: method,

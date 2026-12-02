@@ -237,7 +237,7 @@ public class CollectionService {
 			params.put("q", q);
 		}
 		String order = popular
-				? "(SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id) DESC, c.created_at DESC, c.collection_id DESC"
+				? "(c.service_click_count + 3 * (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id)) DESC, c.created_at DESC, c.collection_id DESC"
 				: "c.created_at DESC, c.collection_id DESC";
 		return page(where, order, params, viewer, page, size);
 	}

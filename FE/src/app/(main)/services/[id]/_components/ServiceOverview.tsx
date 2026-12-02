@@ -15,6 +15,7 @@ import { MakerLink } from "@/components/service/MakerLink";
 import { ServiceIcon } from "@/components/service/ServiceIcon";
 import { fmt } from "@/domain/format";
 import { CAT, OPTL } from "@/domain/options";
+import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { ShareButton } from "@/components/share/ShareButton";
 import { shareVersion } from "@/domain/shareLink";
 import { cx } from "@/lib/cx";
@@ -40,6 +41,7 @@ export function ServiceOverview({
   const recommended = rating.current === "up";
   const count = wt.agg(s).up;
   const { loadMyReview } = wt;
+  useOwnPageview("SERVICE", s.pub === "public" ? s.id : null);
   useEffect(() => {
     void loadMyReview(s.id);
   }, [loadMyReview, s.id]);
@@ -173,6 +175,7 @@ export function ServiceOverview({
             iconOnly
             target={{
               type: "service",
+              id: s.id,
               path: pathFor("detail", { id: s.id, v: shareVersion(s) }),
               title: s.name,
               isPublic: s.pub === "public",
