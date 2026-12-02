@@ -62,6 +62,9 @@ public class AnalyticsController {
 		if (principal instanceof SessionPrincipal.PendingSignup || body == null || body.serviceId() == null) {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
+		if (!allow("click:" + ipHmac.hash(request.getRemoteAddr()))) {
+			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
+		}
 		clicks.record(id, body.serviceId(), principal instanceof SessionPrincipal.Member member ? member.userId() : null,
 				request.getRemoteAddr());
 		return ApiResponse.ok();
@@ -80,7 +83,11 @@ public class AnalyticsController {
 	private boolean allow(String key) {
 		long minute = System.currentTimeMillis() / 60_000;
 		if (windows.size() > 10_000) {
-			windows.clear();
+			// 지난 분의 기록만 지운다. 현재 분 기록을 지워 한도를 초기화할 수 없게 한다
+			windows.entrySet().removeIf(e -> e.getValue()[0] != minute);
+			if (windows.size() > 50_000 && !windows.containsKey(key)) {
+				return false;
+			}
 		}
 		long[] w = windows.compute(key, (k, old) -> old == null || old[0] != minute ? new long[] { minute, 1 }
 				: new long[] { minute, old[1] + 1 });

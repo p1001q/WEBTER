@@ -28,6 +28,8 @@ import {
   submitWithdraw,
 } from "@/api/auth/authApi";
 import { shareVersion } from "@/domain/shareLink";
+import { shareUrl } from "@/domain/shareTarget";
+import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
 import { getJson } from "@/api/auth/http";
@@ -838,9 +840,11 @@ export function WtProvider({
     copyLink: async (s) => {
       const emit = beginAnalyticsAction();
       // 미리보기 값이 바뀐 서비스는 주소도 달라지게 해 메신저의 이전 미리보기 캐시를 피한다
-      const url =
-        window.location.origin +
-        pathFor("detail", { id: s.id, v: shareVersion(s) });
+      const url = shareUrl(
+        window.location.origin,
+        pathFor("detail", { id: s.id, v: shareVersion(s) }),
+        "link",
+      );
       let ok = false;
       try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -866,6 +870,13 @@ export function WtProvider({
         }
       }
       if (ok) {
+        if (s.pub === "public")
+          ownTrack({
+            type: "share_link_copied",
+            targetType: "SERVICE",
+            targetId: s.id,
+            shareMethod: "link",
+          });
         if (s.pub === "public")
           emit("share_link_copied", {
             target_type: "service",
