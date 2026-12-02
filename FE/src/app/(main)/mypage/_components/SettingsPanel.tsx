@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   linkCheck,
   normalizeLink,
   PROFILE_LINK_MAX,
+  trimLink,
 } from "@/domain/profileLinks";
 import {
   CONTACT_EMAIL_DOMAINS,
@@ -35,7 +36,9 @@ import { DEPARTED_MEMBER_NAME, DISPLAY, POLICY } from "@/domain/policy";
 import {
   IMAGE_UNREADABLE,
   handleCheck,
-  handleChangeStatus,
+  fmtChangeAt,
+  handleChangeInfo,
+  reopenedChange,
   imageError,
   imgSize,
   msgState,
@@ -88,16 +91,30 @@ export function SettingsPanel() {
     nick === me.nick
       ? { state: "ok" as const, msg: "현재 닉네임이에요." }
       : nickCheck(nick, { required: true });
-  const hs = handleChangeStatus(me.handleChanges, DISPLAY.demoToday);
-  // 아이디 변경 횟수 제한은 서버 규칙이 정해지기 전이라 실제 로그인에서는 걸지 않는다
-  const handleLocked = !realAuth && hs.left === 0;
+  // 서버가 준 변경 한도(실제 로그인). 목업은 같은 모양으로 계산한다
+  const stored =
+    me.usernameChange ?? handleChangeInfo(me.handleChanges, DISPLAY.demoToday);
+  // 실제 로그인에서는 다음 변경 가능 시각이 지나면(진입 시 이미 지났거나 화면을 열어 둔 채 도달) 잠금을 푼다.
+  // 목업은 가상의 날짜로 계산하므로 실제 시각으로 풀지 않는다
+  const [now, setNow] = useState(() => Date.now());
+  const hs = realAuth ? reopenedChange(stored, now) : stored;
+  const lockedUntil = stored.remaining === 0 ? stored.nextChangeAt : null;
+  useEffect(() => {
+    if (!realAuth || !lockedUntil) return;
+    const wait = Date.parse(lockedUntil) - Date.now();
+    if (wait <= 0) return;
+    // setTimeout 상한(약 24.8일)을 넘지 않게 나눠서 기다린다
+    const t = setTimeout(() => setNow(Date.now()), Math.min(wait, 2 ** 31 - 1));
+    return () => clearTimeout(t);
+  }, [lockedUntil, now]);
+  const handleLocked = hs.remaining === 0;
   const dirty =
     nick !== me.nick ||
     handle !== me.handle ||
     bio !== (me.bio || "") ||
     normalizeContactEmail(contactEmail) !==
       normalizeContactEmail(me.contactEmail) ||
-    JSON.stringify(links.filter((l) => l[1].trim())) !==
+    JSON.stringify(links.filter((l) => trimLink(l[1]))) !==
       JSON.stringify(me.links) ||
     JSON.stringify(cats) !== JSON.stringify(me.interests || []) ||
     avatarChanged;
@@ -108,8 +125,8 @@ export function SettingsPanel() {
   // 서버는 같은 종류의 링크를 하나만 저장한다
   const dupKind =
     realAuth &&
-    new Set(links.filter((l) => l[1].trim()).map((l) => l[0])).size <
-      links.filter((l) => l[1].trim()).length;
+    new Set(links.filter((l) => trimLink(l[1])).map((l) => l[0])).size <
+      links.filter((l) => trimLink(l[1])).length;
   const ok =
     hc.state === "ok" &&
     nc.state === "ok" &&
@@ -159,7 +176,7 @@ export function SettingsPanel() {
   const save = async () => {
     setSaving(true);
     const sent = links
-      .filter((l) => l[1].trim())
+      .filter((l) => trimLink(l[1]))
       .map(([k, u]): [LinkKind, string] => [
         k,
         realAuth ? normalizeLink(u) : u,
@@ -282,13 +299,11 @@ export function SettingsPanel() {
                   ? "현재 아이디예요. 바꿔도 내 서비스·리뷰 연결은 유지돼요."
                   : hc.msg}
               </FieldMessage>
-              {!realAuth && (
-                <span className={helpClass}>
-                  {handleLocked
-                    ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. ${hs.waitDays}일 뒤에 다시 바꿀 수 있어요.`
-                    : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.left}번)`}
-                </span>
-              )}
+              <span className={helpClass} data-component="handle-change-note">
+                {handleLocked
+                  ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${hs.nextChangeAt ? ` ${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
+                  : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle.toLowerCase() !== me.handle.toLowerCase() ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""} 대문자는 소문자로 바뀌어요.`}
+              </span>
             </div>
           </div>
           <div className={fieldClass}>
@@ -508,8 +523,9 @@ export function SettingsPanel() {
           <b>회원 탈퇴</b>
           <ul className="m-0 list-disc pl-[18px] text-13 leading-[1.8] text-text-2">
             <li>
-              팀원이 없는 내 서비스는 삭제돼요. 팀원이 있는 서비스는 가장 먼저
-              합류한 팀원이 등록자가 돼요.
+              내 개인 서비스와 모음터는 삭제돼요. 속한 팀에서는 소속만 빠지고 팀
+              서비스와 모음터는 남아요. 마지막 소유자인 팀이 있으면 다른
+              소유자를 지정하거나 팀을 삭제한 뒤 탈퇴할 수 있어요.
             </li>
             <li>
               남아 있는 서비스에 작성한 리뷰와 댓글은 “{DEPARTED_MEMBER_NAME}”

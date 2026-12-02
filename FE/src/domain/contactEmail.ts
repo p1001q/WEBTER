@@ -46,7 +46,11 @@ export type ContactEmailDraft = {
   customDomain: string;
 };
 
-/** 저장된 주소를 입력칸 값으로 나눈다. 목록에 없는 도메인은 직접 입력칸에 넣는다 */
+/**
+ * 저장된 주소를 입력칸 값으로 나눈다. 목록에 없는 도메인은 직접 입력칸에 넣는다.
+ * 대소문자는 바꾸지 않는다. 목록 도메인과 대소문자만 달라도(GMAIL.COM) 입력한 원문을 직접 입력칸에 그대로 둔다.
+ * 대소문자는 바꾸지 않는다: 목록 도메인과 대소문자만 달라도(GMAIL.COM) 입력한 원문을 직접 입력칸에 그대로 둔다.
+ */
 export function splitContactEmail(
   email: string | null | undefined,
 ): ContactEmailDraft {
@@ -56,7 +60,7 @@ export function splitContactEmail(
     return { local: value, domain: CONTACT_EMAIL_DOMAINS[0], customDomain: "" };
   const local = value.slice(0, at);
   const domain = value.slice(at + 1);
-  const preset = CONTACT_EMAIL_DOMAINS.find((d) => d === domain.toLowerCase());
+  const preset = CONTACT_EMAIL_DOMAINS.find((d) => d === domain);
   return preset
     ? { local, domain: preset, customDomain: "" }
     : { local, domain: "custom", customDomain: domain };

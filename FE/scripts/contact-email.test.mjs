@@ -70,7 +70,7 @@ test("연락 이메일: 앞부분과 도메인 두 칸으로 나누고 합친다
     domain: "gmail.com",
     customDomain: "",
   });
-  assert.deepEqual(splitContactEmail("maker@Naver.com"), {
+  assert.deepEqual(splitContactEmail("maker@naver.com"), {
     local: "maker",
     domain: "naver.com",
     customDomain: "",
@@ -119,4 +119,37 @@ test("연락 이메일: 앞부분과 도메인 두 칸으로 나누고 합친다
     ),
     "도메인을 입력해 주세요.",
   );
+});
+
+test("연락 이메일: 저장 → 재편집 → 재저장에서 대소문자가 바뀌지 않는다", () => {
+  for (const saved of [
+    "Maker@GMAIL.COM",
+    "Maker@Gmail.com",
+    "maker@gmail.com",
+    "MAKER@Studio.Example.KR",
+    "Maker.Dev+1@NAVER.com",
+  ]) {
+    assert.equal(contactEmailCheck(saved), null, saved);
+    const draft = splitContactEmail(saved);
+    assert.equal(joinContactEmail(draft), saved);
+    // 한 번 더 편집해도 같다
+    assert.equal(
+      joinContactEmail(splitContactEmail(joinContactEmail(draft))),
+      saved,
+    );
+  }
+  // 목록 도메인과 대소문자만 다르면 직접 입력칸에 원문을 둔다
+  assert.deepEqual(splitContactEmail("Maker@GMAIL.COM"), {
+    local: "Maker",
+    domain: "custom",
+    customDomain: "GMAIL.COM",
+  });
+  // 목록과 정확히 같으면 선택칸을 쓴다
+  assert.equal(splitContactEmail("Maker@gmail.com").domain, "gmail.com");
+  // 형식 검증은 대소문자와 무관하게 같은 결과다
+  assert.equal(
+    contactEmailCheck("a@GMAIL.COM"),
+    contactEmailCheck("a@gmail.com"),
+  );
+  assert.equal(contactEmailCheck("a@GMAIL.C0M") === null, false);
 });

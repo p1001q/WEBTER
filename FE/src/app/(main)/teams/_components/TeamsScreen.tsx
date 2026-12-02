@@ -1,0 +1,104 @@
+"use client";
+
+import { teamApi } from "@/api/teams";
+import type { TeamSummary } from "@/api/teamTypes";
+import { Footer } from "@/components/layout/Footer";
+import { LoadView } from "@/components/layout/LoadView";
+import { buttonClass } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Note } from "@/components/ui/Note";
+import { RouteLink } from "@/components/ui/RouteLink";
+import { TeamAvatar } from "@/components/ui/TeamAvatar";
+import { canManageTeam, ROLE_LABEL } from "@/domain/team";
+import { useLoad } from "@/lib/useLoad";
+import { useWt } from "@/providers/context";
+import { ListHead } from "../../_components/ListHead";
+
+function TeamRow({ t }: { t: TeamSummary }) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+      <RouteLink
+        to="team"
+        params={{ id: t.id }}
+        className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+      >
+        <TeamAvatar team={t} size={44} />
+        <span className="min-w-0">
+          <b className="block truncate">{t.name}</b>
+          <span className="font-mono text-12 text-muted">
+            {t.publicId ? `@${t.publicId}` : "공개 아이디 없음"} · 구성원{" "}
+            {t.memberCount}명
+          </span>
+        </span>
+      </RouteLink>
+      <span className="rounded-pill bg-light px-2.5 py-1 text-12 font-semibold">
+        {t.role ? ROLE_LABEL[t.role] : ""}
+      </span>
+      {canManageTeam(t.role) && (
+        <RouteLink
+          to="teamManage"
+          params={{ id: t.id }}
+          className={buttonClass({ variant: "ghost", size: "sm" })}
+        >
+          관리
+        </RouteLink>
+      )}
+    </li>
+  );
+}
+
+/** 내가 속한 팀 목록과 팀 만들기·가입 코드 입력 진입 */
+export function TeamsScreen() {
+  const wt = useWt();
+  const state = useLoad(() => teamApi.myTeams(), wt.me?.id ?? "");
+  return (
+    <>
+      <LoadView state={state} retry={state.retry}>
+        {(data) => (
+          <div className="page-wrap">
+            <ListHead
+              title="내 팀"
+              desc="속한 팀을 모아 보고, 팀 서비스와 모음터를 함께 관리해요."
+              action={
+                <div className="ml-auto flex gap-2">
+                  <RouteLink
+                    to="teamJoin"
+                    className={buttonClass({ variant: "ghost", size: "sm" })}
+                  >
+                    가입 코드 입력
+                  </RouteLink>
+                  <RouteLink
+                    to="teamNew"
+                    className={buttonClass({ size: "sm" })}
+                  >
+                    팀 만들기
+                  </RouteLink>
+                </div>
+              }
+            />
+            <Note className="mb-4">
+              소속 팀 {data.items.length}/{data.teamLimit}개 · 오늘 만든 팀{" "}
+              {data.createdToday}/{data.createLimit}개
+            </Note>
+            {data.items.length ? (
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {data.items.map((t) => (
+                  <TeamRow key={t.id} t={t} />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon="user"
+                title="아직 속한 팀이 없어요"
+                desc="팀을 만들거나 가입 코드로 팀에 가입할 수 있어요."
+                action="팀 만들기"
+                onAction={() => wt.go("teamNew")}
+              />
+            )}
+          </div>
+        )}
+      </LoadView>
+      <Footer />
+    </>
+  );
+}

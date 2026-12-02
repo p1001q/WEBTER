@@ -20,7 +20,6 @@ import com.webter.domain.webservice.entity.PreviewFit;
 import com.webter.domain.webservice.entity.PreviewRatio;
 import com.webter.domain.webservice.entity.PriceType;
 import com.webter.domain.webservice.entity.ProjectType;
-import com.webter.domain.webservice.entity.RegistrantType;
 import com.webter.domain.webservice.entity.ServiceCategory;
 import com.webter.domain.webservice.entity.ServiceCategoryId;
 import com.webter.domain.webservice.entity.ServiceTag;
@@ -140,14 +139,6 @@ class WebServiceEntitiesTests extends IntegrationTest {
 	}
 
 	@Test
-	void teamServiceRequiresTeamName() {
-		assertThatThrownBy(() -> webServiceRepository.saveAndFlush(service(owner(), "https://example.com/team")
-			.registrantType(RegistrantType.TEAM)
-			.build()))
-			.isInstanceOf(DataIntegrityViolationException.class);
-	}
-
-	@Test
 	void serviceCategoryAllowsOnlyThreeSlots() {
 		WebService service = webServiceRepository.save(service(owner(), "https://example.com/slots").build());
 		Category category = categoryRepository.findByActiveTrueOrderBySortOrderAsc().get(0);
@@ -184,7 +175,6 @@ class WebServiceEntitiesTests extends IntegrationTest {
 			.canonicalUrl(url)
 			.projectType(ProjectType.SIDE)
 			.priceType(PriceType.FREE)
-			.registrantType(RegistrantType.INDIVIDUAL)
 			.registrationPolicy(policy)
 			.deviceCodes(List.of(DeviceCode.PC, DeviceCode.MOBILE));
 	}

@@ -17,6 +17,7 @@ import com.webter.global.security.SessionPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import com.webter.domain.user.validation.PublicIdPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import java.net.URI;
@@ -109,7 +110,8 @@ public class AuthController {
 		var pending = (SessionPrincipal.PendingSignup) authentication.getPrincipal();
 		User user = signupService.signup(pending, body);
 		sessions.establish(request, response, new SessionPrincipal.Member(user.getId()), user.getRole().name());
-		MemberResponse member = MemberResponse.of(user, body.interests() == null ? List.of() : body.interests());
+		MemberResponse member = MemberResponse.of(user, body.interests() == null ? List.of() : body.interests(),
+				PublicIdPolicy.ChangeStatus.FULL);
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(SessionResponse.member(member)));
 	}
 

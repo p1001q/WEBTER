@@ -10,9 +10,16 @@ import java.time.Instant;
  */
 public record NotificationView(String id, NotificationType type, Actor actor, String serviceId, String serviceName,
 		String reviewId, String commentId, String quote, String targetKind, String reason, Invitation invitation,
-		boolean read, Instant createdAt) {
+		Team team, String role, Collection collection, boolean read, Instant createdAt) {
 
 	public record Actor(String id, String username, String nickname) {
+	}
+
+	/** 팀 알림의 대상 팀. 삭제된 팀이면 publicId는 null이고 이름은 알림 당시 값이다. */
+	public record Team(String id, String name, String publicId) {
+	}
+
+	public record Collection(String id, String title) {
 	}
 
 	/** 팀 초대 알림에서 초대의 현재 상태. 수락·거절 후에도 알림은 남고 상태만 바뀐다. */

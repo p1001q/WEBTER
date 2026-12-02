@@ -4,13 +4,17 @@ import com.webter.domain.category.entity.Category;
 import com.webter.domain.category.repository.CategoryRepository;
 import com.webter.domain.policy.entity.DocumentType;
 import com.webter.domain.policy.repository.PolicyDocumentRepository;
-import com.webter.domain.team.entity.ServiceMemberId;
-import com.webter.domain.team.repository.ServiceMemberRepository;
+import com.webter.domain.team.entity.TeamRole;
+import com.webter.domain.team.exception.TeamErrorCode;
+import com.webter.domain.team.service.TeamAccess;
+import com.webter.domain.team.service.TeamEmptiness;
+import com.webter.domain.team.service.TeamManagementService;
 import com.webter.domain.user.entity.AccountStatus;
 import com.webter.domain.user.entity.User;
 import com.webter.domain.upload.service.ImageVerifier;
 import com.webter.domain.user.repository.UserRepository;
 import com.webter.domain.webservice.dto.AvailabilityRequest;
+import com.webter.domain.webservice.dto.ServiceOwnership;
 import com.webter.domain.webservice.dto.ServiceRequest;
 import com.webter.domain.webservice.dto.UrlCheckRequest;
 import com.webter.domain.webservice.dto.UrlCheckResponse;
@@ -19,7 +23,6 @@ import com.webter.domain.webservice.entity.AvailabilityStatus;
 import com.webter.domain.webservice.entity.LanguageCode;
 import com.webter.domain.webservice.entity.PreviewFit;
 import com.webter.domain.webservice.entity.PreviewRatio;
-import com.webter.domain.webservice.entity.RegistrantType;
 import com.webter.domain.webservice.entity.WebService;
 import com.webter.domain.webservice.exception.ServiceErrorCode;
 import com.webter.domain.webservice.repository.ServiceWriteRepository;
@@ -74,7 +77,11 @@ public class ServiceCommandService {
 
 	private final TransactionTemplate tx;
 
-	private final ServiceMemberRepository members;
+	private final TeamAccess teamAccess;
+
+	private final TeamManagementService teams;
+
+	private final TeamEmptiness teamEmptiness;
 
 	private final RegistrationDraftService drafts;
 
@@ -109,8 +116,10 @@ public class ServiceCommandService {
 		if (!writes.tryConsumeRegistration(userId.toString(), userId, LocalDate.now(ZONE), DAILY_REGISTRATION_LIMIT)) {
 			throw new BusinessException(ServiceErrorCode.DAILY_LIMIT_EXCEEDED);
 		}
+		Long teamId = resolveTeam(userId, request.ownershipOrPersonal());
 		WebService saved = services.saveAndFlush(WebService.builder()
 			.owner(user)
+			.teamId(teamId)
 			.name(f.name())
 			.tagline(f.tagline())
 			.descriptionMarkdown(f.description())
@@ -119,8 +128,6 @@ public class ServiceCommandService {
 			.githubUrl(f.githubUrl())
 			.projectType(request.projectType())
 			.priceType(request.priceType())
-			.registrantType(f.registrantType())
-			.teamName(f.teamName())
 			.iconUrl(f.iconUrl())
 			.thumbnailUrl(f.thumbnailUrl())
 			.previewRatio(f.previewRatio())
@@ -137,7 +144,32 @@ public class ServiceCommandService {
 		writes.replaceCategories(saved.getId(), f.categories());
 		writes.replaceTags(saved.getId(), f.tags());
 		drafts.consume(userId, request.registrationDraftRevision());
+		teamEmptiness.refresh(teamId);
 		return saved.getId();
+	}
+
+	/**
+	 * 등록 때 고른 소유 주체를 확인한다. 기존 팀은 구성원(역할 불문)만 쓸 수 있고, 새 팀은 서비스 등록이 성공할 때만
+	 * 같은 트랜잭션에서 만든다(하루 팀 생성·소속 한도 합산).
+	 */
+	private Long resolveTeam(UUID userId, ServiceOwnership ownership) {
+		return switch (ownership.type()) {
+			case PERSONAL -> null;
+			case TEAM -> {
+				if (ownership.teamId() == null) {
+					throw new BusinessException(TeamErrorCode.TEAM_NOT_FOUND);
+				}
+				teamAccess.requireMember(ownership.teamId(), userId);
+				teamAccess.lockTeam(ownership.teamId());
+				yield ownership.teamId();
+			}
+			case NEW_TEAM -> {
+				if (ownership.team() == null) {
+					throw new BusinessException(TeamErrorCode.INVALID_PROFILE);
+				}
+				yield teams.create(userId, ownership.team());
+			}
+		};
 	}
 
 	/** 서비스를 수정한다. 새로 연결하는 이미지만 저장소에서 확인한다(트랜잭션 밖). */
@@ -157,7 +189,7 @@ public class ServiceCommandService {
 			throw new BusinessException(ServiceErrorCode.URL_DUPLICATED);
 		}
 		service.update(f.name(), f.tagline(), f.description(), f.url(), f.canonicalUrl(), f.githubUrl(),
-				request.projectType(), request.priceType(), f.registrantType(), f.teamName(), f.iconUrl(),
+				request.projectType(), request.priceType(), f.iconUrl(),
 				f.thumbnailUrl(), f.previewRatio(), f.previewFit(), request.guestReviews(),
 				request.anonymousReviews(), request.anonymousComments(), request.devices(), f.languages(),
 				f.previewImages());
@@ -169,9 +201,16 @@ public class ServiceCommandService {
 	@Transactional
 	public void delete(long id, Viewer viewer) {
 		WebService service = manageable(id, viewer);
-		// 리뷰·댓글·버전 기록·좋아요·저장은 DB의 삭제 연쇄로 함께 지워진다(정책서 4.6)
+		// 팀 서비스의 삭제는 팀 소유자·관리자만 한다(일반 팀원은 수정·운영 상태·버전 기록만)
+		if (service.getTeamId() != null && !viewer.admin()
+				&& !teamAccess.role(service.getTeamId(), viewer.userId()).map(TeamRole::canManage).orElse(false)) {
+			throw new BusinessException(TeamErrorCode.FORBIDDEN_ACTION);
+		}
+		Long teamId = service.getTeamId();
+		// 리뷰·댓글·버전 기록·좋아요·저장·모음터 포함 관계는 DB의 삭제 연쇄로 함께 지워진다(정책서 4.6)
 		services.delete(service);
 		services.flush();
+		teamEmptiness.refresh(teamId);
 	}
 
 	@Transactional
@@ -278,8 +317,10 @@ public class ServiceCommandService {
 		}
 		WebService service = services.findLockedById(id)
 			.orElseThrow(() -> new BusinessException(ServiceErrorCode.SERVICE_NOT_FOUND));
-		if (viewer.admin() || service.getOwner().getId().equals(viewer.userId())
-				|| members.existsById(new ServiceMemberId(service.getId(), viewer.userId()))) {
+		boolean owns = service.getTeamId() == null
+				? service.getOwner() != null && service.getOwner().getId().equals(viewer.userId())
+				: teamAccess.role(service.getTeamId(), viewer.userId()).isPresent();
+		if (viewer.admin() || owns) {
 			return service;
 		}
 		throw new BusinessException(ServiceErrorCode.SERVICE_NOT_FOUND);
@@ -310,12 +351,11 @@ public class ServiceCommandService {
 	/** 요청 값을 정리·검증한 결과. */
 	private record Fields(String name, String tagline, String description, String url, String canonicalUrl,
 			String githubUrl, List<String> categories, List<String> tags, List<LanguageCode> languages,
-			RegistrantType registrantType, String teamName, String iconUrl, String thumbnailUrl,
+			String iconUrl, String thumbnailUrl,
 			PreviewRatio previewRatio, PreviewFit previewFit, List<String> previewImages) {
 
 		static Fields of(ServiceRequest r) {
 			String url = ServiceUrlPolicy.validateServiceUrl(r.url());
-			String team = r.teamName() == null || r.teamName().isBlank() ? null : r.teamName().trim();
 			List<String> categoryCodes = r.categories().stream().map(String::trim).toList();
 			if (Set.copyOf(categoryCodes).size() != categoryCodes.size()) {
 				throw new BusinessException(ServiceErrorCode.INVALID_CATEGORY);
@@ -333,7 +373,7 @@ public class ServiceCommandService {
 			String description = r.description() == null || r.description().isBlank() ? null : r.description().trim();
 			return new Fields(r.name().trim(), r.tagline().trim(), description, url,
 					ServiceUrlPolicy.canonical(url), ServiceUrlPolicy.validateGithubUrl(r.githubUrl()), categoryCodes,
-					tags(r.tags()), languages, team == null ? RegistrantType.INDIVIDUAL : RegistrantType.TEAM, team,
+					tags(r.tags()), languages,
 					ServiceUrlPolicy.validateImageUrl(r.iconUrl()), ServiceUrlPolicy.validateImageUrl(r.thumbnailUrl()),
 					r.previewRatio() == null ? PreviewRatio.LANDSCAPE : r.previewRatio(),
 					r.previewFit() == null ? PreviewFit.COVER : r.previewFit(), previews);

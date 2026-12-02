@@ -49,11 +49,17 @@ public class ServiceInteractionAccess {
 			&& viewer.getAccountStatus() != AccountStatus.SUSPENDED;
 	}
 
+	/** 개인 서비스는 소유자, 팀 서비스는 소유 팀의 구성원(역할 불문)이 제작자다. */
 	public boolean isMaker(WebService service, UUID viewerId) {
-		return viewerId != null && (viewerId.equals(service.getOwner().getId())
-			|| Boolean.TRUE.equals(em.createNativeQuery("""
-					select exists(select 1 from service_members where service_id = :serviceId and user_id = :userId)
-					""").setParameter("serviceId", service.getId()).setParameter("userId", viewerId).getSingleResult()));
+		if (viewerId == null) {
+			return false;
+		}
+		if (service.getTeamId() == null) {
+			return service.getOwner() != null && viewerId.equals(service.getOwner().getId());
+		}
+		return Boolean.TRUE.equals(em.createNativeQuery("""
+				select exists(select 1 from team_members where team_id = :teamId and user_id = :userId)
+				""").setParameter("teamId", service.getTeamId()).setParameter("userId", viewerId).getSingleResult());
 	}
 
 	public static UUID viewerId(SessionPrincipal.Member member) {

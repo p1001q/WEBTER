@@ -5,7 +5,7 @@ import com.webter.global.exception.BusinessException;
 import java.util.regex.Pattern;
 
 /** 프로필 연락 이메일 검증. 프론트의 입력 검사(domain/contactEmail.ts)와 같은 규칙이다. */
-final class ContactEmails {
+public final class ContactEmails {
 
 	static final int MAX_LENGTH = 254;
 
@@ -18,7 +18,7 @@ final class ContactEmails {
 	}
 
 	/** 앞뒤 공백을 지운 주소. 비어 있으면 null이다. */
-	static String normalize(String raw) {
+	public static String normalize(String raw) {
 		if (raw == null || raw.isBlank()) {
 			return null;
 		}

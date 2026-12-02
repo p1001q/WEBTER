@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,6 +26,9 @@ import { shareVersion } from "@/domain/shareLink";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
 import { getJson } from "@/api/auth/http";
+import { teamApi } from "@/api/teams";
+import { blockedTeamsOf } from "@/domain/team";
+import type { TeamSummary } from "@/api/teamTypes";
 import { ApiError, failureText, toApiError } from "@/api/errors";
 import {
   makersOf,
@@ -158,6 +162,32 @@ export function WtProvider({
   }, [closeOverlays]);
 
   const me = meId ? (users[meId] ?? null) : null;
+  /** 내가 속한 팀(역할 불문). 팀 서비스의 제작자 판단과 팀 화면이 쓴다 */
+  const [myTeams, setMyTeams] = useState<TeamSummary[]>([]);
+  const myTeamIds = useMemo(
+    () => new Set((meId ? myTeams : []).map((t) => t.id)),
+    [meId, myTeams],
+  );
+  const reloadMyTeams = useCallback(async () => {
+    try {
+      setMyTeams((await teamApi.myTeams()).items);
+    } catch {
+      // 실패해도 이미 있는 목록으로 계속 쓴다
+    }
+  }, []);
+  useEffect(() => {
+    if (!meId) return;
+    let live = true;
+    teamApi.myTeams().then(
+      (r) => live && setMyTeams(r.items),
+      () => {
+        // 실패해도 이미 있는 목록으로 계속 쓴다
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [meId]);
   const defaultListFilter = { ...FILTER_DEFAULT };
   const listFilter =
     editedListFilter?.viewerId === meId
@@ -291,7 +321,7 @@ export function WtProvider({
     (id: string | undefined) => services.find((s) => s.id === id),
     [services],
   );
-  const isOwner = (s: Service) => isMaker(s, me?.id);
+  const isOwner = (s: Service) => isMaker(s, me?.id, myTeamIds);
 
   const myReviewOf = (sid: string) =>
     me
@@ -313,6 +343,7 @@ export function WtProvider({
       viewerEpoch,
       me,
       meId,
+      myTeamIds,
       reviews,
       comments,
       setServices,
@@ -334,7 +365,7 @@ export function WtProvider({
       const { services: mine, makers } = await api.myServices();
       if (
         meIdRef.current === null ||
-        !mine.every((m) => isMaker(m, meIdRef.current))
+        !mine.every((m) => m.viewer?.canManage ?? isMaker(m, meIdRef.current))
       )
         return;
       const ids = new Set(mine.map((m) => m.id));
@@ -354,7 +385,10 @@ export function WtProvider({
     setUsers,
     act,
     toast,
-    onJoined: () => void reloadMyServices(),
+    onJoined: () => {
+      void reloadMyTeams();
+      void reloadMyServices();
+    },
   });
   const resetNotifications = realNotifications.reset;
   const applySession = useCallback(
@@ -391,7 +425,14 @@ export function WtProvider({
           s.status === "MEMBER" ? memberToUser(s.member) : null,
         );
         if (!live) return;
-        setUsers(r.users);
+        // 복원 응답을 지금의 사용자 맵에 합친다. 서버가 알려 준 회원(본인)은 응답이 우선이고,
+        // 그 사이 검색 결과로 채택한 공개 제작자는 남긴다(서비스는 남는데 제작자만 사라지지 않게)
+        const previousMe = meIdRef.current;
+        setUsers((prev) => {
+          const kept = { ...prev };
+          if (previousMe) delete kept[previousMe];
+          return { ...kept, ...r.users };
+        });
         applySession(r.session);
         if (s.status === "MEMBER") {
           // 공개 목록에 없는 내 서비스(비공개 상태 등)도 내 서비스 관리·마이페이지에 보이게 한다
@@ -402,7 +443,9 @@ export function WtProvider({
               if (
                 !live ||
                 meIdRef.current === null ||
-                !mine.every((m) => isMaker(m, meIdRef.current))
+                !mine.every(
+                  (m) => m.viewer?.canManage ?? isMaker(m, meIdRef.current),
+                )
               )
                 return;
               const ids = new Set(mine.map((m) => m.id));
@@ -460,6 +503,9 @@ export function WtProvider({
         }
       : users,
     services,
+    myTeams: meId ? myTeams : [],
+    myTeamIds,
+    reloadMyTeams,
     reviews,
     comments,
     notifications: realAuth ? realNotifications.notifications : notifications,
@@ -492,6 +538,17 @@ export function WtProvider({
         if (toApiError(e).kind === "notFound")
           setServices((l) => l.filter((x) => x.id !== sid));
       }
+    },
+    adoptServices: (found, makers) => {
+      setServices((l) => {
+        const have = new Set(l.map((x) => x.id));
+        const added = found.filter((x) => !have.has(x.id));
+        return added.length ? [...l, ...added] : l;
+      });
+      setUsers((prev) => ({
+        ...Object.fromEntries(makers.map((u) => [u.id, u])),
+        ...prev,
+      }));
     },
     respondInvite: realAuth
       ? (id, accept) => void realNotifications.respond(id, accept)
@@ -642,7 +699,20 @@ export function WtProvider({
     withdraw: () =>
       act("탈퇴 처리하지", async () => {
         // 실제 로그인에서는 서버가 계정을 지운 뒤에 화면의 서비스·리뷰 목업 상태를 정리한다
-        if (realAuth) await submitWithdraw();
+        if (realAuth) {
+          try {
+            await submitWithdraw();
+          } catch (e) {
+            // 마지막 소유자인 팀이 있으면 서버가 거절한다. 탈퇴 창에 그 팀을 알려 정리하도록 안내한다
+            const err = toApiError(e);
+            if (err.code === "USER_409_04")
+              setModal({
+                type: "withdraw",
+                blockedTeams: blockedTeamsOf(err.data),
+              });
+            throw e;
+          }
+        }
         const r = await api.withdraw().catch(async (e) => {
           // 서버 계정은 이미 삭제됐으므로 화면의 로그인 상태도 해제한다
           if (realAuth) {

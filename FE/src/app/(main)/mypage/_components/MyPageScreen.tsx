@@ -59,7 +59,7 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, [loadMypage]);
-  const mine = wt.services.filter((s) => isMaker(s, me.id));
+  const mine = wt.services.filter((s) => isMaker(s, me.id, wt.myTeamIds));
   // 담은 순서(먼저 담은 것이 앞)를 그대로 둔다. 저장한 서비스의 정렬이 이 순서를 쓴다
   const saved = [...wt.saves].flatMap((id) => wt.svc(id) ?? []);
   const myReviews = wt.reviews.filter(
@@ -213,7 +213,7 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
                         <p className={reviewText}>{r.text}</p>
                       </div>
                       <div className="flex">
-                        {!isMaker(s, me.id) &&
+                        {!isMaker(s, me.id, wt.myTeamIds) &&
                           (r.permissions?.canEdit ?? true) && (
                             <MiniButton
                               onClick={() =>

@@ -8,8 +8,6 @@ import com.webter.domain.notification.repository.NotificationRepository;
 import com.webter.domain.reaction.dto.CursorPage;
 import com.webter.domain.reaction.dto.CursorPage.Position;
 import com.webter.domain.team.entity.InvitationStatus;
-import com.webter.domain.team.entity.ServiceInvitation;
-import com.webter.domain.team.repository.ServiceInvitationRepository;
 import com.webter.domain.user.entity.User;
 import com.webter.global.entity.VisibilityStatus;
 import com.webter.global.exception.BusinessException;
@@ -23,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +37,7 @@ public class NotificationService {
 
 	private final NotificationRepository notifications;
 
-	private final ServiceInvitationRepository invitations;
+	private final JdbcClient jdbc;
 
 	private final EntityManager em;
 
@@ -76,9 +75,8 @@ public class NotificationService {
 	public void delete(UUID userId, long id) {
 		Notification notification = find(userId, id);
 		if (notification.getType() == NotificationType.TEAM_INVITATION && notification.getTargetInvitationId() != null
-				&& invitations.findById(notification.getTargetInvitationId())
-					.map(i -> i.getStatus() == InvitationStatus.PENDING)
-					.orElse(false)) {
+				&& invitationStatuses(Set.of(notification.getTargetInvitationId()))
+					.get(notification.getTargetInvitationId()) == InvitationStatus.PENDING) {
 			throw new BusinessException(NotificationErrorCode.PENDING_INVITATION);
 		}
 		notifications.delete(notification);
@@ -128,25 +126,75 @@ public class NotificationService {
 				where c.id in :ids and c.deletedAt is null
 				  and c.visibilityStatus = com.webter.global.entity.VisibilityStatus.PUBLIC
 				""", commentIds);
-		Map<Long, ServiceInvitation> invitationById = new HashMap<>();
-		if (!invitationIds.isEmpty()) {
-			invitations.findAllById(invitationIds).forEach(i -> invitationById.put(i.getId(), i));
+		Map<Long, InvitationStatus> invitationById = invitationStatuses(invitationIds);
+		Set<Long> teamIds = new HashSet<>();
+		Set<Long> collectionIds = new HashSet<>();
+		for (Notification n : page) {
+			add(teamIds, n.getTargetTeamId());
+			add(collectionIds, n.getTargetCollectionId());
+		}
+		Map<Long, NotificationView.Team> teamById = new HashMap<>();
+		if (!teamIds.isEmpty()) {
+			jdbc.sql("SELECT team_id, name, public_id, visibility_status FROM teams WHERE team_id IN (:ids)")
+				.param("ids", teamIds)
+				.query((rs, i) -> {
+					boolean hidden = !"PUBLIC".equals(rs.getString(4));
+					teamById.put(rs.getLong(1), new NotificationView.Team(String.valueOf(rs.getLong(1)),
+							hidden ? "비공개된 팀" : rs.getString(2), hidden ? null : rs.getString(3)));
+					return null;
+				})
+				.list();
+		}
+		Map<Long, String> collectionTitles = new HashMap<>();
+		if (!collectionIds.isEmpty()) {
+			jdbc.sql("SELECT collection_id, title FROM collections WHERE collection_id IN (:ids)")
+				.param("ids", collectionIds)
+				.query((rs, i) -> {
+					collectionTitles.put(rs.getLong(1), rs.getString(2));
+					return null;
+				})
+				.list();
 		}
 		return page.stream().map(n -> {
 			String quote = n.getTargetCommentId() != null ? commentQuotes.get(n.getTargetCommentId())
 					: n.getTargetReviewId() == null ? null
 					: n.getType() == NotificationType.REVIEW_REPLY ? replyQuotes.get(n.getTargetReviewId())
 					: reviewQuotes.get(n.getTargetReviewId());
-			ServiceInvitation invitation = n.getTargetInvitationId() == null ? null
+			InvitationStatus invitationStatus = n.getTargetInvitationId() == null ? null
 					: invitationById.get(n.getTargetInvitationId());
+			NotificationView.Team team = n.getTargetTeamId() == null ? null
+					: teamById.getOrDefault(n.getTargetTeamId(),
+							new NotificationView.Team(String.valueOf(n.getTargetTeamId()), n.getTargetTeamName(), null));
+			NotificationView.Collection collection = n.getTargetCollectionId() == null ? null
+					: collectionTitles.containsKey(n.getTargetCollectionId())
+							? new NotificationView.Collection(String.valueOf(n.getTargetCollectionId()),
+									collectionTitles.get(n.getTargetCollectionId())) : null;
 			return new NotificationView(String.valueOf(n.getId()), n.getType(), actor(n.getActor()),
 					text(n.getTargetServiceId()), serviceNames.get(n.getTargetServiceId()),
 					text(n.getTargetReviewId()), text(n.getTargetCommentId()), shorten(quote), n.getTargetKind(),
 					n.getReason(),
-					invitation == null ? null
-							: new NotificationView.Invitation(String.valueOf(invitation.getId()), invitation.getStatus()),
-					n.getReadAt() != null, n.getCreatedAt());
+					invitationStatus == null ? null
+							: new NotificationView.Invitation(String.valueOf(n.getTargetInvitationId()), invitationStatus),
+					team, n.getTargetRole(), collection, n.getReadAt() != null, n.getCreatedAt());
 		}).toList();
+	}
+
+	/** 초대의 현재 상태. 대기 중이어도 기간이 지났으면 EXPIRED로 본다. */
+	private Map<Long, InvitationStatus> invitationStatuses(Set<Long> ids) {
+		Map<Long, InvitationStatus> result = new HashMap<>();
+		if (ids.isEmpty()) {
+			return result;
+		}
+		jdbc.sql("SELECT invitation_id, status, expires_at <= now() AS expired FROM team_invitations WHERE invitation_id IN (:ids)")
+			.param("ids", ids)
+			.query((rs, i) -> {
+				InvitationStatus status = InvitationStatus.valueOf(rs.getString(2));
+				result.put(rs.getLong(1), status == InvitationStatus.PENDING && rs.getBoolean(3)
+						? InvitationStatus.EXPIRED : status);
+				return null;
+			})
+			.list();
+		return result;
 	}
 
 	private Map<Long, String> names(String jpql, Set<Long> ids) {

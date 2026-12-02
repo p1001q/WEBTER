@@ -25,7 +25,7 @@ interface Props {
   setUsers: Setter<Record<string, User>>;
   act: (what: string, run: () => Promise<void>) => Promise<boolean>;
   toast: WtStore["toast"];
-  /** 팀원이 되면 내 서비스 목록에 그 서비스를 더한다 */
+  /** 팀에 가입하면 내 팀과 내 서비스 목록을 다시 받는다 */
   onJoined: () => void;
 }
 
@@ -164,7 +164,7 @@ export function useRealNotifications({
         invite: { id: invite.id, status: accept ? "ACCEPTED" : "DECLINED" },
       });
       if (accept) {
-        toast("팀원이 되었어요. 내 서비스 관리에서 확인할 수 있어요.");
+        toast("팀원이 되었어요. 내 팀에서 확인할 수 있어요.");
         onJoined();
       } else toast("초대를 거절했어요.");
       void refresh();

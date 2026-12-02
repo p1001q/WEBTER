@@ -4,6 +4,8 @@ export const REPORT_TARGET_LABELS = {
   REVIEW_REPLY: "제작자 답글",
   COMMENT: "댓글",
   PROFILE: "프로필",
+  TEAM: "팀",
+  COLLECTION: "모음터",
 } as const;
 
 export type ReportTargetType = keyof typeof REPORT_TARGET_LABELS;
@@ -43,6 +45,13 @@ const contentReasons = [
   "OTHER",
 ] as const;
 
+const profileReasons = [
+  "INAPPROPRIATE_EXPRESSION",
+  "SPAM_IMPERSONATION",
+  "PERSONAL_INFORMATION",
+  "OTHER",
+] as const;
+
 export const REPORT_REASONS: Record<ReportTargetType, readonly ReportReason[]> =
   {
     SERVICE: [
@@ -56,10 +65,15 @@ export const REPORT_REASONS: Record<ReportTargetType, readonly ReportReason[]> =
     REVIEW: contentReasons,
     REVIEW_REPLY: contentReasons,
     COMMENT: contentReasons,
-    PROFILE: [
-      "INAPPROPRIATE_EXPRESSION",
-      "SPAM_IMPERSONATION",
+    PROFILE: profileReasons,
+    // 팀 프로필 신고는 회원 프로필과 같은 사유(사칭·스팸·부적절 표현·개인정보 노출)를 쓴다
+    TEAM: profileReasons,
+    // 서버(ReportReason.COLLECTION_REASONS)와 같은 사유
+    COLLECTION: [
+      "SPAM_ADVERTISING",
+      "ABUSE",
       "PERSONAL_INFORMATION",
+      "INAPPROPRIATE_CONTENT",
       "OTHER",
     ],
   };

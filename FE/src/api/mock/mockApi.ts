@@ -3,8 +3,13 @@ import { DISPLAY, POLICY } from "@/domain/policy";
 import { generateNickname } from "@/domain/nickname";
 import { isMaker } from "@/domain/maker";
 import { ApiError } from "../errors";
+import { teamApi } from "../teams";
 import { CAT } from "@/domain/options";
-import { handleChangeStatus, normUrl } from "@/domain/validation";
+import {
+  handleChangeInfo,
+  handleChangeStatus,
+  normUrl,
+} from "@/domain/validation";
 import {
   contactEmailCheck,
   normalizeContactEmail,
@@ -228,6 +233,7 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
       if (nextHandle) u.handle = nextHandle;
       if (changed)
         u.handleChanges = [...(u.handleChanges ?? []), DISPLAY.demoToday];
+      u.usernameChange = handleChangeInfo(u.handleChanges, DISPLAY.demoToday);
       return clone(u);
     },
 
@@ -341,17 +347,50 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
       return clone(comments);
     },
 
-    myServices: async () => ({
-      services: clone(services.filter((s) => s.owner === session.meId)),
-      makers: [],
-    }),
+    myServices: async () => {
+      const teamIds = new Set((await teamApi.myTeams()).items.map((t) => t.id));
+      return {
+        services: clone(
+          services
+            .filter(
+              (s) =>
+                s.owner === session.meId ||
+                (!!s.team && teamIds.has(s.team.id)),
+            )
+            .map((s) => ({
+              ...s,
+              viewer: { canManage: true, canDelete: true },
+            })),
+        ),
+        makers: [],
+      };
+    },
     createService: async (input: ServiceInput) => {
       const u = need();
       const c = CAT[input.cats[0]];
+      // 소유 주체: 개인, 기존 팀, 새 팀(서비스를 만들 때 함께 만든다)
+      const ownership = input.ownership ?? { type: "PERSONAL" as const };
+      const team =
+        ownership.type === "PERSONAL"
+          ? null
+          : await teamApi.get(
+              ownership.type === "TEAM"
+                ? ownership.teamId
+                : (await teamApi.create(ownership.team)).id,
+            );
+      const { ownership: _ownership, ...fields } = input;
+      void _ownership;
       const s: Service = {
-        ...input,
+        ...fields,
+        team: team && {
+          id: team.id,
+          publicId: team.publicId,
+          name: team.name,
+          avatarUrl: team.avatarUrl,
+          moderated: team.moderated,
+        },
         id: "s" + (100 + services.length),
-        owner: u.id,
+        owner: team ? "" : u.id,
         created: DISPLAY.demoToday,
         use: "live",
         stopReason: "",

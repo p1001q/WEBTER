@@ -65,6 +65,12 @@ public class Report extends BaseCreatedEntity {
 	@Column(name = "target_user_id")
 	private UUID targetUserId;
 
+	@Column(name = "target_team_id")
+	private Long targetTeamId;
+
+	@Column(name = "target_collection_id")
+	private Long targetCollectionId;
+
 	@Column(name = "reason_code", nullable = false, length = 40)
 	private String reasonCode;
 
@@ -119,6 +125,18 @@ public class Report extends BaseCreatedEntity {
 	public static Report forProfile(User reporter, UUID userId, String reasonCode, String detail) {
 		Report report = new Report(reporter, ReportTargetType.PROFILE, userId.toString(), reasonCode, detail);
 		report.targetUserId = userId;
+		return report;
+	}
+
+	public static Report forTeam(User reporter, Long teamId, String reasonCode, String detail) {
+		Report report = new Report(reporter, ReportTargetType.TEAM, String.valueOf(teamId), reasonCode, detail);
+		report.targetTeamId = teamId;
+		return report;
+	}
+
+	public static Report forCollection(User reporter, Long collectionId, String reasonCode, String detail) {
+		Report report = new Report(reporter, ReportTargetType.COLLECTION, String.valueOf(collectionId), reasonCode, detail);
+		report.targetCollectionId = collectionId;
 		return report;
 	}
 

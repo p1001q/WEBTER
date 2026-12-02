@@ -33,6 +33,7 @@ interface Props {
   viewerEpoch: RefObject<number>;
   me: User | null;
   meId: string | null;
+  myTeamIds: ReadonlySet<string>;
   reviews: Review[];
   comments: Comment[];
   setServices: Setter<Service[]>;
@@ -100,6 +101,7 @@ export function useRealInteractions({
   viewerEpoch,
   me,
   meId,
+  myTeamIds,
   reviews,
   comments,
   setServices,
@@ -533,7 +535,7 @@ export function useRealInteractions({
       ),
     addReview: (s, role, v) =>
       interact(`my-review:${s.id}`, "리뷰를 남기지", async (current) => {
-        if (role === "maker" || isMaker(s, meId))
+        if (role === "maker" || isMaker(s, meId, myTeamIds))
           throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
         const guest = role === "guest";
         const markGuestReviewed = () =>

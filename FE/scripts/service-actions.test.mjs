@@ -105,7 +105,9 @@ test("서비스 값을 등록 요청으로 바꾼다(코드값·이미지 주소
   assert.deepEqual(r.previewImages, ["https://img.example.test/p.png"]);
   assert.equal(r.previewRatio, "PORTRAIT");
   assert.equal(r.previewFit, "CONTAIN");
-  assert.equal(r.teamName, null);
+  // 소유 주체는 등록할 때만 보낸다(서비스 값에 ownership이 없으면 보내지 않는다)
+  assert.equal("ownership" in r, false);
+  assert.equal("teamName" in r, false);
   assert.equal(r.allowGuestReviews, true);
   assert.equal(r.allowAnonymousComments, true);
   assert.equal(r.agreeRegistration, true);
@@ -130,15 +132,14 @@ const backend = {
   url: "https://timer.example.test",
   githubUrl: null,
   owner: { id: "u-1", username: "m", nickname: "n" },
-  members: [],
+  team: null,
+  viewer: null,
   createdAt: "2026-11-10T00:00:00Z",
   categories: [],
   tags: [],
   projectType: "SIDE",
   devices: ["PC"],
   priceType: "FREE",
-  registrantType: "INDIVIDUAL",
-  teamName: null,
   languages: ["KO"],
   availability: "UNAVAILABLE",
   unavailableReason: "점검 중",
@@ -231,16 +232,54 @@ test("서비스 등록·삭제와 주소 검사 결과를 화면 값으로 바�
   assert.equal(calls.at(-1)[2].selfId, null);
 });
 
-test("내 서비스는 등록자와 팀원을 제작자 정보로 함께 돌려준다", async () => {
+test("내 서비스는 개인 소유자만 제작자 정보로 돌려주고 팀 서비스는 팀과 권한을 담는다", async () => {
   calls.length = 0;
+  const team = {
+    id: "5",
+    publicId: "webter.crew",
+    name: "웹터 제작단",
+    avatarUrl: null,
+    moderated: false,
+  };
   respond.value = [
+    backend,
     {
       ...backend,
-      members: [{ id: "u-2", username: "maker_two", nickname: "팀원" }],
+      id: "8",
+      owner: null,
+      team,
+      viewer: { canManage: true, canDelete: false },
     },
   ];
   const { services, makers } = await api.myServices();
   assert.deepEqual(calls[0], ["GET", "/api/users/me/services"]);
-  assert.deepEqual(services[0].members, ["u-2"]);
-  assert.deepEqual(makers.map((u) => u.id).sort(), ["u-1", "u-2"]);
+  assert.deepEqual(
+    makers.map((u) => u.id),
+    ["u-1"],
+  );
+  assert.equal(services[1].owner, "");
+  assert.deepEqual({ ...services[1].team }, team);
+  assert.deepEqual(
+    { ...services[1].viewer },
+    {
+      canManage: true,
+      canDelete: false,
+    },
+  );
+});
+
+test("서비스를 등록할 때 소유 주체를 요청에 싣는다", () => {
+  const ownership = { type: "TEAM", teamId: "5" };
+  assert.deepEqual(
+    { ...toServiceRequest({ ...service(), ownership }).ownership },
+    ownership,
+  );
+  const fresh = {
+    type: "NEW_TEAM",
+    team: { name: "새 팀", publicId: "new.team" },
+  };
+  assert.equal(
+    toServiceRequest({ ...service(), ownership: fresh }).ownership.type,
+    "NEW_TEAM",
+  );
 });

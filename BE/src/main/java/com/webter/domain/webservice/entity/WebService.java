@@ -41,9 +41,14 @@ public class WebService extends BaseTimeEntity {
 	@Column(name = "service_id")
 	private Long id;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "owner_id", nullable = false)
+	// 개인 소유면 소유자, 팀 소유면 등록한 회원이다(회원이 탈퇴하면 팀 서비스는 남고 비어 있다).
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "owner_id")
 	private User owner;
+
+	// 팀 소유 서비스의 소유 팀. 개인 소유면 비어 있다.
+	@Column(name = "team_id")
+	private Long teamId;
 
 	@Column(nullable = false, length = 30)
 	private String name;
@@ -71,14 +76,6 @@ public class WebService extends BaseTimeEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "price_type", nullable = false, length = 20)
 	private PriceType priceType;
-
-	@Enumerated(EnumType.STRING)
-	@Column(name = "registrant_type", nullable = false, length = 20)
-	private RegistrantType registrantType;
-
-	// 팀으로 등록할 때만 있고, 개인 등록이면 비어 있어야 한다
-	@Column(name = "team_name")
-	private String teamName;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "availability_status", nullable = false, length = 20)
@@ -141,13 +138,14 @@ public class WebService extends BaseTimeEntity {
 	private List<String> previewImages = new ArrayList<>();
 
 	@Builder
-	private WebService(User owner, String name, String tagline, String descriptionMarkdown, String serviceUrl,
+	private WebService(User owner, Long teamId, String name, String tagline, String descriptionMarkdown, String serviceUrl,
 			String canonicalUrl, String githubUrl, ProjectType projectType, PriceType priceType,
-			RegistrantType registrantType, String teamName, String iconUrl, String thumbnailUrl,
+			String iconUrl, String thumbnailUrl,
 			PreviewRatio previewRatio, PreviewFit previewFit, boolean allowGuestReviews,
 			boolean allowAnonymousReviews, boolean allowAnonymousComments, PolicyDocument registrationPolicy,
 			List<DeviceCode> deviceCodes, List<LanguageCode> languageCodes, List<String> previewImages) {
 		this.owner = owner;
+		this.teamId = teamId;
 		this.name = name;
 		this.tagline = tagline;
 		this.descriptionMarkdown = descriptionMarkdown;
@@ -156,8 +154,6 @@ public class WebService extends BaseTimeEntity {
 		this.githubUrl = githubUrl;
 		this.projectType = projectType;
 		this.priceType = priceType;
-		this.registrantType = registrantType;
-		this.teamName = teamName;
 		this.iconUrl = iconUrl;
 		this.thumbnailUrl = thumbnailUrl;
 		if (previewRatio != null) {
@@ -185,7 +181,7 @@ public class WebService extends BaseTimeEntity {
 	/** 등록자가 수정하는 항목을 한 번에 바꾼다. 운영 상태·공개 상태·등록 시점은 바뀌지 않는다. */
 	public void update(String name, String tagline, String descriptionMarkdown, String serviceUrl,
 			String canonicalUrl, String githubUrl, ProjectType projectType, PriceType priceType,
-			RegistrantType registrantType, String teamName, String iconUrl, String thumbnailUrl,
+			String iconUrl, String thumbnailUrl,
 			PreviewRatio previewRatio, PreviewFit previewFit, boolean allowGuestReviews,
 			boolean allowAnonymousReviews, boolean allowAnonymousComments, List<DeviceCode> deviceCodes,
 			List<LanguageCode> languageCodes, List<String> previewImages) {
@@ -200,8 +196,6 @@ public class WebService extends BaseTimeEntity {
 		this.githubUrl = githubUrl;
 		this.projectType = projectType;
 		this.priceType = priceType;
-		this.registrantType = registrantType;
-		this.teamName = teamName;
 		this.iconUrl = iconUrl;
 		this.thumbnailUrl = thumbnailUrl;
 		this.previewRatio = previewRatio;
@@ -218,11 +212,6 @@ public class WebService extends BaseTimeEntity {
 	public void changeAvailability(AvailabilityStatus status, String reason) {
 		this.availabilityStatus = status;
 		this.unavailableReason = status == AvailabilityStatus.UNAVAILABLE ? reason : null;
-	}
-
-	/** 등록자를 바꾼다. 등록자가 빠지거나 탈퇴할 때 가장 먼저 수락한 팀원이 잇는다(정책서 4.11). */
-	public void changeOwner(User newOwner) {
-		this.owner = newOwner;
 	}
 
 }
