@@ -6,6 +6,7 @@ import { GradeBadge } from "@/components/review/GradeBadge";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { CAT, OPTL } from "@/domain/options";
+import { useOwnImpressionRef } from "@/components/analytics/useOwnAnalytics";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 import { ServiceReactions } from "./ServiceReactions";
@@ -49,11 +50,13 @@ export function ServiceCard({
   confirmUnsave,
 }: ServiceCardProps) {
   const wt = useWt();
+  const impressionRef = useOwnImpressionRef(s.id, previewOnly);
   const agg = wt.agg(s);
   const down = s.use === "stop";
   const c = CAT[s.cats[0]];
   return (
     <article
+      ref={impressionRef}
       className="group/card relative flex min-w-0 flex-col overflow-hidden rounded-sm bg-card shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-1.5 hover:shadow-hover data-[hover]:shadow-hover"
       data-hover={hover ? "" : undefined}
       data-sid={s.id}

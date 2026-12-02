@@ -17,7 +17,7 @@ import { ListHead } from "./ListHead";
 import { ListToolbar } from "./ListToolbar";
 import { useListState } from "./useListState";
 
-type Period = "w" | "m" | "all";
+type Period = "d" | "w" | "m" | "all";
 type Kind = "trending" | "popular" | "latest";
 
 /** 화면마다 고정된 제목·설명. 로딩 중에도 자리 표시 없이 그대로 보여 준다 */
@@ -49,6 +49,7 @@ function PeriodControl({
         value={value}
         onChange={onChange}
         options={[
+          ["d", "일간"],
           ["w", "주간"],
           ["m", "월간"],
           ["all", "전체"],

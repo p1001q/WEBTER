@@ -168,7 +168,7 @@ test("서버 서비스를 화면용 서비스로 바꾼다(코드값·집계·�
   assert.equal(s.pub, "temp");
   assert.equal(s.pubReason, "신고 누적");
   assert.deepEqual(s.rv, { up: 5, down: 1, none: 2 });
-  assert.deepEqual(s.sc, [6, 9, 12]);
+  assert.deepEqual(s.sc, [6, 9, 12, 0]);
   assert.equal(s.allowGuest, true);
   assert.equal(s.allowAnon, false);
   assert.equal(s.allowAnonComment, true);

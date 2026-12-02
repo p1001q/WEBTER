@@ -1,5 +1,6 @@
 /** External UX contract only. Never use this as the P0-5 official event store. */
 const target = ["service"] as const;
+const shareTarget = ["service", "collection", "profile", "team"] as const;
 const rating = ["up", "down", "none"] as const;
 const list = ["home", "trending", "popular", "latest", "search"] as const;
 
@@ -17,8 +18,18 @@ export const EXTERNAL_EVENTS = {
   comment_created: { target_type: target },
   comment_deleted: { target_type: target },
   github_link_clicked: { target_type: target, link_type: ["github"] },
-  share_link_copied: { target_type: target, share_method: ["link"] },
+  share_link_copied: { target_type: shareTarget, share_method: ["link"] },
+  qr_downloaded: { target_type: shareTarget, share_method: ["qr"] },
+  native_share_completed: {
+    target_type: shareTarget,
+    share_method: ["native_share"],
+  },
   preview_image_expanded: { target_type: target, image_position: [] },
+  // 별도 계약 공백 해소: 가입 성공·로그인 복귀·등록 시작·검색 결과 없음
+  sign_up: { method: ["google"] },
+  login: { method: ["google"] },
+  service_registration_started: { target_type: target },
+  search_no_results: { list_type: ["search"] },
 } as const;
 
 export type ExternalEventName = keyof typeof EXTERNAL_EVENTS;

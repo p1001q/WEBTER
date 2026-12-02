@@ -1,7 +1,7 @@
 "use client";
 
 import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
@@ -118,6 +118,16 @@ function ServerResults({ q, st, sort, setSort }: ResultProps) {
   );
   const search = useServerSearch(query);
   const r = search.results;
+  const empty =
+    search.status === "ready" && r !== undefined && shownCount(r) === 0;
+  // 검색어 하나당 결과가 없다는 사실을 한 번만 알린다(검색어·결과 원문은 보내지 않는다)
+  const reported = useRef<string | null>(null);
+  useEffect(() => {
+    if (empty && reported.current !== q) {
+      reported.current = q;
+      trackAnalyticsEvent("search_no_results", { list_type: "search" });
+    }
+  }, [empty, q]);
   return (
     <ResultsFrame
       q={q}

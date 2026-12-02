@@ -56,9 +56,9 @@ public class ServiceQueryRepository {
 			"쓸만한", "할만한");
 
 	public record Counts(long views, long clicks, long likes, long saves, long up, long down, long none,
-			long score3, long scoreWeek, long scoreMonth) {
+			long score3, long scoreWeek, long scoreMonth, long scoreDay) {
 
-		public static final Counts EMPTY = new Counts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		public static final Counts EMPTY = new Counts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 	}
 
@@ -237,14 +237,15 @@ public class ServiceQueryRepository {
 		MapSqlParameterSource params = new MapSqlParameterSource("ids", ids)
 			.addValue("d3", Timestamp.from(ScorePeriod.THREE_DAYS.since(now)))
 			.addValue("w", Timestamp.from(ScorePeriod.WEEK.since(now)))
-			.addValue("m", Timestamp.from(ScorePeriod.MONTH.since(now)));
+			.addValue("m", Timestamp.from(ScorePeriod.MONTH.since(now)))
+			.addValue("day", Timestamp.from(ScorePeriod.DAY.since(now)));
 		Map<Long, long[]> raw = new HashMap<>();
 		jdbc.query("""
 				SELECT service_id,
 				       count(*) FILTER (WHERE event_type = 'VIEW') AS views,
 				       count(*) FILTER (WHERE event_type = 'LAUNCH') AS clicks
 				FROM service_events WHERE is_counted AND service_id IN (:ids) GROUP BY service_id""", params, rs -> {
-			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[10]);
+			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
 			v[0] = rs.getLong("views");
 			v[1] = rs.getLong("clicks");
 		});
@@ -253,7 +254,7 @@ public class ServiceQueryRepository {
 				       count(*) FILTER (WHERE reaction_type = 'LIKE') AS likes,
 				       count(*) FILTER (WHERE reaction_type = 'SAVE') AS saves
 				FROM service_reactions WHERE service_id IN (:ids) GROUP BY service_id""", params, rs -> {
-			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[10]);
+			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
 			v[2] = rs.getLong("likes");
 			v[3] = rs.getLong("saves");
 		});
@@ -265,7 +266,7 @@ public class ServiceQueryRepository {
 				       count(*) FILTER (WHERE rating = 'NONE' AND btrim(content) <> '') AS none
 				FROM reviews WHERE visibility_status = 'PUBLIC' AND NOT is_creator_review AND service_id IN (:ids)
 				GROUP BY service_id""", params, rs -> {
-			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[10]);
+			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
 			v[4] = rs.getLong("up");
 			v[5] = rs.getLong("down");
 			v[6] = rs.getLong("none");
@@ -273,14 +274,16 @@ public class ServiceQueryRepository {
 		jdbc.query("SELECT service_id,"
 				+ " coalesce(sum(CASE WHEN ts >= :d3 THEN weight END), 0) AS s3,"
 				+ " coalesce(sum(CASE WHEN ts >= :w THEN weight END), 0) AS sw,"
-				+ " coalesce(sum(CASE WHEN ts >= :m THEN weight END), 0) AS sm"
+				+ " coalesce(sum(CASE WHEN ts >= :m THEN weight END), 0) AS sm,"
+				+ " coalesce(sum(CASE WHEN ts >= :day THEN weight END), 0) AS sd"
 				+ " FROM (" + SCORE_EVENTS + ") x WHERE service_id IN (:ids) GROUP BY service_id", params, rs -> {
-			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[10]);
+			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
 			v[7] = rs.getLong("s3");
 			v[8] = rs.getLong("sw");
 			v[9] = rs.getLong("sm");
+			v[10] = rs.getLong("sd");
 		});
-		raw.forEach((id, v) -> result.put(id, new Counts(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9])));
+		raw.forEach((id, v) -> result.put(id, new Counts(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10])));
 		return result;
 	}
 

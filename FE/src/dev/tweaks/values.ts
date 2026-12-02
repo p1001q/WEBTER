@@ -95,7 +95,7 @@ export function shapeSnapshot(s: Snapshot, t: TweakValues): Snapshot {
       services: out.services.map((v): Service => ({
         ...v,
         rv: { up: 0, down: 0, none: 0 },
-        sc: [0, 0, 0],
+        sc: [0, 0, 0, 0],
       })),
       ...(t.data === "empty"
         ? {

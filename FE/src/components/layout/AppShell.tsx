@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { OwnAnalyticsHost } from "@/components/analytics/OwnAnalytics";
 import { Analytics } from "@/components/analytics/Analytics";
 import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { ModalHost } from "@/components/modals/ModalHost";
@@ -49,6 +50,7 @@ export function AppShell({
       <Suspense fallback={null}>
         <Analytics settings={ANALYTICS_SETTINGS} nonce={analyticsNonce} />
       </Suspense>
+      <OwnAnalyticsHost />
     </div>
   );
 }

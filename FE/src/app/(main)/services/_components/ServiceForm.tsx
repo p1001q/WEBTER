@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
@@ -106,6 +107,15 @@ export function ServiceFormEditor({
   const P = useId();
   const editing = mode === "edit";
   const src = editing ? wt.svc(id) : undefined;
+  // 새 서비스 등록 화면에 들어왔을 때 한 번만 알린다(입력 내용은 보내지 않는다)
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (editing || startedRef.current) return;
+    startedRef.current = true;
+    trackAnalyticsEvent("service_registration_started", {
+      target_type: "service",
+    });
+  }, [editing]);
   const [f, setF] = useState<FormState>(() =>
     src
       ? fromService(src)
@@ -346,7 +356,7 @@ export function ServiceFormEditor({
     thumbImg: f.thumbImg,
     hasThumb: !!f.thumbImg || (src ? !src.thumbImg && src.hasThumb : false),
     rv: { up: 0, down: 0, none: 0 },
-    sc: [0, 0, 0],
+    sc: [0, 0, 0, 0],
   };
   const urlState: UrlStateName = urlSt.state === "pass" ? "idle" : urlSt.state;
   const urlMsgState = (

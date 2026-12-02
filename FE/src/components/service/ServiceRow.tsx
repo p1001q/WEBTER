@@ -19,6 +19,7 @@ import {
   rowTitleClass,
 } from "./rowStyles";
 import { StatusBadge } from "./StatusBadge";
+import { useOwnImpressionRef } from "@/components/analytics/useOwnAnalytics";
 
 // 행에 마우스를 올리거나 포커스가 들어오면(또는 hover 지정) 나타나는 영역
 const reveal =
@@ -32,10 +33,12 @@ export function ServiceRow({
   confirmUnsave,
 }: ServiceItemProps) {
   const wt = useWt();
+  const impressionRef = useOwnImpressionRef(s.id);
   const agg = wt.agg(s);
   const down = s.use === "stop";
   return (
     <div
+      ref={impressionRef}
       className={`group/row data-[hover]:bg-[#fbfaf7] ${rowClass}`}
       data-hover={hover ? "" : undefined}
       data-sid={s.id}

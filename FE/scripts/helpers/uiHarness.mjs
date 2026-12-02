@@ -116,7 +116,14 @@ export function harness(imports = {}, { clientSnapshots = false } = {}) {
       if (id.startsWith("@/components/") || id.endsWith("/AuthCard"))
         return new Proxy(
           {},
-          { get: (_t, k) => (k === "buttonClass" ? () => "" : k) },
+          {
+            get: (_t, k) =>
+              k === "buttonClass"
+                ? () => ""
+                : k === "useOwnPageview" || k === "useOwnImpressionRef"
+                  ? () => undefined
+                  : k,
+          },
         );
       if (id.startsWith("@/")) return load(resolve(root, id.slice(2)));
       if (id.startsWith(".")) return load(resolve(dirname(file), id));
