@@ -135,6 +135,8 @@ export interface User {
   email?: string;
   /** 프로필에 공개하는 연락 이메일(선택). 로그인 이메일과 별개다 */
   contactEmail?: string | null;
+  /** 자체 상세 분석(선택) 동의 여부. 외부 운영 분석 동의와 별개다 */
+  analyticsConsent?: boolean;
   role?: "USER" | "ADMIN";
   profileModerated?: boolean;
   links: [LinkKind, string][];

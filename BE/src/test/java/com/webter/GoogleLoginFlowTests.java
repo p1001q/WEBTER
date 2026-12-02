@@ -38,7 +38,7 @@ class GoogleLoginFlowTests {
 	private static final String FRONTEND = "http://localhost:3000";
 
 	private static final String CONSENTS = """
-			[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-1"},
+			[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"},
 			 {"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
 
 	@LocalServerPort

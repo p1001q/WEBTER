@@ -47,6 +47,8 @@ public class AuthController {
 
 	private final SignupService signupService;
 
+	private final com.webter.domain.analytics.service.AnalyticsConsentService analyticsConsents;
+
 	private final SessionAuthenticator sessions;
 
 	/** 구글 로그인을 시작한다. 로그인 후 돌아갈 프론트엔드 경로(returnTo)를 세션에 저장하고 구글로 보낸다. */
@@ -111,7 +113,7 @@ public class AuthController {
 		User user = signupService.signup(pending, body);
 		sessions.establish(request, response, new SessionPrincipal.Member(user.getId()), user.getRole().name());
 		MemberResponse member = MemberResponse.of(user, body.interests() == null ? List.of() : body.interests(),
-				PublicIdPolicy.ChangeStatus.FULL);
+				PublicIdPolicy.ChangeStatus.FULL).withAnalyticsConsent(analyticsConsents.granted(user.getId()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(SessionResponse.member(member)));
 	}
 

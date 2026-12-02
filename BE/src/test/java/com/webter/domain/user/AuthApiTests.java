@@ -36,7 +36,7 @@ class AuthApiTests extends IntegrationTest {
 
 	private static final String CONSENTS = """
 			[{"documentType":"TERMS","version":"draft-1"},
-			 {"documentType":"PRIVACY","version":"draft-1"},
+			 {"documentType":"PRIVACY","version":"draft-2"},
 			 {"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
 
 	@Autowired
@@ -87,7 +87,7 @@ class AuthApiTests extends IntegrationTest {
 		mockMvc.perform(get("/api/policies/current"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data[?(@.documentType=='TERMS')].version").value("draft-1"))
-			.andExpect(jsonPath("$.data[?(@.documentType=='PRIVACY')].version").value("draft-1"))
+			.andExpect(jsonPath("$.data[?(@.documentType=='PRIVACY')].version").value("draft-2"))
 			.andExpect(jsonPath("$.data[?(@.documentType=='AGE_CONFIRMATION')].version").value("draft-1"));
 	}
 
@@ -199,12 +199,12 @@ class AuthApiTests extends IntegrationTest {
 	@Test
 	void requiredConsentsMustAllBeCurrent() throws Exception {
 		String missingAge = """
-				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-1"}]""";
+				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"}]""";
 		String duplicated = """
 				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"TERMS","version":"draft-1"},
-				 {"documentType":"PRIVACY","version":"draft-1"},{"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
+				 {"documentType":"PRIVACY","version":"draft-2"},{"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
 		String notForSignup = """
-				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-1"},
+				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"},
 				 {"documentType":"AGE_CONFIRMATION","version":"draft-1"},
 				 {"documentType":"SERVICE_REGISTRATION","version":"draft-1"}]""";
 		for (String consents : List.of("[]", missingAge, duplicated, notForSignup)) {
@@ -353,6 +353,68 @@ class AuthApiTests extends IntegrationTest {
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body(username, "닉네임", "[]", CONSENTS))).andExpect(status().isCreated());
+	}
+
+	@Test
+	void signupWithOptionalAnalyticsConsentStoresItAndReportsIt() throws Exception {
+		String consents = CONSENTS.substring(0, CONSENTS.lastIndexOf(']'))
+				+ ",{\"documentType\":\"ANALYTICS_OPTIONAL\",\"version\":\"draft-1\"}]";
+		mockMvc.perform(post("/api/auth/signup").with(pending("sub-analytics"))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body("analytics_ok", "분석 동의", "[]", consents)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.member.analyticsConsent").value(true));
+		assertThat(count("user_consents")).isEqualTo(4);
+	}
+
+	@Test
+	void signupWithoutOptionalAnalyticsConsentReportsFalseAndStaysUsable() throws Exception {
+		mockMvc.perform(post("/api/auth/signup").with(pending("sub-no-analytics"))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body("analytics_no", "분석 거부", "[]", CONSENTS)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.member.analyticsConsent").value(false));
+		assertThat(count("user_consents")).isEqualTo(3);
+	}
+
+	@Test
+	void optionalAnalyticsConsentWithOldVersionIsRejected() throws Exception {
+		String consents = CONSENTS.substring(0, CONSENTS.lastIndexOf(']'))
+				+ ",{\"documentType\":\"ANALYTICS_OPTIONAL\",\"version\":\"draft-0\"}]";
+		mockMvc.perform(post("/api/auth/signup").with(pending("sub-analytics-old"))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body("analytics_old", "옛 버전", "[]", consents)))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("USER_409_03"));
+		assertThat(count("users")).isZero();
+	}
+
+	@Test
+	void memberCanGrantAndRevokeAnalyticsConsentAndRevokeAnonymizesRecords() throws Exception {
+		var session = new MockHttpSession();
+		var result = mockMvc.perform(post("/api/auth/signup").session(session).with(pending("sub-toggle")).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body("toggle_user", "토글", "[]", CONSENTS))).andExpect(status().isCreated()).andReturn();
+		var after = (MockHttpSession) result.getRequest().getSession();
+		java.util.UUID id = jdbc.queryForObject("SELECT user_id FROM users WHERE username = 'toggle_user'", java.util.UUID.class);
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/users/me/analytics-consent")
+			.session(after).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"granted\":true}"))
+			.andExpect(status().isOk());
+		mockMvc.perform(get("/api/auth/session").session(after)).andExpect(jsonPath("$.data.member.analyticsConsent").value(true));
+		jdbc.update("""
+				INSERT INTO analytics_events (event_id, event_type, target_type, target_id, occurred_at, visitor_key, user_id, session_id,
+				  entry_source, previous_source) VALUES (?, 'collection_viewed', 'COLLECTION', '1', now(), ?, ?, ?, 'direct', 'direct')""",
+				java.util.UUID.randomUUID(), "22222222-2222-4222-8222-222222222222", id, "11111111-1111-4111-8111-111111111111");
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/users/me/analytics-consent")
+			.session(after).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"granted\":false}"))
+			.andExpect(status().isOk());
+		mockMvc.perform(get("/api/auth/session").session(after)).andExpect(jsonPath("$.data.member.analyticsConsent").value(false));
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM analytics_events WHERE user_id IS NOT NULL OR visitor_key IS NOT NULL",
+				Integer.class)).isZero();
+		assertThat(count("analytics_events")).isEqualTo(1);
 	}
 
 }

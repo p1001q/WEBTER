@@ -25,9 +25,22 @@ public class UserController {
 
 	private final AccountService accountService;
 
+	private final com.webter.domain.analytics.service.AnalyticsConsentService analyticsConsents;
+
+	public record AnalyticsConsentRequest(@jakarta.validation.constraints.NotNull Boolean granted) {
+	}
+
 	@PutMapping
 	public ApiResponse<MemberResponse> update(Authentication authentication, @Valid @RequestBody UpdateProfileRequest body) {
 		return ApiResponse.ok(accountService.updateProfile(memberId(authentication), body));
+	}
+
+	/** 자체 상세 분석(선택) 동의를 바꾼다. 철회하면 연결된 분석 기록의 식별값을 지운다. */
+	@PutMapping("/analytics-consent")
+	public ApiResponse<AnalyticsConsentRequest> analyticsConsent(Authentication authentication,
+			@Valid @RequestBody AnalyticsConsentRequest body) {
+		analyticsConsents.set(memberId(authentication), body.granted());
+		return ApiResponse.ok(body);
 	}
 
 	/** 탈퇴하면 이 세션도 즉시 끊는다. */

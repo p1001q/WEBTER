@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public record MemberResponse(UUID id, String username, String nickname, String email, String avatarUrl, String bio,
 		List<LinkResponse> links, String contactEmail, UserRole role, AccountStatus accountStatus, List<String> interests, boolean profileModerated,
-		UsernameChange usernameChange) {
+		UsernameChange usernameChange, boolean analyticsConsent) {
 
 	/** 아이디를 더 바꿀 수 있는 횟수(0~2)와, 0일 때 다음에 바꿀 수 있는 시각(아니면 null) */
 	public record UsernameChange(int remaining, Instant nextChangeAt) {
@@ -29,7 +29,13 @@ public record MemberResponse(UUID id, String username, String nickname, String e
 		return new MemberResponse(user.getId(), user.getUsername(), user.getNickname(), user.getEmail(),
 				user.getAvatarUrl(), user.getBio() == null ? "" : user.getBio(), links, user.getContactEmail(), user.getRole(), user.getAccountStatus(),
 				interestCodes, user.getVisibilityStatus() != VisibilityStatus.PUBLIC,
-				new UsernameChange(change.remaining(), change.nextChangeAt()));
+				new UsernameChange(change.remaining(), change.nextChangeAt()), false);
+	}
+
+	/** 자체 상세 분석(선택) 동의 여부를 채운 사본 */
+	public MemberResponse withAnalyticsConsent(boolean granted) {
+		return new MemberResponse(id, username, nickname, email, avatarUrl, bio, links, contactEmail, role, accountStatus,
+				interests, profileModerated, usernameChange, granted);
 	}
 
 }

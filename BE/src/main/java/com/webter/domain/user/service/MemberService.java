@@ -30,6 +30,8 @@ public class MemberService {
 
 	private final PublicHandles handles;
 
+	private final com.webter.domain.analytics.service.AnalyticsConsentService analyticsConsents;
+
 	/** 이미 가입한 구글 계정이면 회원을 돌려준다. 없으면 비어 있다(온보딩이 필요한 신규 사용자). */
 	@Transactional(readOnly = true)
 	public Optional<User> findByGoogleSubject(String subject) {
@@ -48,7 +50,8 @@ public class MemberService {
 				.stream()
 				.map(UserInterest::getCategory)
 				.map(category -> category.getCode())
-				.toList(), usernameChanges.statusOf(userId)));
+				.toList(), usernameChanges.statusOf(userId))
+				.withAnalyticsConsent(analyticsConsents.granted(userId)));
 	}
 
 	@Transactional(readOnly = true)

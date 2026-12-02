@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
 import { postJsonKeepalive } from "@/api/auth/http";
+import { useWt } from "@/providers/context";
 import { Button } from "@/components/ui/Button";
 import {
   classifyReferrer,
@@ -40,6 +41,8 @@ const server = () => null;
 /** 선택 동의 안내와 유입 정보 관리. 외부 운영 분석 동의와 별개다. */
 export function OwnAnalyticsHost() {
   const path = usePathname();
+  const wt = useWt();
+  const memberConsent = wt.me?.analyticsConsent === true;
   const active = OWN_ANALYTICS_ENABLED && realAuth;
   const choice = useSyncExternalStore(
     active && typeof window !== "undefined" ? ownAnalytics().subscribe : noop,
@@ -60,6 +63,12 @@ export function OwnAnalyticsHost() {
     }
     previousPath.current = path;
   }, [active, path]);
+  useEffect(() => {
+    // 가입 때나 계정 설정에서 동의한 회원은 이 문서에서도 허용 상태로 둔다(철회는 계정 설정에서)
+    if (!active || !memberConsent) return;
+    const store = ownAnalytics();
+    if (store.snapshot() !== "granted") store.choose("granted");
+  }, [active, memberConsent]);
   useEffect(() => {
     if (!active) return;
     const store = ownAnalytics();
