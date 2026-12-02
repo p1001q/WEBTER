@@ -159,6 +159,20 @@ export function handleChangeInfo(
   };
 }
 
+/**
+ * 한도를 모두 썼어도 다음 변경 가능 시각이 지났다면 다시 바꿀 수 있는 상태로 본다(서버 응답은 시각이 지나도 저절로 갱신되지 않는다).
+ * 실제 횟수는 서버가 저장할 때 다시 검사하므로, 지금은 최소 1번 바꿀 수 있다고만 안내한다.
+ */
+export function reopenedChange(
+  info: UsernameChange,
+  nowMs: number,
+): UsernameChange {
+  if (info.remaining > 0 || !info.nextChangeAt) return info;
+  return Date.parse(info.nextChangeAt) <= nowMs
+    ? { remaining: 1, nextChangeAt: null }
+    : info;
+}
+
 /** 다음 변경 가능 시각을 한국 시간으로 보여 준다. 예: 2026년 12월 3일 오후 2:30 */
 export function fmtChangeAt(iso: string): string {
   return new Date(iso).toLocaleString("ko-KR", {

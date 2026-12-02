@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   linkCheck,
   normalizeLink,
@@ -38,6 +38,7 @@ import {
   handleCheck,
   fmtChangeAt,
   handleChangeInfo,
+  reopenedChange,
   imageError,
   imgSize,
   msgState,
@@ -91,8 +92,21 @@ export function SettingsPanel() {
       ? { state: "ok" as const, msg: "현재 닉네임이에요." }
       : nickCheck(nick, { required: true });
   // 서버가 준 변경 한도(실제 로그인). 목업은 같은 모양으로 계산한다
-  const hs =
+  const stored =
     me.usernameChange ?? handleChangeInfo(me.handleChanges, DISPLAY.demoToday);
+  // 실제 로그인에서는 다음 변경 가능 시각이 지나면(진입 시 이미 지났거나 화면을 열어 둔 채 도달) 잠금을 푼다.
+  // 목업은 가상의 날짜로 계산하므로 실제 시각으로 풀지 않는다
+  const [now, setNow] = useState(() => Date.now());
+  const hs = realAuth ? reopenedChange(stored, now) : stored;
+  const lockedUntil = stored.remaining === 0 ? stored.nextChangeAt : null;
+  useEffect(() => {
+    if (!realAuth || !lockedUntil) return;
+    const wait = Date.parse(lockedUntil) - Date.now();
+    if (wait <= 0) return;
+    // setTimeout 상한(약 24.8일)을 넘지 않게 나눠서 기다린다
+    const t = setTimeout(() => setNow(Date.now()), Math.min(wait, 2 ** 31 - 1));
+    return () => clearTimeout(t);
+  }, [lockedUntil, now]);
   const handleLocked = hs.remaining === 0;
   const dirty =
     nick !== me.nick ||

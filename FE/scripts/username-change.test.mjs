@@ -60,14 +60,14 @@ test("아이디를 바꾸는 중이면 저장 뒤 남는 횟수를 알려 주고
 test("한도를 모두 쓰면 입력을 막고 다음 변경 가능 시점을 안내한다(실제 로그인)", (t) => {
   const { render, handleInput } = settings(t, {
     ...base,
-    usernameChange: { remaining: 0, nextChangeAt: "2026-12-10T05:30:00Z" },
+    usernameChange: { remaining: 0, nextChangeAt: "2099-12-10T05:30:00Z" },
   });
   const tree = render();
   assert.equal(handleInput(tree).props.disabled, true);
   assert.match(text(tree), /변경 횟수를 모두 썼어요/);
   assert.match(
     text(tree),
-    /2026년 12월 10일 오후 2:30 이후에 다시 바꿀 수 있어요/,
+    /2099년 12월 10일 오후 2:30 이후에 다시 바꿀 수 있어요/,
   );
 });
 
@@ -124,4 +124,27 @@ test("목업의 변경 한도도 서버와 같은 모양으로 계산한다", ()
   assert.equal(state("a".repeat(30)), "ok");
   for (const bad of [".abc", "abc.", "a..b", "___", "a b!", "한글아이디"])
     assert.equal(state(bad), "format", bad);
+});
+
+test("다음 변경 가능 시각이 지났으면 잠금을 풀고 서버 값은 그대로 둔다", (t) => {
+  const { render, handleInput } = settings(t, {
+    ...base,
+    usernameChange: { remaining: 0, nextChangeAt: "2020-01-01T00:00:00Z" },
+  });
+  const tree = render();
+  assert.equal(handleInput(tree).props.disabled, false);
+  assert.match(text(tree), /남은 횟수 1번/);
+  const h = harness();
+  const { reopenedChange } = h.load("domain/validation.ts");
+  const locked = { remaining: 0, nextChangeAt: "2026-12-10T00:00:00Z" };
+  assert.deepEqual(
+    reopenedChange(locked, Date.parse("2026-12-09T23:59:59Z")),
+    locked,
+  );
+  assert.deepEqual(reopenedChange(locked, Date.parse("2026-12-10T00:00:00Z")), {
+    remaining: 1,
+    nextChangeAt: null,
+  });
+  const free = { remaining: 2, nextChangeAt: null };
+  assert.equal(reopenedChange(free, Date.now()), free);
 });
