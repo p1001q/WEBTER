@@ -68,11 +68,12 @@ export const REPORT_REASONS: Record<ReportTargetType, readonly ReportReason[]> =
     PROFILE: profileReasons,
     // 팀 프로필 신고는 회원 프로필과 같은 사유(사칭·스팸·부적절 표현·개인정보 노출)를 쓴다
     TEAM: profileReasons,
+    // 서버(ReportReason.COLLECTION_REASONS)와 같은 사유
     COLLECTION: [
-      "INAPPROPRIATE_CONTENT",
       "SPAM_ADVERTISING",
-      "OWNERSHIP",
+      "ABUSE",
       "PERSONAL_INFORMATION",
+      "INAPPROPRIATE_CONTENT",
       "OTHER",
     ],
   };
