@@ -61,6 +61,11 @@ terraform plan -out=review.tfplan
 
 이 초안은 로컬 state로 시작한다. state·계획 파일·tfvars는 Git에서 제외한다. 운영 적용 전에 state의 보관·접근·복구 위치를 정하고, 팀에서 공유하면 암호화·버전 관리·잠금을 갖춘 S3 backend로 이전한다. state를 분실하면 리소스를 다시 생성하지 말고 먼저 state 복구/import를 검토한다.
 
+**실제 서버와 코드의 차이(2026-12-03 확인)**: 운영 서버는 만든 뒤 AMI·시작 스크립트·공인 IP 설정이 코드와 달라졌고, GitHub 배포 역할의 `sub` 조건은 고유 번호 형태(`repo:<소유자>@<번호>/<저장소>@<번호>:ref:refs/heads/main`)로 AWS에서 직접 바꿔 쓰고 있다. 이 상태로 `apply`하면 서버가 교체되고 배포 권한이 깨지므로 아래처럼 맞췄다.
+
+- `github_oidc_subject` 변수에 실제 `sub` 값을 넣는다(값은 tfvars에만 두고 저장소에는 넣지 않는다).
+- `aws_instance.app`의 `lifecycle.ignore_changes`가 `ami`·`user_data_base64`·`associate_public_ip_address` 변경을 무시한다. 그래서 `compose.yml`·`deploy.sh`·시작 스크립트를 바꿔도 서버는 교체되지 않고 서버에도 반영되지 않는다. 이런 변경은 서버 교체를 계획하고 이 목록에서 해당 항목을 잠시 뺀 뒤 `plan`을 검토하고 실행한다.
+
 기존 GitHub OIDC 공급자가 계정에 있으면 `github_oidc_provider_arn`에 해당 ARN을 입력한다. 기존 인프라를 Terraform이 임의로 인수하지 않는다.
 
 ## 이미지 저장소(S3·CloudFront)

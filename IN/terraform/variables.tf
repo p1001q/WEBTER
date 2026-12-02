@@ -155,3 +155,9 @@ variable "image_upload_origins" {
   }
 }
 
+
+variable "github_oidc_subject" {
+  description = "배포 역할이 허용하는 GitHub 로그인(sub) 값. GitHub 조직·저장소가 고유 번호 형태의 sub를 쓰면 그 값을 넣는다. 비우면 repo:<저장소>:ref:refs/heads/<브랜치> 형태를 쓴다."
+  type        = string
+  default     = null
+}
