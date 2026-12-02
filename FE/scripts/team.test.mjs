@@ -79,7 +79,7 @@ test("목업: 마지막 소유자 보호와 역할 변경", async () => {
   const team = await api.get("1");
   assert.equal(team.role, "MEMBER");
   assert.equal(team.manage, null);
-  await assert.rejects(api.update("1", team), /권한/);
+  await assert.rejects(api.update("1", team), /할 수 없는 작업/);
 });
 
 test("목업: 가입 코드는 발급·재발급·비활성화되고 코드로 일반 팀원이 된다", async () => {
