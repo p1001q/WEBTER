@@ -65,6 +65,8 @@ terraform plan -out=review.tfplan
 
 - `github_oidc_subject` 변수에 실제 `sub` 값을 넣는다(값은 tfvars에만 두고 저장소에는 넣지 않는다).
 - `aws_instance.app`의 `lifecycle.ignore_changes`가 `ami`·`user_data_base64`·`associate_public_ip_address` 변경을 무시한다. 그래서 `compose.yml`·`deploy.sh`·시작 스크립트를 바꿔도 서버는 교체되지 않고 서버에도 반영되지 않는다. 이런 변경은 서버 교체를 계획하고 이 목록에서 해당 항목을 잠시 뺀 뒤 `plan`을 검토하고 실행한다.
+- 서버를 교체하면 인스턴스 ID가 바뀐다. 교체 뒤 `terraform output -json github_actions_variables`로 새 ID를 확인하고 GitHub의 `EC2_INSTANCE_ID` 변수를 갱신해야 배포 workflow가 새 서버를 대상으로 한다.
+- `domain_name`을 바꾸면 `app_url` 출력은 바로 HTTPS 주소로 바뀌지만 기존 서버는 교체 전까지 이전 Caddy 설정을 유지한다. 도메인 변경은 서버 교체 절차와 함께 적용한다.
 
 기존 GitHub OIDC 공급자가 계정에 있으면 `github_oidc_provider_arn`에 해당 ARN을 입력한다. 기존 인프라를 Terraform이 임의로 인수하지 않는다.
 

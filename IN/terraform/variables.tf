@@ -98,7 +98,7 @@ variable "app_health_path" {
 }
 
 variable "domain_name" {
-  description = "선택 입력. EIP로 A 레코드를 연결하면 Caddy가 HTTPS 인증서를 발급한다. 빈 값은 IP/HTTP 점검용이다."
+  description = "선택 입력. EIP로 A 레코드를 연결하면 Caddy가 HTTPS 인증서를 발급한다. 빈 값은 IP/HTTP 점검용이다. 기존 서버는 시작 스크립트 변경을 무시하므로 이 값을 바꾸면 서버 교체 전까지 app_url만 바뀐다(README 참고)."
   type        = string
   default     = ""
   validation {
