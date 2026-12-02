@@ -11,9 +11,10 @@ const NAV: [RouteName, string][] = [
   ["trending", "트렌딩"],
   ["popular", "인기"],
   ["latest", "최신"],
+  ["collections", "모음터"],
 ];
 
-/** 홈·트렌딩·인기·최신 탭. 현재 화면을 강조한다 */
+/** 홈·트렌딩·인기·최신·모음터 탭. 현재 화면을 강조한다 */
 export function MainNav() {
   const cur = routeNameOf(usePathname());
   return (
