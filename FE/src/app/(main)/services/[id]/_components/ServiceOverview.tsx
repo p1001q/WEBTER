@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { RouteLink } from "@/components/ui/RouteLink";
+import { ownServiceLabel } from "@/domain/maker";
 import { MakerLink } from "@/components/service/MakerLink";
 import { ServiceIcon } from "@/components/service/ServiceIcon";
 import { fmt } from "@/domain/format";
@@ -149,7 +150,9 @@ export function ServiceOverview({
             )}
             aria-pressed={saved}
             disabled={isOwner}
-            title={isOwner ? "본인 서비스는 저장할 수 없어요" : undefined}
+            title={
+              isOwner ? `${ownServiceLabel(s)}는 저장할 수 없어요` : undefined
+            }
             onClick={save}
           >
             <Icon name="bookmark" size={16} fill={saved} />
@@ -179,7 +182,9 @@ export function ServiceOverview({
         )}
         {isOwner && (
           <p className="m-0 text-12 text-muted">
-            본인 서비스에는 평가와 저장을 할 수 없어요.
+            {s.team
+              ? "소속 팀의 서비스에는 역할과 상관없이 평가와 저장을 할 수 없어요."
+              : "본인 서비스에는 평가와 저장을 할 수 없어요."}
           </p>
         )}
         <p className="mt-0.5 mb-0 text-12 leading-[1.5] text-muted">

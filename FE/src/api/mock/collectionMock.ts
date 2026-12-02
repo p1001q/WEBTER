@@ -512,6 +512,17 @@ export function createCollectionMock(
       for (const c of rows) if (await readable(c)) shown.push(c);
       return page(await Promise.all(shown.map(summary)), p);
     },
+    ofService: async (serviceId, p = 0) =>
+      page(
+        await Promise.all(
+          publicOnes()
+            .filter((c) =>
+              flattenItems(c.tree).some((i) => i.service?.id === serviceId),
+            )
+            .map(summary),
+        ),
+        p,
+      ),
     ofUser: async (userId, p = 0) =>
       page(
         await Promise.all(

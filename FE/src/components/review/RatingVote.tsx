@@ -3,7 +3,7 @@
 import type { Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { isMaker } from "@/domain/maker";
+import { isMaker, ownServiceLabel } from "@/domain/maker";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
@@ -12,7 +12,7 @@ export function useServiceRating(s: Service) {
   const current = wt.myVote(s.id);
   const status = wt.me ? wt.myReviewStatus(s.id) : "ready";
   const disabledReason = isMaker(s, wt.me?.id, wt.myTeamIds)
-    ? "내 서비스는 평가할 수 없어요"
+    ? `${ownServiceLabel(s)}는 평가할 수 없어요`
     : s.use === "stop"
       ? "운영 중지된 서비스는 평가할 수 없어요"
       : status === "loading"

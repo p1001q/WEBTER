@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Service } from "@/api/types";
 import { Icon } from "@/components/ui/Icon";
 import { fmt } from "@/domain/format";
-import { isMaker } from "@/domain/maker";
+import { isMaker, ownServiceLabel } from "@/domain/maker";
 import { skipUnsaveConfirm } from "@/domain/unsave";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
@@ -33,11 +33,13 @@ export function ServiceReactions({
   const saved = wt.saves.has(s.id);
   const vote = wt.me ? wt.myVote(s.id) : null;
   const rateBlocked = maker
-    ? "내 서비스는 평가할 수 없어요"
+    ? `${ownServiceLabel(s)}는 평가할 수 없어요`
     : s.use === "stop"
       ? "운영 중지된 서비스는 평가할 수 없어요"
       : undefined;
-  const saveBlocked = maker ? "내 서비스는 저장할 수 없어요" : undefined;
+  const saveBlocked = maker
+    ? `${ownServiceLabel(s)}는 저장할 수 없어요`
+    : undefined;
 
   const recommend = () => {
     if (rateBlocked || busy) return;

@@ -14,6 +14,7 @@ const {
   teamNameCheck,
   blockedTeamsOf,
 } = h.load("domain/team.ts");
+const { ownServiceLabel } = h.load("domain/maker.ts");
 const { createTeamMock } = h.load("api/mock/teamMock.ts");
 
 test("권한표: 관리는 소유자·관리자, 제거는 소유자(누구든)·관리자(팀원만)", () => {
@@ -119,4 +120,9 @@ test("탈퇴를 막은 팀 목록을 서버 응답에서 꺼낸다", () => {
   );
   assert.deepEqual(blockedTeamsOf(null), []);
   assert.deepEqual(blockedTeamsOf({ teams: "x" }), []);
+});
+
+test("반응 제한 안내는 개인 서비스와 팀 서비스를 구분해 부른다", () => {
+  assert.equal(ownServiceLabel({ team: null }), "내 서비스");
+  assert.equal(ownServiceLabel({ team: { id: "1" } }), "소속 팀의 서비스");
 });

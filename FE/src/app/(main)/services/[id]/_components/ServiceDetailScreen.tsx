@@ -22,6 +22,7 @@ import { CAT } from "@/domain/options";
 import { ratioText } from "@/domain/review";
 import { scoreOf } from "@/domain/score";
 import { cx } from "@/lib/cx";
+import { ServiceCollections } from "./ServiceCollections";
 import { MakerCardBody } from "@/components/service/MakerLink";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
@@ -154,7 +155,9 @@ export function ServiceDetailScreen({
             data-component="owner-banner"
           >
             <Icon name="info" size={16} />
-            내가 제작자인 서비스예요. 본인 서비스에는 평가와 저장을 할 수 없고,
+            {s.team
+              ? "내가 속한 팀의 서비스예요. 팀 구성원은 역할과 상관없이 이 서비스에 평가와 저장을 할 수 없고,"
+              : "내가 제작자인 서비스예요. 본인 서비스에는 평가와 저장을 할 수 없고,"}{" "}
             리뷰는 “제작자” 표시로 남겨지며 평가 집계에서 빠져요.
             <RouteLink
               to="edit"
@@ -235,6 +238,7 @@ export function ServiceDetailScreen({
               )}
             </div>
             <ServiceVersions s={s} />
+            <ServiceCollections serviceId={s.id} />
           </div>
           <aside className="flex flex-col gap-3">
             <div

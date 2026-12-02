@@ -139,4 +139,6 @@ export interface CollectionApi {
   mine(): Promise<MyCollections>;
   ofTeam(teamId: string, page?: number): Promise<Page<CollectionSummary>>;
   ofUser(userId: string, page?: number): Promise<Page<CollectionSummary>>;
+  /** 이 서비스를 담은 공개·정상 모음터 */
+  ofService(serviceId: string, page?: number): Promise<Page<CollectionSummary>>;
 }

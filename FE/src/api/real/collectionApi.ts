@@ -36,6 +36,8 @@ export const realCollectionApi: CollectionApi = {
   mine: () => getJson("/api/users/me/collections"),
   ofTeam: (teamId, page = 0) =>
     getJson(`/api/teams/${e(teamId)}/collections?page=${page}&size=20`),
+  ofService: (serviceId, page = 0) =>
+    getJson(`/api/services/${e(serviceId)}/collections?page=${page}&size=20`),
   ofUser: (userId, page = 0) =>
     getJson(`/api/users/${e(userId)}/collections?page=${page}&size=20`),
 };
