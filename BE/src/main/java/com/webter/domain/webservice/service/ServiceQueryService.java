@@ -39,10 +39,22 @@ public class ServiceQueryService {
 
 	private final ServiceQueryRepository queries;
 
+	private final com.webter.global.cache.ListCache listCache;
+
 	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
 	/** 조회하는 사람. 비로그인이면 null이다. */
 	public record Viewer(UUID userId, boolean admin) {
+	}
+
+	private static String sha(String value) {
+		try {
+			return java.util.HexFormat.of()
+				.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+		}
+		catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -51,6 +63,22 @@ public class ServiceQueryService {
 			throw new BusinessException(ServiceErrorCode.INVALID_SORT);
 		}
 		Instant now = Instant.now();
+		// 검색어 없는 공개 목록(홈·인기·트렌딩·최신)은 정렬 결과만 5분간 캐시한다. 내용은 매번 읽고 공개 상태를 다시 확인한다
+		if (condition.query().isEmpty() && listCache.enabled()) {
+			String key = "services:list:" + sha(condition.toString());
+			var hit = listCache.get(key);
+			com.webter.global.cache.ListCache.Ids entry;
+			if (hit.isPresent()) {
+				entry = hit.get();
+			}
+			else {
+				var fresh = queries.findPublicIds(condition, now);
+				entry = new com.webter.global.cache.ListCache.Ids(fresh.ids(), fresh.total());
+				listCache.put(key, entry);
+			}
+			return new ServicePageResponse(assemble(queries.publicAmong(entry.ids()), now, null), condition.page(),
+					condition.size(), entry.total(), null);
+		}
 		var page = queries.findPublicIds(condition, now);
 		ServicePageResponse.Search search = condition.query().isEmpty() ? null
 				: new ServicePageResponse.Search(page.directTotal(), page.mappedCategories());

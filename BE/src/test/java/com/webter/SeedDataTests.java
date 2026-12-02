@@ -27,7 +27,7 @@ class SeedDataTests extends IntegrationTest {
 				"SELECT document_type FROM policy_documents WHERE version = 'draft-1' ORDER BY document_type",
 				String.class);
 
-		assertThat(types).containsExactly("AGE_CONFIRMATION", "PRIVACY", "SERVICE_REGISTRATION", "TERMS");
+		assertThat(types).containsExactly("AGE_CONFIRMATION", "ANALYTICS_OPTIONAL", "PRIVACY", "SERVICE_REGISTRATION", "TERMS");
 	}
 
 	@Test

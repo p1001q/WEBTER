@@ -6,6 +6,7 @@ import {
   fetchCurrentPolicies,
   fetchSession,
 } from "@/api/auth/authApi";
+import { OWN_ANALYTICS_ENABLED } from "@/components/analytics/OwnAnalytics";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, PolicyVersion } from "@/api/types";
 import { CategoryGlyph } from "@/components/service/CategoryGlyph";
@@ -55,6 +56,7 @@ export function OnboardingScreen({
     terms: false,
     privacy: false,
     age: false,
+    analytics: false,
   });
   const [handle, setHandle] = useState("");
   const [nick, setNick] = useState("");
@@ -91,6 +93,10 @@ export function OnboardingScreen({
     }
   }, []);
   const all = agree.terms && agree.privacy && agree.age;
+  // 자체 분석을 켠 환경에서만 선택 동의를 묻는다(꺼져 있으면 수집하지 않으므로 묻지 않는다)
+  const hasAnalyticsPolicy =
+    OWN_ANALYTICS_ENABLED &&
+    Boolean(policies?.some((p) => p.documentType === "ANALYTICS_OPTIONAL"));
   const hc = handleCheck(handle, [...wt.takenHandles, ...taken]);
   // 서버가 사용 중이라고 했던 아이디도 바꿀 때마다 다시 확인한다(그 사이 풀렸을 수 있다)
   const staleTaken = hc.state === "taken" && taken.includes(handle);
@@ -173,12 +179,20 @@ export function OnboardingScreen({
           handle,
           nick,
           interests: cats,
-          consents: policies ?? undefined,
+          // 선택 동의는 체크한 경우에만 싣는다
+          consents: policies?.filter(
+            (p) => p.documentType !== "ANALYTICS_OPTIONAL" || agree.analytics,
+          ),
         },
         back,
       );
       if (result === "policyChanged") {
-        setAgree({ terms: false, privacy: false, age: false });
+        setAgree({
+          terms: false,
+          privacy: false,
+          age: false,
+          analytics: false,
+        });
         setPolicyNotice(
           "약관이 변경됐어요. 최신 약관을 확인하고 다시 동의해 주세요.",
         );
@@ -262,6 +276,7 @@ export function OnboardingScreen({
                   terms: e.target.checked,
                   privacy: e.target.checked,
                   age: e.target.checked,
+                  analytics: e.target.checked && hasAnalyticsPolicy,
                 })
               }
             />
@@ -294,6 +309,31 @@ export function OnboardingScreen({
                 )}
               </div>
             ))}
+            {hasAnalyticsPolicy && (
+              <div className="flex items-center gap-2">
+                <label className={cx(checkClass, "flex-1 justify-between")}>
+                  <input
+                    type="checkbox"
+                    disabled={policyLoading}
+                    checked={agree.analytics}
+                    onChange={(e) =>
+                      setAgree({ ...agree, analytics: e.target.checked })
+                    }
+                  />
+                  <span>
+                    <span className="text-muted">[선택]</span> 제작자 성과 분석
+                    동의(자체 상세 분석)
+                  </span>
+                </label>
+                <RouteLink
+                  to="privacy"
+                  className={linkClass}
+                  aria-label="자체 상세 분석 자세히 보기"
+                >
+                  자세히 보기
+                </RouteLink>
+              </div>
+            )}
           </div>
           {!all && (
             <FieldMessage state="idle">

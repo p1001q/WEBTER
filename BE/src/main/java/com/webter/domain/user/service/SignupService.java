@@ -55,11 +55,14 @@ public class SignupService {
 
 	private final PolicyService policies;
 
+	private final com.webter.domain.analytics.service.AnalyticsConsentService analyticsConsents;
+
 	private final PublicHandles handles;
 
 	@Transactional
 	public User signup(SessionPrincipal.PendingSignup pending, SignupRequest request) {
 		List<PolicyDocument> agreed = validateConsents(request.consents());
+		boolean analytics = request.consents().stream().anyMatch(c -> c.documentType() == DocumentType.ANALYTICS_OPTIONAL);
 		List<Category> selected = categories.resolveActive(request.interests());
 		String username = request.username() == null ? generateUsername() : PublicIdPolicy.normalize(request.username());
 		if (request.username() != null && handles.isTaken(username)) {
@@ -76,6 +79,9 @@ public class SignupService {
 				.build());
 			identities.saveAndFlush(OAuthIdentity.builder().user(user).providerSubject(pending.googleSubject()).build());
 			agreed.forEach(document -> consents.save(UserConsent.builder().user(user).policyDocument(document).build()));
+			if (analytics) {
+				analyticsConsents.grant(user.getId());
+			}
 			short order = 1;
 			for (Category category : selected) {
 				interests.save(UserInterest.builder().user(user).category(category).sortOrder(order++).build());
@@ -109,8 +115,18 @@ public class SignupService {
 	private List<PolicyDocument> validateConsents(List<ConsentRequest> requested) {
 		Map<DocumentType, String> versions = new EnumMap<>(DocumentType.class);
 		for (ConsentRequest consent : requested) {
-			if (!REQUIRED.contains(consent.documentType()) || versions.put(consent.documentType(), consent.version()) != null) {
+			boolean optional = consent.documentType() == DocumentType.ANALYTICS_OPTIONAL;
+			if (!(REQUIRED.contains(consent.documentType()) || optional)
+					|| versions.put(consent.documentType(), consent.version()) != null) {
 				throw new BusinessException(UserErrorCode.CONSENT_REQUIRED);
+			}
+			if (optional) {
+				// 선택 동의는 현재 버전일 때만 받는다. 버전이 다르면 사용자가 본 문구와 다르므로 다시 받는다
+				var current = policies.current(DocumentType.ANALYTICS_OPTIONAL)
+					.orElseThrow(() -> new BusinessException(UserErrorCode.CONSENT_REQUIRED));
+				if (!current.getVersion().equals(consent.version())) {
+					throw new BusinessException(UserErrorCode.POLICY_VERSION_CHANGED);
+				}
 			}
 		}
 		if (!versions.keySet().containsAll(REQUIRED)) {

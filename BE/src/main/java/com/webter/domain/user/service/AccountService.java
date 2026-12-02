@@ -40,6 +40,8 @@ public class AccountService {
 
 	private final JdbcClient jdbc;
 
+	private final com.webter.domain.analytics.service.AnalyticsConsentService analyticsConsents;
+
 	private final UsernameChanges usernameChanges;
 
 	private final PublicHandles handles;
@@ -99,7 +101,8 @@ public class AccountService {
 			interests.save(UserInterest.builder().user(user).category(category).sortOrder(order++).build());
 		}
 		interests.flush();
-		return MemberResponse.of(user, selected.stream().map(Category::getCode).toList(), usernameChanges.statusOf(userId));
+		return MemberResponse.of(user, selected.stream().map(Category::getCode).toList(), usernameChanges.statusOf(userId))
+			.withAnalyticsConsent(analyticsConsents.granted(userId));
 	}
 
 	/**
