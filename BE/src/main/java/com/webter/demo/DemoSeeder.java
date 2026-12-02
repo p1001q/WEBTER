@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>보존: 본계정(회원·Google 연결·동의·관심 카테고리·권한), 카테고리·약관, Flyway 이력, URL 검사 캐시,
  * 시연 이미지가 아닌 업로드 기록(참조가 끊긴 파일은 기존 정리 작업이 처리한다).
- * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·초대·팀원·회고·초안·사용 횟수.
+ * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·팀·모음터·회고·초안·사용 횟수.
  */
 @Slf4j
 @Component
@@ -99,6 +99,8 @@ class DemoSeeder {
 		private final Random random = new Random(72);
 		private final Map<String, UUID> users = new HashMap<>();
 		private final Map<String, Long> services = new HashMap<>();
+		/** 팀 이름 → team_id */
+		private final Map<String, Long> teamIds = new HashMap<>();
 		private final Map<String, Svc> specs = new HashMap<>();
 		/** 회원 키 → 가입 경과일(본계정은 확인하지 않는다) */
 		private final Map<String, Double> joined = new HashMap<>();
@@ -121,6 +123,7 @@ class DemoSeeder {
 			wipe();
 			trackImages();
 			plan.members.forEach(this::insertMember);
+			insertTeams();
 			plan.services.forEach(this::insertService);
 			plan.invites.forEach(this::insertInvite);
 			for (Svc s : plan.services) {
@@ -130,6 +133,7 @@ class DemoSeeder {
 				insertReactions(s);
 				insertEvents(s);
 			}
+			insertCollections();
 			plan.reflections.forEach(this::insertReflection);
 			insertDraft();
 			// 운영 조치의 삭제가 알림 대상을 지우기 전에(외래키가 NULL로 바뀌도록) 먼저 저장한다
@@ -139,9 +143,11 @@ class DemoSeeder {
 			flushNotifications();
 			for (Member m : plan.members) {
 				if (m.withdraw) {
+					promoteSuccessorOwners(users.get(m.key));
 					accounts.withdraw(users.get(m.key));
 				}
 			}
+			linkInvitationNotificationsToTeams();
 			return summary();
 		}
 
@@ -159,14 +165,14 @@ class DemoSeeder {
 					"DELETE FROM service_events",
 					"DELETE FROM service_count_blocks",
 					"DELETE FROM daily_usage",
-					"DELETE FROM service_members",
-					"DELETE FROM service_invitations",
+					"DELETE FROM collections",
 					"DELETE FROM service_versions",
 					"DELETE FROM service_tags",
 					"DELETE FROM service_categories",
 					"DELETE FROM user_reflections",
 					"DELETE FROM service_registration_drafts",
 					"DELETE FROM services",
+					"DELETE FROM teams",
 					"DELETE FROM tags",
 					"DELETE FROM image_upload_usage WHERE object_key LIKE '" + DemoImages.KEY_PREFIX + "%'")) {
 				jdbc.sql(sql).update();
@@ -224,13 +230,13 @@ class DemoSeeder {
 			Timestamp created = ts(s.createdDays);
 			Long id = jdbc.sql("""
 					INSERT INTO services(owner_id, name, tagline, description_markdown, service_url, canonical_url,
-					  github_url, project_type, price_type, registrant_type, team_name, availability_status,
+					  github_url, project_type, price_type, team_id, availability_status,
 					  unavailable_reason, visibility_status, hidden_reason, icon_url, thumbnail_url, preview_ratio,
 					  preview_fit, allow_guest_reviews, allow_anonymous_reviews, allow_anonymous_comments,
 					  registration_policy_id, registration_agreed_at, url_checked_at, url_rechecked_at, device_codes,
 					  language_codes, preview_images, created_at, updated_at)
 					VALUES (:owner, :name, :tagline, :description, :url, :canonical, :github, :project, :price,
-					  :registrant, :team, :availability, :unavailable, :visibility, :hidden, :icon, :thumb, :ratio,
+					  :teamId, :availability, :unavailable, :visibility, :hidden, :icon, :thumb, :ratio,
 					  :fit, :guest, :anonReview, :anonComment,
 					  (SELECT max(policy_document_id) FROM policy_documents WHERE document_type = 'SERVICE_REGISTRATION'),
 					  :created, :created, :now, CAST(:devices AS jsonb), CAST(:langs AS jsonb), CAST(:previews AS jsonb),
@@ -240,7 +246,7 @@ class DemoSeeder {
 				.param("owner", user(s.owner)).param("name", s.name).param("tagline", s.tagline)
 				.param("description", s.description).param("url", url).param("canonical", url.toLowerCase())
 				.param("github", s.github).param("project", s.project).param("price", s.price)
-				.param("registrant", s.team == null ? "INDIVIDUAL" : "TEAM").param("team", s.team)
+				.param("teamId", s.team == null ? null : teamIds.get(s.team))
 				.param("availability", s.unavailable == null ? "AVAILABLE" : "UNAVAILABLE")
 				.param("unavailable", s.unavailable).param("visibility", s.visibility).param("hidden", s.hiddenReason)
 				.param("icon", image(s.icon)).param("thumb", image(s.thumb)).param("ratio", s.ratio).param("fit", s.fit)
@@ -280,18 +286,50 @@ class DemoSeeder {
 
 		// ---------- 팀 ----------
 
+		private static final Map<String, String> TEAM_HANDLES = Map.of("콩팀", "kong_team", "산책클럽", "walk_club",
+				"코지랩", "cozy_lab", "출석팀", "attendance_team");
+
+		/** 서비스에 지정한 팀 이름마다 팀을 만든다. 소유자는 그 이름을 처음 쓴 서비스의 등록자다. */
+		private void insertTeams() {
+			Map<String, Svc> first = new LinkedHashMap<>();
+			for (Svc s : plan.services) {
+				if (s.team != null) {
+					first.merge(s.team, s, (a, b) -> a.createdDays >= b.createdDays ? a : b);
+				}
+			}
+			int n = 1;
+			for (var e : first.entrySet()) {
+				Svc s = e.getValue();
+				String handle = TEAM_HANDLES.getOrDefault(e.getKey(), "demo_team_" + n++);
+				Long id = jdbc.sql("""
+						INSERT INTO teams(public_id, name, bio, created_by, created_at, updated_at, empty_since)
+						VALUES (:handle, :name, :bio, :owner, :at, :at, NULL) RETURNING team_id
+						""").param("handle", handle).param("name", e.getKey()).param("bio", "[시연] " + e.getKey())
+					.param("owner", user(s.owner)).param("at", ts(s.createdDays)).query(Long.class).single();
+				teamIds.put(e.getKey(), id);
+				jdbc.sql("INSERT INTO team_members(team_id, user_id, role, joined_at) VALUES (:t, :u, 'OWNER', :at)")
+					.param("t", id).param("u", user(s.owner)).param("at", ts(s.createdDays)).update();
+			}
+		}
+
 		private void insertInvite(DemoPlan.Invite i) {
 			long service = service(i.service());
+			String teamName = specs.get(i.service()).team;
+			if (teamName == null) {
+				throw new IllegalStateException("팀이 없는 서비스에는 초대를 만들 수 없습니다: " + i.service());
+			}
+			long team = teamIds.get(teamName);
 			UUID inviter = user(i.inviter());
 			UUID invitee = user(i.invitee());
 			boolean accepted = "ACCEPTED".equals(i.status());
 			boolean pending = "PENDING".equals(i.status());
 			Long id = jdbc.sql("""
-					INSERT INTO service_invitations(service_id, inviter_id, invitee_id, status, created_at, accepted_at)
-					VALUES (:service, :inviter, :invitee, :status, :at, :accepted) RETURNING invitation_id
-					""").param("service", service).param("inviter", inviter).param("invitee", invitee)
+					INSERT INTO team_invitations(team_id, inviter_id, invitee_id, status, created_at, expires_at, responded_at)
+					VALUES (:team, :inviter, :invitee, :status, :at, :expires, :responded) RETURNING invitation_id
+					""").param("team", team).param("inviter", inviter).param("invitee", invitee)
 				.param("status", i.status()).param("at", ts(i.days()))
-				.param("accepted", accepted ? ts(i.respondedDays()) : null).query(Long.class).single();
+				.param("expires", Timestamp.from(at(i.days()).plus(7, ChronoUnit.DAYS)))
+				.param("responded", pending ? null : ts(i.respondedDays())).query(Long.class).single();
 			notify(invitee, inviter, "TEAM_INVITATION", service, i.days(), pending ? null : ts(i.respondedDays()))
 				.addValue("invitation", id);
 			if (pending) {
@@ -299,14 +337,97 @@ class DemoSeeder {
 			}
 			if (accepted) {
 				jdbc.sql("""
-						INSERT INTO service_members(service_id, user_id, invitation_id, joined_at)
-						VALUES (:service, :user, :invitation, :at)
-						""").param("service", service).param("user", invitee).param("invitation", id)
-					.param("at", ts(i.respondedDays())).update();
+						INSERT INTO team_members(team_id, user_id, role, joined_at) VALUES (:team, :user, 'MEMBER', :at)
+						ON CONFLICT DO NOTHING
+						""").param("team", team).param("user", invitee).param("at", ts(i.respondedDays())).update();
 				teams.get(i.service()).put(i.invitee(), at(i.respondedDays()));
 			}
 			notify(inviter, invitee, accepted ? "TEAM_INVITATION_ACCEPTED" : "TEAM_INVITATION_DECLINED", service,
 					i.respondedDays(), readAt(i.respondedDays())).addValue("invitation", id);
+		}
+
+		/** 탈퇴하는 회원이 마지막 소유자인 팀은 가장 먼저 합류한 팀원을 소유자로 지정한다(자동 승계는 서비스 규칙에 없다). */
+		private void promoteSuccessorOwners(UUID user) {
+			jdbc.sql("""
+					UPDATE team_members SET role = 'OWNER' WHERE (team_id, user_id) IN (
+					  SELECT DISTINCT ON (m.team_id) m.team_id, m.user_id FROM team_members m
+					  WHERE m.role = 'MEMBER' AND m.team_id IN (
+					    SELECT o.team_id FROM team_members o WHERE o.user_id = :user AND o.role = 'OWNER'
+					      AND NOT EXISTS (SELECT 1 FROM team_members x WHERE x.team_id = o.team_id AND x.role = 'OWNER'
+					                      AND x.user_id <> :user))
+					  ORDER BY m.team_id, m.joined_at)
+					""").param("user", user).update();
+		}
+
+		/** 초대 알림이 서비스가 아니라 팀을 가리키게 한다. */
+		private void linkInvitationNotificationsToTeams() {
+			jdbc.sql("""
+					UPDATE notifications n SET target_team_id = t.team_id, target_team_name = t.name,
+					       target_service_id = NULL, target_kind = 'TEAM'
+					FROM team_invitations i JOIN teams t ON t.team_id = i.team_id
+					WHERE n.target_invitation_id = i.invitation_id
+					""").update();
+		}
+
+		// ---------- 모음터 ----------
+
+		private void insertCollections() {
+			long mine = collection("내 추천 모음", null, "추천 서비스를 분류해 모았어요", "PUBLIC", 30, DemoPlan.ME);
+			long life = node(mine, null, "생활", 0);
+			long walkNode = node(mine, life, "산책", 0);
+			items(mine, null, "habit");
+			items(mine, life, "planner");
+			items(mine, walkNode, "walk");
+			long tools = collection("생산성 도구 모음", null, "일정과 메모를 정리하는 도구", "PUBLIC", 20, "j");
+			items(tools, null, "planner", "meeting");
+			collection("준비 중인 모음", null, "아직 비공개예요", "PRIVATE", 5, "j");
+			if (teamIds.containsKey("코지랩")) {
+				long team = collection("코지랩 추천", "코지랩", "코지랩이 직접 고른 서비스", "PUBLIC", 12, "j");
+				items(team, null, "planner", "meeting");
+				collection("코지랩 비공개 초안", "코지랩", "팀 안에서만 보는 초안", "PRIVATE", 3, "j");
+				like(team, DemoPlan.ME);
+			}
+			like(tools, DemoPlan.ME);
+			like(tools, "b");
+			like(mine, "j");
+		}
+
+		private long collection(String title, String teamName, String summary, String visibility, double days, String ownerKey) {
+			boolean team = teamName != null;
+			return jdbc.sql("""
+					INSERT INTO collections(owner_user_id, owner_team_id, title, summary, description, visibility,
+					  first_published_at, created_by, created_at, updated_at)
+					VALUES (:user, :team, :title, :summary, :description, :visibility,
+					  CAST(:published AS timestamptz), :creator, :at, :at) RETURNING collection_id
+					""").param("user", team ? null : user(ownerKey)).param("team", team ? teamIds.get(teamName) : null)
+				.param("title", title).param("summary", summary).param("description", "## " + title + "\n[시연] 모음터")
+				.param("visibility", visibility).param("creator", user(ownerKey)).param("at", ts(days))
+				.param("published", "PUBLIC".equals(visibility) ? ts(days) : null)
+				.query(Long.class).single();
+		}
+
+		private long node(long collection, Long parent, String name, int position) {
+			return jdbc.sql("""
+					INSERT INTO collection_nodes(collection_id, parent_id, name, position) VALUES (:c, :p, :n, :pos)
+					RETURNING node_id
+					""").param("c", collection).param("p", parent).param("n", name).param("pos", position)
+				.query(Long.class).single();
+		}
+
+		private void items(long collection, Long node, String... serviceKeys) {
+			int position = jdbc.sql("""
+					SELECT coalesce(max(position) + 1, 0) FROM collection_items
+					WHERE collection_id = :c AND node_id IS NOT DISTINCT FROM :n
+					""").param("c", collection).param("n", node).query(Integer.class).single();
+			for (String key : serviceKeys) {
+				jdbc.sql("INSERT INTO collection_items(collection_id, service_id, node_id, position) VALUES (:c, :s, :n, :p)")
+					.param("c", collection).param("s", service(key)).param("n", node).param("p", position++).update();
+			}
+		}
+
+		private void like(long collection, String userKey) {
+			jdbc.sql("INSERT INTO collection_likes(collection_id, user_id) VALUES (:c, :u) ON CONFLICT DO NOTHING")
+				.param("c", collection).param("u", user(userKey)).update();
 		}
 
 		private List<String> makers(String serviceKey, double days) {
@@ -798,7 +919,8 @@ class DemoSeeder {
 		private Map<String, Object> summary() {
 			Map<String, Object> result = new LinkedHashMap<>();
 			for (String table : List.of("users", "services", "reviews", "review_votes", "service_comments",
-					"service_reactions", "service_events", "service_invitations", "service_members", "notifications",
+					"service_reactions", "service_events", "teams", "team_members", "team_invitations", "collections",
+					"collection_items", "collection_likes", "notifications",
 					"reports", "moderation_actions", "user_reflections", "service_registration_drafts")) {
 				result.put(table, jdbc.sql("SELECT count(*) FROM " + table).query(Long.class).single());
 			}

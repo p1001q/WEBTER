@@ -11,19 +11,19 @@ import { ReviewSection } from "@/components/review/ReviewSection";
 import { Gallery } from "@/components/service/Gallery";
 import { ServiceList } from "@/components/service/ServiceList";
 import { StatusBadge } from "@/components/service/StatusBadge";
-import { Avatar } from "@/components/ui/Avatar";
 import { ReportButton } from "@/components/modals/ReportButton";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { Tabs } from "@/components/ui/Tabs";
 import { boxClass } from "@/components/ui/box";
 import { helpClass } from "@/components/ui/field";
-import { buttonClass } from "@/components/ui/Button";
 import { fmtNum } from "@/domain/format";
 import { CAT } from "@/domain/options";
 import { ratioText } from "@/domain/review";
 import { scoreOf } from "@/domain/score";
 import { cx } from "@/lib/cx";
+import { ServiceCollections } from "./ServiceCollections";
+import { MakerCardBody } from "@/components/service/MakerLink";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
 import { ServiceOverview } from "./ServiceOverview";
@@ -74,7 +74,7 @@ export function ServiceDetailScreen({
         desc="삭제되었거나 주소가 잘못되었어요."
       />
     );
-  const isOwner = isMaker(s, wt.me?.id);
+  const isOwner = isMaker(s, wt.me?.id, wt.myTeamIds);
   if (s.pub !== "public" && !isOwner) return <Restricted />;
   if (s.pub !== "public" && isOwner)
     return (
@@ -83,10 +83,6 @@ export function ServiceDetailScreen({
         desc="비공개 서비스의 상태와 사유는 내 서비스 관리에서 확인할 수 있어요."
       />
     );
-  const owner = wt.users[s.owner];
-  const members = (s.members ?? [])
-    .map((id) => wt.users[id])
-    .filter((member) => !!member);
   const firstCategory = s.cats[0];
   const agg = wt.agg(s);
   const commentCount = wt.comments.filter(
@@ -159,7 +155,9 @@ export function ServiceDetailScreen({
             data-component="owner-banner"
           >
             <Icon name="info" size={16} />
-            내가 제작자인 서비스예요. 본인 서비스에는 평가와 저장을 할 수 없고,
+            {s.team
+              ? "내가 속한 팀의 서비스예요. 팀 구성원은 역할과 상관없이 이 서비스에 평가와 저장을 할 수 없고,"
+              : "내가 제작자인 서비스예요. 본인 서비스에는 평가와 저장을 할 수 없고,"}{" "}
             리뷰는 “제작자” 표시로 남겨지며 평가 집계에서 빠져요.
             <RouteLink
               to="edit"
@@ -240,6 +238,7 @@ export function ServiceDetailScreen({
               )}
             </div>
             <ServiceVersions s={s} />
+            <ServiceCollections serviceId={s.id} />
           </div>
           <aside className="flex flex-col gap-3">
             <div
@@ -247,40 +246,7 @@ export function ServiceDetailScreen({
               data-component="maker-card"
             >
               <div className={helpClass}>제작자</div>
-              <div className="flex flex-wrap items-center gap-3">
-                <RouteLink
-                  to="profile"
-                  params={{ id: owner.id }}
-                  className="flex min-w-0 items-center gap-3 hover:underline"
-                >
-                  <Avatar user={owner} size={48} />
-                  <div className="min-w-0">
-                    <b>{owner.nick}</b>
-                    <div className="font-mono text-12 text-muted">
-                      @{owner.handle}
-                    </div>
-                  </div>
-                </RouteLink>
-                {members.map((member) => (
-                  <RouteLink
-                    key={member.id}
-                    to="profile"
-                    params={{ id: member.id }}
-                    className="flex min-w-0 items-center gap-1.5 text-13 font-semibold hover:underline"
-                  >
-                    <Avatar user={member} size={24} />
-                    <span>{member.nick}</span>
-                  </RouteLink>
-                ))}
-              </div>
-              <p className="m-0 text-[13.5px] text-text-2">{owner.bio}</p>
-              <RouteLink
-                to="profile"
-                params={{ id: owner.id }}
-                className={buttonClass({ variant: "ghost", size: "sm" })}
-              >
-                프로필 보기
-              </RouteLink>
+              <MakerCardBody s={s} />
             </div>
             {!isOwner && (
               <ReportButton

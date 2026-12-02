@@ -65,7 +65,7 @@ class CategoryTagSearchMigrationTests {
 		jdbc.update("INSERT INTO tags (name, normalized_name) VALUES ('타이머', '타이머')");
 		jdbc.update("INSERT INTO service_tags (service_id, tag_id, sort_order) SELECT ?, tag_id, 5 FROM tags", timer);
 
-		flyway(dataSource, null).migrate();
+		flyway(dataSource, "13").migrate();
 	}
 
 	@AfterAll

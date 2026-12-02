@@ -15,7 +15,6 @@ import { boxClass } from "@/components/ui/box";
 import { helpClass, selectClass } from "@/components/ui/field";
 import { fmt, fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
-import { realAuth } from "@/api/auth/config";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
@@ -30,7 +29,7 @@ export function ManageScreen() {
   const wt = useWt();
   const P = useId();
   const mine = wt.services
-    .filter((s) => isMaker(s, wt.me?.id))
+    .filter((s) => isMaker(s, wt.me?.id, wt.myTeamIds))
     .sort((a, b) => b.created.localeCompare(a.created));
   const onUse = async (id: string, cur: UseState, v: UseState) => {
     if (v === cur) return;
@@ -237,13 +236,12 @@ export function ManageScreen() {
                       <Icon name="history" size={14} />
                       버전
                     </MiniButton>
-                    {realAuth && (
+                    {s.team && !s.team.moderated && (
                       <MiniButton
                         className={miniAction}
-                        onClick={() => wt.setModal({ type: "team", sid: s.id })}
+                        onClick={() => wt.go("team", { id: s.team!.id })}
                       >
-                        <Icon name="user" size={14} />
-                        팀원
+                        <Icon name="user" size={14} />팀
                       </MiniButton>
                     )}
                     <MiniButton
@@ -253,13 +251,18 @@ export function ManageScreen() {
                       <Icon name="edit" size={14} />
                       수정
                     </MiniButton>
-                    <MiniButton
-                      className={cx(miniAction, "text-wine!")}
-                      onClick={() => wt.setModal({ type: "delete", sid: s.id })}
-                    >
-                      <Icon name="trash" size={14} />
-                      삭제
-                    </MiniButton>
+                    {/* 팀 서비스는 일반 팀원이 삭제할 수 없다(서버도 같은 규칙으로 막는다) */}
+                    {s.viewer?.canDelete !== false && (
+                      <MiniButton
+                        className={cx(miniAction, "text-wine!")}
+                        onClick={() =>
+                          wt.setModal({ type: "delete", sid: s.id })
+                        }
+                      >
+                        <Icon name="trash" size={14} />
+                        삭제
+                      </MiniButton>
+                    )}
                   </div>
                   <div
                     role="cell"

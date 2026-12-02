@@ -63,6 +63,19 @@ public class Notification extends BaseCreatedEntity {
 	@Column(name = "target_invitation_id")
 	private Long targetInvitationId;
 
+	// 팀 알림의 대상 팀(삭제된 팀을 가리킬 수 있어 외래키 없이 이름을 함께 남긴다)과 새 역할
+	@Column(name = "target_team_id")
+	private Long targetTeamId;
+
+	@Column(name = "target_team_name", length = 30)
+	private String targetTeamName;
+
+	@Column(name = "target_role", length = 10)
+	private String targetRole;
+
+	@Column(name = "target_collection_id")
+	private Long targetCollectionId;
+
 	// 운영 처리 알림이 가리키는 대상 종류(SERVICE·REVIEW·REVIEW_REPLY·COMMENT·PROFILE)와 처리 사유
 	@Column(name = "target_kind", length = 20)
 	private String targetKind;
@@ -91,16 +104,6 @@ public class Notification extends BaseCreatedEntity {
 	public static Notification commentCreated(User recipient, User actor, Long serviceId, Long commentId) {
 		Notification notification = new Notification(recipient, actor, NotificationType.COMMENT_CREATED, serviceId);
 		notification.targetCommentId = commentId;
-		return notification;
-	}
-
-	/** 초대에 대한 수락·거절 결과를 초대한 사람에게 알린다. */
-	public static Notification teamInvitationResult(User recipient, User actor, Long serviceId, Long invitationId,
-			boolean accepted) {
-		NotificationType type = accepted ? NotificationType.TEAM_INVITATION_ACCEPTED
-				: NotificationType.TEAM_INVITATION_DECLINED;
-		Notification notification = new Notification(recipient, actor, type, serviceId);
-		notification.targetInvitationId = invitationId;
 		return notification;
 	}
 
@@ -146,9 +149,22 @@ public class Notification extends BaseCreatedEntity {
 		return notification;
 	}
 
-	public static Notification teamInvitation(User recipient, User actor, Long serviceId, Long invitationId) {
-		Notification notification = new Notification(recipient, actor, NotificationType.TEAM_INVITATION, serviceId);
-		notification.targetInvitationId = invitationId;
+	/** 팀 프로필 임시 비공개. 소유자에게 알린다. */
+	public static Notification teamHidden(User recipient, Long teamId, String teamName) {
+		Notification notification = new Notification(recipient, null, NotificationType.CONTENT_HIDDEN, null);
+		notification.targetKind = "TEAM";
+		notification.targetTeamId = teamId;
+		notification.targetTeamName = teamName;
+		return notification;
+	}
+
+	/** 내 모음터 운영자 임시 비공개·해제. */
+	public static Notification collectionModeration(NotificationType type, User recipient, Long collectionId,
+			String reason) {
+		Notification notification = new Notification(recipient, null, type, null);
+		notification.targetKind = "COLLECTION";
+		notification.targetCollectionId = collectionId;
+		notification.reason = limit(reason);
 		return notification;
 	}
 

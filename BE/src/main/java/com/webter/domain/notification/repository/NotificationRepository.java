@@ -39,8 +39,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	@Query(value = """
 			delete from notifications n where n.recipient_id = :recipientId
 			  and not (n.notification_type = 'TEAM_INVITATION' and exists (
-			    select 1 from service_invitations i
-			    where i.invitation_id = n.target_invitation_id and i.status = 'PENDING'))
+			    select 1 from team_invitations i
+			    where i.invitation_id = n.target_invitation_id and i.status = 'PENDING' and i.expires_at > now()))
 			""", nativeQuery = true)
 	int deleteAllHandled(UUID recipientId);
 

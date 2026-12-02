@@ -523,8 +523,9 @@ export function SettingsPanel() {
           <b>회원 탈퇴</b>
           <ul className="m-0 list-disc pl-[18px] text-13 leading-[1.8] text-text-2">
             <li>
-              팀원이 없는 내 서비스는 삭제돼요. 팀원이 있는 서비스는 가장 먼저
-              합류한 팀원이 등록자가 돼요.
+              내 개인 서비스와 모음터는 삭제돼요. 속한 팀에서는 소속만 빠지고 팀
+              서비스와 모음터는 남아요. 마지막 소유자인 팀이 있으면 다른
+              소유자를 지정하거나 팀을 삭제한 뒤 탈퇴할 수 있어요.
             </li>
             <li>
               남아 있는 서비스에 작성한 리뷰와 댓글은 “{DEPARTED_MEMBER_NAME}”

@@ -31,7 +31,8 @@ export function toServiceRequest(s: ServiceFields) {
     projectType: PROJECT_TYPE_CODE[s.type],
     devices: s.devices.map((d) => DEVICE_CODE[d]),
     priceType: PRICE_CODE[s.price],
-    teamName: s.team,
+    // 소유 주체는 등록할 때만 보낸다. 수정에서는 바꿀 수 없어 서버가 무시한다
+    ...(s.ownership ? { ownership: s.ownership } : {}),
     description: s.desc,
     tags: s.tags,
     languages: s.langs.map((l) => LANG_CODE[l]),

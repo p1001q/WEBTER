@@ -9,6 +9,7 @@ import type {
   ThumbSpec,
   User,
 } from "../types";
+import type { TeamRef } from "../teamTypes";
 import { ID_BY_CODE } from "./codes";
 
 /** 백엔드 서비스 응답(GET /api/services). 열거형은 DB 코드값이다 */
@@ -19,17 +20,18 @@ export interface BackendService {
   description: string | null;
   url: string;
   githubUrl: string | null;
-  owner: { id: string; username: string; nickname: string };
-  /** 수락한 팀원(수락한 순서) */
-  members: { id: string; username: string; nickname: string }[];
+  /** 개인 소유 서비스의 소유자. 팀 소유 서비스는 null */
+  owner: { id: string; username: string; nickname: string } | null;
+  /** 팀 소유 서비스의 팀(제재된 팀은 이름 "비공개된 팀", 아이디·이미지 null). 개인 소유는 null */
+  team: TeamRef | null;
+  /** 상세와 내 서비스 응답에만 있다 */
+  viewer?: { canManage: boolean; canDelete: boolean } | null;
   createdAt: string;
   categories: string[];
   tags: string[];
   projectType: "TOY" | "SIDE" | "COMMERCIAL";
   devices: ("PC" | "MOBILE")[];
   priceType: "FREE" | "PAID" | "FREEMIUM";
-  registrantType: "INDIVIDUAL" | "TEAM";
-  teamName: string | null;
   languages: ("KO" | "EN")[];
   availability: "AVAILABLE" | "UNAVAILABLE";
   unavailableReason: string | null;
@@ -117,14 +119,13 @@ export function mapService(b: BackendService): Service {
     tagline: b.tagline,
     desc: b.description ?? "",
     url: b.url,
-    owner: b.owner.id,
-    members: b.members.map((m) => m.id),
+    owner: b.owner?.id ?? "",
     created: ymd(b.createdAt),
     cats,
     type: TYPE[b.projectType],
     devices: b.devices.map((d) => DEVICE[d]),
     price: PRICE[b.priceType],
-    team: b.registrantType === "TEAM" ? (b.teamName ?? "") : null,
+    team: b.team,
     langs: b.languages.map((l) => LANG[l]),
     tags: b.tags,
     github: b.githubUrl,
@@ -162,6 +163,7 @@ export function mapService(b: BackendService): Service {
       date: ymd(v.createdAt),
     })),
     thumb: THUMB_BY_CAT[cats[0] ?? "etc"],
+    viewer: b.viewer ?? null,
   };
 }
 
@@ -181,7 +183,6 @@ export function savedHiddenService(
     desc: "",
     url: "",
     owner: "",
-    members: [],
     created: "",
     cats: [],
     type: "side",
@@ -228,11 +229,9 @@ export const makerToUser = (m: {
   links: [],
 });
 
-/** 서비스의 등록자와 팀원(제작자 전원)의 회원 정보 */
+/** 서비스의 개인 소유자 회원 정보. 팀 소유 서비스는 없다 */
 export const makersOf = (b: BackendService): User[] =>
-  [b.owner, ...b.members].map(makerToUser);
-
-export const ownerToUser = (b: BackendService): User => makerToUser(b.owner);
+  b.owner ? [makerToUser(b.owner)] : [];
 
 const PAGE_SIZE = 100;
 /** 한 번에 모으는 서비스의 상한(목록·정렬을 화면에서 처리하는 동안의 안전장치) */

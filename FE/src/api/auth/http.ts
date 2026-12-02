@@ -89,6 +89,7 @@ async function send<T>(
       kind,
       kind === "rule" ? body?.message : undefined,
       body?.code,
+      body?.data,
     );
   }
   return body.data;

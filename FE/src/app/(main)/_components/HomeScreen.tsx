@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/layout/SectionHead";
 import { NoServices } from "@/components/service/NoServices";
 import { ServiceList } from "@/components/service/ServiceList";
 import { Icon } from "@/components/ui/Icon";
+import { HomeCollections } from "./HomeCollections";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { CAT } from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
@@ -119,6 +120,7 @@ export function HomeScreen() {
             );
           })
         )}
+        <HomeCollections />
       </div>
       <Footer />
     </>

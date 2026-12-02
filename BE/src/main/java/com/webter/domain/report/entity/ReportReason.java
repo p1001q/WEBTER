@@ -22,11 +22,15 @@ public enum ReportReason {
 	private static final Set<ReportReason> PROFILE_REASONS = EnumSet.of(
 		INAPPROPRIATE_EXPRESSION, SPAM_IMPERSONATION, PERSONAL_INFORMATION, OTHER);
 
+	private static final Set<ReportReason> COLLECTION_REASONS = EnumSet.of(
+		SPAM_ADVERTISING, ABUSE, PERSONAL_INFORMATION, INAPPROPRIATE_CONTENT, OTHER);
+
 	public boolean appliesTo(ReportTargetType type) {
 		return switch (type) {
 			case SERVICE -> SERVICE_REASONS.contains(this);
 			case REVIEW, REVIEW_REPLY, COMMENT -> CONTENT_REASONS.contains(this);
-			case PROFILE -> PROFILE_REASONS.contains(this);
+			case PROFILE, TEAM -> PROFILE_REASONS.contains(this);
+			case COLLECTION -> COLLECTION_REASONS.contains(this);
 		};
 	}
 }

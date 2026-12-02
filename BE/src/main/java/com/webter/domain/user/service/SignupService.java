@@ -5,6 +5,7 @@ import com.webter.domain.category.service.CategoryService;
 import com.webter.domain.policy.entity.DocumentType;
 import com.webter.domain.policy.entity.PolicyDocument;
 import com.webter.domain.policy.service.PolicyService;
+import com.webter.domain.team.service.PublicHandles;
 import com.webter.domain.user.dto.ConsentRequest;
 import com.webter.domain.user.dto.SignupRequest;
 import com.webter.domain.user.entity.OAuthIdentity;
@@ -54,12 +55,14 @@ public class SignupService {
 
 	private final PolicyService policies;
 
+	private final PublicHandles handles;
+
 	@Transactional
 	public User signup(SessionPrincipal.PendingSignup pending, SignupRequest request) {
 		List<PolicyDocument> agreed = validateConsents(request.consents());
 		List<Category> selected = categories.resolveActive(request.interests());
 		String username = request.username() == null ? generateUsername() : PublicIdPolicy.normalize(request.username());
-		if (request.username() != null && users.existsByUsernameIgnoreCase(username)) {
+		if (request.username() != null && handles.isTaken(username)) {
 			throw new BusinessException(UserErrorCode.USERNAME_DUPLICATED);
 		}
 		if (identities.findByProviderAndProviderSubject(OAuthProvider.GOOGLE, pending.googleSubject()).isPresent()) {
@@ -83,7 +86,7 @@ public class SignupService {
 		catch (DataIntegrityViolationException e) {
 			// 사전 확인과 저장 사이에 같은 아이디·계정이 먼저 저장된 경우(동시 제출)
 			String detail = String.valueOf(e.getMostSpecificCause().getMessage());
-			if (detail.contains("ux_users_username_ci")) {
+			if (PublicHandles.isDuplicateViolation(e)) {
 				throw new BusinessException(UserErrorCode.USERNAME_DUPLICATED);
 			}
 			if (detail.contains("oauth_identities")) {
@@ -98,7 +101,7 @@ public class SignupService {
 		do {
 			candidate = "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
 		}
-		while (users.existsByUsernameIgnoreCase(candidate));
+		while (handles.isTaken(candidate));
 		return candidate;
 	}
 

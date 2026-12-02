@@ -55,12 +55,6 @@ export function searchParams(query: ServiceSearchQuery, page: number) {
   set("type", pick(f.type, PROJECT_TYPE_CODE));
   set("device", pick(deviceFilter(query).devices, DEVICE_CODE));
   set("price", pick(f.price, PRICE_CODE));
-  set(
-    "registrant",
-    f.owner.flatMap((o) =>
-      o === "team" ? ["TEAM"] : o === "solo" ? ["INDIVIDUAL"] : [],
-    ),
-  );
   set("language", pick(f.langs, LANG_CODE));
   set(
     "availability",
@@ -104,11 +98,14 @@ export interface ServiceSearchPage {
 export function toSearchPage(
   data: BackendServicePage,
   mobileCheck = false,
+  /** 서버가 등록 주체 조건을 받지 않으므로 받은 결과에서 개인(solo) 또는 팀(team)만 남긴다 */
+  owner: "solo" | "team" | null = null,
 ): ServiceSearchPage {
   const directTotal = data.search?.directTotal ?? data.total;
   const start = data.page * data.size;
   const keep = (s: BackendServicePage["items"][number]) =>
-    !mobileCheck || s.devices.includes("MOBILE");
+    (!mobileCheck || s.devices.includes("MOBILE")) &&
+    (!owner || (owner === "team" ? !!s.team : !s.team));
   const direct = data.items.filter(
     (s, i) => start + i < directTotal && keep(s),
   );
@@ -124,7 +121,7 @@ export function toSearchPage(
     mappedCats: (data.search?.mappedCategories ?? []).flatMap((c) =>
       ID_BY_CODE[c] ? [ID_BY_CODE[c]] : [],
     ),
-    filtered: mobileCheck,
+    filtered: mobileCheck || !!owner,
   };
 }
 
@@ -139,7 +136,14 @@ export async function fetchSearchPage(
     `/api/services?${searchParams(query, page)}`,
     cancel,
   );
-  return toSearchPage(data, deviceFilter(query).mobileCheck);
+  const owners = query.filter.owner;
+  const owner =
+    owners.includes("solo") === owners.includes("team")
+      ? null
+      : owners.includes("team")
+        ? "team"
+        : "solo";
+  return toSearchPage(data, deviceFilter(query).mobileCheck, owner);
 }
 
 /** 지금까지 받은 결과 */

@@ -108,6 +108,9 @@ public class AdminModerationService {
 				if (ref.targetType() == ReportTargetType.SERVICE && visibility == TEMP_HIDDEN) {
 					notifications.serviceModerated(NotificationType.SERVICE_UNHIDDEN, target.orElseThrow().rowId(), null);
 				}
+				if (ref.targetType() == ReportTargetType.COLLECTION && visibility == TEMP_HIDDEN) {
+					notifications.collectionModerated(NotificationType.COLLECTION_UNHIDDEN, target.orElseThrow().rowId(), null);
+				}
 			}
 			case HIDE -> {
 				requireAvailable(visibility != HIDDEN);
@@ -116,9 +119,12 @@ public class AdminModerationService {
 				if (ref.targetType() == ReportTargetType.SERVICE) {
 					notifications.serviceModerated(NotificationType.SERVICE_BLOCKED, target.orElseThrow().rowId(), reason);
 				}
+				if (ref.targetType() == ReportTargetType.COLLECTION) {
+					notifications.collectionModerated(NotificationType.COLLECTION_HIDDEN, target.orElseThrow().rowId(), reason);
+				}
 			}
 			case DELETE -> {
-				requireAvailable(ref.targetType() != ReportTargetType.PROFILE);
+				requireAvailable(ref.targetType() != ReportTargetType.PROFILE && ref.targetType() != ReportTargetType.TEAM);
 				open.forEach(report -> report.resolve(admin, reason));
 				// 삭제 시 DB가 대상 외래키를 비우기 전에 관리자의 처리 상태를 먼저 저장한다.
 				reports.flush();

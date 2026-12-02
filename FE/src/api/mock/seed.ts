@@ -1,8 +1,27 @@
+import type { TeamRef } from "../teamTypes";
 import type { Comment, Review, ReviewCounts, Service, User } from "../types";
 
 /* WEBTER — 목업 시드 데이터. 표시되는 서비스·사용자·수치는 모두 가상의 샘플이며 URL 은 예약 도메인(example.com)이다. */
 
 export const ME_ID: string = "u_me";
+
+const seedTeam = (
+  id: string,
+  publicId: string,
+  name: string,
+  owner: string,
+): { ref: TeamRef; owner: string } => ({
+  ref: { id, publicId, name, avatarUrl: null, moderated: false },
+  owner,
+});
+/** 팀 소유 서비스의 목업 팀. 팀 화면의 목업 저장소에도 같은 팀이 들어 있다 */
+export const SEED_TEAMS = {
+  mint: seedTeam("11", "mintlab", "민트랩", "u_mint"),
+  pong: seedTeam("12", "pongpong", "퐁퐁스튜디오", "u_jun"),
+  trip: seedTeam("13", "trip.crew", "주말탐험대", "u_seoha"),
+  cut: seedTeam("14", "cutcut", "컷컷", "u_pixel"),
+  eco: seedTeam("15", "eco.project", "분리배출 모임 프로젝트팀", "u_haneul"),
+};
 export const SEED_USERS: Record<string, User> = {
   u_me: {
     id: "u_me",
@@ -207,12 +226,12 @@ export const SEED_SERVICES: Service[] = [
     id: "s02",
     name: "공부메이트",
     tagline: "교재 사진을 올리면 핵심 개념과 퀴즈를 만들어 주는 학습 도우미",
-    owner: "u_mint",
+    owner: "",
     created: "2026-09-15",
     cats: ["learn", "tools"],
     type: "pro",
     price: "partial",
-    team: "민트랩",
+    team: SEED_TEAMS.mint.ref,
     url: "https://studymate.example.com",
     tags: ["요약", "퀴즈 생성", "시험 대비"],
     allowAnon: true,
@@ -329,12 +348,12 @@ export const SEED_SERVICES: Service[] = [
     id: "s07",
     name: "핑퐁 API",
     tagline: "브라우저에서 바로 요청을 보내고 응답을 비교하는 API 테스트 도구",
-    owner: "u_jun",
+    owner: "",
     created: "2026-09-04",
     cats: ["etc"],
     devices: ["pc"],
     price: "partial",
-    team: "퐁퐁스튜디오",
+    team: SEED_TEAMS.pong.ref,
     langs: ["ko", "en"],
     url: "https://pingpong-api.example.com",
     github: "https://github.com/junlog-demo/pingpong",
@@ -353,11 +372,11 @@ export const SEED_SERVICES: Service[] = [
     id: "s08",
     name: "주말여행 짜줘",
     tagline: "출발지와 취향만 입력하면 1박 2일 일정을 추천하는 여행 플래너",
-    owner: "u_seoha",
+    owner: "",
     created: "2026-10-20",
     cats: ["life"],
     devices: ["mobile"],
-    team: "주말탐험대",
+    team: SEED_TEAMS.trip.ref,
     url: "https://weekend-trip.example.com",
     hasThumb: false,
     hasIcon: false,
@@ -449,12 +468,12 @@ export const SEED_SERVICES: Service[] = [
     id: "s12",
     name: "누끼컷",
     tagline: "사진 배경을 지우고 바로 편집하는 이미지 도구",
-    owner: "u_pixel",
+    owner: "",
     created: "2026-05-18",
     cats: ["creative", "tools"],
     type: "pro",
     price: "partial",
-    team: "컷컷",
+    team: SEED_TEAMS.cut.ref,
     langs: ["ko", "en"],
     url: "https://nukki.example.com",
     tags: ["배경 제거", "이미지 편집", "PNG"],
@@ -576,10 +595,10 @@ export const SEED_SERVICES: Service[] = [
     name: "우리 동네 분리배출 요일 알리미 — 아파트·주택 모두 지원",
     tagline:
       "주소만 입력하면 우리 동네 분리배출 요일과 품목별 배출 방법, 대형 폐기물 신고 방법까지 한 화면에서 알려 드려요",
-    owner: "u_haneul",
+    owner: "",
     created: "2026-10-21",
     cats: ["life", "tools", "etc"],
-    team: "분리배출을사랑하는사람들의모임 프로젝트팀",
+    team: SEED_TEAMS.eco.ref,
     url: "https://recycle-day.example.com",
     hasThumb: false,
     hasIcon: false,

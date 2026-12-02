@@ -19,6 +19,18 @@ public enum NotificationType {
 	TEAM_INVITATION_ACCEPTED,
 	/** 내가 보낸 초대를 거절함 */
 	TEAM_INVITATION_DECLINED,
+	/** 팀에서 내 역할이 바뀜 */
+	TEAM_ROLE_CHANGED,
+	/** 팀에서 제거됨 */
+	TEAM_REMOVED,
+	/** 소속 팀이 삭제됨 */
+	TEAM_DELETED,
+	/** 빈 팀 삭제 예정(소유자에게) */
+	TEAM_EMPTY_WARNING,
+	/** 내 모음터 운영자 임시 비공개 */
+	COLLECTION_HIDDEN,
+	/** 내 모음터 임시 비공개 해제 */
+	COLLECTION_UNHIDDEN,
 	/** 서비스 임시 비공개 */
 	SERVICE_HIDDEN,
 	/** 서비스 임시 비공개 해제 */

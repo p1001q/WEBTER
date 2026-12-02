@@ -172,6 +172,13 @@ export function Header() {
                     wt.go("mypage", { tab: "settings" }),
                   )}
                   {item("grid", "서비스 관리", () => wt.go("manage"))}
+                  {item("grid", "내 모음터", () => wt.go("collectionsMine"))}
+                  {item(
+                    "user",
+                    "내 팀",
+                    () => wt.go("teams"),
+                    wt.myTeams.length || undefined,
+                  )}
                   {item(
                     "bookmark",
                     "저장한 서비스",

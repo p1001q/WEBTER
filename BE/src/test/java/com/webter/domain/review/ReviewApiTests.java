@@ -113,12 +113,13 @@ class ReviewApiTests extends DomainFixtureTest {
 		var owner = createUser("rv_maker_owner");
 		var teammate = createUser("rv_teammate");
 		var reader = createUser("rv_reader");
-		long sid = createService(owner, "https://example.com/rv-makers").getId();
+		long team = createTeam(owner, "rv_makers_team");
+		long sid = createTeamService(team, owner, "https://example.com/rv-makers").getId();
 		String base = "/api/services/" + sid;
 		// 팀원이 되기 전에 남긴 리뷰도 팀 수락 뒤에는 수정할 수 없다.
 		String oldReview = write(base, teammate, "참여 전 리뷰");
 		String readerReview = write(base, reader, "사용자 리뷰");
-		String invitation = mvc.perform(post(base + "/team/invitations").with(as(owner)).with(csrf())
+		String invitation = mvc.perform(post("/api/teams/" + team + "/invitations").with(as(owner)).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"rv_teammate\"}"))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		mvc.perform(post("/api/invitations/" + JsonPath.read(invitation, "$.data.id") + "/accept")
@@ -251,14 +252,9 @@ class ReviewApiTests extends DomainFixtureTest {
 		var owner = createUser("rv_team_owner");
 		var teammate = createUser("rv_teammate");
 		var member = createUser("rv_team_writer");
-		var service = createService(owner, "https://example.com/rv-team-reply");
-		em.flush();
-		Long invitation = jdbc.queryForObject("""
-				insert into service_invitations (service_id, inviter_id, invitee_id, status, accepted_at)
-				values (?, ?, ?, 'ACCEPTED', now()) returning invitation_id
-				""", Long.class, service.getId(), owner.getId(), teammate.getId());
-		jdbc.update("insert into service_members (service_id, user_id, invitation_id) values (?, ?, ?)",
-				service.getId(), teammate.getId(), invitation);
+		long team = createTeam(owner, "rv_team_id");
+		addTeamMember(team, teammate, "MEMBER");
+		var service = createTeamService(team, owner, "https://example.com/rv-team-reply");
 		String base = "/api/services/" + service.getId();
 		String id = write(base, member, "리뷰");
 		mvc.perform(put(base + "/reviews/" + id + "/reply").with(as(teammate)).with(csrf())

@@ -77,7 +77,7 @@ class SecurityRegressionTests extends DomainFixtureTest {
 			mvc.perform(get("/api/services").param("category", payload)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.total").value(0));
 			// 열거형 값은 목록에 없는 문자열이면 400이다(쿼리에 도달하지 않는다)
-			for (String name : new String[] { "sort", "type", "device", "price", "registrant", "language",
+			for (String name : new String[] { "sort", "type", "device", "price", "language",
 					"availability", "period" }) {
 				mvc.perform(get("/api/services").param(name, payload)).andExpect(status().isBadRequest());
 			}
@@ -139,8 +139,13 @@ class SecurityRegressionTests extends DomainFixtureTest {
 			"POST /api/services/1/comments", "PATCH /api/services/1/comments/1", "DELETE /api/services/1/comments/1",
 			"PUT /api/services/1/reactions/LIKE", "DELETE /api/services/1/reactions/LIKE",
 			"POST /api/services/1/events/UNKNOWN",
-			"POST /api/services/1/team/invitations", "DELETE /api/services/1/team/invitations/1",
-			"DELETE /api/services/1/team/members/1", "POST /api/invitations/1/accept",
+			"POST /api/teams", "PUT /api/teams/1", "DELETE /api/teams/1", "POST /api/teams/join",
+			"POST /api/teams/1/invitations", "DELETE /api/teams/1/invitations/1", "GET /api/teams/1/invitations",
+			"GET /api/teams/1/join-code", "POST /api/teams/1/join-code", "DELETE /api/teams/1/members/1",
+			"GET /api/users/me/teams", "POST /api/collections", "PUT /api/collections/1", "DELETE /api/collections/1",
+			"PUT /api/collections/1/visibility", "POST /api/collections/1/nodes", "POST /api/collections/1/items",
+			"DELETE /api/collections/1/items/1", "PUT /api/collections/1/like", "GET /api/users/me/collections",
+			"POST /api/invitations/1/accept",
 			"POST /api/invitations/1/decline", "GET /api/notifications", "GET /api/notifications/unread-count",
 			"PUT /api/notifications/read-all", "PUT /api/notifications/1/read", "DELETE /api/notifications/1",
 			"DELETE /api/notifications", "POST /api/reports", "POST /api/uploads/images", "POST /api/uploads/images/complete", "POST /api/auth/signup",
@@ -156,20 +161,25 @@ class SecurityRegressionTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void publicTeamAndMyReviewReadsAreOpenButCandidateSearchRequiresLogin() throws Exception {
+	void publicTeamAndMyReviewReadsAreOpenButManagementRequiresLogin() throws Exception {
 		User owner = createUser("sec_team_owner");
+		long teamId = createTeam(owner, "sec_team");
 		long sid = createService(owner, "https://example.com/sec-team").getId();
-		createUser("sec_team_target");
 		flushAndClear();
 		String base = "/api/services/" + sid;
 
-		// 팀 구성과 내 리뷰는 GET /api/services/** 공개 규칙에 포함되지만 비로그인에게 개인 정보를 주지 않는다
-		mvc.perform(get(base + "/team")).andExpect(status().isOk()).andExpect(jsonPath("$.data.canManage").value(false))
-			.andExpect(jsonPath("$.data.invitations").isEmpty());
+		// 팀 프로필과 구성원 명단은 비로그인에게도 공개이고 관리 정보는 주지 않는다
+		mvc.perform(get("/api/teams/" + teamId)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.manage").doesNotExist());
+		mvc.perform(get("/api/teams/" + teamId + "/members")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.total").value(1));
 		mvc.perform(get(base + "/reviews/me")).andExpect(status().isOk()).andExpect(jsonPath("$.data").doesNotExist());
-		// 회원 아이디 검색은 등록자·팀원만 쓸 수 있다
-		mvc.perform(get(base + "/team/candidates").param("q", "sec_team")).andExpect(status().isUnauthorized());
-		mvc.perform(get(base + "/team/candidates").param("q", "sec_team").with(as(createUser("sec_team_other"), "USER")))
+		// 초대 후보 검색·초대 목록·가입 코드는 소유자·관리자만 쓸 수 있다
+		mvc.perform(get("/api/teams/" + teamId + "/invitation-candidates").param("q", "sec_team"))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/teams/" + teamId + "/invitation-candidates").param("q", "sec_team")
+			.with(as(createUser("sec_team_other"), "USER"))).andExpect(status().isForbidden());
+		mvc.perform(get("/api/teams/" + teamId + "/join-code").with(as(createUser("sec_team_other2"), "USER")))
 			.andExpect(status().isForbidden());
 	}
 

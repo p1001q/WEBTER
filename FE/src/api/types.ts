@@ -1,3 +1,5 @@
+import type { Ownership, TeamRef, TeamRole } from "./teamTypes";
+
 /* WEBTER — 도메인 타입. 프론트가 데이터 접근 계약(WebterApi)으로 주고받는 값의 모양이며, 백엔드 HTTP API 명세를 확정한 것은 아니다. */
 
 export type CategoryId =
@@ -66,21 +68,27 @@ export interface ReviewCounts {
 /** 점수 집계 구간: [최근 3일, 주간, 월간] */
 export type ScoreBuckets = [number, number, number];
 
+/** 현재 보는 회원이 이 서비스를 다룰 수 있는지(서비스 상세·내 서비스 응답에만 있다) */
+export interface ServiceViewer {
+  canManage: boolean;
+  canDelete: boolean;
+}
+
 export interface Service {
   id: string;
   name: string;
   tagline: string;
   desc: string;
   url: string;
+  /** 개인 소유 서비스의 소유자 회원 id. 팀 소유 서비스는 빈 문자열이고 `team`에 팀이 있다 */
   owner: string;
-  /** 수락한 팀원의 회원 id(수락한 순서). 팀원은 등록자와 같은 제작자로 다룬다. 목업에는 없다 */
-  members?: string[];
   created: string;
   cats: CategoryId[];
   type: ProjectType;
   devices: Device[];
   price: Price;
-  team: string | null;
+  /** 팀 소유 서비스의 팀. 개인 소유는 null. 제재된 팀은 이름이 "비공개된 팀"이다 */
+  team: TeamRef | null;
   langs: Lang[];
   tags: string[];
   github: string | null;
@@ -105,6 +113,7 @@ export interface Service {
   sc: ScoreBuckets;
   versions: Version[];
   thumb: ThumbSpec;
+  viewer?: ServiceViewer | null;
 }
 
 /** 공개 아이디 변경 한도 상태(서버가 계산한다). 한도는 최근 14일 안에 2번 */
@@ -217,7 +226,6 @@ export type ServiceInput = Pick<
   | "type"
   | "devices"
   | "price"
-  | "team"
   | "desc"
   | "tags"
   | "github"
@@ -232,6 +240,8 @@ export type ServiceInput = Pick<
   iconImg: string | null;
   thumbImg: string | null;
   registrationDraftRevision?: string;
+  /** 등록할 때만 보낸다(개인·기존 팀·새 팀). 수정에서는 소유 주체를 바꿀 수 없다 */
+  ownership?: Ownership;
 };
 
 /** 등록 화면의 미완성 입력. 실제 서비스 등록 DTO와 달리 빈 값을 허용한다. */
@@ -244,7 +254,10 @@ export interface RegistrationFormState {
   devices: Device[];
   price: Price | "";
   owner: OwnerKind | "";
-  team: string;
+  /** 팀으로 등록할 때 고른 기존 팀 id, "new"는 새 팀 만들기 */
+  teamChoice: string;
+  newTeamName: string;
+  newTeamHandle: string;
   desc: string;
   tags: string[];
   github: string;
@@ -286,9 +299,16 @@ export type NotificationKind =
   | "restricted"
   | "invite"
   | "invite-accepted"
-  | "invite-declined";
+  | "invite-declined"
+  | "team-role"
+  | "team-removed"
+  | "team-deleted"
+  | "team-empty"
+  | "collection-hidden"
+  | "collection-unhidden";
 /** 팀 초대의 처리 상태. 수락·거절 뒤에도 알림은 남고 상태만 바뀐다 */
-export type InviteStatus = "PENDING" | "ACCEPTED" | "DECLINED";
+export type InviteStatus =
+  "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELED" | "EXPIRED";
 export interface Notification {
   id: string;
   kind: NotificationKind;
@@ -305,6 +325,12 @@ export interface Notification {
   targetKind?: "SERVICE" | "REVIEW" | "REVIEW_REPLY" | "COMMENT" | "PROFILE";
   /** 팀 초대 알림이 가리키는 초대(invite 종류) */
   invite?: { id: string; status: InviteStatus };
+  /** 팀 알림이 가리키는 팀(삭제된 팀이면 이름만 남는다) */
+  team?: { id: string; name: string; publicId: string | null };
+  /** 역할 변경 알림의 새 역할 */
+  role?: TeamRole;
+  /** 모음터 알림이 가리키는 모음터 */
+  collection?: { id: string; title: string };
 }
 
 export interface Snapshot {

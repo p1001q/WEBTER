@@ -69,31 +69,90 @@ test("팀 초대 알림은 초대 상태를 들고 있고 문구·이동 화면�
     backend({
       type: "TEAM_INVITATION",
       invitation: { id: "9", status: "PENDING" },
+      team: { id: "5", name: "웹터 제작단", publicId: "webter.crew" },
     }),
   );
   assert.deepEqual({ ...m.item.invite }, { id: "9", status: "PENDING" });
-  assert.equal(
-    notificationText(m.item, "작성자", "타이머"),
-    "작성자 님이 타이머의 팀원으로 초대했어요.",
+  assert.deepEqual(
+    { ...m.item.team },
+    {
+      id: "5",
+      name: "웹터 제작단",
+      publicId: "webter.crew",
+    },
   );
-  assert.equal(notificationTarget(m.item).to, "manage");
   assert.equal(
-    notificationText({ kind: "invite-accepted" }, "작성자", "타이머"),
-    "작성자 님이 타이머의 팀원 초대를 수락했어요.",
+    notificationText(m.item, "작성자", ""),
+    "작성자 님이 웹터 제작단 팀에 초대했어요.",
   );
+  assert.equal(notificationTarget(m.item).to, "notifications");
+  const accepted = { kind: "invite-accepted", team: m.item.team };
   assert.equal(
-    notificationText({ kind: "invite-declined" }, "작성자", "타이머"),
-    "작성자 님이 타이머의 팀원 초대를 거절했어요.",
+    notificationText(accepted, "작성자", ""),
+    "작성자 님이 웹터 제작단 팀 초대를 수락했어요.",
+  );
+  assert.deepEqual({ ...notificationTarget(accepted).params }, { id: "5" });
+  assert.equal(
+    notificationText({ kind: "invite-declined" }, "작성자", ""),
+    "작성자 님이 삭제된 팀 팀 초대를 거절했어요.",
   );
 });
 
-test("등록자와 수락한 팀원은 제작자이고 그 밖의 회원과 비로그인은 아니다", () => {
-  const s = { owner: "u-1", members: ["u-2"] };
-  assert.equal(isMaker(s, "u-1"), true);
-  assert.equal(isMaker(s, "u-2"), true);
-  assert.equal(isMaker(s, "u-3"), false);
-  assert.equal(isMaker(s, null), false);
-  assert.equal(isMaker({ owner: "u-1" }, "u-2"), false);
+test("팀·모음터 알림 종류를 화면 종류로 바꾸고 문구·이동 화면을 정한다", () => {
+  const kinds = {
+    TEAM_ROLE_CHANGED: "team-role",
+    TEAM_REMOVED: "team-removed",
+    TEAM_DELETED: "team-deleted",
+    TEAM_EMPTY_WARNING: "team-empty",
+    COLLECTION_HIDDEN: "collection-hidden",
+    COLLECTION_UNHIDDEN: "collection-unhidden",
+  };
+  for (const [type, kind] of Object.entries(kinds))
+    assert.equal(mapNotification(backend({ type }))[0].item.kind, kind);
+  const team = { id: "5", name: "웹터 제작단", publicId: "webter.crew" };
+  const [role] = mapNotification(
+    backend({ type: "TEAM_ROLE_CHANGED", team, role: "ADMIN" }),
+  );
+  assert.equal(
+    notificationText(role.item, "", ""),
+    "웹터 제작단 팀에서 내 역할이 관리자(으)로 바뀌었어요.",
+  );
+  assert.deepEqual({ ...notificationTarget(role.item) }.to, "team");
+  const [empty] = mapNotification(
+    backend({ type: "TEAM_EMPTY_WARNING", team }),
+  );
+  assert.equal(notificationTarget(empty.item).to, "teamManage");
+  const [col] = mapNotification(
+    backend({
+      type: "COLLECTION_HIDDEN",
+      collection: { id: "7", title: "여름 모음" },
+    }),
+  );
+  assert.equal(
+    notificationText(col.item, "", ""),
+    "모음터 여름 모음이(가) 운영 검토로 임시 비공개되었어요.",
+  );
+  assert.deepEqual({ ...notificationTarget(col.item).params }, { id: "7" });
+  const [gone] = mapNotification(backend({ type: "TEAM_DELETED", team }));
+  assert.equal(notificationTarget(gone.item).to, "teams");
+});
+
+test("개인 서비스는 소유자만, 팀 서비스는 소속 팀 구성원이 제작자다", () => {
+  const personal = { owner: "u-1", team: null };
+  assert.equal(isMaker(personal, "u-1"), true);
+  assert.equal(isMaker(personal, "u-2", new Set(["t1"])), false);
+  assert.equal(isMaker(personal, null), false);
+  const team = { owner: "", team: { id: "t1" } };
+  assert.equal(isMaker(team, "u-2", new Set(["t1"])), true);
+  assert.equal(isMaker(team, "u-2", new Set(["t2"])), false);
+  assert.equal(isMaker(team, "u-2"), false);
+  assert.equal(isMaker(team, null, new Set(["t1"])), false);
+  // 서버가 준 권한이 있으면 그대로 따른다
+  assert.equal(isMaker({ ...team, viewer: { canManage: true } }, "u-2"), true);
+  assert.equal(
+    isMaker({ ...team, viewer: { canManage: false } }, "u-2", new Set(["t1"])),
+    false,
+  );
 });
 
 test("운영 처리 알림은 대상 종류와 사유를 문구·이동에 반영한다", () => {

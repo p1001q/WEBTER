@@ -32,12 +32,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	@ExceptionHandler(BusinessException.class)
-	ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
+	ResponseEntity<ApiResponse<?>> handleBusiness(BusinessException e) {
 		ErrorCode errorCode = e.getErrorCode();
 		log.warn("업무 예외: {}", errorCode.getCode());
 		String message = e.getMessage();
+		if (e.getData() != null) {
+			return ResponseEntity.status(errorCode.getStatus())
+				.<ApiResponse<?>>body(new ApiResponse<>(false, errorCode.getCode(), message, e.getData()));
+		}
 		return ResponseEntity.status(errorCode.getStatus())
-			.body(message == null || message.equals(errorCode.getMessage()) ? ApiResponse.fail(errorCode)
+			.<ApiResponse<?>>body(message == null || message.equals(errorCode.getMessage()) ? ApiResponse.fail(errorCode)
 					: ApiResponse.failWithMessage(errorCode, message));
 	}
 
