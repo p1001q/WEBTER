@@ -69,7 +69,7 @@ export function ReviewSection({
     wt.reviews.filter((r) => r.sid === s.id).map((r) => [r.id, r]),
   );
   const list = realAuth ? includeFresh(byId, page.ids) : [...byId.values()];
-  const isOwner = isMaker(s, wt.me?.id);
+  const isOwner = isMaker(s, wt.me?.id, wt.myTeamIds);
   const myReview = realAuth
     ? wt.myReview(s.id)
     : wt.me && list.find((r) => r.a.uid === wt.me!.id && r.a.kind !== "guest");

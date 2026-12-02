@@ -11,7 +11,7 @@ export function useServiceRating(s: Service) {
   const wt = useWt();
   const current = wt.myVote(s.id);
   const status = wt.me ? wt.myReviewStatus(s.id) : "ready";
-  const disabledReason = isMaker(s, wt.me?.id)
+  const disabledReason = isMaker(s, wt.me?.id, wt.myTeamIds)
     ? "내 서비스는 평가할 수 없어요"
     : s.use === "stop"
       ? "운영 중지된 서비스는 평가할 수 없어요"

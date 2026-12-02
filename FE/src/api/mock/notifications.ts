@@ -5,11 +5,12 @@ export const SEED_NOTIFICATIONS: Notification[] = [
   {
     id: "nt0",
     kind: "invite",
-    actor: "u_pixel",
-    sid: "s11",
+    actor: "u_jun",
+    sid: "",
     date: "2026-10-22",
     read: false,
     invite: { id: "iv1", status: "PENDING" },
+    team: { id: "12", name: "퐁퐁스튜디오", publicId: "pongpong" },
   },
   {
     id: "nt1",

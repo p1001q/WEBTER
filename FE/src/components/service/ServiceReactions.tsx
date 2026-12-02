@@ -29,7 +29,7 @@ export function ServiceReactions({
   const wt = useWt();
   const [busy, setBusy] = useState(false);
   const agg = wt.agg(s);
-  const maker = isMaker(s, wt.me?.id);
+  const maker = isMaker(s, wt.me?.id, wt.myTeamIds);
   const saved = wt.saves.has(s.id);
   const vote = wt.me ? wt.myVote(s.id) : null;
   const rateBlocked = maker

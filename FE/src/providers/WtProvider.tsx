@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,6 +26,8 @@ import { shareVersion } from "@/domain/shareLink";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
 import { getJson } from "@/api/auth/http";
+import { teamApi } from "@/api/teams";
+import type { TeamSummary } from "@/api/teamTypes";
 import { ApiError, failureText, toApiError } from "@/api/errors";
 import {
   makersOf,
@@ -158,6 +161,32 @@ export function WtProvider({
   }, [closeOverlays]);
 
   const me = meId ? (users[meId] ?? null) : null;
+  /** 내가 속한 팀(역할 불문). 팀 서비스의 제작자 판단과 팀 화면이 쓴다 */
+  const [myTeams, setMyTeams] = useState<TeamSummary[]>([]);
+  const myTeamIds = useMemo(
+    () => new Set((meId ? myTeams : []).map((t) => t.id)),
+    [meId, myTeams],
+  );
+  const reloadMyTeams = useCallback(async () => {
+    try {
+      setMyTeams((await teamApi.myTeams()).items);
+    } catch {
+      // 실패해도 이미 있는 목록으로 계속 쓴다
+    }
+  }, []);
+  useEffect(() => {
+    if (!meId) return;
+    let live = true;
+    teamApi.myTeams().then(
+      (r) => live && setMyTeams(r.items),
+      () => {
+        // 실패해도 이미 있는 목록으로 계속 쓴다
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [meId]);
   const defaultListFilter = { ...FILTER_DEFAULT };
   const listFilter =
     editedListFilter?.viewerId === meId
@@ -291,7 +320,7 @@ export function WtProvider({
     (id: string | undefined) => services.find((s) => s.id === id),
     [services],
   );
-  const isOwner = (s: Service) => isMaker(s, me?.id);
+  const isOwner = (s: Service) => isMaker(s, me?.id, myTeamIds);
 
   const myReviewOf = (sid: string) =>
     me
@@ -313,6 +342,7 @@ export function WtProvider({
       viewerEpoch,
       me,
       meId,
+      myTeamIds,
       reviews,
       comments,
       setServices,
@@ -334,7 +364,7 @@ export function WtProvider({
       const { services: mine, makers } = await api.myServices();
       if (
         meIdRef.current === null ||
-        !mine.every((m) => isMaker(m, meIdRef.current))
+        !mine.every((m) => m.viewer?.canManage ?? isMaker(m, meIdRef.current))
       )
         return;
       const ids = new Set(mine.map((m) => m.id));
@@ -354,7 +384,10 @@ export function WtProvider({
     setUsers,
     act,
     toast,
-    onJoined: () => void reloadMyServices(),
+    onJoined: () => {
+      void reloadMyTeams();
+      void reloadMyServices();
+    },
   });
   const resetNotifications = realNotifications.reset;
   const applySession = useCallback(
@@ -409,7 +442,9 @@ export function WtProvider({
               if (
                 !live ||
                 meIdRef.current === null ||
-                !mine.every((m) => isMaker(m, meIdRef.current))
+                !mine.every(
+                  (m) => m.viewer?.canManage ?? isMaker(m, meIdRef.current),
+                )
               )
                 return;
               const ids = new Set(mine.map((m) => m.id));
@@ -467,6 +502,9 @@ export function WtProvider({
         }
       : users,
     services,
+    myTeams: meId ? myTeams : [],
+    myTeamIds,
+    reloadMyTeams,
     reviews,
     comments,
     notifications: realAuth ? realNotifications.notifications : notifications,

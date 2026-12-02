@@ -24,6 +24,7 @@ import {
   labelClass,
   optionalClass,
   requiredMarkClass,
+  selectClass,
   textareaClass,
 } from "@/components/ui/field";
 import {
@@ -34,7 +35,8 @@ import {
 } from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
 import { suggestedTags, withTag } from "@/domain/tagSuggestions";
-import { githubCheck, urlFormat } from "@/domain/validation";
+import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
+import { githubCheck, handleCheck, urlFormat } from "@/domain/validation";
 import { cx } from "@/lib/cx";
 import { scrollFieldIntoFocus } from "@/lib/focusScroll";
 import { useWt } from "@/providers/context";
@@ -135,7 +137,7 @@ export function ServiceFormEditor({
     [],
   );
   if (editing && !src) return <Restricted title="서비스를 찾을 수 없어요" />;
-  if (editing && src && !isMaker(src, wt.me?.id))
+  if (editing && src && !isMaker(src, wt.me?.id, wt.myTeamIds))
     return (
       <Restricted
         title="수정 권한이 없어요"
@@ -189,6 +191,18 @@ export function ServiceFormEditor({
     if (checkRun.current === run) setUrlSt(r);
   };
   const ghErr = githubCheck(f.github);
+  const newTeamHandleCheck = handleCheck(
+    f.newTeamHandle.toLowerCase(),
+    [],
+    undefined,
+    { required: true },
+  );
+  const newTeamNameErr =
+    f.teamChoice === "new" ? teamNameCheck(f.newTeamName) : null;
+  const ownerTeamReady =
+    f.teamChoice === "new"
+      ? !newTeamNameErr && newTeamHandleCheck.state === "ok"
+      : !!f.teamChoice;
   const required: [string, boolean][] = [
     ["서비스 이름", !!f.name.trim()],
     ["한 줄 소개", !!f.tagline.trim()],
@@ -199,7 +213,7 @@ export function ServiceFormEditor({
     ["가격", !!f.price],
     [
       "등록 주체",
-      f.owner === "solo" || (f.owner === "team" && !!f.team.trim()),
+      editing || f.owner === "solo" || (f.owner === "team" && ownerTeamReady),
     ],
     ["등록 확인 동의", f.agree],
   ];
@@ -242,7 +256,6 @@ export function ServiceFormEditor({
       type: readyForm.type as ProjectType,
       devices: readyForm.devices,
       price: readyForm.price as Price,
-      team: readyForm.owner === "team" ? readyForm.team.trim() : null,
       desc: readyForm.desc.trim(),
       tags: readyForm.tags,
       github: readyForm.github.trim() || null,
@@ -263,6 +276,27 @@ export function ServiceFormEditor({
       allowAnon: readyForm.allowAnon,
       allowAnonComment: readyForm.allowAnonComment,
       registrationDraftRevision: draftRevision,
+      // 소유 주체는 등록할 때만 정한다. 수정에서는 바꿀 수 없다
+      ...(editing
+        ? {}
+        : {
+            ownership:
+              readyForm.owner !== "team"
+                ? ({ type: "PERSONAL" } as const)
+                : readyForm.teamChoice === "new"
+                  ? ({
+                      type: "NEW_TEAM",
+                      team: {
+                        name: readyForm.newTeamName.trim(),
+                        publicId: readyForm.newTeamHandle.toLowerCase(),
+                        bio: "",
+                        avatarUrl: null,
+                        links: [],
+                        contactEmail: null,
+                      },
+                    } as const)
+                  : ({ type: "TEAM", teamId: readyForm.teamChoice } as const),
+          }),
     };
     if (src) {
       const keep = {
@@ -575,29 +609,100 @@ export function ServiceFormEditor({
                   <span className={labelClass} id={P + "f-owner"}>
                     등록 주체 <span className={requiredMarkClass}>*</span>
                   </span>
-                  {radio(P + "f-owner", f.owner, OPT.owner, (v) =>
-                    set("owner", v),
+                  {editing ? (
+                    <p className={helpClass}>
+                      {src?.team ? `팀 · ${src.team.name}` : "개인"}
+                      으로 등록된 서비스예요. 등록 주체는 바꿀 수 없어요.
+                    </p>
+                  ) : (
+                    radio(P + "f-owner", f.owner, OPT.owner, (v) =>
+                      set("owner", v),
+                    )
                   )}
                 </div>
               </div>
-              {f.owner === "team" && (
-                <div className={fieldClass} data-component="team-name">
+              {!editing && f.owner === "team" && (
+                <div className={fieldClass} data-component="team-owner">
                   <label className={labelClass} htmlFor={P + "f-team"}>
-                    팀명 <span className={requiredMarkClass}>*</span>
-                    <span className={counterClass}>{f.team.length}/30</span>
+                    팀 <span className={requiredMarkClass}>*</span>
                   </label>
-                  <input
+                  <select
                     id={P + "f-team"}
-                    className={cx(inputClass, errBorder(!f.team.trim()))}
-                    maxLength={30}
-                    value={f.team}
-                    onChange={(e) => set("team", e.target.value)}
-                    placeholder="예: 얼렁뚱땅"
-                  />
+                    className={selectClass}
+                    value={f.teamChoice}
+                    onChange={(e) => set("teamChoice", e.target.value)}
+                  >
+                    <option value="">팀을 선택하세요</option>
+                    {wt.myTeams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                    <option value="new">새 팀 만들기</option>
+                  </select>
                   <p className={helpClass}>
-                    팀원(공동 작업자) 계정 추가는 확장 기능이에요. 지금은 팀명만
-                    표시돼요.
+                    소속 팀의 구성원은 모두 이 서비스를 함께 관리할 수 있어요.
+                    새 팀은 서비스 등록에 성공할 때 함께 만들어져요.
                   </p>
+                  {f.teamChoice === "new" && (
+                    <div className="flex flex-col gap-3">
+                      <div className={fieldClass}>
+                        <label className={labelClass} htmlFor={P + "f-nt-name"}>
+                          팀 이름 <span className={requiredMarkClass}>*</span>
+                          <span className={counterClass}>
+                            {f.newTeamName.length}/{TEAM_LIMITS.nameMax}
+                          </span>
+                        </label>
+                        <input
+                          id={P + "f-nt-name"}
+                          className={cx(
+                            inputClass,
+                            touched && newTeamNameErr && "border-wine!",
+                          )}
+                          maxLength={TEAM_LIMITS.nameMax}
+                          value={f.newTeamName}
+                          onChange={(e) => set("newTeamName", e.target.value)}
+                          placeholder="예: 얼렁뚱땅"
+                        />
+                        {touched && newTeamNameErr && (
+                          <FieldMessage state="err">
+                            {newTeamNameErr}
+                          </FieldMessage>
+                        )}
+                      </div>
+                      <div className={fieldClass}>
+                        <label className={labelClass} htmlFor={P + "f-nt-id"}>
+                          팀 공개 아이디{" "}
+                          <span className={requiredMarkClass}>*</span>
+                        </label>
+                        <input
+                          id={P + "f-nt-id"}
+                          className={cx(
+                            inputClass,
+                            "font-mono",
+                            f.newTeamHandle &&
+                              newTeamHandleCheck.state !== "ok" &&
+                              "border-wine!",
+                          )}
+                          value={f.newTeamHandle}
+                          onChange={(e) =>
+                            set("newTeamHandle", e.target.value.toLowerCase())
+                          }
+                          placeholder="예: team.name"
+                        />
+                        {(f.newTeamHandle || touched) &&
+                          newTeamHandleCheck.state !== "ok" && (
+                            <FieldMessage state="err">
+                              {newTeamHandleCheck.msg}
+                            </FieldMessage>
+                          )}
+                        <p className={helpClass}>
+                          회원 아이디와 같은 규칙이에요. 이미 쓰는 아이디면
+                          등록할 때 알려 드려요.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </section>
