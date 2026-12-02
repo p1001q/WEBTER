@@ -41,6 +41,10 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+      # 공개 목록 캐시 전용 Redis. 로그인 세션 Redis와 메모리·제거 정책이 분리돼 있고, 응답하지 않으면 앱은 DB로 조회한다.
+      APP_CACHE_REDIS_HOST: cache
+      APP_CACHE_REDIS_PORT: "6379"
+      APP_CACHE_REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
       SERVER_FORWARDHEADERSSTRATEGY: native
       SERVER_TOMCAT_REMOTEIP_REMOTEIPHEADER: X-Forwarded-For
       SERVER_TOMCAT_REMOTEIP_PROTOCOLHEADER: X-Forwarded-Proto
@@ -98,6 +102,27 @@ services:
       retries: 20
     networks: [backend]
     mem_limit: 128m
+    logging: *logging
+
+  cache:
+    # 공개 목록 정렬 결과를 5분 보관하는 캐시. 세션 Redis와 별도 프로세스라 메모리가 차도 로그인 세션을 밀어내지 않는다.
+    # 저장하지 않고(RDB·AOF 없음) 가득 차면 오래된 키부터 지운다. 앱은 이 서비스를 기다리지 않는다.
+    image: ${REDIS_IMAGE:?required}
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?required}
+    command:
+      - sh
+      - -ec
+      - exec redis-server --save "" --appendonly no --maxmemory 48mb --maxmemory-policy allkeys-lru --requirepass "$$REDIS_PASSWORD"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+    mem_limit: 80m
     logging: *logging
 
   migrate:
