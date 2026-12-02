@@ -87,21 +87,27 @@ public class AnalyticsIngestService {
 		Map<String, Boolean> makerCache = new HashMap<>();
 		int stored = 0;
 		for (Item item : batch.events()) {
+			if (item == null) {
+				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+			}
 			var type = targets.parse(item.targetType());
 			if (type.isEmpty() || item.type() == null || !RULES.containsKey(item.type())
 					|| !RULES.get(item.type()).contains(type.get()) || !uuid(item.eventId()) || item.targetId() == null
-					|| item.targetId().length() > 40 || !SOURCES.contains(item.entrySource())
+					|| item.entrySource() == null || item.previousSource() == null || !SOURCES.contains(item.entrySource())
 					|| !SOURCES.contains(item.previousSource())) {
 				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 			}
+			// 같은 대상이 다른 문자열(05, +5 등)로 쪼개져 저장되지 않도록 표준 형태로 바꾼다
+			String targetId = targets.canonicalId(type.get(), item.targetId())
+				.orElseThrow(() -> new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE));
 			if (!validExtras(item)) {
 				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 			}
-			String key = type.get() + ":" + item.targetId();
-			if (!publicCache.computeIfAbsent(key, k -> targets.isPublic(type.get(), item.targetId()))) {
+			String key = type.get() + ":" + targetId;
+			if (!publicCache.computeIfAbsent(key, k -> targets.isPublic(type.get(), targetId))) {
 				continue;
 			}
-			boolean maker = makerCache.computeIfAbsent(key, k -> targets.isMaker(type.get(), item.targetId(), viewer));
+			boolean maker = makerCache.computeIfAbsent(key, k -> targets.isMaker(type.get(), targetId, viewer));
 			Instant at = item.occurredAt() == null || item.occurredAt().isBefore(now.minus(Duration.ofDays(1)))
 					|| item.occurredAt().isAfter(now.plus(Duration.ofMinutes(5))) ? now : item.occurredAt();
 			stored += jdbc.sql("""
@@ -114,7 +120,7 @@ public class AnalyticsIngestService {
 				.param("id", UUID.fromString(item.eventId()))
 				.param("type", item.type())
 				.param("tt", type.get().name())
-				.param("tid", item.targetId().toLowerCase(java.util.Locale.ROOT))
+				.param("tid", targetId)
 				.param("at", Timestamp.from(at))
 				.param("visitor", batch.visitorKey())
 				.param("user", viewer)
@@ -130,12 +136,38 @@ public class AnalyticsIngestService {
 		}
 		if (viewer != null) {
 			// 로그인한 현재 분석 세션의 이전 비회원 기록만 회원과 연결한다(다른 세션 소급 연결 금지)
-			jdbc.sql("UPDATE analytics_events SET user_id = :u WHERE session_id = :s AND user_id IS NULL")
+			int linked = jdbc.sql("UPDATE analytics_events SET user_id = :u WHERE session_id = :s AND user_id IS NULL")
 				.param("u", viewer)
 				.param("s", batch.sessionId())
 				.update();
+			if (linked > 0) {
+				excludeMakerEvents(batch.sessionId(), viewer);
+			}
 		}
 		return stored;
+	}
+
+	/** 로그인 전에 쌓인 기록이 본인 자산에 대한 것이면 제작자 제외로 다시 표시한다. */
+	private void excludeMakerEvents(String sessionId, UUID viewer) {
+		var pairs = jdbc.sql("""
+				SELECT DISTINCT target_type, target_id FROM analytics_events
+				WHERE session_id = :s AND user_id = :u AND NOT excluded""")
+			.param("s", sessionId)
+			.param("u", viewer)
+			.query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
+			.list();
+		for (String[] pair : pairs) {
+			if (targets.isMaker(Type.valueOf(pair[0]), pair[1], viewer)) {
+				jdbc.sql("""
+						UPDATE analytics_events SET excluded = TRUE, exclusion_reason = 'MAKER'
+						WHERE session_id = :s AND user_id = :u AND target_type = :t AND target_id = :id AND NOT excluded""")
+					.param("s", sessionId)
+					.param("u", viewer)
+					.param("t", pair[0])
+					.param("id", pair[1])
+					.update();
+			}
+		}
 	}
 
 	private static boolean validExtras(Item item) {

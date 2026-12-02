@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class CollectionClickService {
 
 	static final int PER_MINUTE_LIMIT = 10;
+	/** 같은 주체가 같은 모음터의 같은 서비스로 1시간에 인정받는 이동 수 */
+	static final int PER_SERVICE_HOUR_LIMIT = 20;
 
 	private final JdbcClient jdbc;
 	private final AnalyticsTargets targets;
@@ -47,6 +49,8 @@ public class CollectionClickService {
 			reason = "MAKER";
 		}
 		else {
+			// 같은 주체의 동시 요청이 한도를 함께 통과하지 않도록 (모음터, 주체) 단위로 직렬화한다
+			jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").param("k", collectionId + "|" + actor).query().listOfRows();
 			long recent = jdbc.sql("""
 					SELECT count(*) FROM collection_service_clicks
 					WHERE collection_id = :c AND actor_key = :a AND created_at > :since""")
@@ -55,8 +59,18 @@ public class CollectionClickService {
 				.param("since", java.sql.Timestamp.from(Instant.now().minusSeconds(60)))
 				.query(Long.class)
 				.single();
-			if (recent >= PER_MINUTE_LIMIT) {
-				reason = "RATE_LIMIT";
+			long hour = jdbc.sql("""
+					SELECT count(*) FROM collection_service_clicks
+					WHERE collection_id = :c AND actor_key = :a AND service_id = :s AND counted AND created_at > :since""")
+				.param("c", collectionId)
+				.param("a", actor)
+				.param("s", serviceId)
+				.param("since", java.sql.Timestamp.from(Instant.now().minusSeconds(3600)))
+				.query(Long.class)
+				.single();
+			if (recent >= PER_MINUTE_LIMIT || hour >= PER_SERVICE_HOUR_LIMIT) {
+				// 한도를 넘은 요청은 점수에 넣지 않고 기록도 쌓지 않는다(폭주로 행이 늘어나지 않게)
+				return;
 			}
 		}
 		jdbc.sql("""

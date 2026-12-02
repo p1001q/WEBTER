@@ -104,12 +104,14 @@ async function mutate<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   json?: unknown,
+  keepalive = false,
 ): Promise<T> {
   const csrf = await send<{ headerName: string; token: string }>(
     "/api/auth/csrf",
   );
   return send<T>(path, {
     method,
+    keepalive,
     headers: {
       "Content-Type": "application/json",
       [csrf.headerName]: csrf.token,
@@ -120,6 +122,9 @@ async function mutate<T>(
 
 export const postJson = <T>(path: string, json?: unknown) =>
   mutate<T>("POST", path, json);
+/** 화면을 떠나는 중에도 요청이 끝까지 가도록 keepalive 로 보낸다(본문 64KB 이하) */
+export const postJsonKeepalive = <T>(path: string, json?: unknown) =>
+  mutate<T>("POST", path, json, true);
 export const putJson = <T>(path: string, json?: unknown) =>
   mutate<T>("PUT", path, json);
 export const patchJson = <T>(path: string, json: unknown) =>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
-import { postJson } from "@/api/auth/http";
+import { postJsonKeepalive } from "@/api/auth/http";
 import { Button } from "@/components/ui/Button";
 import {
   classifyReferrer,
@@ -21,7 +21,7 @@ export function ownAnalytics(): OwnAnalytics {
     storage: window.localStorage,
     now: () => Date.now(),
     uuid: () => crypto.randomUUID(),
-    send: (body) => postJson("/api/analytics/events", body),
+    send: (body) => postJsonKeepalive("/api/analytics/events", body),
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (t) => window.clearTimeout(t as number),
   }));

@@ -42,15 +42,11 @@ export function useOwnPageview(
         visibleSince = null;
       }
     };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") visibleSince = Date.now();
-      else pause();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
+    // 누적한 표시 시간을 한 번 기록하고 비운다(같은 시간을 두 번 세지 않는다)
+    const record = () => {
       pause();
       const ms = Math.min(Math.round(total), 30 * 60 * 1000);
+      total = 0;
       if (ms >= 1000)
         ownTrack({
           type: "active_display_time_recorded",
@@ -58,6 +54,16 @@ export function useOwnPageview(
           targetId,
           durationMs: ms,
         });
+    };
+    // 탭을 닫거나 새로고침해도 정리가 실행되지 않으므로 숨겨질 때마다 기록한다
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") visibleSince = Date.now();
+      else record();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      record();
     };
   }, [targetType, targetId]);
 }

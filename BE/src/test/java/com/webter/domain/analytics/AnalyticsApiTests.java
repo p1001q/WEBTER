@@ -256,4 +256,47 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		assertThat(count("target_type = 'COLLECTION'")).isEqualTo(1);
 	}
 
+	@Test
+	void malformedEventsGetBadRequestNotServerError() throws Exception {
+		var owner = createUser("an_owner9");
+		long col = collection(owner, null, "PUBLIC", "NORMAL");
+		String noSource = "{\"eventId\":\"" + UUID.randomUUID() + "\",\"type\":\"collection_viewed\",\"targetType\":\"COLLECTION\",\"targetId\":\"" + col + "\"}";
+		send(post("/api/analytics/events"), null, batch(true, noSource), "203.0.113.9").andExpect(status().isBadRequest());
+		send(post("/api/analytics/events"), null, batch(true, "null"), "203.0.113.9").andExpect(status().isBadRequest());
+		// 앞자리 0은 표준 형태로 바꿔 같은 대상으로 저장하고, 부호가 붙은 값은 거부한다
+		send(post("/api/analytics/events"), null, batch(true, event("collection_viewed", "COLLECTION", "0" + col, "")), "203.0.113.9")
+			.andExpect(status().isOk());
+		assertThat(count("target_id = '" + col + "'")).isEqualTo(1);
+		send(post("/api/analytics/events"), null, batch(true, event("collection_viewed", "COLLECTION", "+" + col, "")), "203.0.113.9")
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void loggingInAfterBrowsingOwnAssetMarksEarlierEventsExcluded() throws Exception {
+		var owner = createUser("an_owner10");
+		long col = collection(owner, null, "PUBLIC", "NORMAL");
+		send(post("/api/analytics/events"), null, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.10");
+		assertThat(count("not excluded")).isEqualTo(1);
+		send(post("/api/analytics/events"), owner, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.10");
+		assertThat(count("not excluded")).isZero();
+	}
+
+	@Test
+	void sameServiceClicksAreCappedPerHourAndLimitedRowsAreNotStored() throws Exception {
+		var owner = createUser("an_owner11");
+		var visitor = createUser("an_visitor11");
+		long svc = createService(owner, "https://example.com/an11").getId();
+		long col = collection(owner, null, "PUBLIC", "NORMAL");
+		addItem(col, svc);
+		String body = "{\"serviceId\":" + svc + "}";
+		for (int i = 0; i < 25; i++) {
+			jdbc.update("update collection_service_clicks set created_at = created_at - interval '2 minutes' where collection_id = ?", col);
+			send(post("/api/collections/" + col + "/service-clicks"), visitor, body, "203.0.113.11").andExpect(status().isOk());
+		}
+		assertThat(jdbc.queryForObject("select service_click_count from collections where collection_id = ?", Long.class, col))
+			.isEqualTo(20);
+		assertThat(jdbc.queryForObject("select count(*) from collection_service_clicks where collection_id = ?", Long.class, col))
+			.isEqualTo(20);
+	}
+
 }
