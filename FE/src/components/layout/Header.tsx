@@ -173,6 +173,12 @@ export function Header() {
                   )}
                   {item("grid", "서비스 관리", () => wt.go("manage"))}
                   {item(
+                    "user",
+                    "내 팀",
+                    () => wt.go("teams"),
+                    wt.myTeams.length || undefined,
+                  )}
+                  {item(
                     "bookmark",
                     "저장한 서비스",
                     () => wt.go("mypage", { tab: "saved" }),

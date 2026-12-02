@@ -64,3 +64,15 @@ export async function fetchTeamServices(
   );
   return { ...data, items: data.items.map(mapService) };
 }
+
+/** 회원 프로필의 서비스 탭 한 페이지. scope: 전체·개인 서비스·소속 팀 서비스 */
+export async function fetchUserServices(
+  userId: string,
+  scope: "all" | "personal" | "team",
+  page: number,
+): Promise<Page<Service>> {
+  const data = await getJson<Page<BackendService>>(
+    `/api/users/${e(userId)}/services?scope=${scope}&page=${page}&size=20`,
+  );
+  return { ...data, items: data.items.map(mapService) };
+}
