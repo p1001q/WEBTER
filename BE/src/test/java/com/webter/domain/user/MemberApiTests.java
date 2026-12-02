@@ -113,11 +113,11 @@ class MemberApiTests extends DomainFixtureTest {
 
 		mockMvc.perform(put("/api/users/me").with(as(user)).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(profile("After.01", "새 닉네임", "\"한 줄 소개\"",
+			.content(profile("after.01", "새 닉네임", "\"한 줄 소개\"",
 					"[{\"kind\":\"github\",\"url\":\"github.com/after\"},{\"kind\":\"naver_blog\",\"url\":\"http://blog.naver.com/after\"}]",
 					"[\"ETC\",\"LIFE\"]")))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.username").value("After.01"))
+			.andExpect(jsonPath("$.data.username").value("after.01"))
 			.andExpect(jsonPath("$.data.nickname").value("새 닉네임"))
 			.andExpect(jsonPath("$.data.bio").value("한 줄 소개"))
 			.andExpect(jsonPath("$.data.links[?(@.kind=='github')].url").value("https://github.com/after"))
@@ -126,7 +126,7 @@ class MemberApiTests extends DomainFixtureTest {
 
 		flushAndClear();
 		assertThat(jdbc.queryForObject("SELECT username FROM users WHERE user_id = ?", String.class, user.getId()))
-			.isEqualTo("After.01");
+			.isEqualTo("after.01");
 		assertThat(jdbc.queryForList("""
 				SELECT c.code FROM user_interests i JOIN categories c USING (category_id)
 				WHERE i.user_id = ? ORDER BY i.sort_order""", String.class, user.getId()))
@@ -268,6 +268,8 @@ class MemberApiTests extends DomainFixtureTest {
 		for (var link : List.of(
 				List.of("github", "https://other.example/maker"),
 				List.of("github", "https://github.com:/maker"),
+				List.of("github", "https://github.com/maker/%2e%2e/"),
+				List.of("github", "\u00A0github.com/maker"),
 				List.of("notion", "https://team.notion.site.example.com/page"),
 				List.of("notion", "https://www.notion.so/page"),
 				List.of("tistory", "https://maker.tistory.com@other.example"),

@@ -59,6 +59,8 @@ export interface WtStore {
   clearNotifications: () => void;
   /** 서비스 한 건을 서버에서 다시 받아 목록에 반영한다(팀 구성이 바뀐 뒤). 더는 볼 수 없으면 목록에서 뺀다 */
   reloadService: (sid: string) => Promise<void>;
+  /** 서버 검색으로 받은 서비스와 제작자를 앱 상태에 더한다(이미 있는 항목은 그대로 둔다). 검색 결과에서 상세로 들어갈 수 있게 한다 */
+  adoptServices: (services: Service[], makers: User[]) => void;
   /** 받은 팀원 초대를 수락(true)하거나 거절(false)한다. 알림 id 로 부른다 */
   respondInvite: (id: string, accept: boolean) => void;
   likes: Set<string>;

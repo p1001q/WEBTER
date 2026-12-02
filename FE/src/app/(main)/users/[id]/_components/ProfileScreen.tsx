@@ -14,7 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { fmtNum } from "@/domain/format";
 import { LINK_ICON, LINK_LABEL } from "@/domain/options";
-import { linkCheck, normalizeLink } from "@/domain/profileLinks";
+import { linkCheck, normalizeLink, trimLink } from "@/domain/profileLinks";
 import { useWt } from "@/providers/context";
 import { MyServiceList } from "../../../mypage/_components/MyServiceList";
 
@@ -38,7 +38,7 @@ export function ProfileScreen({ id }: { id: string }) {
   const recommendations = list.reduce((total, s) => total + wt.agg(s).up, 0);
   const isMe = !!wt.me && wt.me.id === u.id;
   const links = u.links.filter(
-    ([kind, url]) => url.trim() && !linkCheck(kind, url),
+    ([kind, url]) => trimLink(url) && !linkCheck(kind, url),
   );
   return (
     <>

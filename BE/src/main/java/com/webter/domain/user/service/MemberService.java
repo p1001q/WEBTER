@@ -7,6 +7,7 @@ import com.webter.domain.user.entity.UserInterest;
 import com.webter.domain.user.repository.OAuthIdentityRepository;
 import com.webter.domain.user.repository.UserInterestRepository;
 import com.webter.domain.user.repository.UserRepository;
+import com.webter.domain.user.validation.PublicIdPolicy;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,8 @@ public class MemberService {
 	private final OAuthIdentityRepository identities;
 
 	private final UserInterestRepository interests;
+
+	private final UsernameChanges usernameChanges;
 
 	/** 이미 가입한 구글 계정이면 회원을 돌려준다. 없으면 비어 있다(온보딩이 필요한 신규 사용자). */
 	@Transactional(readOnly = true)
@@ -42,12 +45,12 @@ public class MemberService {
 				.stream()
 				.map(UserInterest::getCategory)
 				.map(category -> category.getCode())
-				.toList()));
+				.toList(), usernameChanges.statusOf(userId)));
 	}
 
 	@Transactional(readOnly = true)
 	public boolean isUsernameAvailable(String username) {
-		return !users.existsByUsernameIgnoreCase(username);
+		return !users.existsByUsernameIgnoreCase(PublicIdPolicy.normalize(username));
 	}
 
 }

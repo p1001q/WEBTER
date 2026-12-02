@@ -18,6 +18,7 @@ import com.webter.domain.user.repository.UserConsentRepository;
 import com.webter.domain.user.repository.UserInterestRepository;
 import com.webter.domain.user.repository.UserRepository;
 import com.webter.domain.user.validation.NicknamePolicy;
+import com.webter.domain.user.validation.PublicIdPolicy;
 import com.webter.global.exception.BusinessException;
 import com.webter.global.security.SessionPrincipal;
 import java.util.EnumMap;
@@ -57,7 +58,7 @@ public class SignupService {
 	public User signup(SessionPrincipal.PendingSignup pending, SignupRequest request) {
 		List<PolicyDocument> agreed = validateConsents(request.consents());
 		List<Category> selected = categories.resolveActive(request.interests());
-		String username = request.username() == null ? generateUsername() : request.username();
+		String username = request.username() == null ? generateUsername() : PublicIdPolicy.normalize(request.username());
 		if (request.username() != null && users.existsByUsernameIgnoreCase(username)) {
 			throw new BusinessException(UserErrorCode.USERNAME_DUPLICATED);
 		}

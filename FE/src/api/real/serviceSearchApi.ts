@@ -1,51 +1,193 @@
 import { getJson } from "../auth/http";
-import type { CategoryId } from "../types";
-import { ID_BY_CODE } from "./codes";
-import type { BackendServicePage } from "./serviceApi";
+import type { FilterState } from "@/domain/filter";
+import type { CategoryId, Service, User } from "../types";
+import {
+  CODE_BY_ID,
+  DEVICE_CODE,
+  ID_BY_CODE,
+  LANG_CODE,
+  PRICE_CODE,
+  PROJECT_TYPE_CODE,
+} from "./codes";
+import { makersOf, mapService, type BackendServicePage } from "./serviceApi";
+
+export type SearchSort = "rel" | "pop" | "new";
+
+/** 서버에 보내는 검색 조건. 검색어·필터·정렬이 모두 서버 조회의 조건이다 */
+export interface ServiceSearchQuery {
+  q: string;
+  filter: FilterState;
+  /** 모바일에서 「모바일 지원 서비스만 보기」를 켠 상태 */
+  mobileOnly: boolean;
+  sort: SearchSort;
+}
+
+/** 한 번에 받아 오는 검색 결과 수. 다음 결과는 「더 보기」로 이어서 받는다 */
+export const SEARCH_PAGE_SIZE = 20;
+
+const SORT_CODE: Record<SearchSort, string> = {
+  rel: "RELEVANCE",
+  pop: "POPULAR",
+  new: "LATEST",
+};
+
+const pick = <K extends string>(
+  keys: readonly K[],
+  codes: Record<string, string>,
+) => keys.flatMap((k) => (codes[k] ? [codes[k]] : []));
+
+/** 검색 조건을 `/api/services` 의 쿼리 문자열로 바꾼다. 앞의 항목 안은 OR, 항목 사이는 AND 다 */
+export function searchParams(query: ServiceSearchQuery, page: number) {
+  const { q, filter: f, sort } = query;
+  const params = new URLSearchParams({
+    q,
+    sort: SORT_CODE[sort],
+    page: String(page),
+    size: String(SEARCH_PAGE_SIZE),
+  });
+  const set = (name: string, values: string[]) => {
+    if (values.length) params.set(name, values.join(","));
+  };
+  set(
+    "category",
+    f.cats.flatMap((c) => CODE_BY_ID[c as CategoryId] ?? []),
+  );
+  set("type", pick(f.type, PROJECT_TYPE_CODE));
+  set("device", pick(deviceFilter(query).devices, DEVICE_CODE));
+  set("price", pick(f.price, PRICE_CODE));
+  set(
+    "registrant",
+    f.owner.flatMap((o) =>
+      o === "team" ? ["TEAM"] : o === "solo" ? ["INDIVIDUAL"] : [],
+    ),
+  );
+  set("language", pick(f.langs, LANG_CODE));
+  set(
+    "availability",
+    f.use.flatMap((u) =>
+      u === "live" ? ["AVAILABLE"] : u === "stop" ? ["UNAVAILABLE"] : [],
+    ),
+  );
+  return params;
+}
 
 /**
- * 서비스 검색 결과의 순서와 구성. 앞의 directCount개는 이름·소개·설명·태그·카테고리 이름과 직접 일치한 서비스이고,
- * 나머지는 검색어의 표현과 연결된 카테고리(mappedCats)로만 찾은 서비스다.
+ * 기기 조건. 모바일 지원만 보기는 「고른 기기 중 하나 AND 모바일 지원」이다. 서버는 기기 조건 하나만 받으므로
+ * 모바일을 고르지 않은 채 켜져 있으면 고른 기기로 찾고 모바일 지원 여부는 받은 결과에서 걸러낸다.
  */
-export interface ServiceSearchResult {
-  ids: string[];
-  directCount: number;
+function deviceFilter({ filter: f, mobileOnly }: ServiceSearchQuery) {
+  if (!mobileOnly) return { devices: f.devices, mobileCheck: false };
+  if (!f.devices.length || f.devices.includes("mobile"))
+    return { devices: ["mobile"], mobileCheck: false };
+  return { devices: f.devices, mobileCheck: true };
+}
+
+/** 서버가 준 검색 결과 한 페이지. 서비스는 서버 응답 그대로이고 직접 일치와 표현 연결로 나뉘어 있다 */
+export interface ServiceSearchPage {
+  /** 직접 일치한 서비스(서버 순서) */
+  direct: Service[];
+  /** 검색어의 표현으로 연결한 카테고리로만 찾은 서비스(서버 순서) */
+  mapped: Service[];
+  makers: User[];
+  page: number;
+  /** 조건에 맞는 서버의 전체 서비스 수. 다음 페이지가 있는지 판단하는 데 쓴다 */
+  total: number;
   mappedCats: CategoryId[];
+  /** 받은 서비스 중 일부를 화면에서 걸렀는지(모바일 지원만 보기). 걸렀다면 화면 개수는 total 이 아니다 */
+  filtered: boolean;
 }
 
-const PAGE_SIZE = 100;
-/** 한 번에 모으는 검색 결과의 상한(목록·필터를 화면에서 처리하는 동안의 안전장치) */
-const MAX_RESULTS = 1000;
-
-/** 백엔드 검색 결과(관련도순) 페이지를 모아 서비스 id 순서와 구성으로 바꾼다 */
-export async function searchServices(
-  q: string,
-  get: <T>(path: string) => Promise<T> = getJson,
-): Promise<ServiceSearchResult> {
-  const pages: BackendServicePage[] = [];
-  for (let page = 0; page * PAGE_SIZE < MAX_RESULTS; page++) {
-    const params = new URLSearchParams({
-      q,
-      page: String(page),
-      size: String(PAGE_SIZE),
-    });
-    const data = await get<BackendServicePage>(`/api/services?${params}`);
-    pages.push(data);
-    if ((page + 1) * PAGE_SIZE >= data.total) break;
-  }
-  return toSearchResult(pages);
-}
-
-export function toSearchResult(
-  pages: readonly BackendServicePage[],
-): ServiceSearchResult {
-  const ids = pages.flatMap((p) => p.items.map((s) => s.id));
-  const search = pages[0]?.search;
+/**
+ * 응답을 직접 일치와 표현 연결로 먼저 나눈 뒤(서버 정렬에서 앞의 directTotal개가 직접 일치, 위치는 페이지를 이은 순번)
+ * 화면에서 거를 항목이 있으면 두 묶음에 각각 적용한다. 거른 뒤에 구분하면 직접 일치가 빠질 때 구분이 어긋난다.
+ */
+export function toSearchPage(
+  data: BackendServicePage,
+  mobileCheck = false,
+): ServiceSearchPage {
+  const directTotal = data.search?.directTotal ?? data.total;
+  const start = data.page * data.size;
+  const keep = (s: BackendServicePage["items"][number]) =>
+    !mobileCheck || s.devices.includes("MOBILE");
+  const direct = data.items.filter(
+    (s, i) => start + i < directTotal && keep(s),
+  );
+  const mapped = data.items.filter(
+    (s, i) => start + i >= directTotal && keep(s),
+  );
   return {
-    ids,
-    directCount: Math.min(search?.directTotal ?? ids.length, ids.length),
-    mappedCats: (search?.mappedCategories ?? []).flatMap((c) =>
+    direct: direct.map(mapService),
+    mapped: mapped.map(mapService),
+    makers: [...direct, ...mapped].flatMap(makersOf),
+    page: data.page,
+    total: data.total,
+    mappedCats: (data.search?.mappedCategories ?? []).flatMap((c) =>
       ID_BY_CODE[c] ? [ID_BY_CODE[c]] : [],
     ),
+    filtered: mobileCheck,
   };
 }
+
+/** 서버 검색 결과 한 페이지(0부터)를 받는다 */
+export async function fetchSearchPage(
+  query: ServiceSearchQuery,
+  page: number,
+  get: <T>(path: string, cancel?: AbortSignal) => Promise<T> = getJson,
+  cancel?: AbortSignal,
+): Promise<ServiceSearchPage> {
+  const data = await get<BackendServicePage>(
+    `/api/services?${searchParams(query, page)}`,
+    cancel,
+  );
+  return toSearchPage(data, deviceFilter(query).mobileCheck);
+}
+
+/** 지금까지 받은 결과 */
+export interface ServiceSearchResults {
+  direct: Service[];
+  mapped: Service[];
+  /** 서버의 전체 수(다음 페이지 판단용) */
+  total: number;
+  mappedCats: CategoryId[];
+  /** 마지막으로 받은 페이지 번호 */
+  page: number;
+  filtered: boolean;
+}
+
+/** 첫 페이지 */
+export const startResults = (p: ServiceSearchPage): ServiceSearchResults => ({
+  direct: p.direct,
+  mapped: p.mapped,
+  total: p.total,
+  mappedCats: p.mappedCats,
+  page: p.page,
+  filtered: p.filtered,
+});
+
+/** 다음 페이지를 이어 붙인다. 페이지 사이에 순서가 밀려 겹친 서비스는 한 번만 둔다 */
+export function appendResults(
+  prev: ServiceSearchResults,
+  p: ServiceSearchPage,
+): ServiceSearchResults {
+  const seen = new Set([...prev.direct, ...prev.mapped].map((s) => s.id));
+  const fresh = (list: Service[]) => list.filter((s) => !seen.has(s.id));
+  return {
+    ...prev,
+    direct: [...prev.direct, ...fresh(p.direct)],
+    mapped: [...prev.mapped, ...fresh(p.mapped)],
+    total: p.total,
+    mappedCats: p.mappedCats,
+    page: p.page,
+    filtered: p.filtered,
+  };
+}
+
+/** 더 받을 결과가 있는지(서버가 아는 전체 수 기준) */
+export const hasMoreResults = (r: ServiceSearchResults) =>
+  (r.page + 1) * SEARCH_PAGE_SIZE < r.total;
+
+/** 툴바에 보일 결과 수. 화면에서 걸렀고 더 받을 페이지가 있으면 아직 알 수 없다(null) */
+export const shownCount = (r: ServiceSearchResults): number | null => {
+  if (!r.filtered) return r.total;
+  return hasMoreResults(r) ? null : r.direct.length + r.mapped.length;
+};

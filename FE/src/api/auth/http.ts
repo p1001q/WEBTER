@@ -23,16 +23,54 @@ const kindOf = (status: number): ApiErrorKind =>
 /** 응답이 이 시간 안에 오지 않으면 네트워크 오류로 본다(세션 확인이 멈춰 화면이 비지 않게) */
 const REQUEST_TIMEOUT_MS = 10_000;
 
-async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * 시간 제한과 호출한 쪽의 취소 신호를 하나로 묶는다. `AbortSignal.any` 는 Safari 17.4 이전에는 없으므로
+ * 없으면 AbortController 로 직접 잇는다. 이미 취소된 신호는 바로 취소하고, 끝나면 달아 둔 리스너를 뗀다.
+ * 취소 신호가 없으면 기존처럼 시간 제한만 쓴다.
+ */
+export function withTimeout(
+  cancel: AbortSignal | undefined,
+  ms = REQUEST_TIMEOUT_MS,
+): { signal: AbortSignal; release: () => void } {
+  const timeout = AbortSignal.timeout(ms);
+  if (!cancel) return { signal: timeout, release: () => {} };
+  if (typeof AbortSignal.any === "function")
+    return { signal: AbortSignal.any([cancel, timeout]), release: () => {} };
+  const ctl = new AbortController();
+  const abort = (from: AbortSignal) => () => ctl.abort(from.reason);
+  const onCancel = abort(cancel);
+  const onTimeout = abort(timeout);
+  if (cancel.aborted) ctl.abort(cancel.reason);
+  else if (timeout.aborted) ctl.abort(timeout.reason);
+  else {
+    cancel.addEventListener("abort", onCancel, { once: true });
+    timeout.addEventListener("abort", onTimeout, { once: true });
+  }
+  return {
+    signal: ctl.signal,
+    release: () => {
+      cancel.removeEventListener("abort", onCancel);
+      timeout.removeEventListener("abort", onTimeout);
+    },
+  };
+}
+
+async function send<T>(
+  path: string,
+  init: RequestInit = {},
+  cancel?: AbortSignal,
+): Promise<T> {
   let res: Response;
+  const guard = withTimeout(cancel);
   try {
     // 세션 쿠키를 주고받는다. 백엔드의 CORS 허용 도메인에 이 사이트가 들어 있어야 한다
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
       credentials: "include",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: guard.signal,
     });
   } catch {
+    guard.release();
     throw new ApiError("network");
   }
   let body: Envelope<T> | null = null;
@@ -40,6 +78,9 @@ async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
     body = (await res.json()) as Envelope<T>;
   } catch {
     // 본문이 없거나 JSON 이 아니면 상태 코드로만 판단한다
+  } finally {
+    // 본문까지 읽은 뒤에 취소·시간 제한 리스너를 뗀다
+    guard.release();
   }
   if (!res.ok || !body?.success) {
     const kind = kindOf(res.status);
@@ -53,7 +94,9 @@ async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body.data;
 }
 
-export const getJson = <T>(path: string) => send<T>(path);
+/** `cancel` 을 넘기면 화면이 바뀔 때 요청을 취소할 수 있다 */
+export const getJson = <T>(path: string, cancel?: AbortSignal) =>
+  send<T>(path, {}, cancel);
 
 /** 상태를 바꾸는 요청. 요청마다 CSRF 토큰을 새로 받아 헤더에 싣는다 */
 async function mutate<T>(

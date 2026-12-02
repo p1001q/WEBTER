@@ -391,7 +391,14 @@ export function WtProvider({
           s.status === "MEMBER" ? memberToUser(s.member) : null,
         );
         if (!live) return;
-        setUsers(r.users);
+        // 복원 응답을 지금의 사용자 맵에 합친다. 서버가 알려 준 회원(본인)은 응답이 우선이고,
+        // 그 사이 검색 결과로 채택한 공개 제작자는 남긴다(서비스는 남는데 제작자만 사라지지 않게)
+        const previousMe = meIdRef.current;
+        setUsers((prev) => {
+          const kept = { ...prev };
+          if (previousMe) delete kept[previousMe];
+          return { ...kept, ...r.users };
+        });
         applySession(r.session);
         if (s.status === "MEMBER") {
           // 공개 목록에 없는 내 서비스(비공개 상태 등)도 내 서비스 관리·마이페이지에 보이게 한다
@@ -492,6 +499,17 @@ export function WtProvider({
         if (toApiError(e).kind === "notFound")
           setServices((l) => l.filter((x) => x.id !== sid));
       }
+    },
+    adoptServices: (found, makers) => {
+      setServices((l) => {
+        const have = new Set(l.map((x) => x.id));
+        const added = found.filter((x) => !have.has(x.id));
+        return added.length ? [...l, ...added] : l;
+      });
+      setUsers((prev) => ({
+        ...Object.fromEntries(makers.map((u) => [u.id, u])),
+        ...prev,
+      }));
     },
     respondInvite: realAuth
       ? (id, accept) => void realNotifications.respond(id, accept)

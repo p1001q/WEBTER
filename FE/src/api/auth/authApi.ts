@@ -1,6 +1,6 @@
 import { normalizeContactEmail } from "@/domain/contactEmail";
 import { mapProfileLinks } from "@/domain/profileLinks";
-import type { CategoryId, PolicyVersion, User } from "../types";
+import type { CategoryId, PolicyVersion, User, UsernameChange } from "../types";
 import { CODE_BY_ID, ID_BY_CODE } from "../real/codes";
 import { uploadDataUrl } from "../real/imageUpload";
 import { API_BASE } from "./config";
@@ -15,6 +15,8 @@ export interface BackendMember {
   bio: string;
   links: { kind: string; url: string }[];
   contactEmail?: string | null;
+  /** 공개 아이디 변경 한도. 서버가 아직 보내지 않으면 없다 */
+  usernameChange?: UsernameChange | null;
   role: "USER" | "ADMIN";
   accountStatus: string;
   profileModerated: boolean;
@@ -36,6 +38,7 @@ export function memberToUser(m: BackendMember): User {
     bio: m.bio ?? "",
     email: m.email ?? undefined,
     contactEmail: m.contactEmail ?? null,
+    usernameChange: m.usernameChange ?? undefined,
     avatarImg: m.avatarUrl ?? null,
     role: m.role,
     profileModerated: m.profileModerated,
