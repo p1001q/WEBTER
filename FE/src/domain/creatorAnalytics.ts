@@ -1,0 +1,431 @@
+/**
+ * 개인 제작자 분석 대시보드(P1-4)의 응답 형식과 표시 규칙. 화면 코드가 아닌 순수 함수만 둔다.
+ * 값이 null이면 "값 없음"이고 0은 실제 0건이다. 미수집·집계 중·계산 불가를 0으로 바꿔 보이지 않는다.
+ */
+
+export type Status =
+  "READY" | "AGGREGATING" | "NOT_COLLECTED" | "PARTIAL" | "UNAVAILABLE";
+
+export interface Figure {
+  status: Status;
+  value: number | null;
+  reason: string | null;
+}
+export interface Rate {
+  status: Status;
+  numerator: number | null;
+  denominator: number | null;
+  rate: number | null;
+}
+export interface Coverage {
+  status: Status;
+  days: number;
+  readyDays: number;
+  aggregatingDays: number;
+  notCollectedDays: number;
+}
+export interface Metrics {
+  coverage: Coverage;
+  official: { views: number; launches: number };
+  detail: {
+    detailVisitors: Figure;
+    uvMethod: string;
+    detailVisitSessions: Figure;
+    launchSessions: Figure;
+    observedLaunches: Figure;
+    firstValidLaunchPairsByPath: Record<string, Figure>;
+    cardDirectConversion: Rate;
+    viaDetailConversion: Rate;
+    launchObservedShare: Rate;
+  };
+}
+export interface ReactionCount {
+  added: number;
+  cancelled: number;
+}
+export interface Snapshot {
+  metrics: Metrics;
+  reactions: {
+    recommend: ReactionCount;
+    notRecommend: ReactionCount;
+    save: ReactionCount;
+    review: ReactionCount;
+  };
+  impressions: { impressionEvents: Figure; detailTransition: Rate };
+  visitors: { total: Figure; newVisitors: Figure; returningVisitors: Figure };
+  sources: {
+    status: Status;
+    rows: { source: string; events: number; visitors: number }[];
+  };
+}
+export interface DayRow {
+  day: string;
+  detailStatus: Status;
+  views: number;
+  launches: number;
+  recommend: number;
+  notRecommend: number;
+  save: number;
+  review: number;
+  detailVisits: number | null;
+  detailVisitors: number | null;
+}
+export interface Bucket {
+  key: number;
+  views: number;
+  launches: number;
+}
+export interface Marker {
+  serviceId: number;
+  serviceName: string;
+  versionId: number;
+  version: string;
+  title: string;
+  at: string;
+  date: string;
+}
+export interface TargetService {
+  id: number;
+  name: string;
+  visibility: string;
+}
+export interface TargetCollection {
+  id: number;
+  title: string;
+  visibility: string;
+  serviceCount: number;
+  othersServiceCount: number;
+}
+export interface Targets {
+  services: TargetService[];
+  collections: TargetCollection[];
+  hasTeamAssets: boolean;
+}
+export interface CollectionPart {
+  collectionId: number;
+  title: string;
+  visibility: string;
+  likesTotal: number;
+  newLikes: number;
+  previousNewLikes: number;
+  serviceClicks: number;
+  previousServiceClicks: number;
+  clickStatus: Status;
+  viewsStatus: Status;
+  detailViews: number | null;
+  detailVisitors: number | null;
+  detailVisitorsReason: string | null;
+  savesStatus: string;
+  items: {
+    serviceId: number;
+    name: string;
+    mine: boolean;
+    viaClicks: number;
+    previousViaClicks: number;
+  }[];
+  dailyClicks: { day: string; clicks: number }[];
+  coverage: Coverage;
+}
+export interface Period {
+  from: string;
+  to: string;
+  days: number;
+}
+export interface Dashboard {
+  scope: "SERVICES" | "COLLECTION";
+  period: Period;
+  previousPeriod: Period;
+  targets: TargetService[];
+  current: Snapshot | null;
+  previous: Snapshot | null;
+  series: {
+    daily: DayRow[];
+    distribution: {
+      weekday: Bucket[];
+      hourly: Bucket[];
+      hourlyPartial: boolean;
+    };
+  } | null;
+  perService: {
+    serviceId: number;
+    name: string;
+    views: number;
+    launches: number;
+    reactionsAdded: number;
+    detailVisits: number | null;
+  }[];
+  versionMarkers: Marker[];
+  collection: CollectionPart | null;
+  generatedAt: string;
+  lastAggregatedAt: string | null;
+}
+export interface Delta {
+  before: number;
+  after: number;
+  diff: number;
+  pct: number | null;
+}
+export interface VersionCompare {
+  versionId: number;
+  version: string;
+  title: string;
+  changedAt: string;
+  changeDate: string;
+  windowDays: number;
+  comparable: boolean;
+  reason: string | null;
+  before: { from: string; to: string } | null;
+  after: { from: string; to: string } | null;
+  changes: Record<string, Delta>;
+  otherVersionsInWindows: number;
+}
+
+export const PRESETS = [7, 30, 90] as const;
+export const DEFAULT_DAYS = 30;
+export const MAX_RANGE_DAYS = 366;
+
+const DAY_MS = 86_400_000;
+
+/** KST(UTC+9) 기준 오늘 날짜(yyyy-mm-dd). 브라우저 시간대와 무관하다. */
+export function kstToday(now: number = Date.now()): string {
+  return new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+export function shiftDate(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** 오늘까지 포함한 최근 N일 */
+export function presetRange(days: number, now?: number) {
+  const to = kstToday(now);
+  return { from: shiftDate(to, -(days - 1)), to };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (s: string) =>
+  DATE.test(s) && shiftDate(s, 0) === s && !Number.isNaN(Date.parse(s));
+
+/** 사용자 지정 기간 검증. 오류 문구가 없으면 사용할 수 있다. */
+export function rangeError(
+  from: string,
+  to: string,
+  now?: number,
+): string | null {
+  if (!isDate(from) || !isDate(to))
+    return "시작일과 종료일을 모두 입력해 주세요.";
+  if (to < from) return "종료일이 시작일보다 앞설 수 없어요.";
+  if (to > kstToday(now)) return "종료일은 오늘(KST)까지만 선택할 수 있어요.";
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
+  if (days > MAX_RANGE_DAYS)
+    return `기간은 최대 ${MAX_RANGE_DAYS}일까지 선택할 수 있어요.`;
+  return null;
+}
+
+/** 직전 동일 길이 기간 */
+export function previousRange(from: string, to: string) {
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
+  const pTo = shiftDate(from, -1);
+  return { from: shiftDate(pTo, -(days - 1)), to: pTo };
+}
+
+export const STATUS_LABEL: Record<Status, string> = {
+  READY: "집계 완료",
+  AGGREGATING: "집계 중",
+  NOT_COLLECTED: "미수집",
+  PARTIAL: "일부 기간만 수집",
+  UNAVAILABLE: "계산 불가",
+};
+
+export const fmtCount = (n: number) => n.toLocaleString("ko-KR");
+
+/** 값이 없으면 숫자 대신 상태 문구. 0은 "0"으로 보인다. */
+export function figureText(f: Figure | null | undefined): string {
+  if (!f) return "미수집";
+  if (f.value === null) return STATUS_LABEL[f.status] ?? "미수집";
+  return fmtCount(f.value);
+}
+
+export function rateText(r: Rate | null | undefined): string {
+  if (!r) return "미수집";
+  if (r.numerator === null || r.denominator === null)
+    return STATUS_LABEL[r.status] ?? "미수집";
+  if (r.rate === null) return "해당 없음";
+  return `${(Math.round(r.rate * 1000) / 10).toFixed(1)}%`;
+}
+
+export function rateBasis(r: Rate | null | undefined): string {
+  return r && r.numerator !== null && r.denominator !== null
+    ? `${fmtCount(r.numerator)} / ${fmtCount(r.denominator)}`
+    : "";
+}
+
+/** 직전 기간 대비 변화. 어느 한쪽이 숫자가 아니거나 기준값이 0이면 변화율을 계산하지 않는다. */
+export function changeText(
+  cur: number | null | undefined,
+  prev: number | null | undefined,
+): string {
+  if (cur == null || prev == null || prev === 0) return "-";
+  const pct = Math.round(((cur - prev) / prev) * 1000) / 10;
+  return `${pct > 0 ? "+" : ""}${pct}%`;
+}
+
+/** 상태 문구가 필요한 상세 지표인지(집계 완료가 아닌 경우) */
+export const statusNote = (s: Status): string | null =>
+  s === "READY" ? null : STATUS_LABEL[s];
+
+export const PATH_LABEL: Record<string, string> = {
+  CARD_DIRECT: "카드에서 바로 이용",
+  VIA_DETAIL: "상세 확인 후 이용",
+  OTHER: "기타",
+  UNKNOWN: "미확인",
+};
+
+export const SOURCE_LABEL: Record<string, string> = {
+  direct: "직접 접속",
+  home: "홈",
+  trending: "트렌딩",
+  popular: "인기",
+  latest: "최신",
+  category: "카테고리",
+  search: "검색",
+  collection: "모음터",
+  profile: "프로필",
+  team: "팀",
+  similar: "비슷한 서비스",
+  saved: "저장한 서비스",
+  google: "구글",
+  naver: "네이버",
+  instagram: "인스타그램",
+  youtube: "유튜브",
+  x: "X",
+  messenger: "메신저",
+  external: "기타 외부",
+};
+
+/** 이용 경로 비중(최초 유효 이용 쌍). 분모는 네 경로 합이며 전환율 분모와 다르다. 값이 없으면 null. */
+export function pathShares(
+  paths: Record<string, Figure> | undefined,
+): { key: string; count: number; share: number }[] | null {
+  if (!paths) return null;
+  const keys = ["CARD_DIRECT", "VIA_DETAIL", "OTHER", "UNKNOWN"];
+  const vals = keys.map((k) => paths[k]);
+  if (vals.some((v) => !v || v.value === null)) return null;
+  const total = vals.reduce((s, v) => s + (v!.value ?? 0), 0);
+  return keys.map((key, i) => {
+    const count = vals[i]!.value ?? 0;
+    return { key, count, share: total === 0 ? 0 : count / total };
+  });
+}
+
+export interface MetricHelp {
+  name: string;
+  numerator: string;
+  denominator: string;
+  source: string;
+}
+
+/** 화면 도움말: 지표 정의(분자·분모·원천) */
+export const METRIC_HELP: MetricHelp[] = [
+  {
+    name: "상세 조회(공식)",
+    numerator: "집계에 포함된 상세 조회 수",
+    denominator: "-",
+    source:
+      "서비스 조회 기록. 분석 동의와 무관한 전체 성과이며 본인·팀원 조회와 제한 건은 제외",
+  },
+  {
+    name: "이용하기 클릭(공식)",
+    numerator: "집계에 포함된 이용하기 버튼 클릭 수",
+    denominator: "-",
+    source:
+      "서비스 이용 기록. 외부 서비스에 실제로 접속하거나 가입에 성공했다는 뜻이 아닙니다",
+  },
+  {
+    name: "순방문자 · 신규 · 재방문",
+    numerator:
+      "순방문자: 상세 방문 행위자 수(중복 제거). 신규: 기간 시작 전 방문 기록이 없는 순방문자. 재방문: 있는 순방문자",
+    denominator: "-",
+    source:
+      "분석 동의한 방문자의 상세 방문. 선택한 서비스 전체에서 중복을 제거하며 날짜별 값을 더하지 않습니다. 보관 범위를 넘는 기간은 계산하지 않습니다",
+  },
+  {
+    name: "카드 노출 · 상세 이동률",
+    numerator: "노출이 있은 뒤 같은 세션에서 상세를 방문한 (세션, 서비스) 쌍",
+    denominator: "카드 노출이 있던 (세션, 서비스) 쌍",
+    source: "분석 동의한 방문자. 카드가 면적 50% 이상 1초 이상 보이면 노출",
+  },
+  {
+    name: "상세 방문 후 이용하기 전환율",
+    numerator: "상세 방문 뒤 최초 유효 이용하기를 클릭한 (세션, 서비스) 쌍",
+    denominator: "상세 방문이 있는 (세션, 서비스) 쌍",
+    source:
+      "분석 동의한 방문자. 같은 세션·서비스의 첫 유효 클릭만 센 값으로 공식 클릭 수와 다릅니다",
+  },
+  {
+    name: "카드 직접 이용 전환율",
+    numerator: "상세 방문 없이 카드에서 최초 유효 이용한 (세션, 서비스) 쌍",
+    denominator: "카드 노출이 있던 (세션, 서비스) 쌍",
+    source: "분석 동의한 방문자",
+  },
+  {
+    name: "이용 경로 비중",
+    numerator: "경로별 최초 유효 이용 쌍 수(카드 직접·상세 경유·기타·미확인)",
+    denominator: "네 경로 합계",
+    source:
+      "분석 동의한 방문자. 상세를 본 뒤 목록으로 돌아와 카드에서 눌러도 상세 경유로 봅니다. 기타·미확인은 두 유형에 넣지 않습니다",
+  },
+  {
+    name: "분석 포괄 비율",
+    numerator: "분석 세션이 연결된 공식 이용하기 클릭 수",
+    denominator: "공식 이용하기 클릭 수",
+    source: "동의 기반 수치가 전체 중 얼마나 포괄하는지 보는 값",
+  },
+  {
+    name: "추천 · 비추천 · 저장 · 리뷰",
+    numerator: "기간 안 신규 횟수(취소는 따로 표시)",
+    denominator: "-",
+    source:
+      "반응 이력. 현재 유효한 반응 수가 아니라 기간 안 신규·취소 횟수입니다",
+  },
+  {
+    name: "유입 경로",
+    numerator: "경로별 상세 방문 수와 경로 안 순방문자 수",
+    denominator: "-",
+    source:
+      "분석 동의한 방문자. 경로별 순방문자는 경로 간에 더할 수 없고 모음터 경유는 경로로만 보이며 합계에 다시 더하지 않습니다",
+  },
+  {
+    name: "일별 · 요일별 · 시간대별",
+    numerator: "공식 조회와 이용하기 클릭 수(한국 시간 기준)",
+    denominator: "-",
+    source:
+      "서비스 조회·이용 기록. 일별 상세 방문은 집계 상태에 따라 값이 없을 수 있습니다",
+  },
+];
+
+export const BASIC_NOTICES = [
+  "이용하기 클릭은 외부 서비스에 실제로 접속하거나 가입에 성공했다는 뜻이 아닙니다.",
+  "미수집·집계 중은 0건이 아닙니다. 수집 기록이 없는 기간은 미수집, 오늘이나 아직 집계되지 않은 날은 집계 중으로 표시합니다.",
+  "공식 지표는 분석 동의와 무관한 전체 성과이고, 동의 기반 지표는 분석에 동의한 방문자만의 값입니다.",
+  "비교 기간은 선택한 기간과 같은 길이의 바로 앞 기간입니다. 모든 날짜는 한국 시간(KST) 기준입니다.",
+];
+
+export const VERSION_WINDOWS = [7, 14, 30] as const;
+
+export const VERSION_REASON: Record<string, string> = {
+  AFTER_PERIOD_NOT_COMPLETE:
+    "변경 이후 기간이 아직 다 지나지 않아 같은 길이로 비교할 수 없어요.",
+  BEFORE_SERVICE_CREATED:
+    "변경 이전 기간에 서비스 등록 전 날짜가 포함돼 같은 길이로 비교할 수 없어요.",
+};
+
+export const VERSION_METRIC_LABEL: Record<string, string> = {
+  views: "상세 조회",
+  launches: "이용하기 클릭",
+  recommend: "신규 추천",
+  notRecommend: "신규 비추천",
+  save: "신규 저장",
+  review: "신규 리뷰",
+};
