@@ -1,6 +1,6 @@
 # WEBTER 백엔드
 
-Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18이 있습니다. 2026-12-03 develop 3047acb 기준이며 P1 제품 정책 확정과 신규 API 구현은 별개입니다. P1 예정 범위는 문서 마지막과 PM/docs/P1_개발인계.md를 참고합니다.
+Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18(P1 병합분은 V19 이후)이 있습니다. 2026-12-03 develop 3047acb 기준이며 P1 제품 정책 확정과 신규 API 구현은 별개입니다. P1 예정 범위는 문서 마지막과 PM/docs/P1_개발인계.md를 참고합니다.
 
 ## 실행 환경
 
@@ -331,6 +331,35 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 서비스·리뷰 등 업무 API 연결, 프로필 사진 업로드(이미지 S3 연동과 함께), 아이디 변경 이력·횟수 제한 적용.
 - 새 마이그레이션이 필요한 변경: 아이디 변경 이력 테이블.
 
+
+## 소통터·비공개 문의 API (V26~V29)
+
+게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 소통터·일반 문의 쓰기가 거절되고 제재 이의 제기 경로만 쓴다.
+
+| 메서드 | 경로 | 용도·접근 |
+|---|---|---|
+| GET | `/api/community/posts?board=USER\|DEVELOPER\|SUGGESTION&q&sort=latest\|reactions&cursor&limit` | 포스트잇 카드 목록(공개만). 비회원 가능 |
+| GET | `/api/community/posts/{id}` | 상세(본문·이미지·반응·투표 집계·관련 서비스·출시 카드·공식 답변). 비공개 글은 작성자만 |
+| POST·PUT·DELETE | `/api/community/posts[/{id}]` | 작성(회원당 하루 5개, 제목 60·본문 5000·이미지 5)·수정·삭제. 게시판 유형은 못 바꾼다. 개발자 글은 첫 유효 투표 뒤 제목·본문·이미지 수정 불가, 공식 답변이 달린 건의는 삭제 불가 |
+| PUT·DELETE | `/api/community/posts/{id}/empathy` | 공감·취소(사용자 게시판·건의, 자기 글 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/launch-subscription` | 출시 알림 신청·취소(개발자 게시판, 발송 뒤 신규 신청 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/vote` | 사용 의향 투표 `YES\|CONDITIONAL\|NO`·취소(개발자 게시판, 자기 글 불가, 종료 후 불가). 개인별 선택은 어떤 응답에도 없다 |
+| POST | `/api/community/posts/{id}/poll/close` | 작성자의 투표 종료(재개 없음) |
+| GET·PUT·DELETE | `/api/community/posts/{id}/opinions[/mine]` | 의견 목록(최신순)·내 의견 저장(글별 1개, 300자)·삭제. 의견 받기 OFF·운영진 강제 OFF에는 새 의견·수정 불가 |
+| PUT | `/api/community/posts/{id}/opinion-setting` | 작성자의 의견 받기 ON/OFF |
+| POST·DELETE | `/api/community/posts/{id}/services[/{attachmentId}]` | 관련 서비스 첨부(회원당 글별 3개, 중복 불가)·제거(첨부자·글 작성자·운영진, 연결만 삭제) |
+| GET | `/api/community/my/launch-services`, `/my/launch-preview?postId=` | 출시 서비스 후보(내가 관리하는 공개·운영 중), 수신 인원 미리보기 |
+| POST | `/api/community/posts/{id}/launch` | 수동 출시 알림(글당 1회, 확인한 인원과 다르면 409, 같은 내용 재시도는 중복 없이 허용) |
+| POST·GET·PUT·DELETE | `/api/inquiries[/{id}]` | 비공개 문의 접수·내 목록·상세·답변 전 수정·취소 |
+| POST | `/api/inquiries/attachments` | multipart `file`. 비공개 첨부(장당 5MB, JPG·PNG·WebP는 파일 내용으로 판정, 하루 10장) |
+| GET | `/api/inquiries/{id}/attachments/{attachmentId}`, `/api/admin/inquiries/{id}/attachments/{attachmentId}` | 인증·권한(작성자/운영진)을 검사한 뒤 서버가 바이트를 내려준다. 저장소 주소·서명 주소는 노출하지 않는다 |
+| GET·POST | `/api/me/sanction`, `/api/me/sanction/appeals[/{id}]` | 본인 제재 내역·이의 제기 등록(답변 대기 1건·하루 3건)·답변 확인. 본인 것만 |
+| GET·POST | `/api/admin/inquiries`, `/{id}`, `/{id}/start`, `/{id}/answer` | 운영진 접수 목록·상세·처리 중 표시·답변(작성자에게 필수 알림 INQUIRY_ANSWER) |
+| PUT | `/api/admin/community/posts/{id}/opinions-disabled`, `/settings/opinions-disabled`, `/opinions/{id}/hidden`, `/suggestions/{id}/status`, `/suggestions/{id}/answer` | 글별·전체 의견 강제 비활성화, 의견 숨김/복구, 건의 상태 변경(작성자에게 선택형 알림 SUGGESTION_STATUS)·공식 답변. 모두 조치 이력을 남긴다 |
+
+- 신고 대상 `COMMUNITY_POST`·`COMMUNITY_OPINION`·`POST_SERVICE`(관련 서비스 첨부)를 `POST /api/reports`와 `/api/admin/reports`에 더했다. 이 대상은 신고가 쌓여도 자동 임시 비공개하지 않고 운영진 대기열로만 간다(정책: 신규 대상 임계값은 별도 검토).
+- 비공개 문의 첨부는 저장소의 `private/inquiries/` 경로에 두고 `uploads/`(공개 이미지) 경로와 섞지 않는다. 문의에 연결되지 않은 임시본·취소로 끊긴 첨부는 하루 뒤 정리 작업(`app.inquiry.cleanup-delay-ms`)이 저장소와 DB에서 지운다. 저장소의 공개 읽기 차단은 인프라 설정으로 별도 확인해야 한다.
+- 선택형 알림 `COMMUNITY_LAUNCH`·`POST_NEW_OPINION`·`SUGGESTION_STATUS`는 `NotificationDispatcher`로 발행하고 알림 클릭 시 `CommunityNotificationTargetAccess`가 최신 접근 권한을 확인한다.
 
 ## P1 최종 정책과 신규 API 구현 예정 — 2026-12-03
 

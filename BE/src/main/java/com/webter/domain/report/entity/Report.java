@@ -71,6 +71,15 @@ public class Report extends BaseCreatedEntity {
 	@Column(name = "target_collection_id")
 	private Long targetCollectionId;
 
+	@Column(name = "target_post_id")
+	private Long targetPostId;
+
+	@Column(name = "target_opinion_id")
+	private Long targetOpinionId;
+
+	@Column(name = "target_post_service_id")
+	private Long targetPostServiceId;
+
 	@Column(name = "reason_code", nullable = false, length = 40)
 	private String reasonCode;
 
@@ -137,6 +146,26 @@ public class Report extends BaseCreatedEntity {
 	public static Report forCollection(User reporter, Long collectionId, String reasonCode, String detail) {
 		Report report = new Report(reporter, ReportTargetType.COLLECTION, String.valueOf(collectionId), reasonCode, detail);
 		report.targetCollectionId = collectionId;
+		return report;
+	}
+
+	public static Report forCommunityPost(User reporter, Long postId, String reasonCode, String detail) {
+		Report report = new Report(reporter, ReportTargetType.COMMUNITY_POST, String.valueOf(postId), reasonCode, detail);
+		report.targetPostId = postId;
+		return report;
+	}
+
+	public static Report forCommunityOpinion(User reporter, Long opinionId, String reasonCode, String detail) {
+		Report report = new Report(reporter, ReportTargetType.COMMUNITY_OPINION, String.valueOf(opinionId), reasonCode,
+				detail);
+		report.targetOpinionId = opinionId;
+		return report;
+	}
+
+	public static Report forPostService(User reporter, Long attachmentId, String reasonCode, String detail) {
+		Report report = new Report(reporter, ReportTargetType.POST_SERVICE, String.valueOf(attachmentId), reasonCode,
+				detail);
+		report.targetPostServiceId = attachmentId;
 		return report;
 	}
 
