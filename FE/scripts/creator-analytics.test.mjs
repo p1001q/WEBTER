@@ -17,6 +17,8 @@ const {
   METRIC_HELP,
   BASIC_NOTICES,
   STATUS_LABEL,
+  campaignFigureText,
+  campaignRateText,
 } = h.load("domain/creatorAnalytics.ts");
 const { dashboardQuery } = h.load("api/real/creatorAnalyticsApi.ts");
 
@@ -178,4 +180,35 @@ test("도움말은 분자·분모·원천을 모두 갖고, 이용하기 클릭�
   assert.ok(BASIC_NOTICES.some((n) => /0건이 아닙니다/.test(n)));
   assert.equal(STATUS_LABEL.NOT_COLLECTED, "미수집");
   assert.equal(STATUS_LABEL.AGGREGATING, "집계 중");
+});
+
+test("캠페인 성과는 0건·미수집·계산 불가·해당 없음(모음터)을 서로 다르게 보인다", () => {
+  assert.equal(campaignFigureText(fig("READY", 0)), "0");
+  assert.equal(campaignFigureText(fig("READY", 1234)), "1,234");
+  assert.equal(campaignFigureText(fig("NOT_COLLECTED", null)), "미수집");
+  assert.equal(campaignFigureText(fig("AGGREGATING", null)), "집계 중");
+  assert.equal(campaignFigureText(fig("UNAVAILABLE", null)), "계산 불가");
+  assert.equal(campaignFigureText(fig("NOT_APPLICABLE", null)), "해당 없음");
+  assert.equal(campaignFigureText(null), "미수집");
+  const rate = (status, n, d, r) => ({
+    status,
+    numerator: n,
+    denominator: d,
+    rate: r,
+  });
+  assert.equal(campaignRateText(rate("READY", 1, 4, 0.25)), "25.0%");
+  assert.equal(campaignRateText(rate("READY", 0, 5, 0)), "0.0%");
+  assert.equal(campaignRateText(rate("READY", 0, 0, null)), "해당 없음");
+  assert.equal(
+    campaignRateText(rate("UNAVAILABLE", null, null, null)),
+    "계산 불가",
+  );
+  assert.equal(
+    campaignRateText(rate("NOT_APPLICABLE", null, null, null)),
+    "해당 없음",
+  );
+  assert.equal(
+    campaignRateText(rate("NOT_COLLECTED", null, null, null)),
+    "미수집",
+  );
 });

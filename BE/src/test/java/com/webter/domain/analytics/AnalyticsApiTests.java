@@ -188,12 +188,23 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long col = collection(owner, team, "PUBLIC", "NORMAL");
 		long svc = createTeamService(team, owner, "https://example.com/an5").getId();
 		String q = "?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now();
-		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(owner))).andExpect(status().isOk());
-		// 일반 팀원은 팀 모음터 리포트를 볼 수 없지만 팀 서비스 리포트는 볼 수 있다
+		// P1-Q202: 팀 소유 서비스·모음터의 상세 분석은 보류라 소유자·관리자·팀원 모두 대상이 없는 것과 같은 응답을 받는다
+		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
-		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(member))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(stranger))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q)).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/analytics/services/metrics?serviceIds=" + svc + "&from=" + LocalDate.now().minusDays(1) + "&to="
+				+ LocalDate.now()).with(as(owner))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/analytics/TEAM/" + team + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
+		// 개인 소유 서비스·모음터는 소유자만 볼 수 있다
+		long personalSvc = createService(owner, "https://example.com/an5-personal").getId();
+		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(owner))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
+		long personalCol = collection(owner, null, "PUBLIC", "NORMAL");
+		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(owner))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		// 개인 프로필은 본인만
 		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(owner))).andExpect(status().isOk());

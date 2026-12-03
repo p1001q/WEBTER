@@ -18,6 +18,12 @@ export const TAG_FETCH_LIMIT = 20;
 export const normalizeTag = (tag: string) =>
   tag.trim().replace(/^#+/, "").trim().toLowerCase();
 
+/** 주소의 `?tag=` 값. 비어 있거나 길면(태그는 최대 30자) 쓰지 않는다 */
+export function searchTagParam(raw: string | undefined | null): string | null {
+  const tag = normalizeTag(raw ?? "");
+  return tag && tag.length <= 30 ? tag : null;
+}
+
 /** 공개이고 운영 중인 서비스(탐색 대상) */
 export const isEligible = (s: Service) =>
   s.pub === "public" && s.use === "live";

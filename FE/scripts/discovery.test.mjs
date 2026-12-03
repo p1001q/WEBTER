@@ -14,6 +14,7 @@ const {
   rankTags,
   registrationTags,
   saveRecent,
+  searchTagParam,
   similarServices,
 } = h.load("domain/discovery.ts");
 const { applyFilter, sameCategories } = h.load("domain/filter.ts");
@@ -276,6 +277,14 @@ test("등록 추천은 2개 서비스 이상 실제 태그를 먼저, 고정 추
   assert.equal(r.filter((t) => normalizeTag(t.name) === "퍼즐").length, 1);
   assert.equal(r.length, 10);
   assert.deepEqual(registrationTags([], [], []), []);
+});
+
+test("검색 주소의 tag 값은 정규화하고 비었거나 30자를 넘으면 쓰지 않는다", () => {
+  assert.equal(searchTagParam("#React "), "react");
+  assert.equal(searchTagParam(undefined), null);
+  assert.equal(searchTagParam("  # "), null);
+  assert.equal(searchTagParam("a".repeat(31)), null);
+  assert.equal(searchTagParam("a".repeat(30)), "a".repeat(30));
 });
 
 test("등록 추천은 추가한 태그를 뺀 뒤에도 실제 후보 10개를 채우고 고정 추천은 그 뒤다", () => {

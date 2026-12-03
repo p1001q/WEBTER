@@ -1,6 +1,6 @@
 # WEBTER 백엔드
 
-Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18(P1 병합분은 V19 이후)이 있습니다. 2026-12-03 develop 3047acb 기준이며 P1 제품 정책 확정과 신규 API 구현은 별개입니다. P1 예정 범위는 문서 마지막과 PM/docs/P1_개발인계.md를 참고합니다.
+Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18이 있습니다. 2026-12-03 develop 3047acb 기준이며, P1 API(V19~V34)는 develop 대상 PR #103~#110에 구현돼 있으나 병합 전입니다. 범위와 상태는 문서 마지막 "P1 API 구현 현황"과 PM/docs/P1_개발인계.md를 참고합니다.
 
 ## 실행 환경
 
@@ -268,7 +268,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 - **모음터 이동 기록**: `POST /api/collections/{id}/service-clicks`(`{serviceId}`). 모음터에서 포함 서비스 상세로 이동한 횟수를 `collections.service_click_count`에 누적하는 공식 기본 집계다. 공개·정상 모음터의 공개 서비스만 받고, 제작자·소속 팀원은 제외, 같은 주체의 같은 모음터 이동이 1분 10회를 넘으면 제외한다. 회원 UUID 또는 IP HMAC만 어뷰징 판단용으로 90일 보관한다.
 - **자체 상세 분석 수집**: `POST /api/analytics/events`(`consent: true`, 방문자 키·분석 세션 ID, 최대 50개). 선택 동의가 없으면 400, `APP_ANALYTICS_ENABLED`가 꺼져 있으면 저장 없이 `accepted: 0`. 대상이 공개·정상일 때만 저장하고 제작자·팀원은 `excluded`로 표시하며 이벤트 ID로 멱등 처리, 봇 UA 제외, 같은 IP 분당 120회 제한. 로그인하면 같은 분석 세션의 이전 비회원 기록만 회원과 연결한다.
-- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 서비스는 제작자·소속 팀원 전원, 모음터·팀 프로필은 팀 소유자·관리자(개인 자산은 본인), 개인 프로필은 본인만 볼 수 있고 권한이 없으면 404다.
+- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 개인 소유 서비스·모음터의 소유자와 본인 프로필만 볼 수 있고, 팀 소유 자산과 팀 프로필은 상세 분석 보류(P1-Q202)로 역할과 관계없이, 권한이 없을 때도 404다.
 - **배치**: 5분마다 KST 어제·오늘 일별 집계(`analytics_daily`)를 원본에서 다시 계산하고, 매일 03:30에 원본 13개월·모음터 이동 상세 90일·집계 5년 보관을 정리하며 삭제된 대상의 기록도 지운다. 회원 탈퇴 시 식별값은 지우고 본인 프로필 기록은 삭제한다.
 
 ## 이미지 업로드 API
@@ -380,27 +380,31 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 조치 이력(`moderation_actions`)은 V33에서 `before_state`·`after_state`를 더했고 DB 트리거가 기록된 내용의 수정·삭제를 거절한다(운영진·계정 삭제 시 FK가 참조를 비우는 것만 허용). 시연 데이터 초기화처럼 의도적으로 지울 때만 트랜잭션 안에서 `webter.audit_maintenance=on`을 켠다. 신고 대상의 '검토 중' 표시는 `report_reviews`, 공지는 `notices`(V34)다.
 
-## P1 최종 정책과 신규 API 구현 예정 — 2026-12-03
+## P1 API 구현 현황 — 2026-12-03
 
-Q001~356 제품 정책 종료, Q109~198은 후속 수정/폐기 이력 포함. 신규 엔드포인트·요청/응답 필드는 개발 계약에서 정한다. 아래 항목은 **현재 호출 가능한 신규 API 명세가 아니라 구현/설계 예정 범위**다.
+Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#110과 통합 마무리 브랜치에 **구현돼 있으나 develop 병합 전**이다. 병합·운영 배포·분석 수집 활성화와 구분하며, 시험 결과는 PR 본문과 CI 기준이다. 마이그레이션은 V19~V34(기존 데이터 유지형, DROP·TRUNCATE 없음)다.
 
-| 묶음 | 기존 API 기반 | 구현/설계 예정 |
+| 묶음 | 구현 상태 | 주요 API |
 |---|---|---|
-| P1-1 | 서비스 목록·검색, 카테고리, 태그 정규화 | 랜덤 적격 후보·최근 10개, 태그 우선 최대 6개 유사 추천, DISTINCT 서비스 빈도 태그·정확한 태그 필터 |
-| P1-5 | 서비스 SAVE·내 저장 목록·모음터 계층 | 폴더 100개/깊이 3, 다중 분류·복사, 모음터 저장·역할/공식 수·5점 |
-| P1-3 | 알림함·회원/팀·서비스 상태 | 팔로우·재배포 요청 주기·알림 설정·수신자 멱등 발송 |
-| P1-2 | 신고·서비스 검색·이미지·알림 기반 | 포스트잇 글/의견·공감·투표·첨부·출시 1회 발송·공개 건의·비공개 문의·제재 이의 제기 |
-| P1-4 | 공식 VIEW/LAUNCH·자체 수집/일별·공유/QR | 상세 세션 연결·기간 UV·행동 이력·경로 전환·개인 통합·PDF/CSV·캠페인·단축/관리 QR·홍보 이미지 |
-| P1-6 | /api/admin 신고·임시 비공개·제재·조치 이력 | 업무 현황·전체 관리 목록·신규 콘텐츠/문의/공지·태그/캠페인 관리·전후 상태 |
+| P1-1 탐색 (#103) | 구현 완료·병합 전 | `GET /api/services/random?category&mobile&exclude`(균등 랜덤, 최근 10개 제외, 후보 0·1개 처리), `GET /api/services/{id}/similar`(태그 우선 최대 6개), `GET /api/services/tags/popular?category&minServices&limit`(DISTINCT 서비스 빈도 상위 10), `GET /api/services?tag=`(정확 일치 태그 필터). 비회원의 탐색 조회는 IP별 분당 120회(`DISCOVERY_PER_MINUTE`)로 제한한다 |
+| P1-5 저장 (#105) | 구현 완료·병합 전 | 위 "모음터 API"의 저장 폴더·폴더→모음터 복사·모음터 저장 |
+| P1-3 팔로우·알림 (#104) | 구현 완료·병합 전 | `POST/DELETE /api/users/{id}/follow`, `/api/teams/{id}/follow`, `GET .../follow-summary`·`followers`·`following`(공개 목록). `GET/POST/DELETE /api/services/{id}/redeploy-requests`(재배포 요청, 공개·중지 서비스만, 자기·소속 팀 제외). `GET /api/notifications/settings`, `PUT /api/notifications/settings/{type}`(선택형 7종 기본 ON, 필수 알림은 설정 대상 아님) |
+| 분석 기반 (#106) | 구현 완료·병합 전 | `POST /api/analytics/events`(분석 세션·이용 위치 연결, 서버 동의 검증), `PUT /api/users/me/analytics-consent`, `GET /api/analytics/services/metrics?serviceIds&from&to`(중복 제거 기간 UV, 수집 상태), 반응 이력·캠페인 귀속·공식 누적 보존 |
+| P1-4 캠페인·단축 (#107) | 구현 완료·병합 전 | `POST/GET /api/campaigns`, `GET/PUT /api/campaigns/{id}`, `PUT .../active`, `POST .../end`, `PUT .../qr`, `GET /api/campaigns/{id}/metrics?from&to`(소유자 전용: 유입·유입 세션·UV·이용하기 클릭·반응·전환율, 링크/QR 구분, 모음터 캠페인은 이용하기·반응·전환율 `NOT_APPLICABLE`), `POST /api/short-links`(공개 내부 대상의 기본 단축 링크, 멱등), `GET /api/short-links/{code}/resolve`(서버가 만든 내부 경로만 반환), 운영진 `/api/admin/campaigns/**` |
+| P1-4 대시보드 (#108) | 구현 완료·병합 전 | `GET /api/creator-analytics/targets`, `/dashboard?scope=services\|collection&serviceIds&collectionId&from&to`, `/services/{id}/versions?window=`, `/report?format=pdf\|csv`(대시보드와 같은 집계, 개인 소유 자산만, 수식 주입 방어·반복 제한) |
+| P1-2 소통터 (#109) | 구현 완료·병합 전 | 위 "소통터·비공개 문의 API" |
+| P1-6 운영진 (#110) | 구현 완료·병합 전 | 위 "운영진 페이지 API" |
 
 ### 현재 API와 확정 정책의 차이
 
-- 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07).
-- `GET /api/analytics/.../daily`는 일별 집계, 현재 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간/다서비스 UV로 표시하면 안 된다. 장기 제공 기간과 원본 파기 이후 고정 UV는 새 집계 계약이 필요하다.
-- 공식 VIEW/LAUNCH에는 분석 세션·클릭 위치가 없다. `/api/analytics/events` 허용 종류에도 일반 서비스 VIEW/LAUNCH는 없다. 공식 카운트·인기 보존과 선택 동의 상세 분석 연결을 AUD-01~05로 보완한다.
-- V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며 전체 신규/취소 이력이나 폴더 정렬 시각을 대신하는 계약이 아니다.
-- 기존 PUBLIC 이미지 업로드/검증을 비공개 문의 첨부에 그대로 적용하지 않는다. 열람자/운영진 권한·직접 URL·보관/정리 계약을 별도 검증한다.
-- 관리자 기존 API는 세션 ADMIN 검사 외 DB 현재 역할/상태를 검사한다. 새 관리자 API도 동일 기준을 적용하고 조치 전후 이력을 확장한다.
-- Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 4종, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영해야 한다.
+- 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07). 일반 생성에서의 공개 선택은 사용자 결정 전이다.
+- 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류(P1-Q202)다. `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily`와 `GET /api/analytics/services/metrics`는 개인 소유 서비스·모음터의 소유자와 본인 프로필만 허용하고, 팀 소유 자산은 팀 역할과 관계없이 404다(P0의 팀 열람 권한 기준은 팀 상세 분석 도입 때를 위해 코드에 보존). 팀 공개 기본 통계(조회·실행 수 등)는 영향이 없다.
+- `daily`는 일별 집계이며 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간·다서비스 UV로 표시하면 안 되고, 기간 UV는 `services/metrics`·대시보드의 중복 제거 값을 쓴다.
+- 공식 VIEW/LAUNCH는 선택 동의한 세션에서만 분석 세션·이용 위치를 연결한다(AUD-01). 동의하지 않은 요청의 공식 카운트·인기는 그대로다.
+- V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며, 전체 신규/취소 이력은 V25 `reaction_events`가 따로 보관한다.
+- 비공개 문의 첨부는 공개 이미지 경로(`uploads/`)와 분리된 `private/inquiries/`에 저장하고 권한 있는 API로만 내려 준다(AUD-06).
+- 관리자 API는 세션 ADMIN 검사 외 DB 현재 역할·상태를 검사한다. 조치 이력은 전후 상태를 함께 남기며 수정·삭제할 수 없다.
+- 계정 정지(SUSPENDED) 회원의 쓰기 제한은 서비스 등록·수정·삭제·운영 상태, 반응·리뷰·댓글, 모음터·팀·저장 폴더 생성, 팔로우, 소통터 글, 신고에 적용돼 있다. 기존 자산을 바꾸는 모음터·팀 관리, 캠페인·단축 주소, 개인 기록, 프로필, 임시저장 등은 현재 제한하지 않으며 허용 범위는 정책 결정 대기다(P1_개발인계 참고).
+- Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 알림, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영했다.
 
-공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 실제 개발 뒤 최종 OpenAPI/README/테스트 계약을 다시 맞춘다. 이번 문서 동기화는 API 구현·DB 적용·운영 수집 활성화가 아니다.
+공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 병합·운영 DB 적용·분석 수집 활성화를 뜻하지 않는다.

@@ -240,6 +240,35 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const fmtCount = (n: number) => n.toLocaleString("ko-KR");
 
+/** 캠페인 성과 표시용. 모음터 캠페인의 이용하기·반응·전환율(NOT_APPLICABLE)은 미수집·0과 구분해 "해당 없음"으로 보인다. */
+export function campaignFigureText(
+  f: { status: string; value: number | null } | null | undefined,
+): string {
+  if (!f) return "미수집";
+  if (f.status === "NOT_APPLICABLE") return "해당 없음";
+  if (f.value === null) return STATUS_LABEL[f.status as Status] ?? "미수집";
+  return fmtCount(f.value);
+}
+
+export function campaignRateText(
+  r:
+    | {
+        status: string;
+        numerator: number | null;
+        denominator: number | null;
+        rate: number | null;
+      }
+    | null
+    | undefined,
+): string {
+  if (!r) return "미수집";
+  if (r.status === "NOT_APPLICABLE") return "해당 없음";
+  if (r.numerator === null || r.denominator === null)
+    return STATUS_LABEL[r.status as Status] ?? "미수집";
+  if (r.rate === null) return "해당 없음";
+  return `${(Math.round(r.rate * 1000) / 10).toFixed(1)}%`;
+}
+
 /** 값이 없으면 숫자 대신 상태 문구. 0은 "0"으로 보인다. */
 export function figureText(f: Figure | null | undefined): string {
   if (!f) return "미수집";
@@ -255,7 +284,10 @@ export function rateText(r: Rate | null | undefined): string {
   return `${(Math.round(r.rate * 1000) / 10).toFixed(1)}%`;
 }
 
-export function rateBasis(r: Rate | null | undefined): string {
+export function rateBasis(
+  r:
+    { numerator: number | null; denominator: number | null } | null | undefined,
+): string {
   return r && r.numerator !== null && r.denominator !== null
     ? `${fmtCount(r.numerator)} / ${fmtCount(r.denominator)}`
     : "";

@@ -74,7 +74,7 @@ public class AnalyticsMetricsService {
 		List<Long> ids = serviceIds.stream().distinct().sorted().toList();
 		// 권한이 없거나 없는 서비스가 하나라도 있으면 존재 여부를 드러내지 않도록 같은 응답을 준다
 		for (long id : ids) {
-			if (!targets.canViewReport(Type.SERVICE, Long.toString(id), viewer)) {
+			if (!targets.canViewDetailedReport(Type.SERVICE, Long.toString(id), viewer)) {
 				throw new BusinessException(CommonErrorCode.NOT_FOUND);
 			}
 		}

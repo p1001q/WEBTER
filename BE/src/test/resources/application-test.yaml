@@ -10,6 +10,7 @@ spring:
 app:
   abuse:
     search-per-minute: 100000
+    discovery-per-minute: 100000
     url-per-minute: 100000
     guest-reviews-per-hour: 100000
     writes-per-minute: 100000
