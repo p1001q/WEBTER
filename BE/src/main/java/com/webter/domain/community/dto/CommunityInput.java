@@ -53,6 +53,9 @@ public final class CommunityInput {
 	public record AdminVisibility(@NotNull Boolean hidden, @NotBlank @Size(max = 1000) String reason) {
 	}
 
+	public record AdminReason(@NotBlank @Size(max = 1000) String reason) {
+	}
+
 	public record AdminStatus(@NotNull SuggestionStatus status) {
 	}
 

@@ -290,6 +290,7 @@ class ReportApiTests extends DomainFixtureTest {
 		}
 		finally {
 			tx.executeWithoutResult(status -> {
+				jdbc.queryForObject("select set_config('webter.audit_maintenance', 'on', true)", String.class);
 				jdbc.update("delete from moderation_actions where target_type = 'SERVICE' and target_key = ?", fixture.id());
 				jdbc.update("delete from reports where target_type = 'SERVICE' and target_key = ?", fixture.id());
 				jdbc.update("delete from users where user_id = ?", fixture.owner());
@@ -330,7 +331,7 @@ class ReportApiTests extends DomainFixtureTest {
 	private ResultActions adminPost(String path, User admin, String action, String reason) throws Exception {
 		return mvc.perform(post(path).with(as(admin, "ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("""
-				{"action":"%s","reason":"%s"}
+				{"action":"%s","reason":"%s","confirmed":true}
 				""".formatted(action, reason)));
 	}
 

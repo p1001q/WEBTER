@@ -356,6 +356,10 @@ class CampaignApiTests extends DomainFixtureTest {
 	void adminDisableOverridesOwnerAndDoesNotTouchDefaultSharing() throws Exception {
 		var owner = createUser("cp_owner6");
 		var admin = createUser("cp_admin6");
+		// 운영진 권한은 서버의 DB 현재 값으로 확인한다(세션 역할만으로는 통과하지 못한다)
+		em.flush();
+		em.createNativeQuery("update users set role = 'ADMIN' where user_id = :u").setParameter("u", admin.getId()).executeUpdate();
+		em.clear();
 		long svc = createService(owner, "https://example.com/cp6").getId();
 		long c = createCampaign(owner, "SERVICE", svc, "악성 의심", "COMMUNITY");
 		String link = code(c, "CAMPAIGN_LINK");

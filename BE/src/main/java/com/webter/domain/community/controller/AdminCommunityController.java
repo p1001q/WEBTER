@@ -2,6 +2,7 @@ package com.webter.domain.community.controller;
 
 import com.webter.domain.community.dto.CommunityInput.AdminAnswer;
 import com.webter.domain.community.dto.CommunityInput.AdminDisable;
+import com.webter.domain.community.dto.CommunityInput.AdminReason;
 import com.webter.domain.community.dto.CommunityInput.AdminStatus;
 import com.webter.domain.community.dto.CommunityInput.AdminVisibility;
 import com.webter.domain.community.service.CommunityAdminService;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,6 +43,13 @@ public class AdminCommunityController {
 	public ApiResponse<Void> opinionHidden(Authentication auth, @PathVariable long id,
 			@Valid @RequestBody AdminVisibility body) {
 		admin.setOpinionHidden(CurrentViewer.id(auth), id, body.hidden(), body.reason());
+		return ApiResponse.ok();
+	}
+
+	@PostMapping("/opinions/{id}/delete")
+	public ApiResponse<Void> opinionDelete(Authentication auth, @PathVariable long id,
+			@Valid @RequestBody AdminReason body) {
+		admin.deleteOpinion(CurrentViewer.id(auth), id, body.reason());
 		return ApiResponse.ok();
 	}
 

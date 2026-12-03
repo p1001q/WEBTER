@@ -31,6 +31,7 @@ public class CampaignService {
 
 	private final JdbcClient jdbc;
 	private final ShortLinkService links;
+	private final com.webter.domain.admin.service.AdminAudit audit;
 
 	static boolean ended(Instant endedAt, Instant endsAt, Instant now) {
 		return endedAt != null || (endsAt != null && !endsAt.isAfter(now));
@@ -361,6 +362,13 @@ public class CampaignService {
 			case "QR" -> true;
 			default -> throw new BusinessException(CampaignErrorCode.INVALID_INPUT);
 		};
+		Boolean wasDisabled = jdbc.sql(qr
+				? "SELECT admin_disabled_at IS NOT NULL FROM short_links WHERE campaign_id = :id AND kind = 'CAMPAIGN_QR'"
+				: "SELECT admin_disabled_at IS NOT NULL FROM campaigns WHERE campaign_id = :id")
+			.param("id", id)
+			.query(Boolean.class)
+			.optional()
+			.orElse(null);
 		String table = qr ? "short_links" : "campaigns";
 		String where = qr ? "campaign_id = :id AND kind = 'CAMPAIGN_QR'" : "campaign_id = :id";
 		int rows = disable
@@ -382,6 +390,11 @@ public class CampaignService {
 			.param("act", disable ? "DISABLE" : "ENABLE")
 			.param("r", reason)
 			.update();
+		// 운영진 조치 이력(전후 상태 포함). 사유를 안 넣은 경우에도 조치 사실은 남긴다.
+		audit.record(admin, "CAMPAIGN", String.valueOf(id), (qr ? "QR_" : "CAMPAIGN_") + (disable ? "DISABLE" : "ENABLE"),
+				reason == null || reason.isBlank() ? "(사유 미입력)" : reason.strip(),
+				com.webter.domain.admin.service.AdminAudit.state("scope", scope, "adminDisabled", wasDisabled),
+				com.webter.domain.admin.service.AdminAudit.state("scope", scope, "adminDisabled", disable));
 		return adminList(id, null, 1).get(0);
 	}
 

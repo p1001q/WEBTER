@@ -59,9 +59,16 @@ public class ModerationAction extends BaseCreatedEntity {
 	@Column(name = "is_automatic", nullable = false)
 	private boolean automatic = false;
 
+	// 조치 직전·직후 상태(JSON 문자열). 이력은 추가만 하며 DB 트리거가 수정·삭제를 거절한다.
+	@Column(name = "before_state", updatable = false)
+	private String beforeState;
+
+	@Column(name = "after_state", updatable = false)
+	private String afterState;
+
 	@Builder
 	private ModerationAction(ReportTargetType targetType, String targetKey, Report report, User actor,
-			String actionType, String reason, boolean automatic) {
+			String actionType, String reason, boolean automatic, String beforeState, String afterState) {
 		this.targetType = targetType;
 		this.targetKey = targetKey;
 		this.report = report;
@@ -69,6 +76,8 @@ public class ModerationAction extends BaseCreatedEntity {
 		this.actionType = actionType;
 		this.reason = reason;
 		this.automatic = automatic;
+		this.beforeState = beforeState;
+		this.afterState = afterState;
 	}
 
 }

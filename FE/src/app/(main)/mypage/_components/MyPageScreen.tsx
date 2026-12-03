@@ -24,9 +24,9 @@ import { isMaker } from "@/domain/maker";
 import { MyServiceList } from "./MyServiceList";
 import { SettingsPanel } from "./SettingsPanel";
 import { ReflectionsPanel } from "./ReflectionsPanel";
-import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
 import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
 import { SavedFoldersPanel } from "./SavedFoldersPanel";
+import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
 
 const reviewText =
   "m-0 mt-1.5 text-14 leading-[1.7] whitespace-pre-line text-[#3a3a3a] [overflow-wrap:anywhere]";
@@ -187,11 +187,11 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
                 icon="bookmark"
               />
             ))}
-          {tab === "analytics" && <CreatorAnalyticsPanel />}
           {tab === "saved" && folderApi && !loaded && (
             <ServiceListSkeleton view="card" />
           )}
           {tab === "collections" && <SavedCollectionsPanel />}
+          {tab === "analytics" && <CreatorAnalyticsPanel />}
           {tab === "reviews" &&
             (!loaded ? (
               <ReviewListSkeleton />

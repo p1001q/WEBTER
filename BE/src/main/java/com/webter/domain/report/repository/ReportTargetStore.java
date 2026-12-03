@@ -72,6 +72,14 @@ public class ReportTargetStore {
 		return new SliceImpl<>(rows.subList(0, size), page, rows.size() > size);
 	}
 
+	/** (target_type, target_key) 열로 임시 비공개 대상을 모은 서브쿼리. 통합 신고 목록의 우선 정렬에 쓴다. */
+	public static String temporarilyHiddenKeysSql() {
+		return Arrays.stream(Shape.values())
+			.map(shape -> "select '" + shape.name() + "' as target_type, t." + shape.id + "::text as target_key from "
+				+ shape.table + " t where t." + shape.visibility + " = 'TEMP_HIDDEN'")
+			.collect(Collectors.joining(" union all "));
+	}
+
 	public void changeVisibility(TargetRef ref, VisibilityStatus status, String reason) {
 		Shape shape = Shape.valueOf(ref.targetType().name());
 		// 모음터의 운영자 제재 상태는 정상을 NORMAL로 저장한다

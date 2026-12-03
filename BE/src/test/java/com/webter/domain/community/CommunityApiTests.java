@@ -698,7 +698,7 @@ class CommunityApiTests extends DomainFixtureTest {
 			.contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"HIDE\",\"reason\":\"욕설\"}")).andExpect(status().isOk());
 		mvc.perform(get("/api/community/posts/" + id + "/opinions")).andExpect(jsonPath("$.data.items.length()").value(0));
 		mvc.perform(post("/api/admin/reports/POST_SERVICE/" + attachment + "/actions").with(asAdmin()).with(csrf())
-			.contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"DELETE\",\"reason\":\"부적절\"}")).andExpect(status().isOk());
+			.contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"DELETE\",\"reason\":\"부적절\",\"confirmed\":true}")).andExpect(status().isOk());
 		assertThat(count("select count(*) from community_post_services")).isZero();
 		assertThat(count("select count(*) from services where service_id = ? and visibility_status = 'PUBLIC'", service.getId())).isEqualTo(1);
 		mvc.perform(post("/api/admin/reports/COMMUNITY_POST/" + id + "/actions").with(asAdmin()).with(csrf())
