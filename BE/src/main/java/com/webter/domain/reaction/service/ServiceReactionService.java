@@ -26,7 +26,7 @@ public class ServiceReactionService {
 
 	@Transactional
 	public Toggle set(long serviceId, UUID viewerId, ReactionType type, boolean on) {
-		var context = access.write(serviceId, viewerId);
+		var context = access.writeAllowingSuspended(serviceId, viewerId);
 		if (context.maker() && on) {
 			throw new BusinessException(InteractionErrorCode.OWN_SERVICE);
 		}

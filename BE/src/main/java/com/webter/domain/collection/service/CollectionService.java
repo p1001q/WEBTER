@@ -778,7 +778,7 @@ public class CollectionService {
 		if (userId == null) {
 			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
 		}
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		Row c = row(id);
 		if (!c.publiclyVisible() && !canManage(c, userId)) {
 			throw new BusinessException(CollectionErrorCode.NOT_FOUND);
@@ -810,7 +810,7 @@ public class CollectionService {
 		if (userId == null) {
 			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
 		}
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		Row c = row(id);
 		boolean alreadySaved = jdbc.sql("SELECT EXISTS (SELECT 1 FROM collection_saves WHERE collection_id = :c AND user_id = :u)")
 			.param("c", id)

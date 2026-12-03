@@ -39,6 +39,19 @@ public class ServiceInteractionAccess {
 		return new WriteAccess(service, member, isMaker(service, viewerId));
 	}
 
+	/** 이용 제한 계정도 허용하는 동작(조회·이용하기 집계, 반응)용. 정지 여부만 검사하지 않고 나머지는 write와 같다. */
+	public WriteAccess writeAllowingSuspended(long serviceId, UUID viewerId) {
+		if (viewerId == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		WebService service = lockPublic(serviceId);
+		User member = em.find(User.class, viewerId);
+		if (member == null || member.getOnboardingCompletedAt() == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		return new WriteAccess(service, member, isMaker(service, viewerId));
+	}
+
 	public WebService lockPublic(long serviceId) {
 		return requirePublic(em.find(WebService.class, serviceId, LockModeType.PESSIMISTIC_WRITE));
 	}
