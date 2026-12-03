@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import { useLoad } from "@/lib/useLoad";
 import { usePagedList } from "@/lib/usePagedList";
+import { FollowSection } from "@/components/follow/FollowSection";
 import { Footer } from "@/components/layout/Footer";
 import { Restricted } from "@/components/layout/Restricted";
 import { SectionHead } from "@/components/layout/SectionHead";
@@ -111,6 +112,7 @@ export function ProfileScreen({ id }: { id: string }) {
                 </b>
               </span>
             </div>
+            {!u.profileModerated && <FollowSection kind="user" id={u.id} />}
             {links.length > 0 && (
               <div
                 className="flex flex-wrap gap-1.5"
