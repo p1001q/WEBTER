@@ -88,6 +88,7 @@ public class ImageUploadUsage {
 		OR EXISTS(SELECT 1 FROM service_registration_drafts d WHERE d.payload ->> 'iconImg' = u.image_url
 		  OR d.payload ->> 'thumbImg' = u.image_url OR d.payload -> 'pv' @> jsonb_build_array(u.image_url))
 		OR EXISTS(SELECT 1 FROM user_reflections r WHERE strpos(r.body, u.image_url) > 0)
+		OR EXISTS(SELECT 1 FROM community_posts c WHERE c.images @> jsonb_build_array(u.image_url))
 		""";
 
 	@Scheduled(fixedDelayString = "${app.image.cleanup-delay-ms:3600000}", initialDelayString = "${app.image.cleanup-delay-ms:3600000}")

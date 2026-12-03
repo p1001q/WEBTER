@@ -41,6 +41,8 @@ public class NotificationService {
 
 	private final EntityManager em;
 
+	private final List<NotificationTargetAccess> targetAccess;
+
 	@Transactional(readOnly = true)
 	public CursorPage<NotificationView> list(UUID userId, boolean unreadOnly, String cursor, int limit) {
 		CursorPage.checkLimit(limit);
@@ -86,6 +88,22 @@ public class NotificationService {
 	@Transactional
 	public void deleteAll(UUID userId) {
 		notifications.deleteAllHandled(userId);
+	}
+
+	/**
+	 * 알림의 대상 화면에 지금 접근할 수 있는지 최신 상태로 확인한다(정책 Q108). 선택형 종류는 확인하는 구현이 없으면
+	 * 접근 불가로 답하고, 기존 종류와 필수 알림은 본인에게 온 안내이므로 접근 가능으로 본다.
+	 */
+	@Transactional(readOnly = true)
+	public boolean canAccessTarget(UUID userId, long id) {
+		Notification notification = find(userId, id);
+		NotificationType type = notification.getType();
+		for (NotificationTargetAccess checker : targetAccess) {
+			if (checker.supports(type)) {
+				return checker.canAccess(notification, userId);
+			}
+		}
+		return !NotificationPolicy.isOptional(type);
 	}
 
 	private Notification find(UUID userId, long id) {
@@ -175,7 +193,8 @@ public class NotificationService {
 					n.getReason(),
 					invitationStatus == null ? null
 							: new NotificationView.Invitation(String.valueOf(n.getTargetInvitationId()), invitationStatus),
-					team, n.getTargetRole(), collection, n.getReadAt() != null, n.getCreatedAt());
+					team, n.getTargetRole(), collection, text(n.getTargetRefId()), n.getTitle(), n.getReadAt() != null,
+					n.getCreatedAt());
 		}).toList();
 	}
 

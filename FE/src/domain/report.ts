@@ -6,6 +6,9 @@ export const REPORT_TARGET_LABELS = {
   PROFILE: "프로필",
   TEAM: "팀",
   COLLECTION: "모음터",
+  COMMUNITY_POST: "소통터 게시글",
+  COMMUNITY_OPINION: "소통터 의견",
+  POST_SERVICE: "관련 서비스 첨부",
 } as const;
 
 export type ReportTargetType = keyof typeof REPORT_TARGET_LABELS;
@@ -70,6 +73,16 @@ export const REPORT_REASONS: Record<ReportTargetType, readonly ReportReason[]> =
     TEAM: profileReasons,
     // 서버(ReportReason.COLLECTION_REASONS)와 같은 사유
     COLLECTION: [
+      "SPAM_ADVERTISING",
+      "ABUSE",
+      "PERSONAL_INFORMATION",
+      "INAPPROPRIATE_CONTENT",
+      "OTHER",
+    ],
+    COMMUNITY_POST: contentReasons,
+    COMMUNITY_OPINION: contentReasons,
+    // 관련 서비스 첨부는 모음터와 같은 사유를 쓴다(서버 ReportReason 과 같다)
+    POST_SERVICE: [
       "SPAM_ADVERTISING",
       "ABUSE",
       "PERSONAL_INFORMATION",

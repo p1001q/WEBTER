@@ -31,6 +31,8 @@ public enum ReportReason {
 			case REVIEW, REVIEW_REPLY, COMMENT -> CONTENT_REASONS.contains(this);
 			case PROFILE, TEAM -> PROFILE_REASONS.contains(this);
 			case COLLECTION -> COLLECTION_REASONS.contains(this);
+			case COMMUNITY_POST, COMMUNITY_OPINION -> CONTENT_REASONS.contains(this);
+			case POST_SERVICE -> COLLECTION_REASONS.contains(this);
 		};
 	}
 }

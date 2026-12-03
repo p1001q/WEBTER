@@ -100,6 +100,11 @@ public class ServiceQueryService {
 		return assemble(List.of(id), Instant.now(), viewer, true).getFirst();
 	}
 
+	/** 탐색(유사 추천·랜덤 발견)이 고른 공개 서비스를 응답으로 만든다. 받은 순서를 유지하고 지금 공개가 아닌 서비스는 뺀다. */
+	public List<ServiceResponse> publicServices(List<Long> ids) {
+		return assemble(queries.publicAmong(ids), Instant.now(), null);
+	}
+
 	/** 내가 등록했거나 팀원으로 참여한 서비스 전체. 비공개·운영 중지도 포함하고 최신순이다. */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public List<ServiceResponse> mine(Viewer viewer) {

@@ -2,7 +2,9 @@ package com.webter.domain.webservice.service;
 
 import com.webter.domain.category.entity.Category;
 import com.webter.domain.category.repository.CategoryRepository;
+import com.webter.domain.follow.service.FollowNotifier;
 import com.webter.domain.policy.entity.DocumentType;
+import com.webter.domain.redeploy.service.RedeployService;
 import com.webter.domain.policy.repository.PolicyDocumentRepository;
 import com.webter.domain.team.entity.TeamRole;
 import com.webter.domain.team.exception.TeamErrorCode;
@@ -85,6 +87,10 @@ public class ServiceCommandService {
 
 	private final RegistrationDraftService drafts;
 
+	private final FollowNotifier followNotifier;
+
+	private final RedeployService redeploys;
+
 	/**
 	 * 서비스를 등록한다. 이미지는 저장소에서 확인해야 하므로(외부 호출) 트랜잭션 밖에서 먼저 확인한 뒤 저장한다.
 	 */
@@ -145,6 +151,8 @@ public class ServiceCommandService {
 		writes.replaceTags(saved.getId(), f.tags());
 		drafts.consume(userId, request.registrationDraftRevision());
 		teamEmptiness.refresh(teamId);
+		// 최초 공개이므로 이 제작자(개인이면 본인, 팀이면 그 팀)의 팔로워에게 한 번 알린다
+		followNotifier.serviceFirstPublished(saved);
 		return saved.getId();
 	}
 
@@ -220,7 +228,13 @@ public class ServiceCommandService {
 		if (request.status() == AvailabilityStatus.UNAVAILABLE && (reason == null || reason.isEmpty())) {
 			throw new BusinessException(ServiceErrorCode.STOP_REASON_REQUIRED);
 		}
+		boolean resumed = service.getAvailabilityStatus() == AvailabilityStatus.UNAVAILABLE
+				&& request.status() == AvailabilityStatus.AVAILABLE;
 		service.changeAvailability(request.status(), reason);
+		if (resumed) {
+			// 운영 재개: 유효한 재배포 요청을 완료하고 요청자에게 알린다
+			redeploys.complete(id);
+		}
 	}
 
 	/** 버전 기록을 보낸 목록으로 맞춘다. 다른 서비스의 기록 id를 보내면 거절한다. */
@@ -393,7 +407,7 @@ public class ServiceCommandService {
 				if (name.length() > 30) {
 					throw new BusinessException(ServiceErrorCode.INVALID_TAG);
 				}
-				unique.putIfAbsent(name.toLowerCase(), name);
+				unique.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), name);
 			}
 			if (unique.size() > MAX_TAGS) {
 				throw new BusinessException(ServiceErrorCode.INVALID_TAG);

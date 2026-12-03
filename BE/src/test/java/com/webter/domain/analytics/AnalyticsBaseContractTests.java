@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 // 분석 데이터 기반(AUD-01~05): 공식 이벤트 연결, 서버 동의·세션 정합성, 중복 제거 UV·수집 상태, 공식 누적 보존, 반응 이력·캠페인 귀속.
-@TestPropertySource(properties = "app.analytics.enabled=true")
+@TestPropertySource(properties = { "app.analytics.enabled=true", "app.campaign.enabled=false" })
 @Import(AnalyticsBaseContractTests.CampaignPolicy.class)
 class AnalyticsBaseContractTests extends DomainFixtureTest {
 

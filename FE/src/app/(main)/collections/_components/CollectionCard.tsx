@@ -37,6 +37,10 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
             <Icon name="heart" size={12} />
             {c.likeCount}
           </span>
+          <span className="inline-flex items-center gap-1">
+            <Icon name="bookmark" size={12} />
+            {c.saveCount}
+          </span>
           {c.visibility === "PRIVATE" && <b className="text-wine">비공개</b>}
           {c.moderation !== "NORMAL" && <b className="text-wine">운영 숨김</b>}
         </span>

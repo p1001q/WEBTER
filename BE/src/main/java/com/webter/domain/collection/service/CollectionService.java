@@ -7,6 +7,8 @@ import com.webter.domain.collection.dto.CollectionDtos.Manage;
 import com.webter.domain.collection.dto.CollectionDtos.Mine;
 import com.webter.domain.collection.dto.CollectionDtos.Node;
 import com.webter.domain.collection.dto.CollectionDtos.NodeImpact;
+import com.webter.domain.collection.dto.CollectionDtos.SaveResult;
+import com.webter.domain.collection.dto.CollectionDtos.SavedCollection;
 import com.webter.domain.collection.dto.CollectionDtos.ServiceBrief;
 import com.webter.domain.collection.dto.CollectionDtos.Summary;
 import com.webter.domain.collection.dto.CollectionRequests;
@@ -157,6 +159,9 @@ public class CollectionService {
 			        WHERE i.collection_id = c.collection_id AND s.visibility_status = 'PUBLIC') AS visible_count,
 			       (SELECT count(*) FROM collection_items i WHERE i.collection_id = c.collection_id) AS total_count,
 			       (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id) AS likes,
+			       (SELECT count(*) FROM collection_saves sv WHERE sv.collection_id = c.collection_id
+			          AND sv.user_id IS DISTINCT FROM c.owner_user_id AND NOT EXISTS (
+			            SELECT 1 FROM team_members tm WHERE tm.team_id = c.owner_team_id AND tm.user_id = sv.user_id)) AS saves,
 			       (c.owner_user_id = :viewer OR EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = c.owner_team_id
 			          AND m.user_id = :viewer AND m.role IN ('OWNER', 'ADMIN'))) AS manager,
 			       u.user_id AS u_id, u.username, u.nickname, u.visibility_status AS u_vis,
@@ -165,6 +170,12 @@ public class CollectionService {
 			LEFT JOIN teams t ON t.team_id = c.owner_team_id
 			""";
 
+	/** 공식 저장 수 식: 소유 주체 쪽(개인 소유자·소속 팀 구성원)의 저장은 허용돼도 공식 수·인기 점수에서 뺀다. */
+	private static final String OFFICIAL_SAVES = """
+			(SELECT count(*) FROM collection_saves sv WHERE sv.collection_id = c.collection_id
+			   AND sv.user_id IS DISTINCT FROM c.owner_user_id AND NOT EXISTS (
+			     SELECT 1 FROM team_members tm WHERE tm.team_id = c.owner_team_id AND tm.user_id = sv.user_id))""";
+
 	private static final String PUBLIC_ONLY = "c.visibility = 'PUBLIC' AND c.moderation_status = 'NORMAL'";
 
 	private static Summary summary(ResultSet rs, int i) throws SQLException {
@@ -172,7 +183,7 @@ public class CollectionService {
 		return new Summary(String.valueOf(rs.getLong("collection_id")), rs.getString("title"), rs.getString("summary"),
 				rs.getString("cover_image_url"), rs.getString("visibility"), rs.getString("moderation_status"),
 				owner(rs), team(rs), rs.getLong("visible_count"), manager ? rs.getLong("total_count") : null,
-				rs.getLong("likes"), instant(rs, 7), instant(rs, 8));
+				rs.getLong("likes"), rs.getLong("saves"), instant(rs, 7), instant(rs, 8));
 	}
 
 	private static ServiceResponse.Owner owner(ResultSet rs) throws SQLException {
@@ -239,7 +250,8 @@ public class CollectionService {
 			params.put("q", q);
 		}
 		String order = popular
-				? "(c.service_click_count + 3 * (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id)) DESC, c.created_at DESC, c.collection_id DESC"
+				? "(c.service_click_count + 3 * (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id)"
+						+ " + 5 * " + OFFICIAL_SAVES + ") DESC, c.created_at DESC, c.collection_id DESC"
 				: "c.created_at DESC, c.collection_id DESC";
 		if (q.isEmpty() && listCache.enabled()) {
 			return cachedPage("collections:explore:" + (popular ? "pop" : "new") + ":" + page + ":" + size, where, order, params,
@@ -355,12 +367,18 @@ public class CollectionService {
 			.query(Boolean.class)
 			.single();
 		boolean canLike = viewerId != null && c.publiclyVisible() && !isOwnerSide(c, viewerId);
+		boolean saved = viewerId != null && jdbc.sql("SELECT EXISTS (SELECT 1 FROM collection_saves WHERE collection_id = :c AND user_id = :u)")
+			.param("c", id)
+			.param("u", viewerId)
+			.query(Boolean.class)
+			.single();
+		boolean canSave = viewerId != null && c.publiclyVisible() && !canManage(c, viewerId);
 		List<NodeRow> nodes = nodes(id);
 		Manage manage = manager ? new Manage(s.totalItemCount() == null ? 0 : s.totalItemCount(), ITEM_LIMIT, nodes.size(),
 				NODE_LIMIT, MAX_DEPTH, "NORMAL".equals(c.moderation())) : null;
 		return new Detail(s.id(), s.title(), s.summary(), s.coverImageUrl(), s.visibility(), s.moderation(), s.owner(),
-				s.team(), s.serviceCount(), s.likeCount(), s.createdAt(), s.updatedAt(), c.description() == null ? "" : c.description(),
-				c.firstPublishedAt(), liked, canLike, manage, tree(id, nodes, manager, viewerId));
+				s.team(), s.serviceCount(), s.likeCount(), s.saveCount(), s.createdAt(), s.updatedAt(),
+				c.description() == null ? "" : c.description(), c.firstPublishedAt(), liked, canLike, saved, canSave, manage, tree(id, nodes, manager, viewerId));
 	}
 
 	private record NodeRow(long id, Long parentId, String name, int position) {
@@ -779,6 +797,162 @@ public class CollectionService {
 		}
 		long count = jdbc.sql("SELECT count(*) FROM collection_likes WHERE collection_id = :c").param("c", id).query(Long.class).single();
 		return new LikeResult(on, count);
+	}
+
+	// ---------- 저장(정책 Q061~073) ----------
+
+	/**
+	 * 모음터 저장·해제. 신규 저장은 공개·정상 모음터만 되고, 개인 소유자와 팀 소유자·관리자는 할 수 없다(일반 팀원은 재방문
+	 * 편의로 허용하지만 공식 저장 수·인기 점수에는 넣지 않는다). 해제는 비공개 전환된 모음터에서도 할 수 있다.
+	 */
+	@Transactional
+	public SaveResult save(long id, UUID userId, boolean on) {
+		if (userId == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		teams.lockActiveUser(userId);
+		Row c = row(id);
+		boolean alreadySaved = jdbc.sql("SELECT EXISTS (SELECT 1 FROM collection_saves WHERE collection_id = :c AND user_id = :u)")
+			.param("c", id)
+			.param("u", userId)
+			.query(Boolean.class)
+			.single();
+		if (!c.publiclyVisible() && !canManage(c, userId) && !(alreadySaved && !on)) {
+			throw new BusinessException(CollectionErrorCode.NOT_FOUND);
+		}
+		if (on) {
+			if (!c.publiclyVisible() || canManage(c, userId)) {
+				throw new BusinessException(CollectionErrorCode.CANNOT_SAVE);
+			}
+			jdbc.sql("INSERT INTO collection_saves (collection_id, user_id) VALUES (:c, :u) ON CONFLICT DO NOTHING")
+				.param("c", id)
+				.param("u", userId)
+				.update();
+		}
+		else {
+			jdbc.sql("DELETE FROM collection_saves WHERE collection_id = :c AND user_id = :u").param("c", id).param("u", userId).update();
+		}
+		long count = jdbc.sql("SELECT " + OFFICIAL_SAVES + " FROM collections c WHERE c.collection_id = :c")
+			.param("c", id)
+			.query(Long.class)
+			.single();
+		return new SaveResult(on, count);
+	}
+
+	/** 내가 저장한 모음터(저장 시각 최신순). 접근할 수 없는 모음터는 summary 없이 자리표시자로만 준다. */
+	@Transactional(readOnly = true)
+	public List<SavedCollection> savedBy(UUID userId) {
+		record Saved(long id, Instant at) {
+		}
+		List<Saved> saved = jdbc.sql("SELECT collection_id, created_at FROM collection_saves WHERE user_id = :u ORDER BY created_at DESC, collection_id DESC")
+			.param("u", userId)
+			.query((rs, i) -> new Saved(rs.getLong(1), instant(rs, 2)))
+			.list();
+		if (saved.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, Summary> visible = new HashMap<>();
+		jdbc.sql(SUMMARY_SELECT + " WHERE " + PUBLIC_ONLY + " AND c.collection_id IN (:ids)")
+			.param("ids", saved.stream().map(Saved::id).toList())
+			.param("viewer", userId)
+			.query(CollectionService::summary)
+			.list()
+			.forEach(s -> visible.put(Long.parseLong(s.id()), s));
+		return saved.stream()
+			.map(s -> new SavedCollection(String.valueOf(s.id()), s.at(), visible.containsKey(s.id()), visible.get(s.id())))
+			.toList();
+	}
+
+	// ---------- 폴더 복사로 만드는 모음터(정책 Q051~060) ----------
+
+	/** 복사 계획의 한 분류. 선택한 폴더는 모음터 루트로, 하위 폴더는 분류로 옮긴다. */
+	public record CopyNode(String name, List<Long> serviceIds, List<CopyNode> children) {
+	}
+
+	/**
+	 * 폴더 구조를 담은 개인 모음터를 만든다. 서비스가 1개 이상 담기면 공개로 만들 수 있다(AUD-07: 최초 공개 조건은 서비스 1개
+	 * 이상이므로 구성과 공개 선택을 함께 완성하는 이 생성에서는 공개를 허용한다). 한도(개인 5개·서비스 200개·분류 50개·3단계)는
+	 * 일반 생성과 같다.
+	 */
+	@Transactional
+	public Detail createFromPlan(UUID userId, String rawTitle, String rawSummary, String rawDescription,
+			CollectionRequests.Visibility visibility, CopyNode root) {
+		teams.lockActiveUser(userId);
+		Fields f = Fields.of(rawTitle, rawSummary, rawDescription);
+		long count = jdbc.sql("SELECT count(*) FROM collections WHERE owner_user_id = :u").param("u", userId).query(Long.class).single();
+		if (count >= PERSONAL_LIMIT) {
+			throw new BusinessException(CollectionErrorCode.COLLECTION_LIMIT);
+		}
+		if (visibility == CollectionRequests.Visibility.PUBLIC && plannedServices(root) < 1) {
+			throw new BusinessException(CollectionErrorCode.PUBLISH_NEEDS_SERVICE);
+		}
+		long id = jdbc.sql("""
+				INSERT INTO collections (owner_user_id, title, summary, description, visibility, created_by)
+				VALUES (:u, :title, :summary, :description, 'PRIVATE', :u) RETURNING collection_id""")
+			.param("u", userId)
+			.param("title", f.title())
+			.param("summary", f.summary())
+			.param("description", f.description())
+			.query(Long.class)
+			.single();
+		int[] totals = new int[2];
+		insertPlan(id, null, root, 1, totals);
+		if (totals[0] > ITEM_LIMIT) {
+			throw new BusinessException(CollectionErrorCode.ITEM_LIMIT);
+		}
+		if (totals[1] > NODE_LIMIT) {
+			throw new BusinessException(CollectionErrorCode.NODE_LIMIT);
+		}
+		if (visibility == CollectionRequests.Visibility.PUBLIC) {
+			long items = jdbc.sql("SELECT count(*) FROM collection_items WHERE collection_id = :c").param("c", id).query(Long.class).single();
+			if (items < 1) {
+				throw new BusinessException(CollectionErrorCode.PUBLISH_NEEDS_SERVICE);
+			}
+			jdbc.sql("UPDATE collections SET visibility = 'PUBLIC', first_published_at = now() WHERE collection_id = :id")
+				.param("id", id)
+				.update();
+		}
+		emptiness.refresh(null);
+		return detail(id, userId, false);
+	}
+
+	private static int plannedServices(CopyNode node) {
+		return node.serviceIds().size() + node.children().stream().mapToInt(CollectionService::plannedServices).sum();
+	}
+
+	/** totals[0]=담은 서비스 수, totals[1]=분류 수. 저장 시점에 공개 서비스가 아니게 된 것은 건너뛴다. */
+	private void insertPlan(long collectionId, Long nodeId, CopyNode node, int depth, int[] totals) {
+		if (depth > MAX_DEPTH) {
+			throw new BusinessException(CollectionErrorCode.INVALID_NODE_MOVE);
+		}
+		int position = 0;
+		for (Long serviceId : node.serviceIds()) {
+			int inserted = jdbc.sql("""
+					INSERT INTO collection_items (collection_id, service_id, node_id, position)
+					SELECT :c, s.service_id, :n, :p FROM services s WHERE s.service_id = :s AND s.visibility_status = 'PUBLIC'
+					ON CONFLICT DO NOTHING""")
+				.param("c", collectionId)
+				.param("s", serviceId)
+				.param("n", nodeId)
+				.param("p", position)
+				.update();
+			if (inserted > 0) {
+				position++;
+				totals[0]++;
+			}
+		}
+		int childPosition = 0;
+		for (CopyNode child : node.children()) {
+			long childId = jdbc.sql("INSERT INTO collection_nodes (collection_id, parent_id, name, position) VALUES (:c, :p, :n, :pos) RETURNING node_id")
+				.param("c", collectionId)
+				.param("p", nodeId)
+				.param("n", child.name())
+				.param("pos", childPosition++)
+				.query(Long.class)
+				.single();
+			totals[1]++;
+			insertPlan(collectionId, childId, child, depth + 1, totals);
+		}
 	}
 
 	// ---------- 내부 ----------

@@ -41,6 +41,7 @@ interface Stored {
   firstPublishedAt: string | null;
   tree: CollectionNode;
   likes: Set<string>;
+  saves: Set<string>;
   seq: number;
 }
 
@@ -126,6 +127,7 @@ export function createCollectionMock(
       firstPublishedAt: iso(),
       tree: tree1,
       likes: new Set(["u_bori"]),
+      saves: new Set(),
       seq: 6,
     },
     {
@@ -143,6 +145,7 @@ export function createCollectionMock(
       firstPublishedAt: iso(),
       tree: root([item(7, ids[5] ?? ids[0])]),
       likes: new Set(),
+      saves: new Set(),
       seq: 8,
     },
   ];
@@ -204,6 +207,7 @@ export function createCollectionMock(
       serviceCount: visibleItemCount(visibleTree(c.tree)),
       ...(manage ? { totalItemCount: countItems(c.tree) } : {}),
       likeCount: c.likes.size,
+      saveCount: [...c.saves].filter((u) => u !== c.ownerUserId).length,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
     };
@@ -220,6 +224,8 @@ export function createCollectionMock(
       firstPublishedAt: c.firstPublishedAt,
       liked: c.likes.has(mine),
       canLike: !own,
+      saved: c.saves.has(mine),
+      canSave: !own && c.visibility === "PUBLIC",
       manage: manage
         ? {
             totalItemCount: countItems(c.tree),
@@ -335,6 +341,7 @@ export function createCollectionMock(
         firstPublishedAt: null,
         tree: root(),
         likes: new Set(),
+        saves: new Set(),
         seq: 1,
       };
       all.push(c);
@@ -492,6 +499,36 @@ export function createCollectionMock(
       c.likes.delete(meId());
       return { liked: false, likeCount: c.likes.size };
     },
+    save: async (id) => {
+      const c = find(id);
+      const d = await detail(c);
+      if (!d.canSave)
+        throw new ApiError(
+          "forbidden",
+          "내 모음터와 내 팀의 관리 모음터는 저장할 수 없어요.",
+        );
+      c.saves.add(meId());
+      return { saved: true, saveCount: (await summary(c)).saveCount };
+    },
+    unsave: async (id) => {
+      const c = find(id);
+      c.saves.delete(meId());
+      return { saved: false, saveCount: (await summary(c)).saveCount };
+    },
+    savedCollections: async () =>
+      Promise.all(
+        all
+          .filter((c) => c.saves.has(meId()))
+          .map(async (c) => {
+            const open = c.visibility === "PUBLIC" && c.moderation === "NORMAL";
+            return {
+              id: c.id,
+              savedAt: c.updatedAt,
+              accessible: open,
+              summary: open ? await summary(c) : null,
+            };
+          }),
+      ),
     mine: async () => {
       const roles = await myTeamRoles();
       const mineList = all.filter(

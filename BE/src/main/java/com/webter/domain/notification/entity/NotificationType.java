@@ -40,5 +40,28 @@ public enum NotificationType {
 	/** 내 리뷰·댓글·답글·프로필 임시 비공개 */
 	CONTENT_HIDDEN,
 	/** 서비스 등록 제한과 사유 안내 */
-	REGISTRATION_RESTRICTED
+	REGISTRATION_RESTRICTED,
+
+	// ---- 아래는 P1에서 append-only로 추가한 종류다. 선택형/필수 구분은 NotificationPolicy를 본다. ----
+
+	/** [선택] 팔로우한 제작자(개인·팀)가 새 서비스를 처음 공개함 */
+	FOLLOWED_MAKER_SERVICE,
+	/** [선택] 소통터 출시 알림(발행은 소통터 기능이 NotificationDispatcher로 한다) */
+	COMMUNITY_LAUNCH,
+	/** [선택] 내 서비스(팀이면 소유자·관리자)의 운영 중지 기간에 첫 재배포 요청이 들어옴 */
+	REDEPLOY_REQUESTED,
+	/** [선택] 내가 요청한 서비스의 운영이 재개됨 */
+	REDEPLOY_COMPLETED,
+	/** [선택] 내 소통터 게시글에 새 의견이 달림(발행은 소통터 기능) */
+	POST_NEW_OPINION,
+	/** [선택] 내가 낸 웹터 건의의 처리 상태가 바뀜(발행은 건의 기능) */
+	SUGGESTION_STATUS,
+	/** [선택] 일반 공지(발행은 공지 기능) */
+	NOTICE_GENERAL,
+	/** [필수] 계정 보안 안내 */
+	ACCOUNT_SECURITY,
+	/** [필수] 비공개 문의에 대한 답변 */
+	INQUIRY_ANSWER,
+	/** [필수] 필수 운영 안내 */
+	OPERATION_NOTICE
 }

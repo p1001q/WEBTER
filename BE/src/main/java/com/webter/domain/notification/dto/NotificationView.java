@@ -10,7 +10,7 @@ import java.time.Instant;
  */
 public record NotificationView(String id, NotificationType type, Actor actor, String serviceId, String serviceName,
 		String reviewId, String commentId, String quote, String targetKind, String reason, Invitation invitation,
-		Team team, String role, Collection collection, boolean read, Instant createdAt) {
+		Team team, String role, Collection collection, String refId, String title, boolean read, Instant createdAt) {
 
 	public record Actor(String id, String username, String nickname) {
 	}

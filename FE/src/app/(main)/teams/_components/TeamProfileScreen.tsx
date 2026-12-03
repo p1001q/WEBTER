@@ -7,6 +7,7 @@ import { fetchTeamServices } from "@/api/real/teamApi";
 import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
 import type { TeamDetail, TeamMemberView } from "@/api/teamTypes";
+import { FollowSection } from "@/components/follow/FollowSection";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
@@ -144,6 +145,7 @@ function Profile({ team }: { team: TeamDetail }) {
               </b>
             </span>
           </div>
+          {!team.moderated && <FollowSection kind="team" id={team.id} />}
           {links.length > 0 && (
             <div
               className="flex flex-wrap gap-1.5"

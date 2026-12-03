@@ -116,6 +116,49 @@ class ListCacheTests extends DomainFixtureTest {
 		}
 	}
 
+	void tag(long serviceId, String name) {
+		jdbc.update("INSERT INTO tags (name, normalized_name) VALUES (?, lower(?)) ON CONFLICT DO NOTHING", name, name);
+		jdbc.update("INSERT INTO service_tags (service_id, tag_id, sort_order) SELECT ?, tag_id, 1 FROM tags WHERE normalized_name = lower(?)",
+				serviceId, name);
+	}
+
+	void category(long serviceId, String code) {
+		jdbc.update("INSERT INTO service_categories (service_id, category_id, sort_order) SELECT ?, category_id, 1 FROM categories WHERE code = ?",
+				serviceId, code);
+	}
+
+	@Test
+	void serviceListCacheKeySeparatesTagAndCategoryAndStillRevalidates() throws Exception {
+		MEMORY.clear();
+		broken = false;
+		var owner = createUser("lc_owner4");
+		long a = createService(owner, "https://example.com/lc-tag-a").getId();
+		long b = createService(owner, "https://example.com/lc-tag-b").getId();
+		tag(a, "퍼즐");
+		tag(b, "음악");
+		category(a, "PLAY");
+		category(b, "CREATIVE");
+		flushAndClear();
+		mvc.perform(get("/api/services?tag=퍼즐")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items.length()").value(1))
+			.andExpect(jsonPath("$.data.items[0].id").value("" + a));
+		// 같은 조건에 다른 태그·카테고리를 주면 다른 키로 따로 보관되어 서로의 결과가 섞이지 않는다
+		mvc.perform(get("/api/services?tag=음악")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items[0].id").value("" + b));
+		mvc.perform(get("/api/services?category=PLAY&tag=음악")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items.length()").value(0));
+		mvc.perform(get("/api/services?category=PLAY")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items.length()").value(1));
+		assertThat(MEMORY.keySet().stream().filter(k -> k.startsWith("cache:services:list:")).count()).isEqualTo(4);
+		// 대소문자와 앞의 #만 다른 태그는 같은 키를 쓴다
+		mvc.perform(get("/api/services").param("tag", "#퍼즐")).andExpect(status().isOk());
+		assertThat(MEMORY.keySet().stream().filter(k -> k.startsWith("cache:services:list:")).count()).isEqualTo(4);
+		// 캐시된 태그 목록도 비공개로 바뀌면 바로 빠진다
+		jdbc.update("update services set visibility_status = 'HIDDEN' where service_id = ?", a);
+		mvc.perform(get("/api/services?tag=퍼즐")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items.length()").value(0));
+	}
+
 	@Test
 	void serviceListCachesOrderAndDropsServicesThatTurnedPrivate() throws Exception {
 		MEMORY.clear();

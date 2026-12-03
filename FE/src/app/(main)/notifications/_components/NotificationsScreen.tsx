@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { NotificationRow } from "@/components/notification/NotificationRow";
+import { NotificationSettingsPanel } from "@/components/notification/NotificationSettingsPanel";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -16,6 +17,7 @@ type Filter = "all" | "unread";
 export function NotificationsScreen() {
   const wt = useWt();
   const [filter, setFilter] = useState<Filter>("all");
+  const [settings, setSettings] = useState(false);
   const sorted = [...wt.notifications].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
@@ -44,6 +46,14 @@ export function NotificationsScreen() {
               <button
                 type="button"
                 className={text}
+                aria-expanded={settings}
+                onClick={() => setSettings((v) => !v)}
+              >
+                알림 설정
+              </button>
+              <button
+                type="button"
+                className={text}
                 disabled={unreadCount === 0}
                 onClick={() => wt.readAllNotifications()}
               >
@@ -59,6 +69,7 @@ export function NotificationsScreen() {
               </button>
             </div>
           </div>
+          {settings && <NotificationSettingsPanel />}
           {!wt.notificationsReady ? (
             <NotificationListSkeleton />
           ) : list.length ? (
@@ -88,7 +99,7 @@ export function NotificationsScreen() {
                     ? "읽지 않은 알림이 없어요"
                     : "아직 알림이 없어요"
                 }
-                desc="내 서비스에 리뷰나 댓글이 달리면 여기에 알려 드려요."
+                desc="내 서비스에 리뷰나 댓글이 달리거나 팔로우한 제작자가 새 서비스를 공개하면 여기에 알려 드려요."
                 icon="info"
               />
             </div>

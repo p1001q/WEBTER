@@ -38,7 +38,7 @@ public class ServiceWriteRepository {
 		for (int i = 0; i < names.size(); i++) {
 			String name = names.get(i);
 			MapSqlParameterSource params = new MapSqlParameterSource("name", name)
-				.addValue("normalized", name.toLowerCase());
+				.addValue("normalized", name.toLowerCase(java.util.Locale.ROOT));
 			jdbc.update("INSERT INTO tags (name, normalized_name) VALUES (:name, :normalized) "
 					+ "ON CONFLICT (normalized_name) DO NOTHING", params);
 			jdbc.update("INSERT INTO service_tags (service_id, tag_id, sort_order) "

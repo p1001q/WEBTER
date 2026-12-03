@@ -22,6 +22,8 @@ export interface CollectionSummary extends CollectionMaker {
   /** 관리자(소유자·팀 OWNER·ADMIN)에게만 있다. 숨김 서비스까지 센 수 */
   totalItemCount?: number;
   likeCount: number;
+  /** 공식 저장 수(소유 주체 쪽 저장은 제외) */
+  saveCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,6 +69,10 @@ export interface CollectionDetail extends CollectionSummary {
   firstPublishedAt: string | null;
   liked: boolean;
   canLike: boolean;
+  /** 내가 저장했는지 */
+  saved: boolean;
+  /** 로그인한 회원이 이 모음터를 저장할 수 있는지(개인 소유자·팀 소유자·관리자는 불가) */
+  canSave: boolean;
   manage: CollectionManage | null;
   tree: CollectionNode;
 }
@@ -86,6 +92,14 @@ export interface MyCollections {
   personalLimit: number;
   personalCount: number;
   teamLimit: number;
+}
+
+/** 내가 저장한 모음터. 비공개·운영 숨김이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다 */
+export interface SavedCollection {
+  id: string;
+  savedAt: string;
+  accessible: boolean;
+  summary: CollectionSummary | null;
 }
 
 export type CollectionSort = "LATEST" | "POPULAR";
@@ -136,6 +150,9 @@ export interface CollectionApi {
   removeItem(id: string, itemId: string): Promise<void>;
   like(id: string): Promise<{ liked: boolean; likeCount: number }>;
   unlike(id: string): Promise<{ liked: boolean; likeCount: number }>;
+  save(id: string): Promise<{ saved: boolean; saveCount: number }>;
+  unsave(id: string): Promise<{ saved: boolean; saveCount: number }>;
+  savedCollections(): Promise<SavedCollection[]>;
   mine(): Promise<MyCollections>;
   ofTeam(teamId: string, page?: number): Promise<Page<CollectionSummary>>;
   ofUser(userId: string, page?: number): Promise<Page<CollectionSummary>>;
