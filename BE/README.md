@@ -319,7 +319,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 인증 후속으로 운영 세션 정책·제재 계정 처리·프로필 사진 서버 저장·아이디 변경 이력·도메인/프록시·쿠키 전달이 남아 있습니다. 실제 회원 탈퇴와 업무 목업의 화면 데이터 삭제를 혼동하지 않습니다.
 - 알림은 9종(정책서 6.5)과 팀 초대 흐름입니다. 좋아요·저장·리뷰 투표 수신 알림은 제외합니다. V5가 알림 종류를 넓히고 초대에 거절됨 상태를 더했습니다.
 - 이미지 업로드는 1차 연동에서 S3로 구현합니다. 비공개 버킷에 CloudFront를 앞에 두고 브라우저가 일회용 주소로 직접 올리며, 백업용 버킷과 분리합니다. 용량을 넘는 이미지는 브라우저에서 압축하고 서버가 형식·용량을 다시 검증합니다. 아직 구현하지 않았습니다.
-- 관리자 페이지(신고 목록·처리, 임시 비공개 목록, 회원 제재 지정, 조치 이력)는 첫 출시에 포함합니다. 아직 구현하지 않았습니다.
+- 관리자 페이지(신고 목록·처리, 임시 비공개 목록, 회원 제재 지정, 조치 이력)는 구현했고, P1 확장(대시보드·회원/자산 관리·공지·태그 현황 등)은 아래 "운영진 페이지 API (P1-6)"를 봅니다.
 - 회원 탈퇴는 개인 서비스·모음터를 삭제하고 소속을 제거합니다. 마지막 소유자인 팀이 있으면 거절합니다(팀 API 절).
 
 ## 후속 작업
@@ -360,6 +360,25 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 신고 대상 `COMMUNITY_POST`·`COMMUNITY_OPINION`·`POST_SERVICE`(관련 서비스 첨부)를 `POST /api/reports`와 `/api/admin/reports`에 더했다. 이 대상은 신고가 쌓여도 자동 임시 비공개하지 않고 운영진 대기열로만 간다(정책: 신규 대상 임계값은 별도 검토).
 - 비공개 문의 첨부는 저장소의 `private/inquiries/` 경로에 두고 `uploads/`(공개 이미지) 경로와 섞지 않는다. 문의에 연결되지 않은 임시본·취소로 끊긴 첨부는 하루 뒤 정리 작업(`app.inquiry.cleanup-delay-ms`)이 저장소와 DB에서 지운다. 저장소의 공개 읽기 차단은 인프라 설정으로 별도 확인해야 한다.
 - 선택형 알림 `COMMUNITY_LAUNCH`·`POST_NEW_OPINION`·`SUGGESTION_STATUS`는 `NotificationDispatcher`로 발행하고 알림 클릭 시 `CommunityNotificationTargetAccess`가 최신 접근 권한을 확인한다.
+
+## 운영진 페이지 API (P1-6)
+
+모든 `/api/admin/**` 요청은 컨트롤러에 닿기 전에 `AdminAccessInterceptor`가 DB의 현재 역할(ADMIN)과 이용 제한 여부를 다시 확인하고(세션 역할 불신), 서비스도 `AdminGuard`로 한 번 더 확인한다. 운영진 권한 회수 시 다음 요청부터 403이다. 권한 계층(슈퍼관리자·상담원)은 없고 지정·회수는 개발자의 DB 직접 수정이다. 운영진 화면에는 DB 조작·서버 명령·비밀번호 조회·계정 대리 접속·이력 수정/삭제가 없다.
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/api/admin/dashboard?range=today\|7d\|30d\|90d` | 회원·서비스·팀·모음터·소통터 글 수, 일별 신규 회원·서비스(KST), 미처리 신고·임시 비공개·미답변 문의·신규 건의 |
+| GET | `/api/admin/members?q&status&from&to&page`, `/members/{id}` | 닉네임·아이디(부분)·이메일(정확히 일치) 검색, 상태·가입일 필터. 상세는 소속 팀·등록 서비스·모음터·게시글 수·신고·제재 이력(이메일은 마스킹, 저장 폴더·비공개 행동 이력 없음) |
+| POST | `/api/admin/users/{id}/sanctions`, `/sanctions/release` | 기존 제재(경고·등록 제한·이용 제한)에 사유 필수·사용자 알림(필수 운영 안내)·전후 상태 기록, 이용 제한은 `confirmed:true` 필요. 해제 추가 |
+| GET | `/api/admin/services`, `/teams[/{id}]`, `/collections[/{id}]` | 검색·공개/운영 상태·날짜·카테고리 필터 목록. 서비스 운영 상태(제작자)와 공개 상태(제재)는 별도 필드. 팀 프로필 제재는 소유 자산에 전파되지 않음 |
+| GET·POST | `/api/admin/reports?status=WAITING\|REVIEWING\|DONE\|ACTIVE\|ALL&type=`, `/reports/{type}/{id}`, `/review`, `/delete-impact`, `/actions` | 통합 신고(대상별 묶음·임시 비공개·미처리 우선, 신고자 정보 없음). 삭제는 영향 범위 조회 뒤 `confirmed:true` 필요 |
+| GET | `/api/admin/community/posts[/{id}]`, `/posts/{id}/opinions`, `/posts/{id}/insights`, `/launches`, `/settings` | 게시판별 글·의견, 투표 집계(조회만)와 출시 알림 발송 결과(대리 발송 없음), 전체 의견 설정 |
+| POST | `/api/admin/community/opinions/{id}/delete` | 의견 삭제(사유 필수, 작성자 알림) |
+| GET | `/api/admin/taxonomy/categories`, `/tags?q`, `/tags/{id}/services` | 카테고리별 서비스 수, 실제 태그 빈도·관련 서비스(조회만. 순위 편집·카테고리 CRUD·태그 병합 없음) |
+| GET·POST·PUT | `/api/admin/notices`, `/{id}`, `/{id}/pin`, `/{id}/delete` / 공개 `GET /api/notices[/{id}]` | 공지(일반·업데이트·점검, 상단 고정). 작성 시 `notifyMode`(NONE·GENERAL=선택형 공지 알림·OPERATION=필수 운영 안내)로 한 번만 알림, 수정·고정·삭제는 재발송 없음 |
+| GET | `/api/admin/audit-log?targetType&actionType&actorId` | 조치 이력(운영진·대상·행위·사유·시각·변경 전후). 읽기 전용 |
+
+조치 이력(`moderation_actions`)은 V33에서 `before_state`·`after_state`를 더했고 DB 트리거가 기록된 내용의 수정·삭제를 거절한다(운영진·계정 삭제 시 FK가 참조를 비우는 것만 허용). 시연 데이터 초기화처럼 의도적으로 지울 때만 트랜잭션 안에서 `webter.audit_maintenance=on`을 켠다. 신고 대상의 '검토 중' 표시는 `report_reviews`, 공지는 `notices`(V34)다.
 
 ## P1 최종 정책과 신규 API 구현 예정 — 2026-12-03
 

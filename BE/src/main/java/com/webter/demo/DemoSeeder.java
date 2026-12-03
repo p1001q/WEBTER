@@ -154,6 +154,8 @@ class DemoSeeder {
 		// ---------- 정리 ----------
 
 		private void wipe() {
+			// 운영 조치 이력은 DB 트리거가 삭제를 막는다. 시연 데이터 초기화는 이 트랜잭션에서만 의도적으로 해제한다.
+			jdbc.sql("SELECT set_config('webter.audit_maintenance', 'on', true)").query().listOfRows();
 			for (String sql : List.of(
 					"DELETE FROM notifications",
 					"DELETE FROM moderation_actions",

@@ -97,6 +97,7 @@ export const ACCESS_CHECKED_KINDS: ReadonlySet<Notification["kind"]> = new Set([
   "post-opinion",
   "suggestion-status",
   "notice",
+  "operation-notice",
 ]);
 
 /** 알림을 누르면 이동할 화면 */
@@ -162,10 +163,17 @@ export function notificationTarget(n: Notification): {
       return n.refId
         ? { to: "supportDetail", params: { id: n.refId } }
         : { to: "support", params: {} };
-    // 공지 화면이 생기기 전에는 알림함에 머문다(해당 기능이 이동 경로를 채운다)
+    // 공지를 가리키는 알림은 공지 상세로 간다(삭제된 공지는 눌렀을 때 서버가 접근 불가로 답한다)
     case "notice":
-    case "account-security":
+      return n.refId
+        ? { to: "noticeDetail", params: { id: n.refId } }
+        : { to: "notices", params: {} };
+    // 필수 운영 안내는 공지일 때만 공지 상세로 가고, 제재·운영 처리 안내는 알림함에 머문다
     case "operation-notice":
+      return n.targetKind === "NOTICE" && n.refId
+        ? { to: "noticeDetail", params: { id: n.refId } }
+        : { to: "notifications", params: {} };
+    case "account-security":
       return { to: "notifications", params: {} };
   }
 }

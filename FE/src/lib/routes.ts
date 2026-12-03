@@ -33,6 +33,8 @@ export type RouteName =
   | "support"
   | "supportDetail"
   | "sanction"
+  | "notices"
+  | "noticeDetail"
   | "terms"
   | "privacy";
 
@@ -73,6 +75,8 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["support", "/support"],
   ["supportDetail", "/support/:id"],
   ["sanction", "/sanction"],
+  ["notices", "/notices"],
+  ["noticeDetail", "/notices/:id"],
   ["terms", "/terms"],
   ["privacy", "/privacy"],
 ];

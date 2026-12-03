@@ -50,6 +50,8 @@ public class InquiryService {
 
 	private final NotificationDispatcher dispatcher;
 
+	private final com.webter.domain.admin.service.AdminAudit audit;
+
 	// ---- 작성자 ----
 
 	@Transactional
@@ -180,6 +182,11 @@ public class InquiryService {
 		if (n == 0 && authorOf(id) == null) {
 			throw new BusinessException(InquiryErrorCode.NOT_FOUND);
 		}
+		if (n > 0) {
+			audit.record(adminId, "INQUIRY", String.valueOf(id), "INQUIRY_START", "문의 처리를 시작했어요.",
+					com.webter.domain.admin.service.AdminAudit.state("status", "RECEIVED"),
+					com.webter.domain.admin.service.AdminAudit.state("status", "IN_PROGRESS"));
+		}
 	}
 
 	/** 내부 답변. 한 번만 답할 수 있고, 작성자에게 필수 알림을 보낸다(제재 중인 회원에게도 전달된다). */
@@ -201,6 +208,9 @@ public class InquiryService {
 			.param("u", adminId)
 			.param("i", id)
 			.update();
+		audit.record(adminId, "INQUIRY", String.valueOf(id), "INQUIRY_ANSWER", "문의에 답변했어요.",
+				com.webter.domain.admin.service.AdminAudit.state("status", row[1]),
+				com.webter.domain.admin.service.AdminAudit.state("status", "ANSWERED"));
 		dispatcher.dispatch(Event.of(NotificationType.INQUIRY_ANSWER, "inquiry:" + id + ":answer")
 			.actor(adminId)
 			.target("INQUIRY", id, (String) row[2]), (UUID) row[0]);

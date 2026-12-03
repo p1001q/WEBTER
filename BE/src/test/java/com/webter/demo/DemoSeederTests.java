@@ -29,13 +29,19 @@ class DemoSeederTests extends IntegrationTest {
 	@MockitoBean
 	DemoImages images;
 
+	@Autowired
+	org.springframework.transaction.support.TransactionTemplate tx;
+
 	@AfterEach
 	void cleanUp() {
+		tx.executeWithoutResult(status -> {
+		jdbc.queryForObject("select set_config('webter.audit_maintenance', 'on', true)", String.class);
 		for (String sql : List.of("DELETE FROM notifications", "DELETE FROM reports", "DELETE FROM moderation_actions",
 				"DELETE FROM collections", "DELETE FROM services", "DELETE FROM teams", "DELETE FROM tags",
 				"DELETE FROM service_registration_drafts", "DELETE FROM daily_usage", "DELETE FROM image_upload_usage", "DELETE FROM users")) {
 			jdbc.update(sql);
 		}
+		});
 	}
 
 	private void stubImages() {

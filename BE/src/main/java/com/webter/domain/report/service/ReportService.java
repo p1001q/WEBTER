@@ -83,7 +83,8 @@ public class ReportService {
 		if (hidden) {
 			targets.changeVisibility(ref, TEMP_HIDDEN, AUTO_HIDE_REASON);
 			actions.save(ModerationAction.builder().targetType(ref.targetType()).targetKey(ref.targetId())
-				.report(report).actionType("TEMP_HIDE").reason(AUTO_HIDE_REASON).automatic(true).build());
+				.report(report).actionType("TEMP_HIDE").reason(AUTO_HIDE_REASON).automatic(true)
+				.beforeState("{\"visibility\":\"PUBLIC\"}").afterState("{\"visibility\":\"TEMP_HIDDEN\"}").build());
 			notifyHidden(ref, target);
 		}
 		return new Receipt(report.getId().toString(), hidden);
