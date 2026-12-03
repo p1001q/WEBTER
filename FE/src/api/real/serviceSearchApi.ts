@@ -52,6 +52,8 @@ export function searchParams(query: ServiceSearchQuery, page: number) {
     "category",
     f.cats.flatMap((c) => CODE_BY_ID[c as CategoryId] ?? []),
   );
+  // 정확히 일치하는 태그 하나. 검색어(q)의 부분 일치와 별개다
+  if (f.tag) params.set("tag", f.tag);
   set("type", pick(f.type, PROJECT_TYPE_CODE));
   set("device", pick(deviceFilter(query).devices, DEVICE_CODE));
   set("price", pick(f.price, PRICE_CODE));

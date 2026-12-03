@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { CategoryId } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { MainNav } from "@/components/layout/MainNav";
 import { NoServices } from "@/components/service/NoServices";
@@ -15,6 +16,7 @@ import { inListTransition } from "@/lib/listTransition";
 import { useWt } from "@/providers/context";
 import { ListHead } from "./ListHead";
 import { ListToolbar } from "./ListToolbar";
+import { TagFilter } from "./TagFilter";
 import { useListState } from "./useListState";
 
 type Period = "d" | "w" | "m" | "all";
@@ -143,6 +145,11 @@ export function RankedListScreen({
       <div className="page-wrap">
         <ListHead title={title} desc={desc} titleAction={right ?? undefined} />
         <ListToolbar st={st} count={items.length} sidebarCategories />
+        <TagFilter
+          cats={st.f.cats as CategoryId[]}
+          selected={st.f.tag}
+          onSelect={(tag) => st.setF((prev) => ({ ...prev, tag }))}
+        />
         {items.length ? (
           <ServiceList
             items={items}
