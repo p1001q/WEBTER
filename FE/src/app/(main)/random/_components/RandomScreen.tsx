@@ -20,7 +20,7 @@ import { ListHead } from "../../_components/ListHead";
  */
 export function RandomScreen() {
   const wt = useWt();
-  const { discover, busy, failed } = useRandomDiscovery();
+  const { discover, cancel, busy, failed } = useRandomDiscovery();
   const [cat, setCat] = useState<CategoryId | null>(null);
   const [mobileOnly, setMobileOnly] = useState(true);
   const mobile = wt.isMobile && mobileOnly;
@@ -56,7 +56,10 @@ export function RandomScreen() {
             <Chip
               on={cat === null}
               className="@max-[560px]/app:min-h-11"
-              onClick={() => setCat(null)}
+              onClick={() => {
+                cancel();
+                setCat(null);
+              }}
             >
               전체
             </Chip>
@@ -65,7 +68,10 @@ export function RandomScreen() {
                 key={c.id}
                 on={cat === c.id}
                 className="@max-[560px]/app:min-h-11"
-                onClick={() => setCat(c.id)}
+                onClick={() => {
+                  cancel();
+                  setCat(c.id);
+                }}
               >
                 {c.label}
               </Chip>
@@ -74,7 +80,10 @@ export function RandomScreen() {
           {wt.isMobile && (
             <Switch
               on={mobileOnly}
-              onChange={setMobileOnly}
+              onChange={(v) => {
+                cancel();
+                setMobileOnly(v);
+              }}
               label="모바일 지원 서비스만 보기"
             />
           )}

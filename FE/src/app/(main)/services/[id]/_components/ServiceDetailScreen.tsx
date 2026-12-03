@@ -66,7 +66,8 @@ export function ServiceDetailScreen({
   const counted = useRef<string>(undefined);
   useEffect(() => {
     if (realAuth && !wt.sessionReady) return;
-    if (s && s.pub === "public" && counted.current !== s.id) {
+    // 랜덤 발견으로 들어온 방문은 조회로 세지 않는다
+    if (!random && s && s.pub === "public" && counted.current !== s.id) {
       counted.current = s.id;
       wt.countView(s);
     }
