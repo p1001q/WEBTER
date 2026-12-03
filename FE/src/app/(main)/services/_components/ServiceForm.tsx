@@ -42,7 +42,7 @@ import {
   normalizeCategoryIds,
 } from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
-import { TAG_LIMIT, registrationTags } from "@/domain/discovery";
+import { TAG_FETCH_LIMIT, registrationTags } from "@/domain/discovery";
 import { suggestedTags, withTag } from "@/domain/tagSuggestions";
 import { usePopularTags } from "@/lib/useDiscovery";
 import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
@@ -151,8 +151,13 @@ export function ServiceFormEditor({
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  // 선택한 모든 카테고리의 공개·운영 중 서비스에서 2개 이상에 쓰인 태그(같은 서비스는 한 번만 센다)
-  const popularTags = usePopularTags(f.cats as CategoryId[], 2, TAG_LIMIT);
+  // 선택한 모든 카테고리의 공개·운영 중 서비스에서 2개 이상에 쓰인 태그(같은 서비스는 한 번만 센다).
+  // 조회 범위는 고정이라 태그를 추가해도 다시 받지 않고, 추가한 태그를 뺀 뒤 10개로 줄인다
+  const popularTags = usePopularTags(
+    f.cats as CategoryId[],
+    2,
+    TAG_FETCH_LIMIT,
+  );
   useEffect(
     () => () => {
       checkRun.current = -1;

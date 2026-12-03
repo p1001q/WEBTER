@@ -118,15 +118,15 @@ class ServiceDiscoveryApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void popularTagsCountAServiceOnceAcrossSelectedCategoriesAndCapAtTen() throws Exception {
+	void popularTagsCountAServiceOnceAcrossSelectedCategoriesAndCapAtTwenty() throws Exception {
 		service("a", "PLAY,CREATIVE", "퍼즐");
 		service("b", "CREATIVE", "퍼즐");
-		for (int i = 0; i < 12; i++) {
+		for (int i = 0; i < 25; i++) {
 			service("x" + i, "LIFE", String.format("t%02d", i));
 		}
 		flushAndClear();
 		assertThat(tagNames("?category=PLAY,CREATIVE")).containsExactly("퍼즐:2");
-		assertThat(tagNames("?category=LIFE&limit=50")).hasSize(10);
+		assertThat(tagNames("?category=LIFE&limit=50")).hasSize(20);
 		assertThat(tagNames("?category=LIFE")).startsWith("t00:1", "t01:1");
 		mvc.perform(get("/api/services/tags/popular?minServices=0")).andExpect(status().isBadRequest());
 	}

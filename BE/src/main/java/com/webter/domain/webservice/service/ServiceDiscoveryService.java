@@ -28,6 +28,12 @@ public class ServiceDiscoveryService {
 	/** 태그 목록 최대 개수(정책 Q017~026, Q029) */
 	public static final int TAG_LIMIT = 10;
 
+	/**
+	 * 태그 조회 상한. 등록 추천은 이미 추가한 태그(최대 10개)를 뺀 뒤에도 실제 후보 10개를 채워야 해서
+	 * 화면이 표시 한도(10)보다 넉넉히 받아 간다. 화면에 보이는 개수는 여전히 10개다.
+	 */
+	public static final int TAG_FETCH_LIMIT = 20;
+
 	/** 랜덤 발견이 제외하는 최근 발견 서비스 수(정책 Q005) */
 	public static final int RECENT_LIMIT = 10;
 
@@ -43,7 +49,7 @@ public class ServiceDiscoveryService {
 		if (minServices < 1 || minServices > 100 || limit < 1) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
-		return discovery.popularTags(categories(categories), minServices, Math.min(limit, TAG_LIMIT))
+		return discovery.popularTags(categories(categories), minServices, Math.min(limit, TAG_FETCH_LIMIT))
 			.stream()
 			.map(t -> new TagCount(t.name(), t.services()))
 			.toList();
