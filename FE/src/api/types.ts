@@ -308,7 +308,19 @@ export type NotificationKind =
   | "team-deleted"
   | "team-empty"
   | "collection-hidden"
-  | "collection-unhidden";
+  | "collection-unhidden"
+  /** 팔로우한 제작자(개인·팀)의 새 서비스 */
+  | "follow-service"
+  | "redeploy-request"
+  | "redeploy-done"
+  /** 아래는 소통터·건의·공지·필수 안내(발행은 각 기능이 공통 알림 구조로 한다) */
+  | "community-launch"
+  | "post-opinion"
+  | "suggestion-status"
+  | "notice"
+  | "account-security"
+  | "inquiry-answer"
+  | "operation-notice";
 /** 팀 초대의 처리 상태. 수락·거절 뒤에도 알림은 남고 상태만 바뀐다 */
 export type InviteStatus =
   "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELED" | "EXPIRED";
@@ -325,7 +337,23 @@ export interface Notification {
   /** 리뷰·댓글·답글 내용 일부 */
   quote?: string;
   /** 운영 처리 알림이 가리키는 대상 종류(content-hidden 에서 리뷰·답글·댓글·프로필을 구분한다) */
-  targetKind?: "SERVICE" | "REVIEW" | "REVIEW_REPLY" | "COMMENT" | "PROFILE";
+  targetKind?:
+    | "SERVICE"
+    | "REVIEW"
+    | "REVIEW_REPLY"
+    | "COMMENT"
+    | "PROFILE"
+    | "TEAM"
+    | "COLLECTION"
+    | "POST"
+    | "NOTICE"
+    | "SUGGESTION"
+    | "INQUIRY"
+    | "OPERATION"
+    | "ACCOUNT";
+  /** 소통터 글·공지·건의 같은 후속 기능 대상의 ID와 제목 */
+  refId?: string;
+  title?: string;
   /** 팀 초대 알림이 가리키는 초대(invite 종류) */
   invite?: { id: string; status: InviteStatus };
   /** 팀 알림이 가리키는 팀(삭제된 팀이면 이름만 남는다) */

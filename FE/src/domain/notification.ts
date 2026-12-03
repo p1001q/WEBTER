@@ -34,7 +34,7 @@ export function notificationText(
     case "blocked":
       return `${service}이(가) 운영 검토 결과 비공개 처리되었어요.`;
     case "content-hidden":
-      return `내 ${TARGET_LABEL[n.targetKind ?? "SERVICE"]}이(가) 신고가 쌓여 임시 비공개되었어요. 운영자가 검토하고 있어요.`;
+      return `내 ${n.targetKind && n.targetKind in TARGET_LABEL ? TARGET_LABEL[n.targetKind as keyof typeof TARGET_LABEL] : TARGET_LABEL.SERVICE}이(가) 신고가 쌓여 임시 비공개되었어요. 운영자가 검토하고 있어요.`;
     case "restricted":
       return "서비스 등록이 제한되었어요. 사유를 확인해 주세요.";
     case "invite":
@@ -55,8 +55,49 @@ export function notificationText(
       return `모음터 ${collection}이(가) 운영 검토로 임시 비공개되었어요.`;
     case "collection-unhidden":
       return `모음터 ${collection}의 임시 비공개가 해제되었어요.`;
+    case "follow-service":
+      return n.team
+        ? `팔로우한 ${team} 팀이 새 서비스 ${service}을(를) 공개했어요.`
+        : `팔로우한 ${actor} 님이 새 서비스 ${service}을(를) 공개했어요.`;
+    case "redeploy-request":
+      return n.team
+        ? `${team} 팀의 운영 중지 서비스 ${service}에 재배포 요청이 들어왔어요.`
+        : `운영 중지된 내 서비스 ${service}에 재배포 요청이 들어왔어요.`;
+    case "redeploy-done":
+      return `요청한 서비스 ${service}의 운영이 다시 시작됐어요.`;
+    case "community-launch":
+      return n.title
+        ? `소통터에 새 서비스가 출시됐어요: ${n.title}`
+        : "소통터에 새 서비스가 출시됐어요.";
+    case "post-opinion":
+      return n.title
+        ? `내 게시글 ${n.title}에 새 의견이 달렸어요.`
+        : "내 게시글에 새 의견이 달렸어요.";
+    case "suggestion-status":
+      return n.title
+        ? `건의 ${n.title}의 처리 상태가 바뀌었어요.`
+        : "건의의 처리 상태가 바뀌었어요.";
+    case "notice":
+      return n.title ? `공지: ${n.title}` : "새 공지가 있어요.";
+    case "account-security":
+      return "계정 보안 안내가 있어요.";
+    case "inquiry-answer":
+      return "문의에 답변이 등록됐어요.";
+    case "operation-notice":
+      return n.title ? `운영 안내: ${n.title}` : "운영 안내가 있어요.";
   }
 }
+
+/** 눌렀을 때 서버가 접근 가능 여부를 최신 상태로 다시 확인하는 알림 종류(대상이 비공개·삭제·권한 변경될 수 있다) */
+export const ACCESS_CHECKED_KINDS: ReadonlySet<Notification["kind"]> = new Set([
+  "follow-service",
+  "redeploy-request",
+  "redeploy-done",
+  "community-launch",
+  "post-opinion",
+  "suggestion-status",
+  "notice",
+]);
 
 /** 알림을 누르면 이동할 화면 */
 export function notificationTarget(n: Notification): {
@@ -105,5 +146,19 @@ export function notificationTarget(n: Notification): {
       return n.collection
         ? { to: "collection", params: { id: n.collection.id } }
         : { to: "collections", params: {} };
+    case "follow-service":
+    case "redeploy-done":
+      return { to: "detail", params: { id: n.sid } };
+    case "redeploy-request":
+      return { to: "manage", params: {} };
+    // 소통터·공지·건의 화면이 생기기 전에는 알림함에 머문다(해당 기능이 이동 경로를 채운다)
+    case "community-launch":
+    case "post-opinion":
+    case "suggestion-status":
+    case "notice":
+    case "account-security":
+    case "inquiry-answer":
+    case "operation-notice":
+      return { to: "notifications", params: {} };
   }
 }

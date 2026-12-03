@@ -17,6 +17,7 @@ import { fmt, fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
+import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { ListHead } from "../../_components/ListHead";
 
 const rowGrid =
@@ -158,6 +159,7 @@ export function ManageScreen() {
                       {s.use === "stop" && (
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-12 text-muted">
                           사유: {s.stopReason}
+                          <RedeployRequest sid={s.id} maker />
                         </div>
                       )}
                     </div>
