@@ -36,11 +36,14 @@ public class ServiceQueryRepository {
 			SELECT service_id, occurred_at AS ts, %d AS weight FROM service_events
 			WHERE event_type = 'LAUNCH' AND is_counted
 			UNION ALL
+			SELECT service_id, archived_through AS ts, counted_total * %d AS weight FROM service_event_archive
+			WHERE event_type = 'LAUNCH' AND counted_total > 0
+			UNION ALL
 			SELECT service_id, coalesce(recommended_at, created_at) AS ts, %d AS weight FROM reviews
 			WHERE rating = 'RECOMMEND' AND visibility_status = 'PUBLIC' AND NOT is_creator_review
 			UNION ALL
 			SELECT service_id, created_at AS ts, %d AS weight FROM service_reactions WHERE reaction_type = 'SAVE'
-			""".formatted(CLICK_WEIGHT, RECOMMEND_WEIGHT, SAVE_WEIGHT);
+			""".formatted(CLICK_WEIGHT, CLICK_WEIGHT, RECOMMEND_WEIGHT, SAVE_WEIGHT);
 
 	private final NamedParameterJdbcTemplate jdbc;
 
@@ -248,6 +251,16 @@ public class ServiceQueryRepository {
 			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
 			v[0] = rs.getLong("views");
 			v[1] = rs.getLong("clicks");
+		});
+		// 파기되어 누적 표로 옮겨진 공식 조회·이용하기 수를 더한다(원본 COUNT에만 의존하지 않는다)
+		jdbc.query("""
+				SELECT service_id,
+				       coalesce(sum(counted_total) FILTER (WHERE event_type = 'VIEW'), 0) AS views,
+				       coalesce(sum(counted_total) FILTER (WHERE event_type = 'LAUNCH'), 0) AS clicks
+				FROM service_event_archive WHERE service_id IN (:ids) GROUP BY service_id""", params, rs -> {
+			long[] v = raw.computeIfAbsent(rs.getLong("service_id"), k -> new long[11]);
+			v[0] += rs.getLong("views");
+			v[1] += rs.getLong("clicks");
 		});
 		jdbc.query("""
 				SELECT service_id,

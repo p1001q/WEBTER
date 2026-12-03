@@ -16,6 +16,7 @@ public class ServiceReactionService {
 
 	private final ServiceInteractionAccess access;
 	private final ServiceReactionRepository reactions;
+	private final com.webter.domain.analytics.service.AnalyticsSessionBinder analyticsSession;
 
 	@Transactional(readOnly = true)
 	public State state(long serviceId, UUID viewerId) {
@@ -30,6 +31,7 @@ public class ServiceReactionService {
 			throw new BusinessException(InteractionErrorCode.OWN_SERVICE);
 		}
 		if (on) {
+			analyticsSession.bind(viewerId);
 			reactions.insertIfAbsent(serviceId, viewerId, type.name());
 		}
 		else {

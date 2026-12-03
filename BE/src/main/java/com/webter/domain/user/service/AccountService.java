@@ -130,9 +130,10 @@ public class AccountService {
 		}
 		jdbc.sql("DELETE FROM services WHERE team_id IS NULL AND owner_id = :id").param("id", userId).update();
 		// 분석 기록: 식별·연결 가능한 값은 지우고 타인 자산의 정상 성과는 비식별 집계로만 남긴다
-		jdbc.sql("UPDATE analytics_events SET user_id = NULL, visitor_key = NULL WHERE user_id = :id").param("id", userId).update();
+		analyticsConsents.anonymize(userId);
 		jdbc.sql("DELETE FROM analytics_events WHERE target_type = 'PROFILE' AND target_id = :t").param("t", userId.toString()).update();
 		jdbc.sql("DELETE FROM analytics_daily WHERE target_type = 'PROFILE' AND target_id = :t").param("t", userId.toString()).update();
+		jdbc.sql("DELETE FROM analytics_period_uv WHERE target_type = 'PROFILE' AND target_id = :t").param("t", userId.toString()).update();
 		jdbc.sql("DELETE FROM collection_service_clicks WHERE actor_key = :a").param("a", "user:" + userId).update();
 		users.deleteById(userId);
 		users.flush();

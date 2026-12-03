@@ -70,7 +70,11 @@ class AnalyticsApiTests extends DomainFixtureTest {
 	}
 
 	static String batch(boolean consent, String... events) {
-		return "{\"consent\":" + consent + ",\"visitorKey\":\"" + VISITOR + "\",\"sessionId\":\"" + SESSION
+		return batchIn(SESSION, consent, events);
+	}
+
+	static String batchIn(String session, boolean consent, String... events) {
+		return "{\"consent\":" + consent + ",\"visitorKey\":\"" + VISITOR + "\",\"sessionId\":\"" + session
 				+ "\",\"events\":[" + String.join(",", events) + "]}";
 	}
 
@@ -142,7 +146,9 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long col = collection(owner, team, "PUBLIC", "NORMAL");
 		send(post("/api/analytics/events"), member, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
 			.andExpect(status().isOk());
-		send(post("/api/analytics/events"), other, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
+		// 한 세션은 한 회원만 쓴다(다른 회원은 자기 세션을 쓴다)
+		send(post("/api/analytics/events"), other, batchIn("44444444-4444-4444-8444-444444444444", true,
+				event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
 			.andExpect(status().isOk());
 		assertThat(count("excluded and exclusion_reason = 'MAKER'")).isEqualTo(1);
 		assertThat(count("not excluded")).isEqualTo(1);
