@@ -1,4 +1,4 @@
-import type { DayRow, Marker } from "@/domain/creatorAnalytics";
+import type { DayRow, Marker, MonthPoint } from "@/domain/creatorAnalytics";
 import { fmtCount } from "@/domain/creatorAnalytics";
 
 const NAVY = "#35445c";
@@ -233,5 +233,118 @@ export function HBars({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * 월별 전체 성과 추이(선 두 개). 값이 없는 달(미수집·보관 범위 밖)은 0으로 그리지 않고 선을 끊는다.
+ * 진행 중인 달은 오늘까지의 값이라 속이 빈 점으로 표시한다.
+ */
+export function MonthlyTrendChart({
+  points,
+  seriesKeys,
+  labels,
+  label,
+}: {
+  points: MonthPoint[];
+  seriesKeys: [string, string];
+  labels: [string, string];
+  label: string;
+}) {
+  const W = 720;
+  const H = 200;
+  const L = 44;
+  const R = 12;
+  const T = 12;
+  const B = 28;
+  const val = (p: MonthPoint, k: string) => p.values[k]?.value ?? null;
+  const max = niceMax(
+    Math.max(
+      1,
+      ...points.flatMap((p) =>
+        seriesKeys.map((k) => val(p, k)).filter((v): v is number => v !== null),
+      ),
+    ),
+  );
+  const n = points.length;
+  const x = (i: number) =>
+    n > 1 ? L + ((W - L - R) * i) / (n - 1) : (L + W - R) / 2;
+  const y = (v: number) => T + (H - T - B) * (1 - v / max);
+  const path = (k: string) => {
+    let d = "";
+    let open = false;
+    points.forEach((p, i) => {
+      const v = val(p, k);
+      if (v === null) {
+        open = false;
+        return;
+      }
+      d += `${open ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
+      open = true;
+    });
+    return d.trim();
+  };
+  const colors = [NAVY, WINE];
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={label}
+      className="h-auto w-full"
+    >
+      {[0, 1, 2, 3, 4].map((g) => (
+        <g key={g}>
+          <line
+            x1={L}
+            x2={W - R}
+            y1={y((max * g) / 4)}
+            y2={y((max * g) / 4)}
+            stroke="#e7e5df"
+          />
+          <text
+            x={L - 6}
+            y={y((max * g) / 4) + 4}
+            textAnchor="end"
+            fontSize="10"
+            fill="#6b6b6b"
+          >
+            {fmtCount(Math.round((max * g) / 4))}
+          </text>
+        </g>
+      ))}
+      {points.map((p, i) => (
+        <text
+          key={p.month}
+          x={x(i)}
+          y={H - 8}
+          textAnchor="middle"
+          fontSize="10"
+          fill="#6b6b6b"
+        >
+          {p.month.slice(2)}
+        </text>
+      ))}
+      {seriesKeys.map((k, s) => (
+        <g key={k}>
+          <path d={path(k)} fill="none" stroke={colors[s]} strokeWidth="2" />
+          {points.map((p, i) => {
+            const v = val(p, k);
+            if (v === null) return null;
+            return (
+              <circle
+                key={p.month}
+                cx={x(i)}
+                cy={y(v)}
+                r="3"
+                fill={p.inProgress ? "#fff" : colors[s]}
+                stroke={colors[s]}
+              >
+                <title>{`${p.month} ${labels[s]}: ${fmtCount(v)}${p.inProgress ? " (진행 중, 오늘까지)" : ""}`}</title>
+              </circle>
+            );
+          })}
+        </g>
+      ))}
+    </svg>
   );
 }

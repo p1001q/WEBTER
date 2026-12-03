@@ -102,6 +102,19 @@ public class CommunityLaunchService {
 				.param("n", recipients.size())
 				.param("u", me)
 				.update();
+			// 출시 당시 집계(투표·출시 알림 신청·공개 의견)를 발송 기록과 같은 트랜잭션에서 한 번만 남긴다. 재시도에서는 만들지 않으며,
+			// 이 기능 이전의 발송 기록에는 만들지 않는다(현재 집계로 과거를 꾸미지 않는다). 개인별 선택·신청자는 저장하지 않는다.
+			jdbc.sql("""
+					INSERT INTO community_launch_snapshots (post_id, voter_count, yes_count, conditional_count, no_count,
+					  subscriber_count, opinion_count)
+					SELECT :p, count(*), count(*) FILTER (WHERE choice = 'YES'), count(*) FILTER (WHERE choice = 'CONDITIONAL'),
+					  count(*) FILTER (WHERE choice = 'NO'),
+					  (SELECT count(*) FROM community_launch_subscriptions WHERE post_id = :p),
+					  (SELECT count(*) FROM community_opinions WHERE post_id = :p AND visibility_status = 'PUBLIC')
+					FROM community_votes WHERE post_id = :p
+					ON CONFLICT (post_id) DO NOTHING""")
+				.param("p", postId)
+				.update();
 		}
 		// 같은 글의 알림은 수신자마다 한 번만 저장된다(재시도해도 중복되지 않는다)
 		int delivered = dispatcher.dispatch(Event.of(NotificationType.COMMUNITY_LAUNCH, "post:" + postId + ":launch")

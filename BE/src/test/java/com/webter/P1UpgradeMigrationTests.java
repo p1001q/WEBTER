@@ -31,7 +31,7 @@ class P1UpgradeMigrationTests {
 			"service_event_contexts", "analytics_consent_log", "analytics_period_uv", "analytics_coverage_days", "service_event_daily",
 			"service_event_archive", "user_follows", "redeploy_requests", "community_posts", "community_opinions", "community_votes",
 			"community_launches", "reaction_events", "campaigns", "short_links", "inquiries", "inquiry_attachments", "report_reviews",
-			"notices", "campaign_daily", "campaign_admin_actions");
+			"notices", "campaign_daily", "campaign_admin_actions", "community_launch_snapshots");
 
 	static PostgreSQLContainer upgraded = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
 

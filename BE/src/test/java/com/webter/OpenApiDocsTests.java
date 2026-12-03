@@ -119,6 +119,29 @@ class OpenApiDocsTests extends IntegrationTest {
 	}
 
 	@Test
+	void creatorAnalyticsComparisonLaunchAndReportDocumentTheirParametersAndValueMeanings() throws Exception {
+		OpenAPI api = docs();
+		var compare = api.getPaths().get("/api/creator-analytics/compare").getGet();
+		assertThat(compare.getOperationId()).isEqualTo("CreatorAnalytics_compare");
+		assertThat(compare.getSecurity()).anySatisfy(r -> assertThat(r).containsKey("sessionCookie"));
+		assertThat(compare.getDescription()).contains("로그인 세션").contains("baseFrom").contains("equalDays").contains("trendMonths")
+			.contains("진행 중").contains("BASE_ZERO").contains("OUT_OF_RETENTION").contains("insights").contains("observation")
+			.contains("단정하지 않");
+		assertThat(compare.getParameters()).extracting(p -> p.getName()).contains("scope", "serviceIds", "collectionId", "from", "to",
+				"baseFrom", "baseTo", "equalDays", "trendMonths");
+		var launch = api.getPaths().get("/api/creator-analytics/launch-performance").getGet();
+		assertThat(launch.getOperationId()).isEqualTo("CreatorAnalytics_launchPerformance");
+		assertThat(launch.getSecurity()).anySatisfy(r -> assertThat(r).containsKey("sessionCookie"));
+		assertThat(launch.getDescription()).contains("NOT_RECORDED").contains("실제 배포 시각이 아니다").contains("추적하지 않는다");
+		var report = api.getPaths().get("/api/creator-analytics/report").getGet();
+		assertThat(report.getDescription()).contains("baseFrom").contains("equalDays").contains("인사이트");
+		assertThat(report.getParameters()).extracting(p -> p.getName()).contains("baseFrom", "baseTo", "equalDays");
+		var dash = api.getPaths().get("/api/creator-analytics/dashboard").getGet();
+		assertThat(dash.getDescription()).contains("groups").contains("AI 검색").contains("compare");
+		assertThat(api.getPaths().get("/api/services/{serviceId}/events/{type}").getPost().getDescription()).contains("검색로봇");
+	}
+
+	@Test
 	void redirectsDownloadsAndEmptyResponsesKeepTheirActualFormats() throws Exception {
 		OpenAPI api = docs();
 		assertThat(api.getPaths().get("/api/auth/login/google").getGet().getResponses())

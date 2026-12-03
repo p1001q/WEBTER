@@ -56,7 +56,11 @@ export function OwnAnalyticsHost() {
     const store = ownAnalytics();
     if (first.current) {
       first.current = false;
-      const entry = classifyReferrer(document.referrer, location.hostname);
+      const entry = classifyReferrer(
+        document.referrer,
+        location.hostname,
+        location.search,
+      );
       store.setSources(entry, entry);
     } else if (previousPath.current) {
       store.setPrevious(pathSource(previousPath.current));
