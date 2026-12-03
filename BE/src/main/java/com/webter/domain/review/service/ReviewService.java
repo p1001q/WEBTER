@@ -53,6 +53,7 @@ public class ReviewService {
 	private final EntityManager em;
 	private final ClientIpHmac clientIp;
 	private final NotificationPublisher notifications;
+	private final com.webter.domain.analytics.service.AnalyticsSessionBinder analyticsSession;
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public CursorPage<ReviewView> list(long serviceId, UUID viewerId, ReviewSort sort, String cursor, int limit) {
@@ -103,6 +104,7 @@ public class ReviewService {
 
 	@Transactional
 	public ReviewView create(long serviceId, UUID viewerId, ReviewInput input) {
+		analyticsSession.bind(viewerId);
 		var context = access.write(serviceId, viewerId);
 		requireReviewer(context);
 		String text = requireContent(input.text());
@@ -148,6 +150,7 @@ public class ReviewService {
 
 	@Transactional
 	public ReviewView update(long serviceId, long reviewId, UUID viewerId, ReviewInput input) {
+		analyticsSession.bind(viewerId);
 		var context = access.write(serviceId, viewerId);
 		requireReviewer(context);
 		Review review = findWritten(context.service(), reviewId);
@@ -168,6 +171,7 @@ public class ReviewService {
 
 	@Transactional
 	public ReviewView putRating(long serviceId, UUID viewerId, ReviewRating rate) {
+		analyticsSession.bind(viewerId);
 		if (rate == null || rate == NONE) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}

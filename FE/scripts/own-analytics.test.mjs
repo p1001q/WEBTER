@@ -157,3 +157,37 @@ test("경로를 내부 화면 종류로 분류한다", () => {
   assert.equal(pathSource("/teams/9"), "team");
   assert.equal(pathSource("/about"), "direct");
 });
+
+test("캠페인 ID와 경로는 함께 있을 때만 이벤트에 싣는다", async () => {
+  const m = make();
+  m.own.choose("granted");
+  m.own.track({
+    ...ev,
+    type: "shared_content_viewed",
+    campaignId: 7,
+    campaignPath: "qr",
+  });
+  m.own.track({ ...ev, campaignPath: "link" });
+  await m.own.flush();
+  const [first, second] = m.sent[0].events;
+  assert.equal(first.campaignId, 7);
+  assert.equal(first.campaignPath, "qr");
+  assert.equal(second.campaignId, null);
+  assert.equal(second.campaignPath, null);
+});
+
+test("연결 정보는 허용 후에만 만들고 서버가 거부하면 세션을 비운다", () => {
+  const m = make();
+  assert.equal(m.own.link(), null);
+  assert.equal(m.store.has(SESSION_KEY), false);
+  m.own.choose("granted");
+  const link = m.own.link();
+  assert.ok(link.sessionId && link.visitorKey);
+  m.own.resetIfRejected({ status: "ok" });
+  assert.equal(m.store.has(SESSION_KEY), true);
+  m.own.resetIfRejected({ status: "session_conflict" });
+  assert.equal(m.store.has(SESSION_KEY), false);
+  m.own.link();
+  m.own.resetIfRejected({ analytics: "consent_revoked" });
+  assert.equal(m.store.has(SESSION_KEY), false);
+});
