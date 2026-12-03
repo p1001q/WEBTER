@@ -216,6 +216,13 @@ resource "aws_instance" "app" {
   }))
 
   tags = { Name = local.name }
+
+  # 운영 서버는 만든 뒤 AMI·시작 스크립트·공인 IP 설정이 코드와 달라졌다. 이 값이 바뀌어도 서버를 교체하지 않는다.
+  # 서버 설정(컨테이너 구성 등)을 바꾸려면 교체가 필요하므로 계획을 따로 세우고, 이 목록에서 해당 항목을 잠시 빼서 실행한다.
+  lifecycle {
+    ignore_changes = [ami, user_data_base64, associate_public_ip_address]
+  }
+
   depends_on = [
     aws_route_table_association.public,
     aws_iam_role_policy.ec2,

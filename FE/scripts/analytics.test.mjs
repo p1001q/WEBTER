@@ -167,8 +167,9 @@ test("금지/초과 필드는 버리며 철회/재동의 뒤 늦은 API 성공�
   );
   events.setAnalyticsEventSink(null);
 });
-test("프레임도 잘못된 message 출처·이벤트·원문 필드를 거부하고 수동 페이지 조회만 추가한다", () => {
+test("프레임도 잘못된 message 출처·이벤트·원문 필드를 거부하고 프레임 주소만 정적 경로로 맞춘다", () => {
   let handler;
+  const replaced = [];
   const scripts = [];
   const parent = {};
   const window = {
@@ -184,8 +185,10 @@ test("프레임도 잘못된 message 출처·이벤트·원문 필드를 거부�
     window,
     document,
     parent,
+    history: { replaceState: (_s, _t, url) => replaced.push(url) },
     location: { origin: "https://app.webter.store" },
     Date,
+    URL,
   };
   vm.runInNewContext(analyticsFrameScript("G-TEST1234"), context);
   const send = (data) =>
@@ -209,7 +212,10 @@ test("프레임도 잘못된 message 출처·이벤트·원문 필드를 거부�
     params: { target_type: "service", email: "synthetic" },
   });
   assert.equal(scripts.length, 1);
-  assert.equal(window.dataLayer.filter((x) => x[0] === "event").length, 1);
+  // 실제 GA4가 자동으로 보내는 page_view와 겹치지 않게 직접 보내는 page_view는 없고, 거부된 이벤트도 쌓이지 않는다
+  assert.equal(window.dataLayer.filter((x) => x[0] === "event").length, 0);
+  // 자동 page_view가 프레임 주소가 아니라 부모의 허용된 정적 경로로 기록되게 한다(검색어는 이미 거부됨)
+  assert.deepEqual(replaced, ["/search"]);
   assert.equal(
     window.dataLayer.find((x) => x[0] === "config")[2].send_page_view,
     false,

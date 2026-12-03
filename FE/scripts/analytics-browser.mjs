@@ -61,6 +61,11 @@ let nativeBfcacheObserved = false;
 const mockTag = `(() => {
  const send = args => {
    window.__analyticsCommands ??= []; window.__analyticsCommands.push(args);
+   // 실제 gtag.js는 config에 send_page_view:false가 있어도 태그가 불러와질 때 자동 page_view를 하나 보낸다(2026-12-03 실측). 그 동작을 흉내 낸다.
+   if (args[0] === "config" && !window.__autoPageView) {
+     window.__autoPageView = true;
+     send(["event", "page_view", { page_location: location.href }]);
+   }
    if (args[0] === "event") fetch("https://www.google-analytics.com/g/collect", { method:"POST", body:JSON.stringify(args) }).catch(() => {});
  };
  const queue = window.dataLayer.slice(); window.dataLayer.length = 0;
