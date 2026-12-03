@@ -12,9 +12,10 @@ const NAV: [RouteName, string][] = [
   ["popular", "인기"],
   ["latest", "최신"],
   ["collections", "모음터"],
+  ["community", "소통터"],
 ];
 
-/** 홈·트렌딩·인기·최신·모음터 탭. 현재 화면을 강조한다 */
+/** 홈·트렌딩·인기·최신·모음터·소통터 탭. 현재 화면을 강조한다 */
 export function MainNav() {
   const cur = routeNameOf(usePathname());
   return (
@@ -31,7 +32,7 @@ export function MainNav() {
               to={id}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[74px] @max-[560px]/app:text-15",
+                "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
                 active ? "font-bold text-ink" : "font-semibold text-muted",
               )}
             >

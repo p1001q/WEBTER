@@ -36,7 +36,7 @@ public class ReportTargetStore {
 	public Optional<Target> lock(TargetRef ref) {
 		Shape shape = Shape.valueOf(ref.targetType().name());
 		boolean own = switch (ref.targetType()) {
-			case PROFILE, TEAM, COLLECTION -> true;
+			case PROFILE, TEAM, COLLECTION, COMMUNITY_POST, COMMUNITY_OPINION, POST_SERVICE -> true;
 			default -> false;
 		};
 		String rootTable = own ? shape.table : "services";
@@ -87,7 +87,7 @@ public class ReportTargetStore {
 		switch (ref.targetType()) {
 			case REVIEW_REPLY -> reviews.removeReply(target.rowId());
 			case COMMENT -> comments.removeForModeration(target.rowId());
-			case SERVICE, REVIEW, COLLECTION -> {
+			case SERVICE, REVIEW, COLLECTION, COMMUNITY_POST, COMMUNITY_OPINION, POST_SERVICE -> {
 				Shape shape = Shape.valueOf(ref.targetType().name());
 				jdbc.sql("delete from " + shape.table + " where " + shape.id + " = :id")
 					.param("id", id(ref)).update();
@@ -121,7 +121,7 @@ public class ReportTargetStore {
 				}
 				yield uuid;
 			}
-			case SERVICE, REVIEW, COMMENT, TEAM, COLLECTION -> {
+			case SERVICE, REVIEW, COMMENT, TEAM, COLLECTION, COMMUNITY_POST, COMMUNITY_OPINION, POST_SERVICE -> {
 				long id = Long.parseLong(ref.targetId());
 				if (id <= 0) {
 					throw new IllegalArgumentException();
@@ -142,6 +142,9 @@ public class ReportTargetStore {
 				case PROFILE -> Report.forProfile(reporter, UUID.fromString(ref.targetId()), reason, detail);
 				case TEAM -> Report.forTeam(reporter, rowId, reason, detail);
 				case COLLECTION -> Report.forCollection(reporter, rowId, reason, detail);
+				case COMMUNITY_POST -> Report.forCommunityPost(reporter, rowId, reason, detail);
+				case COMMUNITY_OPINION -> Report.forCommunityOpinion(reporter, rowId, reason, detail);
+				case POST_SERVICE -> Report.forPostService(reporter, rowId, reason, detail);
 			};
 		}
 	}
@@ -168,7 +171,16 @@ public class ReportTargetStore {
 			"t.name, t.bio, t.created_by, null::bigint, t.team_id, true", ""),
 		COLLECTION("collections", "collection_id", "moderation_status", "hidden_reason", "true",
 			"t.title, t.summary, t.owner_user_id, null::bigint, t.collection_id,"
-				+ " t.visibility = 'PUBLIC'", "");
+				+ " t.visibility = 'PUBLIC'", ""),
+		COMMUNITY_POST("community_posts", "post_id", "visibility_status", "hidden_reason", "true",
+			"t.title, t.body, t.author_id, null::bigint, t.post_id, true", ""),
+		COMMUNITY_OPINION("community_opinions", "opinion_id", "visibility_status", "hidden_reason", "true",
+			"'의견', t.content, t.author_id, null::bigint, t.opinion_id, p.visibility_status = 'PUBLIC'",
+			" join community_posts p on p.post_id = t.post_id"),
+		POST_SERVICE("community_post_services", "attachment_id", "visibility_status", "hidden_reason", "true",
+			"s.name, '관련 서비스 첨부', t.attached_by, t.service_id, t.attachment_id,"
+				+ " p.visibility_status = 'PUBLIC' and s.visibility_status = 'PUBLIC'",
+			" join community_posts p on p.post_id = t.post_id join services s on s.service_id = t.service_id");
 
 		private final String table;
 		private final String id;

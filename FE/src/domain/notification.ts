@@ -151,13 +151,20 @@ export function notificationTarget(n: Notification): {
       return { to: "detail", params: { id: n.sid } };
     case "redeploy-request":
       return { to: "manage", params: {} };
-    // 소통터·공지·건의 화면이 생기기 전에는 알림함에 머문다(해당 기능이 이동 경로를 채운다)
+    // 소통터 글·건의로 이동한다. 대상 ID가 없으면 소통터 목록으로 간다
     case "community-launch":
     case "post-opinion":
     case "suggestion-status":
+      return n.refId
+        ? { to: "communityPost", params: { id: n.refId } }
+        : { to: "community", params: {} };
+    case "inquiry-answer":
+      return n.refId
+        ? { to: "supportDetail", params: { id: n.refId } }
+        : { to: "support", params: {} };
+    // 공지 화면이 생기기 전에는 알림함에 머문다(해당 기능이 이동 경로를 채운다)
     case "notice":
     case "account-security":
-    case "inquiry-answer":
     case "operation-notice":
       return { to: "notifications", params: {} };
   }

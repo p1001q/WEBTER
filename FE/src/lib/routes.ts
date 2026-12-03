@@ -25,6 +25,13 @@ export type RouteName =
   | "manage"
   | "mypage"
   | "notifications"
+  | "community"
+  | "communityNew"
+  | "communityEdit"
+  | "communityPost"
+  | "support"
+  | "supportDetail"
+  | "sanction"
   | "terms"
   | "privacy";
 
@@ -57,6 +64,13 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["manage", "/manage"],
   ["mypage", "/mypage"],
   ["notifications", "/notifications"],
+  ["community", "/community"],
+  ["communityNew", "/community/new"],
+  ["communityEdit", "/community/:id/edit"],
+  ["communityPost", "/community/:id"],
+  ["support", "/support"],
+  ["supportDetail", "/support/:id"],
+  ["sanction", "/sanction"],
   ["terms", "/terms"],
   ["privacy", "/privacy"],
 ];
@@ -76,6 +90,11 @@ export const AUTH_ONLY: ReadonlySet<RouteName> = new Set([
   "collectionNew",
   "collectionsMine",
   "collectionEdit",
+  "communityNew",
+  "communityEdit",
+  "support",
+  "supportDetail",
+  "sanction",
 ]);
 
 const compiled = ROUTE_PATHS.map(([name, pattern]) => ({

@@ -25,7 +25,7 @@ public class JsonRequestSizeFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		// JSON 변환기는 application/*+json 등도 읽으므로 형식과 관계없이 API 본문 전체를 제한한다.
-		// 폼·멀티파트는 서블릿 컨테이너가 파라미터로 직접 읽으므로(크기 상한 별도) 제외한다. API에 파일 업로드는 없다.
+		// 폼·멀티파트는 서블릿 컨테이너가 파라미터로 직접 읽으므로 제외한다(크기 상한은 spring.servlet.multipart 설정, 현재는 비공개 문의 첨부 업로드만 쓴다).
 		String type = request.getContentType() == null ? "" : request.getContentType().toLowerCase(java.util.Locale.ROOT);
 		if (!RequestPaths.of(request).startsWith("/api/") || type.startsWith("application/x-www-form-urlencoded")
 				|| type.startsWith("multipart/")) {

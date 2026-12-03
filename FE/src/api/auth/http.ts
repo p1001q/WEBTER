@@ -169,3 +169,27 @@ export const putJson = <T>(path: string, json?: unknown) =>
 export const patchJson = <T>(path: string, json: unknown) =>
   mutate<T>("PATCH", path, json);
 export const deleteJson = <T>(path: string) => mutate<T>("DELETE", path);
+
+/** 파일을 담은 multipart 요청(비공개 문의 첨부). Content-Type 은 브라우저가 경계값과 함께 정한다 */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const csrf = await send<{ headerName: string; token: string }>(
+    "/api/auth/csrf",
+  );
+  return send<T>(path, {
+    method: "POST",
+    headers: { [csrf.headerName]: csrf.token },
+    body: form,
+  });
+}
+
+/** 로그인한 세션으로 받는 비공개 파일을 화면에 띄울 임시 주소(Blob URL)로 바꾼다. 쓰고 나면 revoke 한다 */
+export async function getBlobUrl(path: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+  } catch {
+    throw new ApiError("network");
+  }
+  if (!res.ok) throw new ApiError(kindOf(res.status));
+  return URL.createObjectURL(await res.blob());
+}
