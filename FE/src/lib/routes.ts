@@ -5,6 +5,7 @@ export type RouteName =
   | "popular"
   | "latest"
   | "search"
+  | "random"
   | "detail"
   | "profile"
   | "teams"
@@ -37,6 +38,7 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["popular", "/popular"],
   ["latest", "/latest"],
   ["search", "/search"],
+  ["random", "/random"],
   ["register", "/services/new"],
   ["edit", "/services/:id/edit"],
   ["registered", "/services/:id/registered"],

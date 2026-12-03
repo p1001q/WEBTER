@@ -1,4 +1,5 @@
 import type { Service } from "@/api/types";
+import { normalizeTag } from "./discovery";
 
 export interface FilterState {
   cats: string[];
@@ -8,8 +9,10 @@ export interface FilterState {
   owner: string[];
   langs: string[];
   use: string[];
+  /** 선택한 태그 하나(정확히 일치). 서비스 용도를 바꾸면 해제된다 */
+  tag?: string | null;
 }
-export type FilterKey = keyof FilterState;
+export type FilterKey = Exclude<keyof FilterState, "tag">;
 
 export const FILTER_DEFAULT: FilterState = {
   cats: [],
@@ -37,11 +40,17 @@ export function applyFilter(
       return false;
     if (f.langs.length && !s.langs.some((l) => f.langs.includes(l)))
       return false;
+    if (f.tag && !s.tags.some((t) => normalizeTag(t) === normalizeTag(f.tag!)))
+      return false;
     if (!f.use.includes(s.use)) return false;
     if (mobileOnly && !s.devices.includes("mobile")) return false;
     return true;
   });
 }
+/** 두 서비스 용도 선택이 같은지(순서 무관) */
+export const sameCategories = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((c) => b.includes(c));
+
 /** 내 서비스·저장한 서비스는 운영 중지 서비스도 처음부터 보여 준다 */
 export const FILTER_DEFAULT_ALL: FilterState = {
   ...FILTER_DEFAULT,
