@@ -32,6 +32,8 @@ dependencies {
 	implementation platform('software.amazon.awssdk:bom:2.57.8')
 	implementation 'software.amazon.awssdk:s3'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
+	// 제작자 분석 PDF 리포트(고정 템플릿)
+	implementation 'com.github.librepdf:openpdf:2.0.3'
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'

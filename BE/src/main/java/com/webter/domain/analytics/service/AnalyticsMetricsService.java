@@ -78,6 +78,16 @@ public class AnalyticsMetricsService {
 				throw new BusinessException(CommonErrorCode.NOT_FOUND);
 			}
 		}
+		return compute(ids, from, to);
+	}
+
+	/**
+	 * 권한 확인 없이 지표를 계산한다. 호출하는 쪽이 대상 서비스 열람 권한(개인 소유 여부 등)을 먼저 확인해야 한다.
+	 * 대시보드·PDF·CSV가 같은 값을 쓰도록 하는 단일 계산 경로다.
+	 */
+	@Transactional(readOnly = true)
+	public Metrics compute(List<Long> ids, LocalDate from, LocalDate to) {
+		LocalDate today = LocalDate.now(AnalyticsJobs.KST);
 		Instant s = from.atStartOfDay(AnalyticsJobs.KST).toInstant();
 		Instant e = to.plusDays(1).atStartOfDay(AnalyticsJobs.KST).toInstant();
 		Coverage coverage = coverage(from, to, today);
@@ -228,6 +238,327 @@ public class AnalyticsMetricsService {
 			}
 		}
 		return new Uv(new Figure("UNAVAILABLE", null, "RAW_EXPIRED_NOT_FIXED_PERIOD"), "NONE");
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// 제작자 대시보드용 확장 지표. 권한은 호출하는 쪽이 확인한다. 합산 가능한 값(공식 조회·클릭, 반응 수)과
+	// 중복 제거가 필요한 값(순방문자·신규·재방문)은 서로 다른 경로로 계산하며 일별 값을 더해 만들지 않는다.
+	// ---------------------------------------------------------------------------------------------------------------
+
+	public record ReactionCount(long added, long cancelled) {
+	}
+
+	/** 반응 신규/취소 이력(공식 반응 수에 포함되는 건만). 현재 유효 반응 수가 아니라 기간 안의 신규·취소 횟수다. */
+	public record Reactions(ReactionCount recommend, ReactionCount notRecommend, ReactionCount save, ReactionCount review) {
+	}
+
+	/** 카드 노출(동의 기반)과 상세 이동률. 분모는 노출이 있던 (세션, 서비스) 쌍, 분자는 그 중 노출 뒤 같은 세션에서 상세를 방문한 쌍. */
+	public record Impressions(Figure impressionEvents, Rate detailTransition) {
+	}
+
+	public record Visitors(Figure total, Figure newVisitors, Figure returningVisitors) {
+	}
+
+	public record SourceRow(String source, long events, long visitors) {
+	}
+
+	/** 유입 경로별 상세 방문. 방문자 수는 경로 안에서 중복 제거한 값이라 경로 간 합이 전체 순방문자와 같지 않다. */
+	public record Sources(String status, List<SourceRow> rows) {
+	}
+
+	public record BucketRow(int key, long views, long launches) {
+	}
+
+	/** 요일(1=월~7=일, KST)·시간대(0~23, KST)별 공식 성과. hourlyPartial이면 원본 파기로 시간대 합이 전체보다 작을 수 있다. */
+	public record Distribution(List<BucketRow> weekday, List<BucketRow> hourly, boolean hourlyPartial) {
+	}
+
+	public record Totals(long views, long launches, long recommend, long notRecommend, long save, long review) {
+	}
+
+	private static Timestamp startOf(LocalDate d) {
+		return Timestamp.from(d.atStartOfDay(AnalyticsJobs.KST).toInstant());
+	}
+
+	private static Timestamp endOf(LocalDate d) {
+		return Timestamp.from(d.plusDays(1).atStartOfDay(AnalyticsJobs.KST).toInstant());
+	}
+
+	private static List<String> text(List<Long> ids) {
+		return ids.stream().map(String::valueOf).toList();
+	}
+
+	/** 일별(KST) 서비스별 공식 조회(0)·이용하기 클릭(1). 원본 파기분은 일별 롤업으로 보강한다. */
+	@Transactional(readOnly = true)
+	public Map<Long, Map<LocalDate, long[]>> officialDaily(List<Long> ids, LocalDate from, LocalDate to) {
+		Map<Long, Map<LocalDate, long[]>> out = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT service_id, d, event_type, sum(n) FROM (
+				  SELECT service_id, (occurred_at AT TIME ZONE 'Asia/Seoul')::date AS d, event_type, count(*) AS n
+				  FROM service_events WHERE service_id IN (:ids) AND is_counted AND occurred_at >= :s AND occurred_at < :e
+				  GROUP BY 1, 2, 3
+				  UNION ALL
+				  SELECT d.service_id, d.day, d.event_type, d.counted_events FROM service_event_daily d
+				  WHERE d.service_id IN (:ids) AND d.day BETWEEN :f AND :to
+				    AND d.day < coalesce((SELECT min((occurred_at AT TIME ZONE 'Asia/Seoul')::date) FROM service_events x
+				                          WHERE x.service_id = d.service_id), DATE '9999-12-31')
+				) u GROUP BY 1, 2, 3""")
+			.param("ids", ids)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.param("f", Date.valueOf(from))
+			.param("to", Date.valueOf(to))
+			.query((rs, i) -> {
+				long[] v = out.computeIfAbsent(rs.getLong(1), k -> new LinkedHashMap<>())
+					.computeIfAbsent(rs.getDate(2).toLocalDate(), k -> new long[2]);
+				v["VIEW".equals(rs.getString(3)) ? 0 : 1] += rs.getLong(4);
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	private static int reactionIndex(String kind) {
+		return switch (kind) {
+			case "RECOMMEND" -> 0;
+			case "NOT_RECOMMEND" -> 1;
+			case "SAVE" -> 2;
+			default -> 3;
+		};
+	}
+
+	/** 일별(KST) 서비스별 신규 반응 수. 인덱스: 0 추천, 1 비추천, 2 저장, 3 리뷰. */
+	@Transactional(readOnly = true)
+	public Map<Long, Map<LocalDate, long[]>> reactionDaily(List<Long> ids, LocalDate from, LocalDate to) {
+		Map<Long, Map<LocalDate, long[]>> out = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT service_id, (occurred_at AT TIME ZONE 'Asia/Seoul')::date, kind, count(*) FROM reaction_events
+				WHERE service_id IN (:ids) AND official AND action = 'ADD' AND occurred_at >= :s AND occurred_at < :e
+				GROUP BY 1, 2, 3""")
+			.param("ids", ids)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				out.computeIfAbsent(rs.getLong(1), k -> new LinkedHashMap<>())
+					.computeIfAbsent(rs.getDate(2).toLocalDate(), k -> new long[4])[reactionIndex(rs.getString(3))] += rs.getLong(4);
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	@Transactional(readOnly = true)
+	public Reactions reactions(List<Long> ids, LocalDate from, LocalDate to) {
+		long[][] c = new long[4][2];
+		jdbc.sql("""
+				SELECT kind, action, count(*) FROM reaction_events
+				WHERE service_id IN (:ids) AND official AND occurred_at >= :s AND occurred_at < :e GROUP BY kind, action""")
+			.param("ids", ids)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				c[reactionIndex(rs.getString(1))]["ADD".equals(rs.getString(2)) ? 0 : 1] += rs.getLong(3);
+				return null;
+			})
+			.list();
+		return new Reactions(new ReactionCount(c[0][0], c[0][1]), new ReactionCount(c[1][0], c[1][1]),
+				new ReactionCount(c[2][0], c[2][1]), new ReactionCount(c[3][0], c[3][1]));
+	}
+
+	/** 버전 전후 비교 등에 쓰는 기간 합계(공식 조회·이용하기 클릭, 신규 반응). */
+	@Transactional(readOnly = true)
+	public Totals totals(List<Long> ids, LocalDate from, LocalDate to) {
+		long views = 0;
+		long launches = 0;
+		for (var byDay : officialDaily(ids, from, to).values()) {
+			for (long[] v : byDay.values()) {
+				views += v[0];
+				launches += v[1];
+			}
+		}
+		Reactions r = reactions(ids, from, to);
+		return new Totals(views, launches, r.recommend().added(), r.notRecommend().added(), r.save().added(),
+				r.review().added());
+	}
+
+	@Transactional(readOnly = true)
+	public Impressions impressions(List<Long> ids, LocalDate from, LocalDate to, Coverage coverage) {
+		String status = coverage.status();
+		if (status.equals("NOT_COLLECTED")) {
+			return new Impressions(new Figure(status, null, "NOT_COLLECTED"), new Rate(status, null, null, null));
+		}
+		Instant s = from.atStartOfDay(AnalyticsJobs.KST).toInstant();
+		Instant e = to.plusDays(1).atStartOfDay(AnalyticsJobs.KST).toInstant();
+		long events = count("""
+				SELECT count(*) FROM analytics_events
+				WHERE event_type = 'service_impression' AND NOT excluded AND target_type = 'SERVICE'
+				  AND target_id IN (:idsText) AND occurred_at >= :s AND occurred_at < :e""", ids, s, e);
+		long pairs = count("""
+				SELECT count(DISTINCT session_id || ':' || target_id) FROM analytics_events
+				WHERE event_type = 'service_impression' AND NOT excluded AND target_type = 'SERVICE'
+				  AND target_id IN (:idsText) AND occurred_at >= :s AND occurred_at < :e""", ids, s, e);
+		long moved = count("""
+				SELECT count(*) FROM (
+				  SELECT session_id, target_id, min(occurred_at) AS first_at FROM analytics_events
+				  WHERE event_type = 'service_impression' AND NOT excluded AND target_type = 'SERVICE'
+				    AND target_id IN (:idsText) AND occurred_at >= :s AND occurred_at < :e GROUP BY session_id, target_id) i
+				WHERE EXISTS (SELECT 1 FROM service_event_contexts v WHERE v.event_type = 'VIEW' AND v.session_id = i.session_id
+				              AND v.service_id::text = i.target_id AND v.occurred_at >= i.first_at AND v.occurred_at < :e)""", ids, s, e);
+		return new Impressions(Figure.of(status, events), rate(status, moved, pairs));
+	}
+
+	/**
+	 * 순방문자(중복 제거)를 신규·재방문으로 나눈다. 신규는 기간 시작 전 같은 대상 상세 방문 기록이 없는 행위자, 재방문은 있는 행위자다.
+	 * 행위자는 회원 ID, 방문자 키, 세션 ID 순으로 정한다. 원본 보관 범위를 넘는 기간은 이전 기록을 알 수 없어 계산하지 않는다.
+	 */
+	@Transactional(readOnly = true)
+	public Visitors visitors(List<Long> ids, LocalDate from, LocalDate to, Metrics metrics) {
+		Figure total = metrics.detail().detailVisitors();
+		String status = metrics.coverage().status();
+		if (status.equals("NOT_COLLECTED") || total.value() == null || !"EXACT".equals(metrics.detail().uvMethod())) {
+			Figure none = new Figure(total.status(), null, total.reason() != null ? total.reason() : "NOT_COLLECTED");
+			return new Visitors(total, none, none);
+		}
+		long[] r = jdbc.sql("""
+				WITH cur AS (SELECT DISTINCT actor FROM analytics_facts
+				             WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)
+				               AND occurred_at >= :s AND occurred_at < :e)
+				SELECT count(*), count(*) FILTER (WHERE EXISTS (
+				  SELECT 1 FROM analytics_facts p WHERE p.metric = 'service_detail_visit' AND p.target_type = 'SERVICE'
+				    AND p.target_id IN (:idsText) AND p.actor = cur.actor AND p.occurred_at < :s)) FROM cur""")
+			.param("idsText", text(ids))
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new long[] { rs.getLong(1), rs.getLong(2) })
+			.single();
+		return new Visitors(total, Figure.of(status, r[0] - r[1]), Figure.of(status, r[1]));
+	}
+
+	@Transactional(readOnly = true)
+	public Sources sources(List<Long> ids, LocalDate from, LocalDate to, Coverage coverage) {
+		String status = coverage.status();
+		if (status.equals("NOT_COLLECTED")) {
+			return new Sources(status, List.of());
+		}
+		return new Sources(status, jdbc.sql("""
+				SELECT entry_source, count(*), count(DISTINCT actor) FROM analytics_facts
+				WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)
+				  AND occurred_at >= :s AND occurred_at < :e GROUP BY entry_source ORDER BY 2 DESC, 1""")
+			.param("idsText", text(ids))
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new SourceRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
+			.list());
+	}
+
+	/** 일별 상태: 수집 기록이 없는 지난 날은 NOT_COLLECTED, 오늘이거나 아직 집계되지 않은 날은 AGGREGATING, 집계가 끝난 날은 READY. */
+	@Transactional(readOnly = true)
+	public Map<LocalDate, String> dayStatuses(LocalDate from, LocalDate to) {
+		LocalDate today = LocalDate.now(AnalyticsJobs.KST);
+		Map<LocalDate, String> out = new LinkedHashMap<>();
+		for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+			out.put(d, "NOT_COLLECTED");
+		}
+		jdbc.sql("SELECT day, aggregated_at IS NOT NULL FROM analytics_coverage_days WHERE day BETWEEN :f AND :t")
+			.param("f", Date.valueOf(from))
+			.param("t", Date.valueOf(to))
+			.query((rs, i) -> {
+				LocalDate d = rs.getDate(1).toLocalDate();
+				out.put(d, d.isBefore(today) && rs.getBoolean(2) ? "READY" : "AGGREGATING");
+				return null;
+			})
+			.list();
+		if (enabled && "NOT_COLLECTED".equals(out.get(today))) {
+			out.put(today, "AGGREGATING");
+		}
+		return out;
+	}
+
+	/** 일별 상세 방문 수(0)와 그날의 중복 제거 방문자 수(1). 날짜 사이 합산하지 않는다. */
+	@Transactional(readOnly = true)
+	public Map<LocalDate, long[]> detailDaily(List<Long> ids, LocalDate from, LocalDate to) {
+		Map<LocalDate, long[]> out = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT (occurred_at AT TIME ZONE 'Asia/Seoul')::date, count(*), count(DISTINCT actor) FROM analytics_facts
+				WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)
+				  AND occurred_at >= :s AND occurred_at < :e GROUP BY 1""")
+			.param("idsText", text(ids))
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				out.put(rs.getDate(1).toLocalDate(), new long[] { rs.getLong(2), rs.getLong(3) });
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	@Transactional(readOnly = true)
+	public Distribution distribution(List<Long> ids, LocalDate from, LocalDate to, Map<Long, Map<LocalDate, long[]>> daily) {
+		long[][] week = new long[8][2];
+		long total = 0;
+		for (var byDay : daily.values()) {
+			for (var en : byDay.entrySet()) {
+				int dow = en.getKey().getDayOfWeek().getValue();
+				week[dow][0] += en.getValue()[0];
+				week[dow][1] += en.getValue()[1];
+				total += en.getValue()[0] + en.getValue()[1];
+			}
+		}
+		long[][] hour = new long[24][2];
+		long[] raw = { 0 };
+		jdbc.sql("""
+				SELECT extract(hour FROM occurred_at AT TIME ZONE 'Asia/Seoul')::int, event_type, count(*) FROM service_events
+				WHERE service_id IN (:ids) AND is_counted AND occurred_at >= :s AND occurred_at < :e GROUP BY 1, 2""")
+			.param("ids", ids)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				hour[rs.getInt(1)]["VIEW".equals(rs.getString(2)) ? 0 : 1] += rs.getLong(3);
+				raw[0] += rs.getLong(3);
+				return null;
+			})
+			.list();
+		List<BucketRow> w = new java.util.ArrayList<>();
+		for (int d = 1; d <= 7; d++) {
+			w.add(new BucketRow(d, week[d][0], week[d][1]));
+		}
+		List<BucketRow> h = new java.util.ArrayList<>();
+		for (int i = 0; i < 24; i++) {
+			h.add(new BucketRow(i, hour[i][0], hour[i][1]));
+		}
+		return new Distribution(w, h, raw[0] != total);
+	}
+
+	/** 서비스별 상세 방문(동의 기반) 수. 수집 기록이 없는 서비스는 키가 없다. */
+	@Transactional(readOnly = true)
+	public Map<Long, Long> detailVisitsByService(List<Long> ids, LocalDate from, LocalDate to) {
+		Map<Long, Long> out = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT target_id, count(*) FROM analytics_facts
+				WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)
+				  AND occurred_at >= :s AND occurred_at < :e GROUP BY target_id""")
+			.param("idsText", text(ids))
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				out.put(Long.parseLong(rs.getString(1)), rs.getLong(2));
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	/** 해당 기간에 집계가 끝난 날 중 가장 늦은 집계 시각. 집계된 날이 없으면 null. */
+	@Transactional(readOnly = true)
+	public Instant lastAggregatedAt(LocalDate from, LocalDate to) {
+		Timestamp t = jdbc.sql("SELECT max(aggregated_at) FROM analytics_coverage_days WHERE day BETWEEN :f AND :t")
+			.param("f", Date.valueOf(from))
+			.param("t", Date.valueOf(to))
+			.query(Timestamp.class)
+			.optional()
+			.orElse(null);
+		return t == null ? null : t.toInstant();
 	}
 
 	private static Rate rate(String status, long numerator, long denominator) {

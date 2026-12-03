@@ -24,6 +24,7 @@ import { isMaker } from "@/domain/maker";
 import { MyServiceList } from "./MyServiceList";
 import { SettingsPanel } from "./SettingsPanel";
 import { ReflectionsPanel } from "./ReflectionsPanel";
+import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
 import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
 import { SavedFoldersPanel } from "./SavedFoldersPanel";
 
@@ -118,6 +119,7 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
             ["collections", "저장한 모음터"],
             ["reflections", "회고"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
+            ["analytics", "제작자 분석"],
             ["settings", "프로필 수정"],
           ]}
           aside={
@@ -185,6 +187,7 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
                 icon="bookmark"
               />
             ))}
+          {tab === "analytics" && <CreatorAnalyticsPanel />}
           {tab === "saved" && folderApi && !loaded && (
             <ServiceListSkeleton view="card" />
           )}
