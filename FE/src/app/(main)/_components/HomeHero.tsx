@@ -23,10 +23,6 @@ import { useWt } from "@/providers/context";
 type Kind = "latest" | "trending" | "popular";
 /** 카드 더미에 올리는 서비스 수 */
 const DECK_SIZE = 10;
-/** 중앙에서 얼마나 옆으로 벌어져 보일지(카드 너비 대비 %) */
-const SPREAD = 58;
-/** 드래그가 이 거리(px)를 넘으면 한 장 넘긴다 */
-const DRAG_THRESHOLD = 60;
 const DRAG_START = 6;
 
 const reducedMotion = () =>
@@ -94,61 +90,124 @@ export function HomeHero() {
   );
 }
 
+/** 카드 사이 각도(도). 원통 둘레에 카드를 세운 것처럼 놓이고, 위치는 연속 값이라 스크롤·드래그 양만큼 돌아간다 */
+const STEP = 40;
+/** 드래그·가로 스크롤 한 장에 해당하는 거리(px) */
+const SPACING = 300;
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
+
 function HeroDeck({ deck }: { deck: Service[] }) {
   const n = deck.length;
+  /** 가운데에 오는 카드 위치. 정수일 때 카드 한 장이 정면이고, 소수는 돌아가는 중이다 */
   const [pos, setPos] = useState(0);
-  const [dragX, setDragX] = useState(0);
+  const posRef = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [spinning, setSpinning] = useState(false);
+  const [radius, setRadius] = useState(600);
+  const stage = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  const idle = useRef(0);
   const drag = useRef<{
     id: number;
     startX: number;
+    startPos: number;
     moved: boolean;
+    lastX: number;
+    lastT: number;
+    v: number;
   } | null>(null);
   const suppress = useRef(false);
-  const timers = useRef<number[]>([]);
   const wrap = useCallback((i: number) => ((i % n) + n) % n, [n]);
-  const cancelSpin = useCallback(() => {
-    timers.current.forEach(window.clearTimeout);
-    timers.current = [];
+  const apply = useCallback((value: number) => {
+    posRef.current = value;
+    setPos(value);
+  }, []);
+  const cancel = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    window.clearTimeout(idle.current);
+    frame.current = 0;
     setSpinning(false);
   }, []);
-  useEffect(() => cancelSpin, [cancelSpin]);
-
-  const go = (delta: number) => {
-    cancelSpin();
-    setPos((p) => wrap(p + delta));
-  };
-  /** 룰렛: 한 바퀴 이상 돌며 점점 느려지다 무작위 카드에서 멈춘다. 연속으로 눌러도 이전 회전은 취소된다 */
+  useEffect(() => cancel, [cancel]);
+  /** 지금 위치에서 target 까지 부드럽게 돈다. 새 동작이 시작되면 이전 회전은 취소된다 */
+  const animateTo = useCallback(
+    (target: number, ms: number, ease = easeOutCubic, spin = false) => {
+      cancel();
+      if (reducedMotion()) {
+        apply(target);
+        return;
+      }
+      const from = posRef.current;
+      const start = performance.now();
+      if (spin) setSpinning(true);
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / ms);
+        apply(from + (target - from) * ease(t));
+        if (t < 1) frame.current = requestAnimationFrame(tick);
+        else {
+          frame.current = 0;
+          if (spin) setSpinning(false);
+        }
+      };
+      frame.current = requestAnimationFrame(tick);
+    },
+    [apply, cancel],
+  );
+  const snap = useCallback(
+    (extra = 0) => animateTo(Math.round(posRef.current + extra), 420),
+    [animateTo],
+  );
+  const go = (delta: number) =>
+    animateTo(Math.round(posRef.current) + delta, 520);
   const spin = () => {
     if (n < 2) return;
-    cancelSpin();
-    const target = wrap(pos + 1 + Math.floor(Math.random() * (n - 1)));
-    if (reducedMotion()) {
-      setPos(target);
-      return;
-    }
-    const distance = wrap(target - pos) + n;
-    setSpinning(true);
-    let at = 0;
-    let t = 0;
-    for (let step = 1; step <= distance; step++) {
-      const left = distance - step;
-      t += left > 6 ? 70 : 70 + (6 - left) * 55;
-      at = step;
-      const index = wrap(pos + at);
-      timers.current.push(
-        window.setTimeout(() => {
-          setPos(index);
-          if (step === distance) setSpinning(false);
-        }, t),
-      );
-    }
+    const base = Math.round(posRef.current);
+    const target = base + n + 1 + Math.floor(Math.random() * (n - 1));
+    animateTo(target, 2200, easeOutQuart, true);
   };
+
+  // 가로 스크롤(트랙패드·휠 가로 이동, Shift+휠)만큼 카드를 돌린다. 세로 스크롤은 페이지가 그대로 쓴다
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.deltaY) && !e.shiftKey) return;
+      if (dx === 0) return;
+      e.preventDefault();
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      apply(posRef.current + dx / SPACING);
+      window.clearTimeout(idle.current);
+      idle.current = window.setTimeout(() => snap(), 140);
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [apply, snap]);
+  // 카드가 돌아 나오는 반지름은 무대 너비에 맞춘다
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const measure = () =>
+      setRadius(Math.max(300, Math.min(760, el.clientWidth * 0.8)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    drag.current = { id: e.pointerId, startX: e.clientX, moved: false };
+    drag.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startPos: posRef.current,
+      moved: false,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      v: 0,
+    };
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -157,11 +216,16 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     if (!d.moved) {
       if (Math.abs(dx) < DRAG_START) return;
       d.moved = true;
-      cancelSpin();
+      cancel();
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
     }
-    setDragX(dx);
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastT);
+    d.v = (-(e.clientX - d.lastX) / SPACING / dt) * 0.4 + d.v * 0.6;
+    d.lastX = e.clientX;
+    d.lastT = now;
+    apply(d.startPos - dx / SPACING);
   };
   const up = (e: PointerEvent<HTMLDivElement>, cancelled = false) => {
     const d = drag.current;
@@ -171,29 +235,27 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     window.setTimeout(() => (suppress.current = false), 0);
     if (e.currentTarget.hasPointerCapture(e.pointerId))
       e.currentTarget.releasePointerCapture(e.pointerId);
-    const dx = cancelled ? 0 : e.clientX - d.startX;
     setDragging(false);
-    setDragX(0);
-    if (dx <= -DRAG_THRESHOLD) setPos((p) => wrap(p + 1));
-    else if (dx >= DRAG_THRESHOLD) setPos((p) => wrap(p - 1));
+    // 놓은 속도만큼 조금 더 굴러가다 가장 가까운 카드에서 멈춘다
+    snap(cancelled ? 0 : Math.max(-2, Math.min(2, d.v * 220)));
   };
 
-  // 보이는 카드: 가운데(0)와 좌우 한두 칸. 카드 수가 적으면 겹치지 않게 있는 만큼만 그린다
-  const reach = n >= 5 ? 2 : n >= 3 ? 1 : 0;
-  const slots: { k: number; s: Service }[] = [];
-  for (let k = -reach; k <= reach; k++)
-    slots.push({ k, s: deck[wrap(pos + k)] });
-  if (n === 2) slots.push({ k: 1, s: deck[wrap(pos + 1)] });
-  const seen = new Set<string>();
-  const cards = slots.filter(({ s }) =>
-    seen.has(s.id) ? false : (seen.add(s.id), true),
-  );
+  const half = Math.min(3, Math.floor((n - 1) / 2));
+  const size = Math.min(n, 2 * half + 3);
+  const c = Math.round(pos);
+  const cards: { j: number; rel: number; s: Service }[] = [];
+  for (
+    let j = c - Math.floor((size - 1) / 2);
+    j <= c + Math.ceil((size - 1) / 2);
+    j++
+  )
+    cards.push({ j, rel: j - pos, s: deck[wrap(j)] });
   return (
     <div
       className="hero-rise relative"
       role="group"
       aria-roledescription="카드 목록"
-      aria-label="서비스 카드. 좌우로 끌거나 뒤편 카드를 눌러 넘겨요"
+      aria-label="서비스 카드. 좌우로 끌거나 가로로 스크롤하거나 뒤편 카드를 눌러 돌려요"
     >
       <div className="absolute top-0 right-0 z-30">
         <button
@@ -209,7 +271,8 @@ function HeroDeck({ deck }: { deck: Service[] }) {
         </button>
       </div>
       <div
-        className="relative mx-auto h-[min(500px,calc(100vw*1.15))] max-w-[860px] touch-pan-y select-none [perspective:1400px] @max-[560px]/app:h-[430px]"
+        ref={stage}
+        className="relative mx-auto h-[min(500px,calc(100vw*1.15))] max-w-[960px] touch-pan-y select-none [perspective:1600px] @max-[560px]/app:h-[430px]"
         // 카드 안의 링크·이미지가 브라우저 기본 끌기를 시작하면 포인터 이벤트가 취소되므로 막는다
         onDragStart={(e) => e.preventDefault()}
         onPointerDown={down}
@@ -227,36 +290,44 @@ function HeroDeck({ deck }: { deck: Service[] }) {
           if (e.key === "ArrowRight") go(1);
         }}
       >
-        {cards.map(({ k, s }) => {
-          const a = Math.abs(k);
-          const style: CSSProperties = {
-            transform: `translateX(-50%) translateX(calc(${k * SPREAD}% + ${dragX}px)) scale(${1 - 0.14 * a}) rotateY(${-k * 14}deg)`,
-            zIndex: 20 - a,
-            opacity: a >= 2 ? 0 : a === 1 ? 0.92 : 1,
-            pointerEvents: a >= 2 ? "none" : undefined,
-          };
-          return (
-            <div
-              key={s.id}
-              className={cx(
-                "hero-card absolute top-8 left-1/2 w-[min(400px,74%)]",
-                dragging && "transition-none!",
-              )}
-              style={style}
-              data-slot={k}
-            >
-              <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
-              {k !== 0 && a < 2 && (
-                <button
-                  type="button"
-                  className="absolute inset-0 z-10 cursor-pointer rounded-sm"
-                  aria-label={`${s.name} 카드를 가운데로`}
-                  onClick={() => go(k)}
-                />
-              )}
-            </div>
-          );
-        })}
+        <div className="absolute inset-0 [transform-style:preserve-3d]">
+          {cards.map(({ j, rel, s }) => {
+            const a = Math.abs(rel);
+            const fade = Math.max(0, Math.min(1, half + 0.6 - a));
+            const k = j - c;
+            const style: CSSProperties = {
+              transform: `translateX(-50%) translateZ(${-radius}px) rotateY(${rel * STEP}deg) translateZ(${radius}px)`,
+              zIndex: 20 - Math.round(a),
+              opacity: fade,
+              filter:
+                a > 0.05
+                  ? `brightness(${1 - Math.min(a, 3) * 0.07})`
+                  : undefined,
+              pointerEvents: fade < 0.2 ? "none" : undefined,
+            };
+            return (
+              <div
+                key={s.id}
+                className={cx(
+                  "hero-card absolute top-8 left-1/2 w-[min(360px,66%)]",
+                  dragging && "transition-none!",
+                )}
+                style={style}
+                data-slot={k}
+              >
+                <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                {k !== 0 && fade >= 0.2 && (
+                  <button
+                    type="button"
+                    className="absolute inset-0 z-10 cursor-pointer rounded-sm"
+                    aria-label={`${s.name} 카드를 가운데로`}
+                    onClick={() => go(k)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

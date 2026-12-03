@@ -1,10 +1,10 @@
 "use client";
 
+import { Tabs } from "@/components/ui/Tabs";
 import { useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { Footer } from "@/components/layout/Footer";
 import { LoginGate } from "@/components/layout/Restricted";
-import { Button } from "@/components/ui/Button";
 import { useWt } from "@/providers/context";
 import { AdminDenied } from "./AdminShared";
 import {
@@ -58,19 +58,11 @@ function AdminWorkspace() {
     <>
       <div className="page-wrap grid gap-5 py-8">
         <h1 className="m-0 text-28 font-extrabold">운영진 페이지</h1>
-        <nav className="flex flex-wrap gap-2" aria-label="운영진 메뉴">
-          {tabs.map((tab) => (
-            <Button
-              key={tab}
-              size="sm"
-              variant={section === tab ? "primary" : "ghost"}
-              aria-pressed={section === tab}
-              onClick={() => go(tab)}
-            >
-              {SECTIONS[tab]}
-            </Button>
-          ))}
-        </nav>
+        <Tabs
+          value={section}
+          items={tabs.map((tab) => [tab, SECTIONS[tab]] as const)}
+          onChange={go}
+        />
         <h2 className="m-0 text-20 font-bold">{SECTIONS[section]}</h2>
         {/* 메뉴를 바꾸거나 다른 곳에서 이동할 때마다 새로 마운트해 조건·선택 상태를 초기화한다 */}
         <div key={`${section}:${view.n}`}>
