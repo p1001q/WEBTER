@@ -20,8 +20,14 @@ interface Loaded<T> {
 export function usePagedList<T extends { id: string }>(
   fetchPage: (page: number) => Promise<Page<T>>,
   key: string,
+  /** 서버가 이미 받은 첫 페이지. 있으면 처음부터 이 값으로 그리고(서버 HTML 포함), 뒤이어 조용히 다시 받는다 */
+  initial?: Page<T>,
 ) {
-  const [state, setState] = useState<Loaded<T> | null>(null);
+  const [state, setState] = useState<Loaded<T> | null>(
+    initial
+      ? { key, items: initial.items, page: 0, total: initial.total }
+      : null,
+  );
   const fetchRef = useRef(fetchPage);
   useEffect(() => {
     fetchRef.current = fetchPage;

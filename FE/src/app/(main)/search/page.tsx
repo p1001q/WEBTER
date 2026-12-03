@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
+import { noindexMetadata } from "@/lib/seo";
 import { firstParam } from "@/lib/query";
 import { searchTagParam } from "@/domain/discovery";
 import { SearchScreen } from "./_components/SearchScreen";
+
+export const metadata: Metadata = noindexMetadata("검색");
 
 export default async function SearchPage({
   searchParams,

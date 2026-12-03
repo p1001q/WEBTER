@@ -13,3 +13,7 @@ function parseSiteUrl(raw: string | undefined): URL | null {
 }
 
 export const SITE_URL = parseSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+
+/** 공개 주소(SITE_URL) 기준 절대 주소. SITE_URL 이 없으면 null 이다 */
+export const siteHref = (path: string): string | null =>
+  SITE_URL ? new URL(path, SITE_URL).href : null;

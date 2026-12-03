@@ -52,7 +52,8 @@ class EndpointAccessInventoryTests extends DomainFixtureTest {
 			"GET /api/teams/{teamId}/follow-summary", "GET /api/teams/{teamId}/followers",
 			"GET /api/collections", "GET /api/collections/{id}", "POST /api/collections/{id}/service-clicks",
 			"GET /api/community/posts", "GET /api/community/posts/{id}", "GET /api/community/posts/{id}/opinions",
-			"GET /api/short-links/{code}/resolve", "GET /api/notices", "GET /api/notices/{id}",
+			"GET /api/short-links/{code}/resolve", "GET /api/seo/sitemap/counts", "GET /api/seo/sitemap/{kind}",
+			"GET /api/notices", "GET /api/notices/{id}",
 			"POST /api/analytics/events");
 
 	@Autowired

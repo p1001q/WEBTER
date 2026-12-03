@@ -29,11 +29,19 @@ import { useWt } from "@/providers/context";
 import { CollectionManagePanel } from "./CollectionManagePanel";
 
 /** 모음터 상세: 계층(모음터 → 분류 → 서비스)과 좋아요. 관리 권한자에게는 편집·정렬 도구가 더해진다 */
-export function CollectionDetailScreen({ id }: { id: string }) {
+export function CollectionDetailScreen({
+  id,
+  initialCollection,
+}: {
+  id: string;
+  /** 서버가 로그인 없이 받은 공개 모음터(서버 HTML 용) */
+  initialCollection?: CollectionDetail;
+}) {
   const wt = useWt();
   const state = useLoad(
     () => collectionApi.get(id),
     `${id}|${wt.me?.id ?? ""}|${wt.myTeams.length}`,
+    initialCollection,
   );
   return (
     <>

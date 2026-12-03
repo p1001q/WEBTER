@@ -1,70 +1,62 @@
 import type { Metadata } from "next";
-import { API_SERVER_BASE } from "../auth/config";
 import {
   absoluteUrl,
   SITE_DESCRIPTION,
   shareMetadata,
 } from "@/lib/shareMetadata";
+import { robotsMeta, seoDescription, seoTitle } from "@/lib/seo";
+import { fetchPublicJson, type Fetched } from "./publicSeo";
 
-/** 공유 미리보기에 쓰는 프로필 값 */
-export interface ProfileMeta {
-  nickname: string;
+/** 로그인 없이 보이는 프로필 응답(GET /api/users/{id}). 로그인 이메일은 없고 제재된 프로필은 소개·사진이 비어 온다 */
+export interface PublicProfile {
+  id: string;
   username: string;
-  bio: string;
-  /** 프로필 사진. 절대 주소만 담는다 */
-  avatarUrl: string | null;
+  nickname: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  links: { kind: string; url: string }[];
+  contactEmail?: string | null;
+  serviceCount: number;
+  receivedLikes: number;
+  moderated: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * 서버 렌더링에서 프로필 한 건의 닉네임·아이디·소개·사진을 읽는다.
- * 제재된 프로필은 서버가 사진·소개를 비워 주므로 기본 이미지·설명으로 나간다. 없는 사용자는 null 이다.
- */
-export async function fetchProfileMeta(
+/** 서버 렌더링에서 프로필 한 건을 로그인 없이 읽는다. 없는 사용자는 `missing`, 일시 장애는 `error` */
+export async function fetchPublicProfile(
   id: string,
-): Promise<ProfileMeta | null> {
-  if (!UUID.test(id)) return null;
-  try {
-    const res = await fetch(
-      `${API_SERVER_BASE}/api/users/${encodeURIComponent(id)}`,
-      { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) },
-    );
-    if (!res.ok) return null;
-    const body = (await res.json()) as {
-      success?: boolean;
-      data?: {
-        username: string;
-        nickname: string;
-        avatarUrl?: string | null;
-        bio?: string | null;
-      };
-    };
-    const p = body.success ? body.data : undefined;
-    if (!p) return null;
-    return {
-      nickname: p.nickname,
-      username: p.username,
-      bio: p.bio?.trim() ?? "",
-      avatarUrl: absoluteUrl(p.avatarUrl),
-    };
-  } catch {
-    return null;
-  }
+): Promise<Fetched<PublicProfile>> {
+  if (!UUID.test(id)) return { state: "missing" };
+  return fetchPublicJson<PublicProfile>(`/api/users/${encodeURIComponent(id)}`);
 }
 
-/** 프로필 링크의 제목(닉네임 / @아이디)·설명(한 줄 소개)·이미지(프로필 사진) */
-export function profileMetadata(id: string, meta: ProfileMeta): Metadata {
-  const title = `${meta.nickname} / @${meta.username}`;
-  const description = meta.bio || SITE_DESCRIPTION;
+/**
+ * 프로필 링크의 제목(닉네임 / @아이디)·설명(한 줄 소개)·이미지(프로필 사진).
+ * 제재된(moderated) 프로필은 이름·소개·사진을 쓰지 않고 noindex 의 기본 미리보기로 낸다.
+ */
+export function profileMetadata(id: string, p: PublicProfile): Metadata {
+  if (p.moderated)
+    return {
+      title: "비공개 프로필",
+      description: SITE_DESCRIPTION,
+      robots: robotsMeta(false),
+      ...shareMetadata({
+        title: "비공개 프로필",
+        description: SITE_DESCRIPTION,
+      }),
+    };
+  const title = `${p.nickname} / @${p.username}`;
+  const description = seoDescription(p.bio, SITE_DESCRIPTION);
   return {
-    title,
+    title: seoTitle(title),
     description,
+    robots: robotsMeta(true),
     ...shareMetadata({
       title,
       description,
       path: `/users/${id}`,
-      image: meta.avatarUrl,
+      image: absoluteUrl(p.avatarUrl),
     }),
   };
 }

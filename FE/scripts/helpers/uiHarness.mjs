@@ -89,6 +89,8 @@ export function harness(imports = {}, { clientSnapshots = false } = {}) {
       return clientSnapshots ? _client() : server();
     },
     Suspense: "Suspense",
+    // 서버 전용 요청 단위 캐시. 시험에서는 호출마다 그대로 실행한다
+    cache: (fn) => fn,
   };
   hooks.useLayoutEffect = hooks.useEffect;
   const jsx = (type, props) => ({ type, props });

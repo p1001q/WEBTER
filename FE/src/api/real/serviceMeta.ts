@@ -1,61 +1,46 @@
 import type { Metadata } from "next";
-import { API_SERVER_BASE } from "../auth/config";
 import { absoluteUrl, shareMetadata } from "@/lib/shareMetadata";
+import { robotsMeta, seoDescription, seoTitle } from "@/lib/seo";
+import { fetchPublicJson, type Fetched } from "./publicSeo";
+import type { BackendService } from "./serviceApi";
 
-/** 공유 미리보기에 쓰는 서비스 값 */
-export interface ServiceMeta {
-  name: string;
-  tagline: string;
-  /** 썸네일, 없으면 아이콘. 절대 주소만 담는다 */
-  image: string | null;
-}
+const SERVICE_ID = /^\d{1,18}$/;
 
 /**
- * 서버 렌더링에서 공개 서비스 한 건의 이름·소개·이미지를 읽는다.
- * 비공개·임시 비공개 서비스는 로그인 없이 보면 서버가 404를 주므로 null 이다(정보가 미리보기로 새지 않는다).
+ * 서버 렌더링에서 공개 서비스 한 건을 로그인 없이 읽는다.
+ * 비공개·임시 비공개·제재·삭제 서비스는 서버가 404 를 주므로 `missing` 이고(정보가 미리보기·HTML 로 새지 않는다),
+ * 일시 장애는 `error` 로 구분한다. 운영 중지 서비스도 공개 상태면 `ok` 이다.
  */
-export async function fetchServiceMeta(
+export async function fetchPublicService(
   id: string,
-): Promise<ServiceMeta | null> {
-  if (!/^\d{1,18}$/.test(id)) return null;
-  try {
-    const res = await fetch(`${API_SERVER_BASE}/api/services/${id}`, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as {
-      success?: boolean;
-      data?: {
-        name: string;
-        tagline: string;
-        thumbnailUrl: string | null;
-        iconUrl: string | null;
-        visibility: string;
-      };
-    };
-    const s = body.success ? body.data : undefined;
-    if (!s || s.visibility !== "PUBLIC") return null;
-    return {
-      name: s.name,
-      tagline: s.tagline,
-      image: absoluteUrl(s.thumbnailUrl) ?? absoluteUrl(s.iconUrl),
-    };
-  } catch {
-    return null;
-  }
+): Promise<Fetched<BackendService>> {
+  if (!SERVICE_ID.test(id)) return { state: "missing" };
+  const r = await fetchPublicJson<BackendService>(`/api/services/${id}`);
+  if (r.state === "ok" && r.data.visibility !== "PUBLIC")
+    return { state: "missing" };
+  return r;
 }
 
-/** 서비스 상세 링크의 제목·설명·OG·트위터 카드 */
-export function serviceMetadata(id: string, meta: ServiceMeta): Metadata {
+/** 서비스 대표 이미지: 썸네일, 없으면 아이콘. 절대 주소만 */
+export const serviceImage = (s: BackendService) =>
+  absoluteUrl(s.thumbnailUrl) ?? absoluteUrl(s.iconUrl);
+
+/** 서비스 상세의 제목·설명·canonical·OG·트위터 카드. 운영 중지 서비스는 설명에 상태를 밝힌다 */
+export function serviceMetadata(s: BackendService): Metadata {
+  const stopped = s.availability === "UNAVAILABLE";
+  const description = seoDescription(
+    stopped ? `${s.tagline} (현재 운영이 중지된 서비스예요.)` : s.tagline,
+    s.name,
+  );
   return {
-    title: meta.name,
-    description: meta.tagline,
+    title: seoTitle(s.name),
+    description,
+    robots: robotsMeta(true),
     ...shareMetadata({
-      title: meta.name,
-      description: meta.tagline,
-      path: `/services/${id}`,
-      image: meta.image,
+      title: s.name,
+      description,
+      path: `/services/${s.id}`,
+      image: serviceImage(s),
     }),
   };
 }

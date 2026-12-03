@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { noindexMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resolveShortLink } from "@/api/real/shortLink";
@@ -7,7 +8,7 @@ import { realAuth } from "@/api/auth/config";
 import { buttonClass } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
-  title: "WEBTER 주소",
+  ...noindexMetadata("WEBTER 주소"),
   robots: { index: false, follow: false },
 };
 

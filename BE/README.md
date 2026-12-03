@@ -381,6 +381,20 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 조치 이력(`moderation_actions`)은 V33에서 `before_state`·`after_state`를 더했고 DB 트리거가 기록된 내용의 수정·삭제를 거절한다(운영진·계정 삭제 시 FK가 참조를 비우는 것만 허용). 시연 데이터 초기화처럼 의도적으로 지울 때만 트랜잭션 안에서 `webter.audit_maintenance=on`을 켠다. 신고 대상의 '검토 중' 표시는 `report_reviews`, 공지는 `notices`(V34)다.
 
+## SEO 사이트맵 API (P1-11)
+
+로그인 없이 호출하며(`SecurityConfig` GET 허용) 검색엔진용 사이트맵 생성에만 쓰는 경량 목록입니다. 새 테이블 없이 기존 테이블을 읽고 요청마다 공개 상태를 다시 확인합니다. 응답은 `id`와 실제 수정 시각(`updatedAt`)만 담고 이름·이메일 등 표시 정보는 담지 않습니다.
+
+| 메서드 | 경로 | 용도 |
+|---|---|---|
+| GET | `/api/seo/sitemap/counts` | 종류별 공개 대상 수(`services`·`collections`·`teams`·`users`). 사이트맵 파일 분할 개수 계산용 |
+| GET | `/api/seo/sitemap/{kind}?after=&size=` | `kind`는 `services`·`collections`·`teams`·`users`. `items`(`id`, `updatedAt`)와 `nextCursor`(없으면 끝) |
+
+- **공개 기준**: 서비스는 `visibility_status = PUBLIC`이면 운영 중지(`UNAVAILABLE`)도 포함한다(추천·검색의 공개+이용 가능 조건과 다르다). 모음터는 공개이고 제재 상태가 정상인 것, 팀은 공개 상태, 회원은 공개 상태이고 정지(`SUSPENDED`)가 아닌 것(회원 검색과 같은 기준)이다. 비공개·임시 비공개·제재·삭제 대상은 제외한다.
+- **수정 시각**: 행의 `updated_at`이다. 서비스는 가장 최근 버전 등록 시각, 모음터는 가장 최근 서비스 추가 시각과 비교해 더 늦은 값을 쓴다. 조회 시각이나 생성 시각으로 채우지 않는다.
+- **순회**: id 오름차순 커서(keyset)다. `size`는 1~5000(기본 1000)이며 잘못된 `kind`·`size`·`after`는 400이다. 순회 중 등록·삭제·공개 전환이 있어도 이미 받은 항목이 중복되지 않는다.
+- FE는 이 API를 서버에서 읽어 5분 데이터 캐시로 `/sitemap.xml`(인덱스)과 `/sitemaps/{종류}-{번호}.xml`(파일당 5,000건)을 만든다. 백엔드 장애 시 빈 사이트맵을 내지 않고 503을 응답한다.
+
 ## P1 API 구현 현황 — 2026-12-03
 
 Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#110과 통합 마무리 브랜치에 **구현돼 있으나 develop 병합 전**이다. 병합·운영 배포·분석 수집 활성화와 구분하며, 시험 결과는 PR 본문과 CI 기준이다. 마이그레이션은 V19~V34(기존 데이터 유지형, DROP·TRUNCATE 없음)다.

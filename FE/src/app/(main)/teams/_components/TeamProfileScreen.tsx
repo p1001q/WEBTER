@@ -6,7 +6,8 @@ import { failureText, toApiError } from "@/api/errors";
 import { fetchTeamServices } from "@/api/real/teamApi";
 import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
-import type { TeamDetail, TeamMemberView } from "@/api/teamTypes";
+import type { Page, TeamDetail, TeamMemberView } from "@/api/teamTypes";
+import type { Service } from "@/api/types";
 import { FollowSection } from "@/components/follow/FollowSection";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
@@ -38,11 +39,22 @@ import type { LinkKind } from "@/api/types";
 type Tab = "services" | "collections" | "members";
 
 /** 팀 프로필(공개). 구성원 명단은 비회원에게도 보인다. 제재된 팀은 이름·아이디·소개·연락 정보를 가린다 */
-export function TeamProfileScreen({ id }: { id: string }) {
+export function TeamProfileScreen({
+  id,
+  initialTeam,
+  initialServices,
+}: {
+  id: string;
+  /** 서버가 로그인 없이 받은 공개 팀 프로필(서버 HTML 용) */
+  initialTeam?: TeamDetail;
+  /** 서버가 받은 서비스 탭 첫 페이지 */
+  initialServices?: Page<Service>;
+}) {
   const wt = useWt();
   const state = useLoad(
     () => teamApi.get(id),
     `${id}|${wt.me?.id ?? ""}|${wt.myTeams.length}`,
+    initialTeam,
   );
   return (
     <>
@@ -52,14 +64,20 @@ export function TeamProfileScreen({ id }: { id: string }) {
         notFoundTitle="팀을 찾을 수 없어요"
         notFoundDesc="삭제되었거나 볼 수 없는 팀이에요. 주소를 다시 확인해 주세요."
       >
-        {(team) => <Profile team={team} />}
+        {(team) => <Profile team={team} initialServices={initialServices} />}
       </LoadView>
       <Footer />
     </>
   );
 }
 
-function Profile({ team }: { team: TeamDetail }) {
+function Profile({
+  team,
+  initialServices,
+}: {
+  team: TeamDetail;
+  initialServices?: Page<Service>;
+}) {
   const wt = useWt();
   const [tab, setTab] = useState<Tab>("services");
   const [leaving, setLeaving] = useState(false);
@@ -82,6 +100,7 @@ function Profile({ team }: { team: TeamDetail }) {
               .length,
           }),
     `s|${team.id}`,
+    initialServices,
   );
   const collections = usePagedList(
     (page) => collectionApi.ofTeam(team.id, page),
