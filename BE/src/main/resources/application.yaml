@@ -44,11 +44,22 @@ spring:
         namespace: webter:session
 
 springdoc:
+  packages-to-scan: com.webter.domain
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+  use-fqn: true
+  override-with-generic-response: false
   # API 문서 화면은 운영에 노출하지 않는다. 로컬에서만 켠다(application-local.yaml)
   api-docs:
     enabled: false
   swagger-ui:
     enabled: false
+    tags-sorter: alpha
+    operations-sorter: method
+    doc-expansion: none
+    filter: true
+    with-credentials: true
+    display-request-duration: true
 
 server:
   port: ${PORT:8080}
