@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
-import type { CategoryId } from "@/api/types";
+import type { CategoryId, Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { Restricted } from "@/components/layout/Restricted";
 import { SectionHead } from "@/components/layout/SectionHead";
@@ -47,14 +47,17 @@ export function ServiceDetailScreen({
   id,
   tab: tabParam,
   random,
+  initialService,
 }: {
   id: string;
   tab?: Tab;
+  /** 서버가 로그인 없이 받은 공개 서비스. 앱 상태에 아직 없을 때(목록 밖 서비스 등)만 쓴다 */
+  initialService?: Service;
   /** 랜덤 발견으로 들어온 경우의 조건 */
   random?: { cat?: CategoryId; mobileOnly: boolean };
 }) {
   const wt = useWt();
-  const s = wt.svc(id);
+  const s = wt.svc(id) ?? initialService;
   const [tab, setTab] = useState<Tab>(tabParam ?? "reviews");
   // 탭이 오른쪽으로 가면 본문도 오른쪽에서, 왼쪽으로 가면 왼쪽에서 들어온다
   const [slide, setSlide] = useState<"r" | "l">("r");

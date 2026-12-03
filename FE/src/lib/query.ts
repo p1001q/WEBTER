@@ -1,7 +1,7 @@
 import { categoryIdOf } from "@/domain/options";
 import type { CategoryId } from "@/api/types";
 
-type Raw = string | string[] | undefined;
+export type Raw = string | string[] | undefined;
 
 /** 쿼리 값(문자열 또는 배열)의 첫 값 */
 export const firstParam = (v: Raw): string | undefined =>

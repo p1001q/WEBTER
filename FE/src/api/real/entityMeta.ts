@@ -1,79 +1,96 @@
 import type { Metadata } from "next";
-import { API_SERVER_BASE } from "../auth/config";
+import type { CollectionDetail } from "../collectionTypes";
+import type { TeamDetail } from "../teamTypes";
 import {
   absoluteUrl,
   SITE_DESCRIPTION,
   shareMetadata,
 } from "@/lib/shareMetadata";
-
-interface Envelope<T> {
-  success?: boolean;
-  data?: T;
-}
-
-/** 서버 렌더링에서 비로그인 상태로 공개 API 한 건을 읽는다. 접근 불가·없음·오류는 null */
-async function fetchPublic<T>(path: string): Promise<T | null> {
-  try {
-    const res = await fetch(`${API_SERVER_BASE}${path}`, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as Envelope<T>;
-    return body.success && body.data ? body.data : null;
-  } catch {
-    return null;
-  }
-}
+import { robotsMeta, seoDescription, seoTitle } from "@/lib/seo";
+import { fetchPublicJson, type Fetched } from "./publicSeo";
 
 const ID = /^[0-9a-zA-Z-]{1,64}$/;
 
 /**
- * 팀 프로필 공유 미리보기. 제재된 팀이거나 접근할 수 없으면 null 이라 기본 미리보기로 나간다.
- * 비로그인으로 읽으므로 제재·비공개 사유나 고유 정보는 담기지 않는다.
+ * 팀 프로필을 로그인 없이 읽는다. 서버가 비로그인에게는 role·manage 를 비워 주지만,
+ * 서버 렌더링 결과가 조회자별 정보를 담지 않도록 여기서도 한 번 더 비운다.
  */
-export async function teamMetadata(id: string): Promise<Metadata | null> {
-  if (!ID.test(id)) return null;
-  const t = await fetchPublic<{
-    id: string;
-    name: string;
-    publicId: string | null;
-    bio?: string | null;
-    avatarUrl?: string | null;
-    moderated?: boolean;
-  }>(`/api/teams/${encodeURIComponent(id)}`);
-  if (!t || t.moderated) return null;
-  const title = t.publicId ? `${t.name} / @${t.publicId}` : t.name;
+export async function fetchPublicTeam(
+  id: string,
+): Promise<Fetched<TeamDetail>> {
+  if (!ID.test(id)) return { state: "missing" };
+  const r = await fetchPublicJson<TeamDetail>(
+    `/api/teams/${encodeURIComponent(id)}`,
+  );
+  return r.state === "ok"
+    ? { state: "ok", data: { ...r.data, role: null, manage: null } }
+    : r;
+}
+
+/**
+ * 모음터를 로그인 없이 읽는다. 공개이고 정상(제재 아님)이 아니면 `missing` 이다.
+ * 조회자별 항목(좋아요·저장·관리 권한)은 비워 둔다.
+ */
+export async function fetchPublicCollection(
+  id: string,
+): Promise<Fetched<CollectionDetail>> {
+  if (!ID.test(id)) return { state: "missing" };
+  const r = await fetchPublicJson<
+    CollectionDetail & { visibility?: string; moderation?: string }
+  >(`/api/collections/${encodeURIComponent(id)}`);
+  if (r.state !== "ok") return r;
+  if (r.data.visibility !== "PUBLIC" || r.data.moderation !== "NORMAL")
+    return { state: "missing" };
   return {
-    title,
-    description: t.bio?.trim() || SITE_DESCRIPTION,
+    state: "ok",
+    data: {
+      ...r.data,
+      liked: false,
+      saved: false,
+      canLike: false,
+      canSave: false,
+      manage: null,
+    },
+  };
+}
+
+/**
+ * 팀 프로필 메타. 제재된 팀은 서버가 이름·아이디·소개·이미지를 가려 주므로(moderated),
+ * 그 값을 쓰지 않고 noindex 의 기본 미리보기로 낸다.
+ */
+export function teamMetadata(t: TeamDetail): Metadata {
+  if (t.moderated)
+    return {
+      title: "비공개된 팀",
+      description: SITE_DESCRIPTION,
+      robots: robotsMeta(false),
+      ...shareMetadata({ title: "비공개된 팀", description: SITE_DESCRIPTION }),
+    };
+  const title = t.publicId ? `${t.name} / @${t.publicId}` : t.name;
+  const description = seoDescription(t.bio, SITE_DESCRIPTION);
+  return {
+    title: seoTitle(title),
+    description,
+    robots: robotsMeta(true),
     ...shareMetadata({
       title,
-      description: t.bio?.trim() || SITE_DESCRIPTION,
+      description,
       path: `/teams/${encodeURIComponent(t.id)}`,
       image: absoluteUrl(t.avatarUrl),
     }),
   };
 }
 
-/** 모음터 공유 미리보기. 공개·정상 상태가 아니면 null */
-export async function collectionMetadata(id: string): Promise<Metadata | null> {
-  if (!ID.test(id)) return null;
-  const c = await fetchPublic<{
-    id: string;
-    title: string;
-    summary?: string | null;
-    coverImageUrl?: string | null;
-    visibility?: string;
-    moderation?: string;
-  }>(`/api/collections/${encodeURIComponent(id)}`);
-  if (!c || c.visibility !== "PUBLIC" || c.moderation !== "NORMAL") return null;
+/** 모음터 메타 */
+export function collectionMetadata(c: CollectionDetail): Metadata {
+  const description = seoDescription(c.summary, SITE_DESCRIPTION);
   return {
-    title: c.title,
-    description: c.summary?.trim() || SITE_DESCRIPTION,
+    title: seoTitle(c.title),
+    description,
+    robots: robotsMeta(true),
     ...shareMetadata({
       title: c.title,
-      description: c.summary?.trim() || SITE_DESCRIPTION,
+      description,
       path: `/collections/${encodeURIComponent(c.id)}`,
       image: absoluteUrl(c.coverImageUrl),
     }),

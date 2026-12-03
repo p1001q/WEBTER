@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { noindexMetadata } from "@/lib/seo";
 import { AuthGate } from "../../_components/AuthGate";
 import { InquiryDetailScreen } from "../_components/InquiryDetailScreen";
 
-export const metadata: Metadata = { title: "문의 내역" };
+export const metadata: Metadata = noindexMetadata("문의 내역");
 
 export default async function SupportDetailPage({
   params,

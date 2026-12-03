@@ -1,40 +1,24 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { BLOCKED_PATHS, SEARCH_BOTS, TRAINING_BOTS } from "@/lib/robotsPolicy";
+import { indexingAllowed } from "@/lib/seo";
+import { siteHref } from "@/lib/site";
+
+// 환경 변수(SITE_NOINDEX)를 요청 때 반영한다
+export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  if (
-    process.env.SITE_NOINDEX === "true" ||
-    process.env.NEXT_PUBLIC_VERCEL_ENV !== "production"
-  )
-    return { rules: { userAgent: "*", disallow: "/" } };
+  // 운영 origin 이 아니면(Preview·개발·QA·환경 미확인) 모든 크롤러를 막는다
+  if (!indexingAllowed()) return { rules: { userAgent: "*", disallow: "/" } };
+  const sitemap = siteHref("/sitemap.xml");
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: [
-        "/analytics",
-        "/c/",
-        "/admin",
-        "/mypage",
-        "/manage",
-        "/notifications",
-        "/login",
-        "/onboarding",
-        "/teams/new",
-        "/teams/join",
-        "/teams/*/manage",
-        "/collections/new",
-        "/collections/mine",
-        "/collections/*/edit",
-        "/services/new",
-        "/services/*/edit",
-        "/services/*/registered",
-        "/support",
-        "/sanction",
-        "/community/new",
-        "/community/*/edit",
-      ],
-    },
-    ...(SITE_URL ? { sitemap: new URL("/sitemap.xml", SITE_URL).href } : {}),
+    rules: [
+      ...[...SEARCH_BOTS, "*"].map((userAgent) => ({
+        userAgent,
+        allow: "/",
+        disallow: BLOCKED_PATHS,
+      })),
+      ...TRAINING_BOTS.map((userAgent) => ({ userAgent, disallow: "/" })),
+    ],
+    ...(sitemap ? { sitemap } : {}),
   };
 }

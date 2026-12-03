@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { realAuth } from "@/api/auth/config";
+import type { Service, User } from "@/api/types";
+import type { Page } from "@/api/teamTypes";
 import { fetchUserServices } from "@/api/real/teamApi";
 import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
@@ -33,14 +35,28 @@ import { useWt } from "@/providers/context";
 import { MyServiceList } from "../../../mypage/_components/MyServiceList";
 
 /** 제작자 프로필: 소개·연락 이메일·외부 링크·등록한 서비스 */
-export function ProfileScreen({ id }: { id: string }) {
+export function ProfileScreen({
+  id,
+  initialUser,
+  initialServices,
+}: {
+  id: string;
+  /** 서버가 로그인 없이 받은 공개 프로필(서버 HTML 용). 앱 상태로 다시 받기 전까지 쓴다 */
+  initialUser?: User;
+  /** 서버가 받은 서비스 탭 첫 페이지(전체) */
+  initialServices?: Page<Service>;
+}) {
   const wt = useWt();
   const { loadProfile } = wt;
+  const [loaded, setLoaded] = useState(false);
   // 실제 서버 연결에서는 서버가 가진 소개·외부 링크를 가져와 채운다(실패해도 이미 있는 정보로 보여 준다)
   useEffect(() => {
-    loadProfile(id).catch(() => {});
+    loadProfile(id)
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, [id, loadProfile]);
-  const u = Object.hasOwn(wt.users, id) ? wt.users[id] : undefined;
+  const fromState = Object.hasOwn(wt.users, id) ? wt.users[id] : undefined;
+  const u = (loaded ? fromState : undefined) ?? initialUser ?? fromState;
   useOwnPageview("PROFILE", u && !u.profileModerated ? u.id : null);
   // 소속 팀(제재된 팀 제외)과 서비스 탭: 전체·개인·팀
   const teams = useLoad(() => teamApi.userTeams(id), id);
@@ -53,17 +69,21 @@ export function ProfileScreen({ id }: { id: string }) {
     (page) => collectionApi.ofUser(id, page),
     `c|${id}`,
   );
-  const scoped = usePagedList(async (page) => {
-    if (realAuth) return fetchUserServices(id, scope, page);
-    const items = wt.publicServices.filter((s) =>
-      scope === "personal"
-        ? s.owner === id
-        : scope === "team"
-          ? !!s.team && teamIds.has(s.team.id)
-          : s.owner === id || (!!s.team && teamIds.has(s.team.id)),
-    );
-    return { items, page: 0, size: items.length, total: items.length };
-  }, `${id}|${scope}|${teams.status}`);
+  const scoped = usePagedList(
+    async (page) => {
+      if (realAuth) return fetchUserServices(id, scope, page);
+      const items = wt.publicServices.filter((s) =>
+        scope === "personal"
+          ? s.owner === id
+          : scope === "team"
+            ? !!s.team && teamIds.has(s.team.id)
+            : s.owner === id || (!!s.team && teamIds.has(s.team.id)),
+      );
+      return { items, page: 0, size: items.length, total: items.length };
+    },
+    `${id}|${scope}|${realAuth ? "" : teams.status}`,
+    initialServices,
+  );
   if (!u)
     return (
       <Restricted

@@ -12,11 +12,17 @@ type LoadState<T> =
  * 화면이 보여 줄 값을 비동기로 받아 온다. 조건(`key`)이 바뀌면 이전 요청의 결과는 버리고 다시 받는다.
  * `reload()`는 로딩 표시 없이 조용히 다시 받고, `retry()`는 처음부터 다시 받는다.
  */
-export function useLoad<T>(load: () => Promise<T>, key: string) {
-  const [state, setState] = useState<LoadState<T> & { key: string }>({
-    status: "loading",
-    key,
-  });
+export function useLoad<T>(
+  load: () => Promise<T>,
+  key: string,
+  /** 서버가 이미 받은 공개 데이터. 있으면 처음부터 이 값으로 그리고(서버 HTML 포함), 뒤이어 조용히 다시 받는다 */
+  initial?: T,
+) {
+  const [state, setState] = useState<LoadState<T> & { key: string }>(
+    initial === undefined
+      ? { status: "loading", key }
+      : { status: "ready", data: initial, key },
+  );
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;

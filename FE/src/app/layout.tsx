@@ -7,6 +7,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
+import { indexingAllowed } from "@/lib/seo";
 import {
   SITE_DESCRIPTION,
   SITE_TITLE,
@@ -15,10 +16,8 @@ import {
 
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: SITE_URL } : {}),
-  ...(process.env.SITE_NOINDEX === "true" ||
-  process.env.NEXT_PUBLIC_VERCEL_ENV !== "production"
-    ? { robots: { index: false } }
-    : {}),
+  // 운영 origin 외(Preview·개발·QA)는 모든 페이지를 색인하지 않는다. 개별 페이지가 robots 를 정하면 같은 판정(robotsMeta)을 쓴다
+  ...(indexingAllowed() ? {} : { robots: { index: false, follow: true } }),
   title: {
     default: SITE_TITLE,
     template: "%s | WEBTER",

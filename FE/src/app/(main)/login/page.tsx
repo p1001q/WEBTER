@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
+import { noindexMetadata } from "@/lib/seo";
 import { firstParam } from "@/lib/query";
 import { LoginScreen } from "./_components/LoginScreen";
+
+export const metadata: Metadata = noindexMetadata("로그인");
 
 export default async function LoginPage({
   searchParams,
