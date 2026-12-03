@@ -217,6 +217,8 @@ function HeroDeck({ deck }: { deck: Service[] }) {
       if (Math.abs(dx) < DRAG_START) return;
       d.moved = true;
       cancel();
+      // 누른 뒤 회전이 더 진행됐을 수 있으므로 멈춘 지금 위치를 드래그 기준으로 다시 잡는다
+      d.startPos = posRef.current;
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
     }
@@ -237,7 +239,9 @@ function HeroDeck({ deck }: { deck: Service[] }) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     setDragging(false);
     // 놓은 속도만큼 조금 더 굴러가다 가장 가까운 카드에서 멈춘다
-    snap(cancelled ? 0 : Math.max(-2, Math.min(2, d.v * 220)));
+    // 움직이지 않고 한참 머문 뒤 놓으면 관성 없이 그 자리에서 가장 가까운 카드에 멈춘다
+    const still = performance.now() - d.lastT > 90;
+    snap(cancelled || still ? 0 : Math.max(-2, Math.min(2, d.v * 220)));
   };
 
   const half = Math.min(3, Math.floor((n - 1) / 2));

@@ -34,8 +34,8 @@ export function ServiceCardImage({
   const step = (delta: number) => (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    // 마우스로 누른 뒤 포커스가 남아 화살표가 계속 보이지 않도록 한다(키보드 포커스는 그대로 보인다)
-    (event.currentTarget as HTMLElement).blur();
+    // 마우스로 누른 뒤 포커스가 남아 화살표가 계속 보이지 않도록 한다(detail 0 인 키보드 활성화는 포커스를 유지한다)
+    if (event.detail > 0) (event.currentTarget as HTMLElement).blur();
     setIndex((i) => (i + delta + count) % count);
   };
   return (
