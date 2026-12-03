@@ -162,6 +162,11 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		assertThat(call(s, post(os + "/events/VIEW"), null)).as("서비스 조회 집계").isEqualTo(200);
 		assertThat(call(s, post(os + "/events/LAUNCH"), null)).as("이용하기 집계").isEqualTo(200);
 		assertThat(call(s, put(os + "/reactions/SAVE"), null)).as("서비스 저장").isIn(200, 204);
+		long othersCollection = id(create(other, post("/api/collections"),
+				"{\"title\":\"타인 모음터\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}"));
+		jdbc.update("update collections set visibility = 'PUBLIC' where collection_id = ?", othersCollection);
+		assertThat(call(s, put("/api/collections/" + othersCollection + "/like"), null)).as("모음터 좋아요").isIn(200, 204);
+		assertThat(call(s, put("/api/collections/" + othersCollection + "/save"), null)).as("모음터 저장").isIn(200, 204);
 		assertThat(call(s, post("/api/users/me/folders"), "{\"name\":\"폴더\"}")).as("저장 폴더 생성").isIn(200, 201);
 		assertThat(call(s, post("/api/users/me/reflections"),
 				"{\"serviceId\":" + service.getId() + ",\"title\":\"기록\",\"body\":\"본문\"}")).as("개인 기록").isIn(200, 201);
