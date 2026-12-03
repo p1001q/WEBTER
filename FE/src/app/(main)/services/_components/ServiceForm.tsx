@@ -5,7 +5,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
 import { teamApi } from "@/api/teams";
-import type { Price, ProjectType, Service, ServiceInput } from "@/api/types";
+import type {
+  CategoryId,
+  Price,
+  ProjectType,
+  Service,
+  ServiceInput,
+} from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { isMaker } from "@/domain/maker";
 import { Restricted } from "@/components/layout/Restricted";
@@ -36,7 +42,9 @@ import {
   normalizeCategoryIds,
 } from "@/domain/options";
 import { DISPLAY, POLICY } from "@/domain/policy";
+import { TAG_FETCH_LIMIT, registrationTags } from "@/domain/discovery";
 import { suggestedTags, withTag } from "@/domain/tagSuggestions";
+import { usePopularTags } from "@/lib/useDiscovery";
 import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
 import { githubCheck, handleCheck, urlFormat } from "@/domain/validation";
 import { cx } from "@/lib/cx";
@@ -143,6 +151,13 @@ export function ServiceFormEditor({
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // 선택한 모든 카테고리의 공개·운영 중 서비스에서 2개 이상에 쓰인 태그(같은 서비스는 한 번만 센다).
+  // 조회 범위는 고정이라 태그를 추가해도 다시 받지 않고, 추가한 태그를 뺀 뒤 10개로 줄인다
+  const popularTags = usePopularTags(
+    f.cats as CategoryId[],
+    2,
+    TAG_FETCH_LIMIT,
+  );
   useEffect(
     () => () => {
       checkRun.current = -1;
@@ -240,7 +255,12 @@ export function ServiceFormEditor({
     setTagIn("");
   };
   const tagFull = f.tags.length >= POLICY.maxTags;
-  const tagSuggestions = suggestedTags(f.cats, f.tags);
+  // 실제 사용 태그를 먼저, 모자라면 고정 추천으로 보완해 최대 10개
+  const tagSuggestions = registrationTags(
+    popularTags.tags,
+    suggestedTags(f.cats, []),
+    f.tags,
+  );
   const submit = async () => {
     setTouched(true);
     if (!canSubmit || submitting.current) return;
@@ -824,15 +844,20 @@ export function ServiceFormEditor({
                     {tagSuggestions.map((t) => (
                       <button
                         type="button"
-                        key={t}
+                        key={t.name}
                         className={cx(
                           tagClass,
                           "border border-border bg-card hover:border-navy hover:text-navy disabled:opacity-50 disabled:hover:border-border disabled:hover:text-text-2",
                         )}
                         disabled={tagFull}
-                        onClick={() => addTag(t)}
+                        onClick={() => addTag(t.name)}
                       >
-                        #{t}
+                        #{t.name}
+                        {t.services !== null && (
+                          <span className="font-mono text-muted">
+                            {t.services}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>

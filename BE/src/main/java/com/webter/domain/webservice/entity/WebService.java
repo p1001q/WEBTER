@@ -84,6 +84,10 @@ public class WebService extends BaseTimeEntity {
 	@Column(name = "unavailable_reason", length = 60)
 	private String unavailableReason;
 
+	// 운영 중 -> 운영 중지로 바뀔 때마다 1 늘어나는 중지 주기(재배포 요청을 주기별로 구분한다)
+	@Column(name = "stop_cycle", nullable = false)
+	private int stopCycle = 0;
+
 	@Enumerated(EnumType.STRING)
 	@Column(name = "visibility_status", nullable = false, length = 20)
 	private VisibilityStatus visibilityStatus = VisibilityStatus.PUBLIC;
@@ -210,6 +214,9 @@ public class WebService extends BaseTimeEntity {
 
 	/** 운영 상태를 바꾼다. 운영 중지는 사유가 있어야 하고, 운영 중으로 돌리면 사유를 지운다. */
 	public void changeAvailability(AvailabilityStatus status, String reason) {
+		if (status == AvailabilityStatus.UNAVAILABLE && this.availabilityStatus != AvailabilityStatus.UNAVAILABLE) {
+			this.stopCycle++;
+		}
 		this.availabilityStatus = status;
 		this.unavailableReason = status == AvailabilityStatus.UNAVAILABLE ? reason : null;
 	}

@@ -41,6 +41,12 @@ public class NotificationController {
 		return ApiResponse.ok();
 	}
 
+	/** 알림을 눌러 이동하기 전에 대상에 지금도 접근할 수 있는지 서버가 다시 확인한다. */
+	@GetMapping("/{id}/access")
+	public ApiResponse<Access> access(@PathVariable long id, @AuthenticationPrincipal SessionPrincipal.Member member) {
+		return ApiResponse.ok(new Access(notifications.canAccessTarget(member.userId(), id)));
+	}
+
 	@PutMapping("/{id}/read")
 	public ApiResponse<Void> read(@PathVariable long id, @AuthenticationPrincipal SessionPrincipal.Member member) {
 		notifications.markRead(member.userId(), id);
@@ -60,6 +66,9 @@ public class NotificationController {
 	}
 
 	public record UnreadCount(long count) {
+	}
+
+	public record Access(boolean accessible) {
 	}
 
 }

@@ -102,7 +102,7 @@ public class ImageVerifier {
 	}
 
 	/** JPEG(FF D8 FF), PNG(89 50 4E 47 0D 0A 1A 0A), WebP(RIFF....WEBP) */
-	static boolean looksLikeImage(byte[] b) throws RuntimeException {
+	public static boolean looksLikeImage(byte[] b) throws RuntimeException {
 		if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
 			return true;
 		}

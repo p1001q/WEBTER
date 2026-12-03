@@ -4,8 +4,13 @@ import type { Notification } from "@/api/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { notificationSettingsApi } from "@/api/social";
 import { fmtDate } from "@/domain/format";
-import { notificationTarget, notificationText } from "@/domain/notification";
+import {
+  ACCESS_CHECKED_KINDS,
+  notificationTarget,
+  notificationText,
+} from "@/domain/notification";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
@@ -43,7 +48,21 @@ export function NotificationRow({
     wt.readNotification(n.id);
     onOpen?.();
     const t = notificationTarget(n);
-    wt.go(t.to, t.params);
+    if (!ACCESS_CHECKED_KINDS.has(n.kind)) {
+      wt.go(t.to, t.params);
+      return;
+    }
+    // 알림이 온 뒤 대상이 비공개되거나 내 권한이 바뀌었을 수 있어, 이동 전에 서버에서 최신 접근 권한을 확인한다
+    void notificationSettingsApi.access(n.id).then(
+      (accessible) => {
+        if (accessible) wt.go(t.to, t.params);
+        else
+          wt.toast(
+            "지금은 볼 수 없는 알림이에요. 비공개되었거나 삭제되었을 수 있어요.",
+          );
+      },
+      () => wt.toast("알림을 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요."),
+    );
   };
   const frame = cx(
     "flex w-full items-start gap-3 text-left",

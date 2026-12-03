@@ -1,6 +1,6 @@
 # WEBTER 백엔드
 
-Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18이 있습니다. 2026-12-03 develop 3047acb 기준이며 P1 제품 정책 확정과 신규 API 구현은 별개입니다. P1 예정 범위는 문서 마지막과 PM/docs/P1_개발인계.md를 참고합니다.
+Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18(P1 병합분은 V19 이후)이 있습니다. 2026-12-03 develop 3047acb 기준이며 P1 제품 정책 확정과 신규 API 구현은 별개입니다. P1 예정 범위는 문서 마지막과 PM/docs/P1_개발인계.md를 참고합니다.
 
 ## 실행 환경
 
@@ -255,9 +255,12 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 모음터 API
 
-- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
+- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3 + 공식 저장 수×5`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
 - **분류·서비스**: `POST .../nodes`, `PUT .../nodes/{id}`, `POST .../nodes/{id}/move`, `GET .../nodes/{id}/impact`, `DELETE .../nodes/{id}`, `POST .../items`, `POST .../items/{id}/move`, `DELETE .../items/{id}`. 분류는 모음터 포함 3단계·50개, 서비스는 200개(숨김 포함)이고 같은 모음터에 중복할 수 없습니다. 비공개·임시 비공개 서비스는 공개 응답에서 빠지고 관리 응답에는 `hidden: true` 자리표시자만 옵니다.
 - **좋아요**: `PUT/DELETE .../like`. 개인 소유자·소속 팀원은 자기 모음터에 좋아요할 수 없고 비회원도 불가합니다.
+- **모음터 저장**: `PUT/DELETE /api/collections/{id}/save`(공개·정상 모음터만 신규 저장, 개인 소유자와 팀 소유자·관리자는 거부, 일반 팀원은 저장 가능하나 공식 저장 수·인기 점수 0, 해제는 비공개 뒤에도 가능), `GET /api/users/me/saved-collections`(비공개·제재 중이면 `accessible=false`로 저장 해제만 가능, 재공개하면 복원). 팀 소유자·관리자로 역할이 바뀌면 자기 팀 모음터 저장은 삭제되고 자동 복원하지 않습니다. 서비스 저장·좋아요와 별개 관계입니다.
+- **개인 저장 폴더**: 본인 전용 `GET/POST /api/users/me/folders`(트리·전체·미분류 수), `PUT /api/users/me/folders/{id}`(이름), `POST .../{id}/move`, `GET .../{id}/impact`, `DELETE .../{id}`, `GET .../items?scope=ALL|UNCLASSIFIED|FOLDER&folderId=&sort=LATEST|OLDEST|MANUAL`, `POST/DELETE .../{id}/items`, `POST .../{id}/items/{serviceId}/move`, `PUT .../services/{serviceId}`(소속 폴더 일괄 지정). 회원당 100개·3단계·이름 30자·같은 상위 이름 중복 불가는 회원 행 잠금과 DB UNIQUE·CHECK로 보장하고, 저장 해제·서비스 삭제·탈퇴 때 폴더 연결은 FK로 함께 지웁니다.
+- **폴더→모음터 복사**: `GET /api/users/me/folders/{id}/copy-preview`, `POST .../{id}/copy-to-collection`(개인 모음터만). 선택 폴더가 모음터 루트, 하위 폴더가 분류가 되며 중복 서비스는 처음 위치에만 담고 비공개 서비스는 제외합니다. 한도 초과는 생성 전에 `FOLDER_409_05`로 거부하고 응답 data에 점검 결과를 담습니다. 서비스가 1개 이상 담기면 공개로 만들 수 있습니다(AUD-07).
 - **목록**: `GET /api/users/me/collections`, `GET /api/users/{id}/collections`, `GET /api/teams/{id}/collections`, `GET /api/services/{id}/collections`.
 - **신고·제재**: `POST /api/reports`의 `targetType`에 `TEAM`·`COLLECTION`이 있습니다. 서로 다른 회원 4명이면 자동 임시 비공개이고 모음터 제재는 원 서비스에 전파하지 않습니다.
 
@@ -329,6 +332,35 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 새 마이그레이션이 필요한 변경: 아이디 변경 이력 테이블.
 
 
+## 소통터·비공개 문의 API (V26~V29)
+
+게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 소통터·일반 문의 쓰기가 거절되고 제재 이의 제기 경로만 쓴다.
+
+| 메서드 | 경로 | 용도·접근 |
+|---|---|---|
+| GET | `/api/community/posts?board=USER\|DEVELOPER\|SUGGESTION&q&sort=latest\|reactions&cursor&limit` | 포스트잇 카드 목록(공개만). 비회원 가능 |
+| GET | `/api/community/posts/{id}` | 상세(본문·이미지·반응·투표 집계·관련 서비스·출시 카드·공식 답변). 비공개 글은 작성자만 |
+| POST·PUT·DELETE | `/api/community/posts[/{id}]` | 작성(회원당 하루 5개, 제목 60·본문 5000·이미지 5)·수정·삭제. 게시판 유형은 못 바꾼다. 개발자 글은 첫 유효 투표 뒤 제목·본문·이미지 수정 불가, 공식 답변이 달린 건의는 삭제 불가 |
+| PUT·DELETE | `/api/community/posts/{id}/empathy` | 공감·취소(사용자 게시판·건의, 자기 글 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/launch-subscription` | 출시 알림 신청·취소(개발자 게시판, 발송 뒤 신규 신청 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/vote` | 사용 의향 투표 `YES\|CONDITIONAL\|NO`·취소(개발자 게시판, 자기 글 불가, 종료 후 불가). 개인별 선택은 어떤 응답에도 없다 |
+| POST | `/api/community/posts/{id}/poll/close` | 작성자의 투표 종료(재개 없음) |
+| GET·PUT·DELETE | `/api/community/posts/{id}/opinions[/mine]` | 의견 목록(최신순)·내 의견 저장(글별 1개, 300자)·삭제. 의견 받기 OFF·운영진 강제 OFF에는 새 의견·수정 불가 |
+| PUT | `/api/community/posts/{id}/opinion-setting` | 작성자의 의견 받기 ON/OFF |
+| POST·DELETE | `/api/community/posts/{id}/services[/{attachmentId}]` | 관련 서비스 첨부(회원당 글별 3개, 중복 불가)·제거(첨부자·글 작성자·운영진, 연결만 삭제) |
+| GET | `/api/community/my/launch-services`, `/my/launch-preview?postId=` | 출시 서비스 후보(내가 관리하는 공개·운영 중), 수신 인원 미리보기 |
+| POST | `/api/community/posts/{id}/launch` | 수동 출시 알림(글당 1회, 확인한 인원과 다르면 409, 같은 내용 재시도는 중복 없이 허용) |
+| POST·GET·PUT·DELETE | `/api/inquiries[/{id}]` | 비공개 문의 접수·내 목록·상세·답변 전 수정·취소 |
+| POST | `/api/inquiries/attachments` | multipart `file`. 비공개 첨부(장당 5MB, JPG·PNG·WebP는 파일 내용으로 판정, 하루 10장) |
+| GET | `/api/inquiries/{id}/attachments/{attachmentId}`, `/api/admin/inquiries/{id}/attachments/{attachmentId}` | 인증·권한(작성자/운영진)을 검사한 뒤 서버가 바이트를 내려준다. 저장소 주소·서명 주소는 노출하지 않는다 |
+| GET·POST | `/api/me/sanction`, `/api/me/sanction/appeals[/{id}]` | 본인 제재 내역·이의 제기 등록(답변 대기 1건·하루 3건)·답변 확인. 본인 것만 |
+| GET·POST | `/api/admin/inquiries`, `/{id}`, `/{id}/start`, `/{id}/answer` | 운영진 접수 목록·상세·처리 중 표시·답변(작성자에게 필수 알림 INQUIRY_ANSWER) |
+| PUT | `/api/admin/community/posts/{id}/opinions-disabled`, `/settings/opinions-disabled`, `/opinions/{id}/hidden`, `/suggestions/{id}/status`, `/suggestions/{id}/answer` | 글별·전체 의견 강제 비활성화, 의견 숨김/복구, 건의 상태 변경(작성자에게 선택형 알림 SUGGESTION_STATUS)·공식 답변. 모두 조치 이력을 남긴다 |
+
+- 신고 대상 `COMMUNITY_POST`·`COMMUNITY_OPINION`·`POST_SERVICE`(관련 서비스 첨부)를 `POST /api/reports`와 `/api/admin/reports`에 더했다. 이 대상은 신고가 쌓여도 자동 임시 비공개하지 않고 운영진 대기열로만 간다(정책: 신규 대상 임계값은 별도 검토).
+- 비공개 문의 첨부는 저장소의 `private/inquiries/` 경로에 두고 `uploads/`(공개 이미지) 경로와 섞지 않는다. 문의에 연결되지 않은 임시본·취소로 끊긴 첨부는 하루 뒤 정리 작업(`app.inquiry.cleanup-delay-ms`)이 저장소와 DB에서 지운다. 저장소의 공개 읽기 차단은 인프라 설정으로 별도 확인해야 한다.
+- 선택형 알림 `COMMUNITY_LAUNCH`·`POST_NEW_OPINION`·`SUGGESTION_STATUS`는 `NotificationDispatcher`로 발행하고 알림 클릭 시 `CommunityNotificationTargetAccess`가 최신 접근 권한을 확인한다.
+
 ## P1 최종 정책과 신규 API 구현 예정 — 2026-12-03
 
 Q001~356 제품 정책 종료, Q109~198은 후속 수정/폐기 이력 포함. 신규 엔드포인트·요청/응답 필드는 개발 계약에서 정한다. 아래 항목은 **현재 호출 가능한 신규 API 명세가 아니라 구현/설계 예정 범위**다.
@@ -344,7 +376,7 @@ Q001~356 제품 정책 종료, Q109~198은 후속 수정/폐기 이력 포함. �
 
 ### 현재 API와 확정 정책의 차이
 
-- 모음터 `POST /api/collections`는 현재 PRIVATE 시작이고 PUBLIC 생성은 거부한다. 확정 정책의 공개/비공개 선택을 AUD-07로 해결할 예정이며 위 실제 API 설명은 현행 구현을 기술한 것이다.
+- 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07).
 - `GET /api/analytics/.../daily`는 일별 집계, 현재 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간/다서비스 UV로 표시하면 안 된다. 장기 제공 기간과 원본 파기 이후 고정 UV는 새 집계 계약이 필요하다.
 - 공식 VIEW/LAUNCH에는 분석 세션·클릭 위치가 없다. `/api/analytics/events` 허용 종류에도 일반 서비스 VIEW/LAUNCH는 없다. 공식 카운트·인기 보존과 선택 동의 상세 분석 연결을 AUD-01~05로 보완한다.
 - V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며 전체 신규/취소 이력이나 폴더 정렬 시각을 대신하는 계약이 아니다.
