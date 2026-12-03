@@ -12,6 +12,8 @@ import com.webter.domain.webservice.entity.PriceType;
 import com.webter.domain.webservice.entity.ProjectType;
 import com.webter.domain.webservice.service.ServiceQueryService;
 import com.webter.global.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 서비스 목록·상세 조회. 로그인 없이 쓸 수 있다(공개 서비스만). */
+@Tag(name = "서비스 탐색", description = "서비스 탐색 관련 API")
 @RestController
 @RequestMapping("/api/services")
 @RequiredArgsConstructor
@@ -34,6 +37,9 @@ public class WebServiceController {
 	 * LATEST·TRENDING·POPULAR(period로 기간 선택)·RELEVANCE(검색어 필요)이다. page는 0부터 시작한다.
 	 */
 	@GetMapping
+	@Operation(operationId = "WebService_list",
+		summary = "공개 서비스 검색·필터·정렬",
+		description = "로그인 없이 호출할 수 있다. 검색어·카테고리·태그·기기·가격 등으로 공개 서비스를 검색한다. 다중 필터는 쉼표로 전달하며 같은 항목은 OR, 항목 사이는 AND이다. page는 0부터 시작한다. RELEVANCE 정렬에는 검색어가 필요하다.")
 	public ApiResponse<ServicePageResponse> list(@RequestParam(required = false) String q,
 			@RequestParam(required = false) List<String> category, @RequestParam(required = false) String tag,
 			@RequestParam(required = false) List<ProjectType> type,
@@ -49,6 +55,9 @@ public class WebServiceController {
 	}
 
 	@GetMapping("/{id}")
+	@Operation(operationId = "WebService_detail",
+		summary = "서비스 상세 조회",
+		description = "로그인 없이 호출할 수 있다. 서비스 상세 정보를 조회한다. 비공개·제재 상태 및 조회자 권한에 따라 접근이 제한된다.")
 	public ApiResponse<ServiceResponse> detail(@PathVariable long id, Authentication authentication) {
 		return ApiResponse.ok(queries.detail(id, Viewers.of(authentication)));
 	}
