@@ -222,6 +222,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
               path: pathFor("collection", { id: c.id }),
               title: c.title,
               isPublic: c.visibility === "PUBLIC",
+              campaignOwner: c.manage != null && c.owner != null && !c.team,
             }}
           />
           {c.manage && (

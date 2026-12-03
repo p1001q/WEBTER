@@ -131,7 +131,7 @@ public class AnalyticsIngestService {
 			boolean maker = makerCache.computeIfAbsent(key, k -> targets.isMaker(type.get(), targetId, viewer));
 			// 신규 캠페인 귀속이 허용된 경우에만 캠페인 유입으로 기록한다(종료·비활성·다른 대상이면 일반 공유 유입으로만 남긴다)
 			boolean campaign = item.campaignId() != null
-					&& campaigns.attributable(item.campaignId(), type.get(), targetId, Instant.now());
+					&& campaigns.attributable(item.campaignId(), item.campaignPath(), type.get(), targetId, Instant.now());
 			Instant at = item.occurredAt() == null || item.occurredAt().isBefore(now.minus(Duration.ofDays(1)))
 					|| item.occurredAt().isAfter(now.plus(Duration.ofMinutes(5))) ? now : item.occurredAt();
 			stored += jdbc.sql("""
