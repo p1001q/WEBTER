@@ -77,6 +77,13 @@ export function HomeScreen() {
           <p className="mt-2 text-16 text-pretty text-muted @max-[560px]/app:text-15">
             찾던 웹도, 몰랐던 웹도 이곳에서! 설치 없이 버튼 하나로 만나봐요
           </p>
+          <RouteLink
+            to="random"
+            className="mt-4 inline-flex h-ctl-sm items-center gap-1.5 rounded-pill border border-border bg-card px-3.5 text-13 font-semibold text-ink hover:border-border-strong"
+          >
+            <Icon name="spark" size={14} />
+            랜덤 발견
+          </RouteLink>
         </section>
         {live.length === 0 ? (
           <section className="mt-10">

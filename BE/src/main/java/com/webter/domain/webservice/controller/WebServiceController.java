@@ -35,7 +35,7 @@ public class WebServiceController {
 	 */
 	@GetMapping
 	public ApiResponse<ServicePageResponse> list(@RequestParam(required = false) String q,
-			@RequestParam(required = false) List<String> category,
+			@RequestParam(required = false) List<String> category, @RequestParam(required = false) String tag,
 			@RequestParam(required = false) List<ProjectType> type,
 			@RequestParam(required = false) List<DeviceCode> device,
 			@RequestParam(required = false) List<PriceType> price,
@@ -44,7 +44,7 @@ public class WebServiceController {
 			@RequestParam(required = false) List<AvailabilityStatus> availability,
 			@RequestParam(required = false) ServiceSort sort, @RequestParam(required = false) ScorePeriod period,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "0") int size) {
-		return ApiResponse.ok(queries.list(new ServiceSearchCondition(q, category, type, device, price, team, ownerUser,
+		return ApiResponse.ok(queries.list(new ServiceSearchCondition(q, category, tag, type, device, price, team, ownerUser,
 				language, availability, sort, period, page, size)));
 	}
 

@@ -32,7 +32,7 @@ public class ServiceQueryRepository {
 	public static final int SAVE_WEIGHT = 5;
 
 	// 점수의 근거가 되는 이용하기·추천·저장 기록을 시각과 가중치로 모은다.
-	private static final String SCORE_EVENTS = """
+	static final String SCORE_EVENTS = """
 			SELECT service_id, occurred_at AS ts, %d AS weight FROM service_events
 			WHERE event_type = 'LAUNCH' AND is_counted
 			UNION ALL
@@ -72,6 +72,13 @@ public class ServiceQueryRepository {
 					EXISTS (SELECT 1 FROM service_categories sc JOIN categories cat ON cat.category_id = sc.category_id
 					        WHERE sc.service_id = s.service_id AND cat.code IN (:categories))""");
 			params.addValue("categories", c.categories());
+		}
+		if (!c.tag().isEmpty()) {
+			// 정확히 일치하는 태그 하나. 검색어의 부분 일치와 별개이며 카테고리·다른 필터와 AND다
+			where.add("""
+					EXISTS (SELECT 1 FROM service_tags tst JOIN tags tt ON tt.tag_id = tst.tag_id
+					        WHERE tst.service_id = s.service_id AND tt.normalized_name = :tag)""");
+			params.addValue("tag", c.tag());
 		}
 		if (!c.projectTypes().isEmpty()) {
 			where.add("s.project_type IN (:projectTypes)");

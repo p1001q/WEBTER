@@ -393,7 +393,7 @@ public class ServiceCommandService {
 				if (name.length() > 30) {
 					throw new BusinessException(ServiceErrorCode.INVALID_TAG);
 				}
-				unique.putIfAbsent(name.toLowerCase(), name);
+				unique.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), name);
 			}
 			if (unique.size() > MAX_TAGS) {
 				throw new BusinessException(ServiceErrorCode.INVALID_TAG);

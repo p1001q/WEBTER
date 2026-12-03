@@ -68,7 +68,12 @@ const service = (over = {}) => ({
 });
 
 test("서비스 등록 화면은 당일 3·4개까지 추가 등록을 허용하고 5개부터 안내한다", (t) => {
-  const wt = { todayCount: 3, svc: () => service(), me: { id: "u-1" } };
+  const wt = {
+    todayCount: 3,
+    svc: () => service(),
+    me: { id: "u-1" },
+    publicServices: [],
+  };
   const h = harness({ "@/providers/context": { useWt: () => wt } });
   t.after(() => h.dispose());
   const { ServiceFormEditor: ServiceForm } = h.load(
