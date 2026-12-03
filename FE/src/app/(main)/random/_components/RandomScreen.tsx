@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { CategoryId } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
-import { MainNav } from "@/components/layout/MainNav";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -41,7 +40,6 @@ export function RandomScreen() {
   };
   return (
     <>
-      <MainNav />
       <div className="page-wrap">
         <ListHead
           title="랜덤 발견"

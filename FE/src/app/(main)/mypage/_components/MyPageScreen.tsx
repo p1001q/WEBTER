@@ -32,7 +32,14 @@ const reviewText =
   "m-0 mt-1.5 text-14 leading-[1.7] whitespace-pre-line text-[#3a3a3a] [overflow-wrap:anywhere]";
 
 /** 마이페이지: 내 서비스·저장한 서비스·내가 쓴 리뷰·프로필 수정 */
-export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
+export function MyPageScreen({
+  tab: tabParam,
+  reflectionService,
+}: {
+  tab: Tab;
+  /** 서비스 상세에서 회고 작성으로 넘어올 때 미리 선택할 서비스 id */
+  reflectionService?: string;
+}) {
   const wt = useWt();
   // 탭이 오른쪽으로 가면 본문도 오른쪽에서, 왼쪽으로 가면 왼쪽에서 들어온다
   const [slide, setSlide] = useState<"r" | "l">("r");
@@ -116,11 +123,11 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
           items={[
             ["services", "내 서비스", mine.length],
             ["saved", "저장한 서비스", saved.length],
-            ["collections", "저장한 모음터"],
-            ["reflections", "회고"],
+            ["collections", "저장한 컬렉션"],
+            ["reflections", "개발 회고"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
-            ["analytics", "제작자 분석"],
-            ["settings", "프로필 수정"],
+            ["analytics", "성과 분석"],
+            ["settings", "프로필 설정"],
           ]}
           aside={
             tab === "services" &&
@@ -331,7 +338,11 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
         </div>
         <div hidden={tab !== "reflections"} className="mt-2">
           {hasReflections && (
-            <ReflectionsPanel key={me.id} active={tab === "reflections"} />
+            <ReflectionsPanel
+              key={me.id}
+              active={tab === "reflections"}
+              initialServiceId={reflectionService}
+            />
           )}
         </div>
       </div>

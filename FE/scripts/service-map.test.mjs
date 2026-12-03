@@ -129,7 +129,16 @@ test("제작자 카드: 개인은 프로필, 팀은 팀 프로필로 연결하�
   const t1 = make(teamService);
   assert.deepEqual(
     nodes(t1.card, (n) => n.props?.to === "team").map((n) => n.props.params.id),
-    ["5", "5"],
+    ["5"],
+  );
+  // 하단은 팀 프로필 이동이 아니라 팀 구성원 아코디언 버튼이다
+  assert.equal(
+    nodes(
+      t1.card,
+      (n) =>
+        typeof n.type === "function" && n.type.name === "TeamMembersAccordion",
+    ).length,
+    1,
   );
   assert.match(text(t1.card), /@webter\.crew/);
   assert.match(text(t1.line), /웹터 제작단/);
@@ -210,7 +219,7 @@ test("상세는 소개 다음 리뷰를 기본 표시하고 댓글로 바꿔도 
   assert.equal(tabs.props.value, "reviews");
   assert.deepEqual(
     tabs.props.items.map(([key]) => key),
-    ["reviews", "comments"],
+    ["reviews", "comments", "reflections"],
   );
   const flow = nodes(tree, (n) =>
     ["ServiceIntroduction", "Tabs", "ReviewSection"].includes(n.type),

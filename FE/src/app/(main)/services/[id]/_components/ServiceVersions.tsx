@@ -20,7 +20,7 @@ export function ServiceVersions({ s }: { s: Service }) {
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="history" size={16} />
-        버전 기록{" "}
+        {open ? "버전 기록" : "새로운 소식"}{" "}
         <small className="text-[83.3333%] font-medium text-muted">
           {s.versions.length
             ? `${s.versions[0].ver} · ${fmtDate(s.versions[0].date)}`

@@ -44,9 +44,19 @@ export function ServiceRow({
       data-sid={s.id}
     >
       <RouteLink to="detail" params={{ id: s.id }} className={rowLinkClass}>
-        {rank != null && (
-          <span className={rowRankClass(rank <= 3)}>{rank}</span>
+        {rank != null && rank > 3 && (
+          <span className={rowRankClass(false)}>{rank}</span>
         )}
+        {rank != null && rank <= 3 && (
+          <span
+            aria-hidden="true"
+            className="w-1 shrink-0 self-stretch rounded-full"
+            style={{
+              background: ["#d4af37", "#a9b0b8", "#b8793a"][rank - 1],
+            }}
+          />
+        )}
+        {rank != null && rank <= 3 && <span className="sr-only">{rank}위</span>}
         <ServiceIcon s={s} size={48} />
         <div className={rowMainClass}>
           <div className={rowTitleClass}>

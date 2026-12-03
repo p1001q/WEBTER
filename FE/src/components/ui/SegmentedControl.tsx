@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./Icon";
+import { useIndicatorControl } from "./useIndicatorControl";
 
 interface SegmentedControlProps<T extends string> {
   value: T;
@@ -48,10 +49,23 @@ export function SegmentedControl<T extends string>({
     w.dataset.ready = "";
     if (!animate) void p.offsetWidth;
   }, []);
+  const values = options.map(([v]) => v);
+  const ctl = useIndicatorControl<T>({
+    root: wrap,
+    indicator: pill,
+    itemSelector: "button",
+    selectedSelector: '[aria-pressed="true"]',
+    values,
+    value,
+    onChange,
+    place,
+    cycle: !flip,
+  });
   // 선택이 바뀌면 미끄러지고, 첫 위치 잡기는 애니메이션 없이 한다
   useLayoutEffect(() => {
-    place(placed.current);
+    ctl.settle(placed.current);
     placed.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, place]);
   // 크기가 바뀔 때(글꼴 로딩 등)는 애니메이션 없이 따라간다. 관찰을 시작할 때 한 번 불리는 것은 건너뛴다
   useEffect(() => {
@@ -70,12 +84,13 @@ export function SegmentedControl<T extends string>({
     <div
       ref={wrap}
       className={cx(
-        "relative inline-flex gap-0.5 rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink",
+        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink",
         flip && "cursor-pointer",
         className,
       )}
       role="group"
       aria-label={label}
+      {...ctl.rootProps}
       onClick={
         flip
           ? () => onChange(options[value === options[0][0] ? 1 : 0][0])
@@ -85,7 +100,7 @@ export function SegmentedControl<T extends string>({
       <span
         ref={pill}
         aria-hidden="true"
-        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-ink transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-ink transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
         style={{ width: 0 }}
       />
       {options.map(([v, text, icon]) => (
@@ -100,7 +115,7 @@ export function SegmentedControl<T extends string>({
           aria-pressed={value === v}
           aria-label={iconOnlyOnNarrow ? text : undefined}
           title={iconOnlyOnNarrow ? text : undefined}
-          onClick={flip ? undefined : () => onChange(v)}
+          onClick={flip ? undefined : () => ctl.onItemClick(v)}
         >
           {icon && <Icon name={icon} size={15} />}
           {iconOnlyOnNarrow ? (
