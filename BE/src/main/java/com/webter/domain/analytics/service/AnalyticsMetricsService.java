@@ -549,6 +549,77 @@ public class AnalyticsMetricsService {
 		return out;
 	}
 
+	// ---------------------------------------------------------------------------------------------------------------
+	// 개인 프로필 방문 분석. 대상은 개인 회원 본인의 프로필뿐이며 권한은 호출하는 쪽이 확인한다(팀 프로필은 제공하지 않는다).
+	// 조회(profile_viewed)는 선택 동의 기반 상세 분석 이벤트이고, 본인·팀원 방문은 수집 단계에서 제외된다.
+	// ---------------------------------------------------------------------------------------------------------------
+
+	/** 프로필 조회 수·순방문자(중복 제거, 서비스와 같은 원본 보관 범위 규칙)와 유입 경로. value가 null이면 값이 없는 것이다. */
+	public record ProfileSnapshot(Coverage coverage, Figure views, Figure visitors, Sources sources) {
+	}
+
+	public record ProfileDay(LocalDate day, String status, Long views, Long visitors) {
+	}
+
+	@Transactional(readOnly = true)
+	public ProfileSnapshot profile(String profileId, LocalDate from, LocalDate to) {
+		LocalDate today = LocalDate.now(AnalyticsJobs.KST);
+		Coverage coverage = coverage(from, to, today);
+		String status = coverage.status();
+		if (status.equals("NOT_COLLECTED")) {
+			Figure none = new Figure(status, null, "NOT_COLLECTED");
+			return new ProfileSnapshot(coverage, none, none, new Sources(status, List.of()));
+		}
+		long[] v = jdbc.sql("""
+				SELECT count(*), count(DISTINCT actor) FROM analytics_facts
+				WHERE metric = 'profile_viewed' AND target_type = 'PROFILE' AND target_id = :id
+				  AND occurred_at >= :s AND occurred_at < :e""")
+			.param("id", profileId)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new long[] { rs.getLong(1), rs.getLong(2) })
+			.single();
+		Figure visitors = from.isAfter(today.minusMonths(13)) ? Figure.of(status, v[1])
+				: new Figure("UNAVAILABLE", null, "RAW_EXPIRED");
+		List<SourceRow> rows = jdbc.sql("""
+				SELECT entry_source, count(*), count(DISTINCT actor) FROM analytics_facts
+				WHERE metric = 'profile_viewed' AND target_type = 'PROFILE' AND target_id = :id
+				  AND occurred_at >= :s AND occurred_at < :e GROUP BY entry_source ORDER BY 2 DESC, 1""")
+			.param("id", profileId)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new SourceRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
+			.list();
+		return new ProfileSnapshot(coverage, Figure.of(status, v[0]), visitors, new Sources(status, rows));
+	}
+
+	/** 일별 프로필 조회 수와 그날의 중복 제거 방문자 수. 수집 기록이 없는 날은 값이 null(미수집)이며 날짜 사이 합산하지 않는다. */
+	@Transactional(readOnly = true)
+	public List<ProfileDay> profileDaily(String profileId, LocalDate from, LocalDate to) {
+		Map<LocalDate, String> status = dayStatuses(from, to);
+		Map<LocalDate, long[]> byDay = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT (occurred_at AT TIME ZONE 'Asia/Seoul')::date, count(*), count(DISTINCT actor) FROM analytics_facts
+				WHERE metric = 'profile_viewed' AND target_type = 'PROFILE' AND target_id = :id
+				  AND occurred_at >= :s AND occurred_at < :e GROUP BY 1""")
+			.param("id", profileId)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> {
+				byDay.put(rs.getDate(1).toLocalDate(), new long[] { rs.getLong(2), rs.getLong(3) });
+				return null;
+			})
+			.list();
+		List<ProfileDay> out = new java.util.ArrayList<>();
+		for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+			String st = status.get(d);
+			boolean collected = !"NOT_COLLECTED".equals(st);
+			long[] x = byDay.get(d);
+			out.add(new ProfileDay(d, st, collected ? (x == null ? 0L : x[0]) : null, collected ? (x == null ? 0L : x[1]) : null));
+		}
+		return out;
+	}
+
 	/** 해당 기간에 집계가 끝난 날 중 가장 늦은 집계 시각. 집계된 날이 없으면 null. */
 	@Transactional(readOnly = true)
 	public Instant lastAggregatedAt(LocalDate from, LocalDate to) {

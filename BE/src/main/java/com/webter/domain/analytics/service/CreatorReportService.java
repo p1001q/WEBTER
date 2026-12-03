@@ -55,8 +55,8 @@ public class CreatorReportService {
 	@org.springframework.beans.factory.annotation.Value("${app.analytics.report-min-interval-ms:3000}")
 	private long minIntervalMs = DEFAULT_MIN_INTERVAL_MS;
 
-	public Report build(UUID viewer, String format, String scope, List<Long> serviceIds, Long collectionId, LocalDate from,
-			LocalDate to) {
+	public Report build(UUID viewer, String format, String scope, List<Long> serviceIds, Long collectionId,
+			String profileId, LocalDate from, LocalDate to) {
 		boolean pdf = "pdf".equalsIgnoreCase(format);
 		if (!pdf && !"csv".equalsIgnoreCase(format)) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
@@ -65,10 +65,11 @@ public class CreatorReportService {
 			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
 		}
 		// 권한 재검증은 대시보드와 같은 경로에서 한다. 한도는 권한이 없는 요청에는 소모하지 않는다.
-		Dashboard d = "collection".equalsIgnoreCase(scope)
-				? dashboards.collection(viewer, collectionId == null ? -1 : collectionId, from, to)
-				: dashboards.services(viewer, serviceIds, from, to);
-		if (d.targets().isEmpty() && d.collection() == null) {
+		Dashboard d = "profile".equalsIgnoreCase(scope) ? dashboards.profile(viewer, profileId, from, to)
+				: "collection".equalsIgnoreCase(scope)
+						? dashboards.collection(viewer, collectionId == null ? -1 : collectionId, from, to)
+						: dashboards.services(viewer, serviceIds, from, to);
+		if (d.targets().isEmpty() && d.collection() == null && d.profile() == null) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND);
 		}
 		throttle(viewer);
@@ -158,6 +159,16 @@ public class CreatorReportService {
 
 	static List<SumRow> summary(Dashboard d) {
 		List<SumRow> rows = new ArrayList<>();
+		if (d.profile() != null) {
+			var a = d.profile().current();
+			var b = d.profile().previous();
+			String cov = statusLabel(a.coverage().status());
+			rows.add(row("프로필 조회(동의 기반)", fig(a.views()), fig(b.views()), cov, "",
+					"선택 동의한 방문자의 개인 프로필 조회 이벤트 수. 본인 방문은 제외"));
+			rows.add(row("프로필 순방문자(동의 기반)", fig(a.visitors()), fig(b.visitors()), cov, "",
+					"기간 안에 중복을 제거한 프로필 방문 행위자 수. 일별 값을 합산하지 않으며 원본 보관(13개월) 밖 기간은 계산하지 않음"));
+			return rows;
+		}
 		if (d.collection() != null) {
 			var c = d.collection();
 			rows.add(row("모음터 좋아요(기간 내 신규, 현재 유지 중인 것)", c.newLikes(), c.previousNewLikes(), "집계 완료", "",
@@ -226,6 +237,15 @@ public class CreatorReportService {
 
 	static List<String> definitions(Dashboard d) {
 		List<String> out = new ArrayList<>();
+		if (d.profile() != null) {
+			out.add("프로필 지표는 분석 수집에 동의한 방문자만의 값이며, 본인과 소속 팀원의 방문은 제외합니다.");
+			out.add("미수집·집계 중 표시는 실제 0건이 아닙니다. 수집이 꺼져 있던 기간은 미수집, 아직 집계가 끝나지 않은 날은 집계 중입니다.");
+			out.add("순방문자는 기간 전체에서 중복을 제거한 값이며 일별 순방문자를 더해 만들지 않습니다. 원본 보관 기간(13개월)을 벗어난 기간은 계산하지 않습니다.");
+			out.add("직전 기간은 선택한 기간과 같은 길이의 바로 앞 기간입니다. 기준값이 0이거나 값이 없으면 변화율을 계산하지 않습니다.");
+			out.add("프로필 분석은 개인 회원 본인의 프로필 방문만 대상이며, 팀 프로필의 분석은 제공하지 않습니다.");
+			out.add("모든 날짜와 시간은 한국 표준시(KST) 기준입니다.");
+			return out;
+		}
 		out.add("공식 지표는 선택 동의와 무관한 전체 성과이고, 동의 기반 상세 지표는 분석 수집에 동의한 방문자만의 값입니다. 둘을 섞어 계산하지 않습니다.");
 		out.add("이용하기 클릭은 외부 서비스에 실제 접속했거나 가입에 성공했다는 뜻이 아닙니다.");
 		out.add("미수집·집계 중 표시는 실제 0건이 아닙니다. 수집이 꺼져 있던 기간은 미수집, 아직 집계가 끝나지 않은 날은 집계 중입니다.");
@@ -278,14 +298,16 @@ public class CreatorReportService {
 	byte[] csv(Dashboard d) {
 		StringBuilder sb = new StringBuilder("﻿");
 		line(sb, "WEBTER 제작자 분석 리포트");
-		line(sb, "분석 대상", d.collection() != null ? "모음터: " + d.collection().title()
+		line(sb, "분석 대상", d.profile() != null ? "내 프로필" : d.collection() != null ? "모음터: " + d.collection().title()
 				: d.targets().stream().map(t -> t.name()).collect(java.util.stream.Collectors.joining(" / ")));
 		line(sb, "분석 기간(KST)", d.period().from() + " ~ " + d.period().to());
 		line(sb, "비교 기간(직전 동일 길이)", d.previousPeriod().from() + " ~ " + d.previousPeriod().to());
 		line(sb, "생성 시각", stamp(d.generatedAt()));
 		line(sb, "마지막 집계 시각", stamp(d.lastAggregatedAt()));
-		if (d.current() != null) {
-			var cov = d.current().metrics().coverage();
+		var coverage = d.current() != null ? d.current().metrics().coverage()
+				: d.profile() != null ? d.profile().current().coverage() : null;
+		if (coverage != null) {
+			var cov = coverage;
 			line(sb, "상세 분석 수집 범위", statusLabel(cov.status()) + " (" + cov.days() + "일 중 집계 완료 " + cov.readyDays() + "일, 집계 중 "
 					+ cov.aggregatingDays() + "일, 미수집 " + cov.notCollectedDays() + "일)");
 		}
@@ -299,7 +321,23 @@ public class CreatorReportService {
 			line(sb, r.name(), r.cur(), r.prev(), r.changePct(), r.status(), r.basis(), r.definition());
 		}
 		sb.append("\r\n");
-		if (d.collection() != null) {
+		if (d.profile() != null) {
+			line(sb, "[일별 프로필 조회(동의 기반, 날짜별 순방문자는 서로 더할 수 없음)]");
+			line(sb, "날짜", "상태", "프로필 조회", "그날 순방문자");
+			for (var r : d.profile().daily()) {
+				line(sb, r.day().toString(), statusLabel(r.status()), r.views() == null ? "미수집" : r.views(),
+						r.visitors() == null ? "미수집" : r.visitors());
+			}
+			sb.append("\r\n");
+			line(sb, "[유입 경로별 프로필 조회(동의 기반, 경로별 방문자는 경로 간 합산 불가)]");
+			line(sb, "유입 경로", "프로필 조회", "순방문자");
+			var src = d.profile().current().sources();
+			if (src.rows().isEmpty()) {
+				line(sb, statusLabel(src.status()));
+			}
+			src.rows().forEach(s -> line(sb, s.source(), s.events(), s.visitors()));
+		}
+		else if (d.collection() != null) {
 			var c = d.collection();
 			line(sb, "[일별 포함 서비스 상세 이동]");
 			line(sb, "날짜", "이동 수");

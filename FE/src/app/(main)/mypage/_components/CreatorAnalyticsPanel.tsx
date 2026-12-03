@@ -14,6 +14,7 @@ import { Note } from "@/components/ui/Note";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
   BASIC_NOTICES,
+  PROFILE_NOTICES,
   DEFAULT_DAYS,
   METRIC_HELP,
   PATH_LABEL,
@@ -24,6 +25,7 @@ import {
   VERSION_REASON,
   VERSION_WINDOWS,
   changeText,
+  dayValueText,
   figureText,
   fmtCount,
   kstToday,
@@ -49,7 +51,7 @@ import {
   Legend,
 } from "./CreatorCharts";
 
-type Scope = "services" | "collection";
+type Scope = "services" | "collection" | "profile";
 type Preset = "7" | "30" | "90" | "custom";
 
 const card = "rounded-lg border border-border bg-card p-4";
@@ -118,6 +120,10 @@ export function CreatorAnalyticsPanel() {
             scope: "collection",
             collectionId: t.collections[0].id,
           }));
+        } else if (t.services.length === 0) {
+          // 개인 서비스·모음터가 없어도 본인 프로필 방문 분석은 볼 수 있다
+          setScope("profile");
+          setApplied((a) => ({ ...a, scope: "profile" }));
         }
       })
       .catch((e) => {
@@ -127,9 +133,8 @@ export function CreatorAnalyticsPanel() {
   }, []);
 
   const key = JSON.stringify(applied);
-  const hasTargets =
-    !!targets &&
-    (targets.services.length > 0 || targets.collections.length > 0);
+  // 본인 프로필 분석은 대상 서비스가 없어도 항상 선택할 수 있다
+  const hasTargets = !!targets;
   useEffect(() => {
     if (!realAuth || !hasTargets) return;
     const ctl = new AbortController();
@@ -208,7 +213,8 @@ export function CreatorAnalyticsPanel() {
       const id = collectionId ?? targets?.collections[0]?.id ?? null;
       setCollectionId(id);
       apply({ scope: "collection", collectionId: id ?? undefined });
-    } else apply({ scope: "services", serviceIds: picked });
+    } else if (s === "profile") apply({ scope: "profile" });
+    else apply({ scope: "services", serviceIds: picked });
   };
   const toggleService = (id: number) => {
     const next = picked.includes(id)
@@ -281,6 +287,7 @@ export function CreatorAnalyticsPanel() {
                 options={[
                   ["services", "서비스"],
                   ["collection", "모음터"],
+                  ["profile", "내 프로필"],
                 ]}
               />
               <SegmentedControl<Preset>
@@ -331,7 +338,12 @@ export function CreatorAnalyticsPanel() {
                 )}
               </div>
             )}
-            {scope === "services" ? (
+            {scope === "profile" ? (
+              <p className="m-0 text-13 text-muted">
+                내 개인 프로필의 방문(조회) 성과예요. 팀 프로필 분석은 제공하지
+                않아요.
+              </p>
+            ) : scope === "services" ? (
               <fieldset className="m-0 border-0 p-0">
                 <legend className="mb-1.5 text-13 font-semibold">
                   서비스 선택{" "}
@@ -421,6 +433,8 @@ export function CreatorAnalyticsPanel() {
                   versionService={vsId}
                   onVersionService={setVersionService}
                 />
+              ) : data.profile ? (
+                <ProfileBody data={data} />
               ) : data.collection ? (
                 <CollectionBody data={data} />
               ) : (
@@ -429,7 +443,7 @@ export function CreatorAnalyticsPanel() {
                   desc="개인으로 등록한 서비스가 있으면 여기에 성과가 표시돼요."
                 />
               )}
-              <CampaignMetricsPanel data={data} />
+              {data.scope !== "PROFILE" && <CampaignMetricsPanel data={data} />}
               <section className={card} aria-label="리포트 내려받기">
                 <h3 className={h3}>리포트 내려받기</h3>
                 <p className="m-0 mb-3 text-13 text-muted">
@@ -486,7 +500,10 @@ function StatusBadge({ status }: { status: Status }) {
 
 function Overview({ data }: { data: Dashboard }) {
   const prev = data.previousPeriod;
-  const cov = data.current?.metrics.coverage ?? data.collection?.coverage;
+  const cov =
+    data.current?.metrics.coverage ??
+    data.collection?.coverage ??
+    data.profile?.current.coverage;
   return (
     <section className={cx(card, "flex flex-col gap-2")} aria-label="분석 범위">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13">
@@ -512,9 +529,11 @@ function Overview({ data }: { data: Dashboard }) {
         )}
       </div>
       <ul className="m-0 list-disc pl-5 text-12 text-muted">
-        {BASIC_NOTICES.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
+        {(data.scope === "PROFILE" ? PROFILE_NOTICES : BASIC_NOTICES).map(
+          (n) => (
+            <li key={n}>{n}</li>
+          ),
+        )}
       </ul>
     </section>
   );
@@ -1031,6 +1050,110 @@ function VersionSection({
         </ul>
       )}
     </section>
+  );
+}
+
+function ProfileBody({ data }: { data: Dashboard }) {
+  const p = data.profile!;
+  const cur = p.current;
+  const prev = p.previous;
+  const sources = cur.sources;
+  return (
+    <>
+      <section className={card} aria-label="프로필 방문 성과">
+        <h3 className={h3}>내 프로필 방문(동의 기반)</h3>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
+          <Kpi
+            label="프로필 조회"
+            value={figureText(cur.views)}
+            prev={figureText(prev.views)}
+            change={changeText(cur.views.value, prev.views.value)}
+            note={figNote(cur.views)}
+          />
+          <Kpi
+            label="프로필 순방문자"
+            value={figureText(cur.visitors)}
+            prev={figureText(prev.visitors)}
+            change={changeText(cur.visitors.value, prev.visitors.value)}
+            note={figNote(cur.visitors)}
+            sub="기간 전체 중복 제거"
+          />
+        </div>
+        {cur.views.value === null && (
+          <p className="m-0 mt-3 text-12 text-butter-ink">
+            {STATUS_LABEL[cur.views.status]}: 이 기간에는 분석 수집 기록이 없어
+            0건으로 보지 않아요.
+          </p>
+        )}
+      </section>
+      <section className={card} aria-label="일별 프로필 조회">
+        <h3 className={h3}>일별 프로필 조회</h3>
+        <ColumnBars
+          label="일별 프로필 조회"
+          labels={p.daily.map((d, i) =>
+            i % Math.max(1, Math.ceil(p.daily.length / 8)) === 0
+              ? d.day.slice(5)
+              : "",
+          )}
+          values={p.daily.map((d) => d.views ?? 0)}
+        />
+        {p.daily.some((d) => d.views === null) && (
+          <p className="m-0 mt-2 text-12 text-muted">
+            수집하지 않은 날은 그래프에 0으로 그려지지만 실제 0건이 아니에요.
+            아래 표에서 날짜별 상태를 확인할 수 있어요.
+          </p>
+        )}
+        <details className="mt-3 text-13">
+          <summary className="cursor-pointer font-semibold">
+            날짜별 값 보기
+          </summary>
+          <table className="mt-2 w-full border-collapse text-right text-13">
+            <thead>
+              <tr className="text-12 text-muted">
+                <th className="p-1.5 text-left">날짜</th>
+                <th className="p-1.5">조회</th>
+                <th className="p-1.5">그날 순방문자</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.daily.map((d) => (
+                <tr key={d.day} className="border-t border-border">
+                  <td className="p-1.5 text-left">{d.day}</td>
+                  <td className="p-1.5">{dayValueText(d.views, d.status)}</td>
+                  <td className="p-1.5">
+                    {dayValueText(d.visitors, d.status)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </section>
+      <section className={card} aria-label="프로필 유입 경로">
+        <h3 className={h3}>유입 경로(프로필 조회)</h3>
+        {sources.rows.length === 0 ? (
+          <p className="m-0 text-13 text-muted">
+            {sources.status === "READY"
+              ? "기간 안에 프로필 조회가 없어요(실제 0건)."
+              : `${STATUS_LABEL[sources.status]} — 표시할 기록이 없어요.`}
+          </p>
+        ) : (
+          <>
+            <HBars
+              rows={sources.rows.slice(0, 8).map((s) => ({
+                label: SOURCE_LABEL[s.source] ?? s.source,
+                value: s.events,
+                note: `방문자 ${fmtCount(s.visitors)}`,
+              }))}
+            />
+            <p className="m-0 mt-2 text-12 text-muted">
+              경로별 방문자는 경로 안에서 중복을 제거한 값이라 경로 간 합이 전체
+              순방문자와 다를 수 있어요.
+            </p>
+          </>
+        )}
+      </section>
+    </>
   );
 }
 

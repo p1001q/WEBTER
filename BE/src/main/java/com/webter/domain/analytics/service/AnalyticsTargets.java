@@ -86,7 +86,7 @@ public class AnalyticsTargets {
 
 	/**
 	 * 상세 분석(일별·기간 지표) 열람 권한. P1-Q202에 따라 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류하고,
-	 * 개인 프로필 자체 상세 분석도 후속이라 본인 포함 거부한다. 개인 소유 서비스·모음터의 소유자만 허용한다.
+	 * 개인 소유 서비스·모음터의 소유자와 개인 회원 본인의 프로필만 허용한다.
 	 * 기존 팀 권한 기준({@link #canViewReport})은 팀 상세 분석을 도입할 때를 위해 그대로 둔다.
 	 */
 	public boolean canViewDetailedReport(Type type, String id, UUID viewer) {
@@ -100,7 +100,8 @@ public class AnalyticsTargets {
 				case COLLECTION -> exists(
 						"SELECT 1 FROM collections WHERE collection_id = :id AND owner_user_id = :v AND owner_team_id IS NULL",
 						Long.parseLong(id), viewer);
-				case PROFILE, TEAM -> false;
+				case PROFILE -> id.equalsIgnoreCase(viewer.toString());
+				case TEAM -> false;
 			};
 		}
 		catch (IllegalArgumentException e) {

@@ -131,8 +131,29 @@ export interface Period {
   to: string;
   days: number;
 }
+/** 개인 프로필 방문 분석. 값이 null이면 미수집·계산 불가이고 0은 실제 0건이다. */
+export interface ProfileSnapshot {
+  coverage: Coverage;
+  views: Figure;
+  visitors: Figure;
+  sources: {
+    status: Status;
+    rows: { source: string; events: number; visitors: number }[];
+  };
+}
+export interface ProfileDay {
+  day: string;
+  status: Status;
+  views: number | null;
+  visitors: number | null;
+}
+export interface ProfilePart {
+  current: ProfileSnapshot;
+  previous: ProfileSnapshot;
+  daily: ProfileDay[];
+}
 export interface Dashboard {
-  scope: "SERVICES" | "COLLECTION";
+  scope: "SERVICES" | "COLLECTION" | "PROFILE";
   period: Period;
   previousPeriod: Period;
   targets: TargetService[];
@@ -156,6 +177,7 @@ export interface Dashboard {
   }[];
   versionMarkers: Marker[];
   collection: CollectionPart | null;
+  profile: ProfilePart | null;
   generatedAt: string;
   lastAggregatedAt: string | null;
 }
@@ -443,6 +465,19 @@ export const BASIC_NOTICES = [
   "공식 지표는 분석 동의와 무관한 전체 성과이고, 동의 기반 지표는 분석에 동의한 방문자만의 값입니다.",
   "비교 기간은 선택한 기간과 같은 길이의 바로 앞 기간입니다. 모든 날짜는 한국 시간(KST) 기준입니다.",
 ];
+
+export const PROFILE_NOTICES = [
+  "프로필 조회와 순방문자는 분석 수집에 동의한 방문자만의 값이며, 본인과 소속 팀원의 방문은 제외합니다.",
+  "미수집·집계 중은 0건이 아닙니다. 수집 기록이 없는 기간은 미수집, 오늘이나 아직 집계되지 않은 날은 집계 중으로 표시합니다.",
+  "순방문자는 선택한 기간 전체에서 중복을 제거한 값이며 날짜별 값을 더하지 않습니다. 보관 범위(13개월)를 넘는 기간은 계산하지 않습니다.",
+  "비교 기간은 선택한 기간과 같은 길이의 바로 앞 기간입니다. 모든 날짜는 한국 시간(KST) 기준입니다.",
+  "개인 프로필 분석만 제공합니다. 팀 프로필 분석은 제공하지 않습니다.",
+];
+
+/** 일별 값 표시. 값이 없으면 숫자 대신 그날의 상태 문구(미수집·집계 중). 0은 "0". */
+export function dayValueText(value: number | null, status: Status): string {
+  return value === null ? (STATUS_LABEL[status] ?? "미수집") : fmtCount(value);
+}
 
 export const VERSION_WINDOWS = [7, 14, 30] as const;
 
