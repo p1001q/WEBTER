@@ -9,6 +9,9 @@ import com.webter.global.exception.BusinessException;
 import com.webter.global.exception.CommonErrorCode;
 import com.webter.global.response.ApiResponse;
 import com.webter.global.security.SessionPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "분석 수집·집계", description = "분석 수집·집계 관련 API")
 @RestController
 @RequiredArgsConstructor
 public class AnalyticsController {
@@ -46,6 +50,9 @@ public class AnalyticsController {
 
 	/** 자체 상세 분석 수집. 선택 동의가 없거나 기능이 꺼져 있으면 저장하지 않는다. */
 	@PostMapping("/api/analytics/events")
+	@Operation(operationId = "Analytics_events",
+		summary = "상세 분석 이벤트 수집",
+		description = "로그인 없이 호출할 수 있다. 상세 분석 이벤트를 일괄 수집한다. 동의 또는 수집 기능이 꺼져 있으면 저장하지 않으며 응답의 accepted·enabled·status로 결과를 확인한다.")
 	public ApiResponse<Map<String, Object>> events(@RequestBody AnalyticsIngestService.Batch batch,
 			@AuthenticationPrincipal SessionPrincipal principal, HttpServletRequest request) {
 		if (principal instanceof SessionPrincipal.PendingSignup) {
@@ -61,6 +68,9 @@ public class AnalyticsController {
 
 	/** 모음터에서 포함 서비스 상세로 이동한 횟수 기록(공식 기본 집계). */
 	@PostMapping("/api/collections/{id}/service-clicks")
+	@Operation(operationId = "Analytics_serviceClick",
+		summary = "모음터 서비스 이동 기록",
+		description = "로그인 없이 호출할 수 있다. 모음터에 포함된 서비스 상세로 이동한 공식 클릭을 기록한다. serviceId를 본문에 전달한다.")
 	public ApiResponse<Void> serviceClick(@PathVariable long id, @RequestBody ServiceClick body,
 			@AuthenticationPrincipal SessionPrincipal principal, HttpServletRequest request) {
 		if (principal instanceof SessionPrincipal.PendingSignup || body == null || body.serviceId() == null) {
@@ -69,6 +79,9 @@ public class AnalyticsController {
 		if (!allow("click:" + ipHmac.hash(request.getRemoteAddr()))) {
 			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
 		}
+		if (AnalyticsIngestService.isBot(request.getHeader("User-Agent"))) {
+			return ApiResponse.ok();
+		}
 		clicks.record(id, body.serviceId(), principal instanceof SessionPrincipal.Member member ? member.userId() : null,
 				request.getRemoteAddr());
 		return ApiResponse.ok();
@@ -76,6 +89,10 @@ public class AnalyticsController {
 
 	/** 제작자 전용 일별 집계. 권한이 없으면 대상이 없는 것과 같은 응답을 준다. */
 	@GetMapping("/api/analytics/{targetType}/{targetId}/daily")
+	@Operation(operationId = "Analytics_daily",
+		summary = "대상별 일별 집계 조회",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 소유 권한이 있는 대상의 일별 집계를 from·to 기간으로 조회한다. 권한이 없거나 없는 대상은 404로 처리한다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<List<AnalyticsReadService.Row>> daily(@PathVariable String targetType, @PathVariable String targetId,
 			@RequestParam LocalDate from, @RequestParam LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
 		if (!(principal instanceof SessionPrincipal.Member member)) {
@@ -89,6 +106,10 @@ public class AnalyticsController {
 	 * 권한이 없거나 없는 서비스가 있으면 대상이 없는 것과 같은 응답을 준다.
 	 */
 	@GetMapping("/api/analytics/services/metrics")
+	@Operation(operationId = "Analytics_serviceMetrics",
+		summary = "서비스 기간별 지표 조회",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인 소유 서비스 ID 목록과 from·to를 전달해 기간별 지표와 수집 상태를 조회한다. 여러 서비스의 순방문자는 중복을 제거한다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AnalyticsMetricsService.Metrics> serviceMetrics(@RequestParam List<Long> serviceIds,
 			@RequestParam LocalDate from, @RequestParam LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
 		if (!(principal instanceof SessionPrincipal.Member member)) {

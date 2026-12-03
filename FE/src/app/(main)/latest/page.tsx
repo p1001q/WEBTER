@@ -1,13 +1,26 @@
+import type { Metadata } from "next";
 import { categoryParam } from "@/lib/query";
 
 import { RankedListScreen } from "../_components/RankedListScreen";
+import { RankedJsonLd, rankedMetadata } from "../_components/RankedSeo";
 
-export default async function Page({
+type Search = Promise<{ cat?: string | string[] }>;
+
+export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ cat?: string | string[] }>;
-}) {
+  searchParams: Search;
+}): Promise<Metadata> {
+  return rankedMetadata("latest", (await searchParams).cat);
+}
+
+export default async function Page({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
   const cat = categoryParam(sp.cat);
-  return <RankedListScreen key={cat} kind="latest" cat={cat} />;
+  return (
+    <>
+      <RankedJsonLd kind="latest" cat={cat} />
+      <RankedListScreen key={cat} kind="latest" cat={cat} />
+    </>
+  );
 }

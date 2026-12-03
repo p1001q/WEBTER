@@ -30,11 +30,14 @@ public class AnalyticsIngestService {
 	static final Pattern UUID_FORMAT = Pattern
 		.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 	public static final Pattern BOT = Pattern
-		.compile("bot|crawl|spider|slurp|headless|preview|facebookexternalhit|bingpreview", Pattern.CASE_INSENSITIVE);
+		.compile("bot|crawl|spider|slurp|headless|preview|facebookexternalhit|bingpreview|chatgpt-user|perplexity-user|claude-user|google-inspectiontool|lighthouse", Pattern.CASE_INSENSITIVE);
 
-	static final Set<String> SOURCES = Set.of("direct", "home", "trending", "popular", "latest", "category", "search",
-			"collection", "profile", "team", "similar", "saved", "google", "naver", "instagram", "youtube", "x",
-			"messenger", "external");
+	/** User-Agent가 식별 가능한 검색로봇·미리보기이면 true. 없으면(헤더 없음) 사람으로 본다. */
+	public static boolean isBot(String userAgent) {
+		return userAgent != null && BOT.matcher(userAgent).find();
+	}
+
+	static final Set<String> SOURCES = SourceCatalog.ALL;
 	static final Set<String> SHARE_METHODS = Set.of("link", "qr", "native_share");
 	static final Set<String> SHARE_PATHS = Set.of("link", "qr");
 

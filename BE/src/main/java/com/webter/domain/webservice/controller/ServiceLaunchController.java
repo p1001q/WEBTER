@@ -3,6 +3,8 @@ package com.webter.domain.webservice.controller;
 import com.webter.domain.webservice.service.ServiceQueryService;
 import com.webter.domain.webservice.service.UrlSecurityChecks;
 import com.webter.global.exception.BusinessException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 클라이언트가 기억한 외부 주소를 바로 열지 않고 현재 공개 여부·서버 검사 결과를 확인한다. */
+@Tag(name = "서비스 탐색", description = "서비스 탐색 관련 API")
 @RestController
 @RequiredArgsConstructor
 public class ServiceLaunchController {
@@ -18,6 +21,9 @@ public class ServiceLaunchController {
 	private final UrlSecurityChecks checks;
 
 	@GetMapping("/api/services/{id}/launch")
+	@Operation(operationId = "ServiceLaunch_launch",
+		summary = "서비스 외부 사이트 열기",
+		description = "로그인 없이 호출할 수 있다. 현재 공개 상태와 URL 검사 결과를 확인한 뒤 외부 사이트로 302 이동한다. 브라우저 링크로 호출하며, 열 수 없으면 오류 안내 HTML을 반환한다.")
 	public void launch(@PathVariable long id, HttpServletResponse response) throws IOException {
 		response.setHeader("Cache-Control", "no-store");
 		response.setHeader("Referrer-Policy", "no-referrer");

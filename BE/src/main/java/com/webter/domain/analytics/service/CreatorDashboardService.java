@@ -150,7 +150,13 @@ public class CreatorDashboardService {
 	public Dashboard services(UUID viewer, List<Long> serviceIds, LocalDate from, LocalDate to) {
 		requireMember(viewer);
 		Period period = period(from, to);
-		Period previous = previousOf(period);
+		return services(viewer, serviceIds, period, previousOf(period));
+	}
+
+	/** 비교 기간을 직접 정한 대시보드(기간 비교). 두 기간은 호출하는 쪽이 검증한 실제 집계 범위다. */
+	@Transactional(readOnly = true)
+	public Dashboard services(UUID viewer, List<Long> serviceIds, Period period, Period previous) {
+		requireMember(viewer);
 		Targets all = targets(viewer);
 		Map<Long, String> names = new LinkedHashMap<>();
 		all.services().forEach(s -> names.put(s.id(), s.name()));
@@ -195,7 +201,13 @@ public class CreatorDashboardService {
 	public Dashboard collection(UUID viewer, long collectionId, LocalDate from, LocalDate to) {
 		requireMember(viewer);
 		Period period = period(from, to);
-		Period previous = previousOf(period);
+		return collection(viewer, collectionId, period, previousOf(period));
+	}
+
+	/** 비교 기간을 직접 정한 모음터 성과(기간 비교). */
+	@Transactional(readOnly = true)
+	public Dashboard collection(UUID viewer, long collectionId, Period period, Period previous) {
+		requireMember(viewer);
 		var row = jdbc.sql("SELECT title, visibility FROM collections WHERE collection_id = :c AND owner_user_id = :u")
 			.param("c", collectionId)
 			.param("u", viewer)
@@ -221,7 +233,8 @@ public class CreatorDashboardService {
 		long prevClicks = scalar("""
 				SELECT count(*) FROM collection_service_clicks WHERE collection_id = :c AND counted AND created_at >= :s AND created_at < :e""",
 				collectionId, previous.from(), previous.to());
-		boolean clicksComplete = !previous.from().isBefore(today.minusDays(CLICK_RETENTION_DAYS));
+		boolean clicksComplete = !(previous.from().isBefore(period.from()) ? previous.from() : period.from())
+			.isBefore(today.minusDays(CLICK_RETENTION_DAYS));
 		List<ItemRow> items = jdbc.sql("""
 				SELECT i.service_id, s.name, (s.owner_id = :u AND s.team_id IS NULL),
 				  (SELECT count(*) FROM collection_service_clicks k WHERE k.collection_id = :c AND k.service_id = i.service_id
@@ -453,7 +466,7 @@ public class CreatorDashboardService {
 	}
 
 	/** 같은 길이의 바로 앞 기간. */
-	static Period previousOf(Period p) {
+	public static Period previousOf(Period p) {
 		LocalDate to = p.from().minusDays(1);
 		return new Period(to.minusDays(p.days() - 1L), to, p.days());
 	}
