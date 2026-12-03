@@ -25,8 +25,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * 계정 정지(SUSPENDED) 회원의 쓰기 API 감사. 정지 전에 만들어 둔 자기 자산에 대해 정지 뒤 쓰기를 호출하고 응답 코드를 기록한다.
- * 정지 회원의 쓰기 허용 범위는 정책 판단 사항(정책서의 로그인 차단 여부 미정, 이의 제기 경로만 Q356으로 확정)이므로
- * 이 시험은 "현재 막혀 있는 것은 계속 막혀 있음"만 고정하고, 열려 있는 것은 결과표에 남기되 허용 상태를 정답으로 고정하지 않는다.
+ * 이용 제한 계정의 상태 변경 요청은 중앙 인터셉터가 모두 403으로 막고, 제재 이의 제기·공개 수집·본인 탈퇴만 예외다.
  */
 class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 
@@ -61,6 +60,13 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		if (body != null) {
 			b = b.content(body);
 		}
+		return mvc.perform(b).andReturn().getResponse().getStatus();
+	}
+
+	int callAs(User user, String role, MockHttpServletRequestBuilder b, String body) throws Exception {
+		b = b.with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body).with(authentication(
+				UsernamePasswordAuthenticationToken.authenticated(new SessionPrincipal.Member(user.getId()), null,
+						List.of(new SimpleGrantedAuthority(role)))));
 		return mvc.perform(b).andReturn().getResponse().getStatus();
 	}
 
@@ -148,11 +154,27 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		System.out.println(table);
 		java.nio.file.Files.writeString(java.nio.file.Path.of("build", "suspended-write-audit.txt"), table.toString());
 
-		// 이미 막혀 있는 것은 계속 막혀 있어야 한다(403). 열려 있는 쓰기는 정책 판단 전이라 고정하지 않는다.
-		for (String blocked : List.of("모음터 생성", "다른 팀 생성", "서비스 운영 상태 변경", "저장 폴더 생성", "회원 팔로우", "소통터 글 작성",
-				"다른 팀 가입 코드 입력")) {
-			assertThat(results.get(blocked)).as(blocked).isEqualTo(403);
-		}
+		// 이용 제한 계정의 상태 변경 요청은 모두 403이다(이미지 업로드는 저장소 검사보다 앞서 막힌다)
+		results.forEach((label, status) -> assertThat(status).as(label).isEqualTo(403));
+		// 읽기는 막지 않는다
+		assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me/sanction")
+				.with(authentication(UsernamePasswordAuthenticationToken.authenticated(new SessionPrincipal.Member(s.getId()), null,
+						List.of(new SimpleGrantedAuthority("ROLE_USER"))))))
+			.andReturn().getResponse().getStatus()).isEqualTo(200);
+		// 제재 이의 제기 경로와 공개 수집은 계속 동작한다
+		jdbc.update("insert into moderation_actions (target_type, target_key, actor_id, action_type, reason) values ('PROFILE', ?, ?, 'SUSPENDED', '시험')",
+				s.getId().toString(), other.getId());
+		assertThat(call(s, post("/api/me/sanction/appeals"), "{\"body\":\"이의 제기\"}")).isEqualTo(201);
+		// 공개 수집 경로는 이용 제한 검사에 걸리지 않는다
+		assertThat(call(s, post("/api/analytics/events"), "{\"events\":[]}")).isNotEqualTo(403);
+		// 정상 회원은 같은 쓰기가 막히지 않고, 제한이 풀리면 다음 요청부터 바로 쓸 수 있다
+		String newCollection = "{\"title\":\"정상\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}";
+		assertThat(call(member, post("/api/collections"), newCollection)).isIn(200, 201);
+		jdbc.update("update users set account_status = 'ACTIVE' where user_id = ?", s.getId());
+		assertThat(call(s, post("/api/collections"), newCollection)).isIn(200, 201);
+		// 운영진은 제한되지 않은 상태에서 쓰기가 막히지 않는다
+		jdbc.update("update users set role = 'ADMIN' where user_id = ?", other.getId());
+		assertThat(callAs(other, "ROLE_ADMIN", post("/api/collections"), newCollection)).isIn(200, 201);
 		assertThat(otherTeam).isPositive();
 	}
 

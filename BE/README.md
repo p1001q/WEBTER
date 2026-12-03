@@ -268,7 +268,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 - **모음터 이동 기록**: `POST /api/collections/{id}/service-clicks`(`{serviceId}`). 모음터에서 포함 서비스 상세로 이동한 횟수를 `collections.service_click_count`에 누적하는 공식 기본 집계다. 공개·정상 모음터의 공개 서비스만 받고, 제작자·소속 팀원은 제외, 같은 주체의 같은 모음터 이동이 1분 10회를 넘으면 제외한다. 회원 UUID 또는 IP HMAC만 어뷰징 판단용으로 90일 보관한다.
 - **자체 상세 분석 수집**: `POST /api/analytics/events`(`consent: true`, 방문자 키·분석 세션 ID, 최대 50개). 선택 동의가 없으면 400, `APP_ANALYTICS_ENABLED`가 꺼져 있으면 저장 없이 `accepted: 0`. 대상이 공개·정상일 때만 저장하고 제작자·팀원은 `excluded`로 표시하며 이벤트 ID로 멱등 처리, 봇 UA 제외, 같은 IP 분당 120회 제한. 로그인하면 같은 분석 세션의 이전 비회원 기록만 회원과 연결한다.
-- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 개인 소유 서비스·모음터의 소유자와 본인 프로필만 볼 수 있고, 팀 소유 자산과 팀 프로필은 상세 분석 보류(P1-Q202)로 역할과 관계없이, 권한이 없을 때도 404다.
+- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 개인 소유 서비스·모음터의 소유자만 볼 수 있고, 개인 프로필(본인 포함)과 팀 소유 자산·팀 프로필은 상세 분석 보류(P1-Q202)·후속으로 역할과 관계없이, 권한이 없을 때도 404다.
 - **배치**: 5분마다 KST 어제·오늘 일별 집계(`analytics_daily`)를 원본에서 다시 계산하고, 매일 03:30에 원본 13개월·모음터 이동 상세 90일·집계 5년 보관을 정리하며 삭제된 대상의 기록도 지운다. 회원 탈퇴 시 식별값은 지우고 본인 프로필 기록은 삭제한다.
 
 ## 이미지 업로드 API
@@ -334,7 +334,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 소통터·비공개 문의 API (V26~V29)
 
-게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 소통터·일반 문의 쓰기가 거절되고 제재 이의 제기 경로만 쓴다.
+게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 쓰기가 모두 거절되고 제재 이의 제기 경로만 쓴다.
 
 | 메서드 | 경로 | 용도·접근 |
 |---|---|---|
@@ -369,7 +369,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 |---|---|---|
 | GET | `/api/admin/dashboard?range=today\|7d\|30d\|90d` | 회원·서비스·팀·모음터·소통터 글 수, 일별 신규 회원·서비스(KST), 미처리 신고·임시 비공개·미답변 문의·신규 건의 |
 | GET | `/api/admin/members?q&status&from&to&page`, `/members/{id}` | 닉네임·아이디(부분)·이메일(정확히 일치) 검색, 상태·가입일 필터. 상세는 소속 팀·등록 서비스·모음터·게시글 수·신고·제재 이력(이메일은 마스킹, 저장 폴더·비공개 행동 이력 없음) |
-| POST | `/api/admin/users/{id}/sanctions`, `/sanctions/release` | 기존 제재(경고·등록 제한·이용 제한)에 사유 필수·사용자 알림(필수 운영 안내)·전후 상태 기록, 이용 제한은 `confirmed:true` 필요. 해제 추가 |
+| POST | `/api/admin/users/{id}/sanctions`, `/sanctions/release` | 기존 제재(경고·등록 제한·이용 제한)에 사유 필수·사용자 알림(경고 포함, 필수 운영 안내라 알림 설정과 무관하게 발송, Q295)·전후 상태 기록, 이용 제한은 `confirmed:true` 필요. 해제 추가 |
 | GET | `/api/admin/services`, `/teams[/{id}]`, `/collections[/{id}]` | 검색·공개/운영 상태·날짜·카테고리 필터 목록. 서비스 운영 상태(제작자)와 공개 상태(제재)는 별도 필드. 팀 프로필 제재는 소유 자산에 전파되지 않음 |
 | GET·POST | `/api/admin/reports?status=WAITING\|REVIEWING\|DONE\|ACTIVE\|ALL&type=`, `/reports/{type}/{id}`, `/review`, `/delete-impact`, `/actions` | 통합 신고(대상별 묶음·임시 비공개·미처리 우선, 신고자 정보 없음). 삭제는 영향 범위 조회 뒤 `confirmed:true` 필요 |
 | GET | `/api/admin/community/posts[/{id}]`, `/posts/{id}/opinions`, `/posts/{id}/insights`, `/launches`, `/settings` | 게시판별 글·의견, 투표 집계(조회만)와 출시 알림 발송 결과(대리 발송 없음), 전체 의견 설정 |
@@ -398,13 +398,13 @@ Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#11
 ### 현재 API와 확정 정책의 차이
 
 - 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07). 일반 생성에서의 공개 선택은 사용자 결정 전이다.
-- 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류(P1-Q202)다. `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily`와 `GET /api/analytics/services/metrics`는 개인 소유 서비스·모음터의 소유자와 본인 프로필만 허용하고, 팀 소유 자산은 팀 역할과 관계없이 404다(P0의 팀 열람 권한 기준은 팀 상세 분석 도입 때를 위해 코드에 보존). 팀 공개 기본 통계(조회·실행 수 등)는 영향이 없다.
+- 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류(P1-Q202)다. `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily`와 `GET /api/analytics/services/metrics`는 개인 소유 서비스·모음터의 소유자만 허용하고, 개인 프로필(본인 포함)과 팀 소유 자산은 팀 역할과 관계없이 404다(P0의 팀 열람 권한 기준은 팀 상세 분석 도입 때를 위해 코드에 보존). 팀 공개 기본 통계(조회·실행 수 등)는 영향이 없다.
 - `daily`는 일별 집계이며 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간·다서비스 UV로 표시하면 안 되고, 기간 UV는 `services/metrics`·대시보드의 중복 제거 값을 쓴다.
 - 공식 VIEW/LAUNCH는 선택 동의한 세션에서만 분석 세션·이용 위치를 연결한다(AUD-01). 동의하지 않은 요청의 공식 카운트·인기는 그대로다.
 - V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며, 전체 신규/취소 이력은 V25 `reaction_events`가 따로 보관한다.
 - 비공개 문의 첨부는 공개 이미지 경로(`uploads/`)와 분리된 `private/inquiries/`에 저장하고 권한 있는 API로만 내려 준다(AUD-06).
 - 관리자 API는 세션 ADMIN 검사 외 DB 현재 역할·상태를 검사한다. 조치 이력은 전후 상태를 함께 남기며 수정·삭제할 수 없다.
-- 계정 정지(SUSPENDED) 회원의 쓰기 제한은 서비스 등록·수정·삭제·운영 상태, 반응·리뷰·댓글, 모음터·팀·저장 폴더 생성, 팔로우, 소통터 글, 신고에 적용돼 있다. 기존 자산을 바꾸는 모음터·팀 관리, 캠페인·단축 주소, 개인 기록, 프로필, 임시저장 등은 현재 제한하지 않으며 허용 범위는 정책 결정 대기다(P1_개발인계 참고).
+- 계정 정지(SUSPENDED) 회원의 쓰기는 `SuspendedWriteInterceptor`가 요청마다 DB의 현재 상태로 판정해 모두 403으로 막는다(읽기는 허용, 오류 코드는 기능별 기존 정지 코드가 있으면 그 코드, 없으면 `COMMON_403_01`). 예외는 `/api/me/sanction/**`, 로그아웃, `DELETE /api/users/me`, `PUT·DELETE /api/inquiries/{id}`(일반 문의는 서비스가 거절), `POST /api/analytics/events`, `POST /api/collections/{id}/service-clicks`뿐이다.
 - Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 알림, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영했다.
 
 공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 병합·운영 DB 적용·분석 수집 활성화를 뜻하지 않는다.
