@@ -26,7 +26,12 @@ export function FormAside({
     <aside className="self-stretch">
       <FloatAside className={stickyAsideClass}>
         <div className={cx(helpClass, "font-bold")}>카드 미리보기</div>
-        <ServiceCard s={preview} previewOnly footerStart={draftSave} />
+        <ServiceCard
+          s={preview}
+          previewOnly
+          hideRating
+          footerStart={draftSave}
+        />
         {draftError && (
           <p className="text-12 text-wine" role="alert">
             임시 저장하지 못했어요. {draftError}

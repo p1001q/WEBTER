@@ -10,7 +10,7 @@ import { ServiceThumb } from "./ServiceThumb";
 
 /** 카드에 마우스를 올리거나 포커스가 들어오면(터치 기기는 항상) 보이는 요소 */
 const onHover =
-  "opacity-0 transition-opacity duration-150 group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-data-[hover]/card:opacity-100 [@media(hover:none)]:opacity-100";
+  "opacity-0 transition-opacity duration-150 group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100 group-data-[hover]/card:opacity-100 [@media(hover:none)]:opacity-100";
 
 /**
  * 서비스 카드의 이미지 영역.
@@ -34,6 +34,8 @@ export function ServiceCardImage({
   const step = (delta: number) => (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    // 마우스로 누른 뒤 포커스가 남아 화살표가 계속 보이지 않도록 한다(detail 0 인 키보드 활성화는 포커스를 유지한다)
+    if (event.detail > 0) (event.currentTarget as HTMLElement).blur();
     setIndex((i) => (i + delta + count) % count);
   };
   return (

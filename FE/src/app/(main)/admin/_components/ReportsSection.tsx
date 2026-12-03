@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useState } from "react";
 import { adminApi } from "@/api/real/adminApi";
 import { Button } from "@/components/ui/Button";
@@ -61,26 +62,19 @@ export function ReportsSection({ preset, go }: SectionProps) {
   const status = (filters.status || "ACTIVE") as ReportStatusFilter;
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="신고 보기">
-        {(
-          [
+      <div>
+        <SegmentedControl
+          label="신고 보기"
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            setPage(0);
+          }}
+          options={[
             ["groups", "신고 대상 목록"],
             ["hidden", "임시 비공개 대상"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={tab === value ? "primary" : "ghost"}
-            aria-pressed={tab === value}
-            onClick={() => {
-              setTab(value);
-              setPage(0);
-            }}
-          >
-            {label}
-          </Button>
-        ))}
+          ]}
+        />
       </div>
       {notice && (
         <p className="m-0 text-14 text-navy" role="status">
