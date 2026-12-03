@@ -3,6 +3,8 @@ package com.webter.domain.analytics.service;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Distribution;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Impressions;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Metrics;
+import com.webter.domain.analytics.service.AnalyticsMetricsService.ProfileDay;
+import com.webter.domain.analytics.service.AnalyticsMetricsService.ProfileSnapshot;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Reactions;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Sources;
 import com.webter.domain.analytics.service.AnalyticsMetricsService.Totals;
@@ -82,9 +84,13 @@ public class CreatorDashboardService {
 			List<ClickDay> dailyClicks, AnalyticsMetricsService.Coverage coverage) {
 	}
 
+	/** 개인 프로필 방문 분석. current·previous는 선택 기간과 직전 동일 길이 기간이다. */
+	public record ProfilePart(ProfileSnapshot current, ProfileSnapshot previous, List<ProfileDay> daily) {
+	}
+
 	public record Dashboard(String scope, Period period, Period previousPeriod, List<TargetService> targets,
 			Snapshot current, Snapshot previous, Series series, List<ServiceRow> perService, List<Marker> versionMarkers,
-			CollectionPart collection, Instant generatedAt, Instant lastAggregatedAt) {
+			CollectionPart collection, Instant generatedAt, Instant lastAggregatedAt, ProfilePart profile) {
 	}
 
 	public record Delta(long before, long after, long diff, Double pct) {
@@ -152,7 +158,7 @@ public class CreatorDashboardService {
 		Instant generated = Instant.now();
 		if (ids.isEmpty()) {
 			return new Dashboard("SERVICES", period, previous, List.of(), null, null, null, List.of(), List.of(), null, generated,
-					null);
+					null, null);
 		}
 		List<TargetService> picked = all.services().stream().filter(s -> ids.contains(s.id())).toList();
 		Snapshot current = snapshot(ids, period.from(), period.to());
@@ -162,7 +168,26 @@ public class CreatorDashboardService {
 		return new Dashboard("SERVICES", period, previous, picked, current, before,
 				new Series(dayRows(ids, period, official, reactions), metrics.distribution(ids, period.from(), period.to(), official)),
 				perService(ids, names, period, official, reactions), markers(ids, names, period), null, generated,
-				metrics.lastAggregatedAt(period.from(), period.to()));
+				metrics.lastAggregatedAt(period.from(), period.to()), null);
+	}
+
+	/**
+	 * 개인 회원 본인의 프로필 방문 분석. profileId가 있으면 본인 것이어야 하고, 아니면(타인·팀 등) 존재 여부를 드러내지 않도록 404다.
+	 * 수집이 꺼져 있던 기간은 값 대신 미수집으로 내려간다.
+	 */
+	@Transactional(readOnly = true)
+	public Dashboard profile(UUID viewer, String profileId, LocalDate from, LocalDate to) {
+		requireMember(viewer);
+		if (profileId != null && !targets.canViewDetailedReport(Type.PROFILE, profileId, viewer)) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		}
+		Period period = period(from, to);
+		Period previous = previousOf(period);
+		String id = viewer.toString();
+		var part = new ProfilePart(metrics.profile(id, period.from(), period.to()),
+				metrics.profile(id, previous.from(), previous.to()), metrics.profileDaily(id, period.from(), period.to()));
+		return new Dashboard("PROFILE", period, previous, List.of(), null, null, null, List.of(), List.of(), null,
+				Instant.now(), metrics.lastAggregatedAt(period.from(), period.to()), part);
 	}
 
 	/** 개인 모음터의 기본 성과. 포함 서비스의 전체 성과는 보여 주지 않고 이 모음터를 경유한 이동만 보여 준다. */
@@ -256,7 +281,7 @@ public class CreatorDashboardService {
 				prevClicks, clicksComplete ? "READY" : "PARTIAL", coverage.status(), views, visitors, visitorReason,
 				"UNAVAILABLE", items, days, coverage);
 		return new Dashboard("COLLECTION", period, previous, List.of(), null, null, null, List.of(), List.of(), part,
-				Instant.now(), metrics.lastAggregatedAt(period.from(), period.to()));
+				Instant.now(), metrics.lastAggregatedAt(period.from(), period.to()), null);
 	}
 
 	/** 서비스 하나의 버전 기록 시점 전후 비교. */

@@ -14,6 +14,11 @@ class SuspendedWriteInterceptorTests {
 		assertThat(SuspendedWriteInterceptor.allowed("DELETE", "/api/users/me")).isTrue();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/analytics/events")).isTrue();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/collections/3/service-clicks")).isTrue();
+		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/notifications/7/read")).isTrue();
+		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/notifications/read-all")).isTrue();
+		assertThat(SuspendedWriteInterceptor.allowed("DELETE", "/api/notifications/7")).isFalse();
+		assertThat(SuspendedWriteInterceptor.allowed("DELETE", "/api/notifications")).isFalse();
+		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/notifications/settings/FOLLOW")).isFalse();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/inquiries")).isFalse();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/inquiries/attachments")).isFalse();
 		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/users/me")).isFalse();

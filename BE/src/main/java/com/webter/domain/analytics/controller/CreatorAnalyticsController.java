@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 개인 제작자 분석 대시보드·리포트(P1-4). 로그인 회원 본인의 개인 소유 서비스·모음터만 대상이며 팀 소유 자산은 열람할 수 없다.
+ * 개인 제작자 분석 대시보드·리포트(P1-4). 로그인 회원 본인의 개인 소유 서비스·모음터와 본인 프로필(scope=profile)만 대상이며 팀 소유 자산은 열람할 수 없다.
  * 현재는 모두 무료이며 결제·구독에 따른 접근 제한은 없다.
  */
 @RestController
@@ -39,13 +39,16 @@ public class CreatorAnalyticsController {
 		return ApiResponse.ok(dashboards.targets(member(principal)));
 	}
 
-	/** scope=services(기본, serviceIds 비우면 개인 소유 서비스 전체) 또는 scope=collection(collectionId). 기간 기본은 최근 30일. */
+	/** scope=services(기본, serviceIds 비우면 개인 소유 서비스 전체), scope=collection(collectionId) 또는 scope=profile(본인 프로필, profileId는 본인 것만). 기간 기본은 최근 30일. */
 	@GetMapping("/dashboard")
 	public ApiResponse<CreatorDashboardService.Dashboard> dashboard(@RequestParam(defaultValue = "services") String scope,
 			@RequestParam(required = false) List<Long> serviceIds, @RequestParam(required = false) Long collectionId,
-			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
-			@AuthenticationPrincipal SessionPrincipal principal) {
+			@RequestParam(required = false) String profileId, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
 		UUID viewer = member(principal);
+		if ("profile".equalsIgnoreCase(scope)) {
+			return ApiResponse.ok(dashboards.profile(viewer, profileId, from, to));
+		}
 		if ("collection".equalsIgnoreCase(scope)) {
 			if (collectionId == null) {
 				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
@@ -65,9 +68,9 @@ public class CreatorAnalyticsController {
 	@GetMapping("/report")
 	public ResponseEntity<byte[]> report(@RequestParam String format, @RequestParam(defaultValue = "services") String scope,
 			@RequestParam(required = false) List<Long> serviceIds, @RequestParam(required = false) Long collectionId,
-			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
-			@AuthenticationPrincipal SessionPrincipal principal) {
-		var report = reports.build(member(principal), format, scope, serviceIds, collectionId, from, to);
+			@RequestParam(required = false) String profileId, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
+		var report = reports.build(member(principal), format, scope, serviceIds, collectionId, profileId, from, to);
 		return ResponseEntity.ok()
 			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(report.filename()).build().toString())
 			.header("X-Content-Type-Options", "nosniff")

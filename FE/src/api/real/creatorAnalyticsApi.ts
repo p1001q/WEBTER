@@ -8,7 +8,7 @@ import { API_BASE } from "../auth/config";
 import { getJson, withTimeout } from "../auth/http";
 
 export interface DashboardQuery {
-  scope: "services" | "collection";
+  scope: "services" | "collection" | "profile";
   /** 비우면 개인 소유 서비스 전체 */
   serviceIds?: number[];
   collectionId?: number;

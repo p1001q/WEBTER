@@ -63,7 +63,10 @@ final class ReportPdf {
 			doc.open();
 			ReportPdf p = new ReportPdf(doc, writer, font);
 			p.newPage();
-			if (d.collection() != null) {
+			if (d.profile() != null) {
+				p.profile(d, summary);
+			}
+			else if (d.collection() != null) {
 				p.collection(d, summary);
 			}
 			else {
@@ -175,6 +178,39 @@ final class ReportPdf {
 		}
 	}
 
+	private void profile(Dashboard d, List<SumRow> summary) {
+		meta(d);
+		summaryTable(summary);
+		var p = d.profile();
+		section("일별 프로필 조회 (동의 기반)", 150);
+		var daily = p.daily();
+		float[] v = new float[daily.size()];
+		List<String> labels = new ArrayList<>();
+		for (int i = 0; i < v.length; i++) {
+			v[i] = daily.get(i).views() == null ? 0f : daily.get(i).views();
+			labels.add(daily.get(i).day().toString().substring(5));
+		}
+		lineChart(List.<float[]>of(v), labels, new Color[] { BLUE }, new String[] { "프로필 조회" }, 120, List.of());
+		if (daily.stream().anyMatch(r -> r.views() == null)) {
+			note("수집하지 않은 날은 0건이 아니라 미수집이며 그래프에는 0으로 그려집니다. 정확한 값은 CSV의 상태 열을 확인하세요.");
+		}
+		section("유입 경로 (프로필 조회, 동의 기반)", 150);
+		var src = p.current().sources();
+		if (src.rows().isEmpty()) {
+			note(CreatorReportService.statusLabel(src.status()) + " — 수집 기록이 없어 표시하지 않습니다(0건이 아닙니다).");
+		}
+		else {
+			List<String> names = new ArrayList<>();
+			List<Float> vals = new ArrayList<>();
+			src.rows().stream().limit(8).forEach(r -> {
+				names.add(r.source());
+				vals.add((float) r.events());
+			});
+			hBars(names, vals, BLUE);
+			note("경로별 방문자 수는 경로 안에서 중복을 제거한 값이라 경로 간 합이 전체 순방문자와 다릅니다.");
+		}
+	}
+
 	private void collection(Dashboard d, List<SumRow> summary) {
 		meta(d);
 		summaryTable(summary);
@@ -203,7 +239,7 @@ final class ReportPdf {
 	private void meta(Dashboard d) {
 		text(M, y, "WEBTER 제작자 분석 리포트", 18, INK);
 		y -= 24;
-		String target = d.collection() != null ? "모음터: " + d.collection().title()
+		String target = d.profile() != null ? "내 프로필" : d.collection() != null ? "모음터: " + d.collection().title()
 				: d.targets().stream().map(t -> t.name()).collect(java.util.stream.Collectors.joining(", "));
 		for (String l : wrap("분석 대상  " + target, 515, 10)) {
 			text(M, y, l, 10, INK);
@@ -216,8 +252,10 @@ final class ReportPdf {
 		text(M, y, "생성 시각  " + CreatorReportService.stamp(d.generatedAt()) + "    마지막 집계 시각  "
 				+ (d.lastAggregatedAt() == null ? "집계 기록 없음" : CreatorReportService.stamp(d.lastAggregatedAt())), 10, INK);
 		y -= 14;
-		if (d.current() != null) {
-			var cov = d.current().metrics().coverage();
+		var coverage = d.current() != null ? d.current().metrics().coverage()
+				: d.profile() != null ? d.profile().current().coverage() : null;
+		if (coverage != null) {
+			var cov = coverage;
 			text(M, y, "상세 분석 수집 범위  " + CreatorReportService.statusLabel(cov.status()) + " (" + cov.days() + "일 중 집계 완료 " + cov.readyDays()
 					+ ", 집계 중 " + cov.aggregatingDays() + ", 미수집 " + cov.notCollectedDays() + ")", 10, INK);
 			y -= 14;

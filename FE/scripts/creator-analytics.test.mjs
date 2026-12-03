@@ -19,6 +19,8 @@ const {
   STATUS_LABEL,
   campaignFigureText,
   campaignRateText,
+  dayValueText,
+  PROFILE_NOTICES,
 } = h.load("domain/creatorAnalytics.ts");
 const { dashboardQuery } = h.load("api/real/creatorAnalyticsApi.ts");
 
@@ -209,6 +211,34 @@ test("캠페인 성과는 0건·미수집·계산 불가·해당 없음(모음�
   );
   assert.equal(
     campaignRateText(rate("NOT_COLLECTED", null, null, null)),
+    "미수집",
+  );
+});
+
+test("프로필 분석 요청은 scope만 보내고 서비스·모음터 조건을 섞지 않는다", () => {
+  const q = new URLSearchParams(
+    dashboardQuery({
+      scope: "profile",
+      serviceIds: [1, 2],
+      collectionId: 3,
+      from: "2026-11-01",
+      to: "2026-11-30",
+    }),
+  );
+  assert.equal(q.get("scope"), "profile");
+  assert.equal(q.get("serviceIds"), null);
+  assert.equal(q.get("collectionId"), null);
+  assert.equal(q.get("from"), "2026-11-01");
+});
+
+test("프로필 일별 값은 미수집·집계 중을 0과 구분한다", () => {
+  assert.equal(dayValueText(null, "NOT_COLLECTED"), "미수집");
+  assert.equal(dayValueText(null, "AGGREGATING"), "집계 중");
+  assert.equal(dayValueText(0, "READY"), "0");
+  assert.equal(dayValueText(1234, "READY"), "1,234");
+  assert.ok(PROFILE_NOTICES.some((n) => n.includes("팀 프로필")));
+  assert.equal(
+    figureText({ status: "NOT_COLLECTED", value: null, reason: null }),
     "미수집",
   );
 });
