@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// P0-5 자체 분석: 동의·공개 대상·제작자 제외·멱등·집계·보관·권한·모음터 인기. 각 테스트는 롤백된다.
+// P0-5 자체 분석: 동의·공개 대상·제작자 제외·멱등·집계·보관·권한·컬렉션 인기. 각 테스트는 롤백된다.
 @TestPropertySource(properties = "app.analytics.enabled=true")
 class AnalyticsApiTests extends DomainFixtureTest {
 
@@ -111,7 +111,7 @@ class AnalyticsApiTests extends DomainFixtureTest {
 			.andExpect(status().isBadRequest());
 		send(post("/api/analytics/events"), null, batch(true, event("unknown_type", "COLLECTION", "" + col, "")), "203.0.113.1")
 			.andExpect(status().isBadRequest());
-		// 서비스 전용 이벤트를 모음터에 보내면 거부한다
+		// 서비스 전용 이벤트를 컬렉션에 보내면 거부한다
 		send(post("/api/analytics/events"), null, batch(true, event("service_impression", "COLLECTION", "" + col, "")),
 				"203.0.113.1").andExpect(status().isBadRequest());
 		// 공유 이벤트에는 공유 수단이 필요하다
@@ -188,7 +188,7 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long col = collection(owner, team, "PUBLIC", "NORMAL");
 		long svc = createTeamService(team, owner, "https://example.com/an5").getId();
 		String q = "?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now();
-		// P1-Q202: 팀 소유 서비스·모음터의 상세 분석은 보류라 소유자·관리자·팀원 모두 대상이 없는 것과 같은 응답을 받는다
+		// P1-Q202: 팀 소유 서비스·컬렉션의 상세 분석은 보류라 소유자·관리자·팀원 모두 대상이 없는 것과 같은 응답을 받는다
 		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
@@ -198,7 +198,7 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		mvc.perform(get("/api/analytics/services/metrics?serviceIds=" + svc + "&from=" + LocalDate.now().minusDays(1) + "&to="
 				+ LocalDate.now()).with(as(owner))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/TEAM/" + team + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
-		// 개인 소유 서비스·모음터는 소유자만 볼 수 있다
+		// 개인 소유 서비스·컬렉션은 소유자만 볼 수 있다
 		long personalSvc = createService(owner, "https://example.com/an5-personal").getId();
 		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(owner))).andExpect(status().isOk());
 		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
@@ -222,7 +222,7 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		String body = "{\"serviceId\":" + svc + "}";
 		// 제작자의 이동은 점수에서 제외한다
 		send(post("/api/collections/" + a + "/service-clicks"), owner, body, "203.0.113.6").andExpect(status().isOk());
-		// 모음터에 없는 서비스·없는 모음터는 거부한다
+		// 컬렉션에 없는 서비스·없는 컬렉션은 거부한다
 		send(post("/api/collections/" + a + "/service-clicks"), visitor, "{\"serviceId\":999999}", "203.0.113.6")
 			.andExpect(status().isNotFound());
 		for (int i = 0; i < 12; i++) {

@@ -11,7 +11,7 @@ public enum NotificationType {
 	COMMENT_CREATED,
 	/** 내 댓글에 답글 */
 	COMMENT_REPLY,
-	/** 내 리뷰에 제작자 답글 */
+	/** 내 리뷰에 제작자 답변 */
 	REVIEW_REPLY,
 	/** 팀원 초대를 받음 */
 	TEAM_INVITATION,
@@ -27,9 +27,9 @@ public enum NotificationType {
 	TEAM_DELETED,
 	/** 빈 팀 삭제 예정(소유자에게) */
 	TEAM_EMPTY_WARNING,
-	/** 내 모음터 운영자 임시 비공개 */
+	/** 내 컬렉션 운영진 임시 비공개 */
 	COLLECTION_HIDDEN,
-	/** 내 모음터 임시 비공개 해제 */
+	/** 내 컬렉션 임시 비공개 해제 */
 	COLLECTION_UNHIDDEN,
 	/** 서비스 임시 비공개 */
 	SERVICE_HIDDEN,
@@ -54,7 +54,7 @@ public enum NotificationType {
 	REDEPLOY_COMPLETED,
 	/** [선택] 내 소통터 게시글에 새 의견이 달림(발행은 소통터 기능) */
 	POST_NEW_OPINION,
-	/** [선택] 내가 낸 웹터 건의의 처리 상태가 바뀜(발행은 건의 기능) */
+	/** [선택] 내가 낸 To.웹터의 처리 상태가 바뀜(발행은 건의 기능) */
 	SUGGESTION_STATUS,
 	/** [선택] 일반 공지(발행은 공지 기능) */
 	NOTICE_GENERAL,

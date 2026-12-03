@@ -13,7 +13,7 @@ public final class CommunityView {
 	public record Author(String id, String handle, String nickname, String avatarUrl, boolean moderated) {
 	}
 
-	/** 목록의 포스트잇 카드 한 장. reactionCount는 사용자 게시판·건의는 공감 수, 개발자 게시판은 출시 알림 신청 수. */
+	/** 목록의 포스트잇 카드 한 장. reactionCount는 To.제작자·건의는 공감 수, To.사용자는 출시 알림 신청 수. */
 	public record Card(String id, String board, String title, Author author, Instant createdAt, long opinionCount,
 			long serviceCount, long reactionCount, boolean viewerReacted, boolean launched, String suggestionStatus,
 			boolean answered) {

@@ -96,7 +96,7 @@ public final class InsightEngine {
 
 		changeRule("VIEWS_CHANGE", "상세 조회(공식) 변화", longFigure(cur.metrics().official().views()),
 				longFigure(prev.metrics().official().views()), curDays, prevDays, "상세 조회");
-		changeRule("LAUNCH_CHANGE", "이용하기 클릭(공식) 변화", longFigure(cur.metrics().official().launches()),
+		changeRule("LAUNCH_CHANGE", "이용하기 클릭 수(공식) 변화", longFigure(cur.metrics().official().launches()),
 				longFigure(prev.metrics().official().launches()), curDays, prevDays, "이용하기 클릭");
 		changeRule("SAVE_CHANGE", "신규 저장 변화", longFigure(cur.reactions().save().added()),
 				longFigure(prev.reactions().save().added()), curDays, prevDays, "신규 저장");
@@ -109,7 +109,7 @@ public final class InsightEngine {
 		var c = d.collection();
 		int curDays = d.period().days();
 		int prevDays = d.previousPeriod().days();
-		changeRule("LIKES_CHANGE", "모음터 신규 좋아요 변화", longFigure(c.newLikes()), longFigure(c.previousNewLikes()), curDays,
+		changeRule("LIKES_CHANGE", "컬렉션 신규 좋아요 변화", longFigure(c.newLikes()), longFigure(c.previousNewLikes()), curDays,
 				prevDays, "신규 좋아요");
 		if ("READY".equals(c.clickStatus())) {
 			changeRule("CLICKS_CHANGE", "포함 서비스 상세 이동 변화", longFigure(c.serviceClicks()), longFigure(c.previousServiceClicks()),

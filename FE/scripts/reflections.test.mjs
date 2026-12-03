@@ -12,7 +12,7 @@ import {
   settle,
 } from "./helpers/uiHarness.mjs";
 
-test("회고 작성은 선택한 내 서비스와 마크다운을 저장하며 실패 시 입력 유지", async (t) => {
+test("개발 회고 작성은 선택한 내 서비스와 마크다운을 저장하며 실패 시 입력 유지", async (t) => {
   const previous = globalThis.window;
   globalThis.window = new EventTarget();
   let failure = true,
@@ -42,22 +42,28 @@ test("회고 작성은 선택한 내 서비스와 마크다운을 저장하며 �
   };
   const render = () => h.render(ReflectionWritePanel, props);
   let tree = render();
-  assert.equal(button(tree, "회고 저장").props.disabled, true);
+  assert.equal(button(tree, "개발 회고 저장").props.disabled, true);
   nodes(tree, (n) => n.type === "select")[0].props.onChange({
     target: { value: "12" },
   });
   nodes(tree, (n) => n.type === "input")[0].props.onChange({
-    target: { value: "첫 회고" },
+    target: { value: "첫 개발 회고" },
   });
   nodes(tree, (n) => n.type === "MarkdownEditor")[0].props.onChange(
     "# 배운 점\n\n**내용**",
   );
-  await button(render(), "회고 저장").props.onClick();
+  // 공개 여부는 기본값이 없어 고르기 전에는 저장할 수 없다
+  assert.equal(button(render(), "개발 회고 저장").props.disabled, true);
+  nodes(
+    tree,
+    (n) => typeof n.type === "function" && n.type.name === "VisibilityField",
+  )[0].props.onChange("PUBLIC");
+  await button(render(), "개발 회고 저장").props.onClick();
   tree = render();
   assert.match(text(tree), /연결 실패/);
   assert.equal(
     nodes(tree, (n) => n.type === "input")[0].props.value,
-    "첫 회고",
+    "첫 개발 회고",
   );
   assert.equal(
     nodes(tree, (n) => n.type === "MarkdownEditor")[0].props.value,
@@ -65,11 +71,16 @@ test("회고 작성은 선택한 내 서비스와 마크다운을 저장하며 �
   );
   assert.equal(saved, 0);
   failure = false;
-  await button(render(), "회고 저장").props.onClick();
+  await button(render(), "개발 회고 저장").props.onClick();
   assert.equal(saved, 1);
   assert.deepEqual(calls[1], [
     null,
-    { serviceId: "12", title: "첫 회고", body: "# 배운 점\n\n**내용**" },
+    {
+      serviceId: "12",
+      title: "첫 개발 회고",
+      body: "# 배운 점\n\n**내용**",
+      visibility: "PUBLIC",
+    },
     "내 서비스",
   ]);
 });
@@ -95,8 +106,9 @@ const entry = {
   id: "r1",
   serviceId: "12",
   serviceName: "서비스",
-  title: "원래 회고",
+  title: "원래 개발 회고",
   body: "원문",
+  visibility: "PRIVATE",
   revision: "v1",
   updatedAt: "2026-11-20",
   createdAt: "2026-11-20",
@@ -104,7 +116,10 @@ const entry = {
 function homeHarness(api) {
   const h = harness({
     "@/providers/context": {
-      useWt: () => ({ services: [{ id: "12", name: "서비스", owner: "u1" }] }),
+      useWt: () => ({
+        services: [{ id: "12", name: "서비스", owner: "u1" }],
+        myTeams: [],
+      }),
     },
     "@/api/real/reflectionApi": { reflectionApi: () => api },
   });
@@ -123,7 +138,7 @@ const pageOf = (
   items = [{ ...entry, excerpt: "내용" }],
 ) => ({ total, size: 20, page, items });
 
-test("회고 목록 갱신 중에도 열어둔 수정 모달은 유지", async (t) => {
+test("개발 회고 목록 갱신 중에도 열어둔 수정 모달은 유지", async (t) => {
   const { h, render } = homeHarness({
     list: async () => pageOf(),
     get: async () => entry,
@@ -133,7 +148,7 @@ test("회고 목록 갱신 중에도 열어둔 수정 모달은 유지", async (
   await settle();
   await nodes(
     render(),
-    (n) => n.type === "button" && text(n).includes("원래 회고"),
+    (n) => n.type === "button" && text(n).includes("원래 개발 회고"),
   )[0].props.onClick();
   assert.equal(
     nodes(render(), (n) => n.type?.name === "ReflectionModal")[0].props.note.id,
@@ -153,7 +168,7 @@ test("회고 목록 갱신 중에도 열어둔 수정 모달은 유지", async (
   );
 });
 
-test("작성 탭으로 이동하면 대기 중인 회고 상세 열기는 무효화", async (t) => {
+test("작성 탭으로 이동하면 대기 중인 개발 회고 상세 열기는 무효화", async (t) => {
   const pending = deferred();
   const { h, render } = homeHarness({
     list: async () => pageOf(),
@@ -164,7 +179,7 @@ test("작성 탭으로 이동하면 대기 중인 회고 상세 열기는 무효
   await settle();
   const opening = nodes(
     render(),
-    (n) => n.type === "button" && text(n).includes("원래 회고"),
+    (n) => n.type === "button" && text(n).includes("원래 개발 회고"),
   )[0].props.onClick();
   render({ active: false });
   pending.resolve(entry);
@@ -179,13 +194,13 @@ test("작성 탭으로 이동하면 대기 중인 회고 상세 열기는 무효
   assert.equal(
     nodes(
       render(),
-      (n) => n.type === "button" && text(n).includes("원래 회고"),
+      (n) => n.type === "button" && text(n).includes("원래 개발 회고"),
     )[0].props.disabled,
     false,
   );
 });
 
-test("회고 수가 줄어 마지막 페이지가 사라지면 유효한 페이지를 다시 조회", async (t) => {
+test("개발 회고 수가 줄어 마지막 페이지가 사라지면 유효한 페이지를 다시 조회", async (t) => {
   const calls = [];
   const { h, render } = homeHarness({
     list: async (page) => {
@@ -204,10 +219,10 @@ test("회고 수가 줄어 마지막 페이지가 사라지면 유효한 페이�
   render();
   await settle();
   assert.deepEqual(calls, [0, 1, 0]);
-  assert.match(text(render()), /원래 회고/);
+  assert.match(text(render()), /원래 개발 회고/);
 });
 
-test("회고 충돌 때 입력은 유지하고 최신 내용 확인 후 새 버전으로 재저장", async (t) => {
+test("개발 회고 충돌 때 입력은 유지하고 최신 내용 확인 후 새 버전으로 재저장", async (t) => {
   const previous = globalThis.window;
   globalThis.window = new EventTarget();
   const h = harness({ "@/providers/context": { useWt: () => ({}) } });
@@ -243,17 +258,17 @@ test("회고 충돌 때 입력은 유지하고 최신 내용 확인 후 새 버�
   nodes(render(), (n) => n.type === "MarkdownEditor")[0].props.onChange(
     "현재 작성 중인 변경",
   );
-  button(render(), "회고 저장").props.onClick();
+  button(render(), "개발 회고 저장").props.onClick();
   await settle();
   let tree = render();
-  assert.equal(button(tree, "회고 저장").props.disabled, true);
+  assert.equal(button(tree, "개발 회고 저장").props.disabled, true);
   assert.equal(
     nodes(tree, (n) => n.type === "MarkdownEditor")[0].props.value,
     "현재 작성 중인 변경",
   );
   assert.match(text(tree), /다른 창의 변경/);
   button(tree, "최신 내용 확인했어요").props.onClick();
-  button(render(), "회고 저장").props.onClick();
+  button(render(), "개발 회고 저장").props.onClick();
   await settle();
   assert.equal(calls[1].note.revision, "v2");
   assert.equal(calls[1].input.body, "현재 작성 중인 변경");

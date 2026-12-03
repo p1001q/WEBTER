@@ -101,10 +101,11 @@ export async function downloadReport(
                 : "rule";
       let message: string | undefined;
       if (res.status === 429)
-        message = "리포트 요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요.";
+        message =
+          "분석 리포트 요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요.";
       else if (res.status === 400)
         message =
-          "이 조건으로는 리포트를 만들 수 없어요. 기간을 줄이거나 서비스 수를 줄여 주세요.";
+          "이 조건으로는 분석 리포트를 만들 수 없어요. 기간을 줄이거나 서비스 수를 줄여 주세요.";
       throw new ApiError(kind, kind === "rule" ? message : undefined);
     }
     const blob = await res.blob();

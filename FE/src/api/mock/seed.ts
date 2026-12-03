@@ -623,7 +623,7 @@ export const SEED_SERVICES: Service[] = [
     url: "https://lunch-roulette.example.com",
     pub: "temp",
     pubReason:
-      "서로 다른 회원 3명의 신고로 임시 비공개되었습니다. 운영자가 검토하고 있어요.",
+      "서로 다른 회원 3명의 신고로 임시 비공개되었습니다. 운영진가 검토하고 있어요.",
     tags: ["점심", "룰렛"],
     desc: "근처 식당 목록을 등록해 두고 룰렛을 돌려 오늘의 점심을 정합니다.",
     views: 310,

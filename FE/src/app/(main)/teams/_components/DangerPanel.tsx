@@ -12,7 +12,7 @@ import { fmtChangeAt } from "@/domain/validation";
 import { useWt } from "@/providers/context";
 import { sectionClass, sectionTitleClass } from "../../_components/formStyles";
 
-/** 소유자 전용: 빈 팀 유지 요청과 팀 삭제(공개 아이디를 입력해 확인) */
+/** 팀 소유자 전용: 빈 팀 유지 요청과 팀 삭제(공개 아이디를 입력해 확인) */
 export function DangerPanel({
   team,
   onKept,
@@ -31,11 +31,11 @@ export function DangerPanel({
         <div className={sectionClass}>
           <h2 className={sectionTitleClass}>빈 팀 자동 삭제 예정</h2>
           <Note tone="butter">
-            서비스와 모음터가 없어{" "}
+            서비스와 컬렉션이 없어{" "}
             {empty.deleteScheduledAt
               ? `${fmtChangeAt(empty.deleteScheduledAt)}에`
               : "곧"}{" "}
-            자동 삭제돼요. 서비스나 모음터를 추가하거나 유지를 요청하면 기간이
+            자동 삭제돼요. 서비스나 컬렉션을 추가하거나 유지를 요청하면 기간이
             초기화돼요.
           </Note>
           <div>
@@ -60,9 +60,9 @@ export function DangerPanel({
       <div className={sectionClass}>
         <h2 className={sectionTitleClass}>팀 삭제</h2>
         <p className="m-0 text-text-2">
-          팀 프로필, 팀 서비스 {team.serviceCount}개, 팀 모음터{" "}
+          팀 프로필, 팀 서비스 {team.serviceCount}개, 팀 컬렉션{" "}
           {team.collectionCount}개, 구성원 소속과 대기 초대가 삭제돼요. 구성원의
-          개인 서비스·모음터와 다른 모음터에 담긴 타인의 서비스 원본은 유지돼요.
+          개인 서비스·컬렉션과 다른 컬렉션에 담긴 타인의 서비스 원본은 유지돼요.
           복구할 수 없어요.
         </p>
         <div>

@@ -68,7 +68,7 @@ class P1UpgradeMigrationTests {
 		upgradedSource = new DriverManagerDataSource(upgraded.getJdbcUrl(), upgraded.getUsername(), upgraded.getPassword());
 		upgradedJdbc = new JdbcTemplate(upgradedSource);
 		flyway(upgradedSource, "18").migrate();
-		upgradedJdbc.update("INSERT INTO users (user_id, username, nickname, role) VALUES (?, 'up_admin', '운영자', 'ADMIN')", admin);
+		upgradedJdbc.update("INSERT INTO users (user_id, username, nickname, role) VALUES (?, 'up_admin', '운영진', 'ADMIN')", admin);
 		upgradedJdbc.update("INSERT INTO users (user_id, username, nickname) VALUES (?, 'up_maker', '제작자')", maker);
 		upgradedJdbc.update("INSERT INTO users (user_id, username, nickname) VALUES (?, 'up_fan', '팬')", fan);
 		Long policy = upgradedJdbc.queryForObject(

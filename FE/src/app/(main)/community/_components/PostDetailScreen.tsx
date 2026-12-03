@@ -185,6 +185,11 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
               onClick={react}
               disabled={busy || mine || (closed && !post.viewerReacted)}
               aria-pressed={post.viewerReacted}
+              aria-label={
+                post.board === "DEVELOPER" && post.viewerReacted
+                  ? "출시 알림 신청 취소"
+                  : undefined
+              }
               className={cx(
                 "inline-flex h-9 items-center gap-1.5 rounded-pill border px-4 text-14 font-semibold disabled:cursor-not-allowed disabled:opacity-50",
                 post.viewerReacted

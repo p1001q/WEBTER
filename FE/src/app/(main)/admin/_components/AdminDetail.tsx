@@ -187,7 +187,7 @@ export function AdminDetail({
                 {target.targetType === "TEAM" && (
                   <p className="m-0 text-13 text-muted">
                     팀 프로필 제재는 팀 소개·프로필에만 적용돼요. 팀이 소유한
-                    서비스·모음터의 상태는 따로 관리하며 자동으로 바뀌지 않아요.
+                    서비스·컬렉션의 상태는 따로 관리하며 자동으로 바뀌지 않아요.
                   </p>
                 )}
                 {target.targetType === "POST_SERVICE" && (

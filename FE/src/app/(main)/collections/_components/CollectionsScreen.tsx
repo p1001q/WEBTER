@@ -13,7 +13,7 @@ import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
 import { CollectionCard } from "./CollectionCard";
 
-/** 모음터 탐색: 공개된 모음터를 최신순·인기순(좋아요 수)으로 본다 */
+/** 컬렉션 탐색: 공개된 컬렉션을 최신순·인기순(좋아요 수)으로 본다 */
 export function CollectionsScreen() {
   const wt = useWt();
   const [sort, setSort] = useState<CollectionSort>("LATEST");
@@ -22,8 +22,8 @@ export function CollectionsScreen() {
     <>
       <div className="page-wrap">
         <ListHead
-          title="모음터"
-          desc="목적과 주제로 서비스를 묶어 소개하는 큐레이션이에요."
+          title="컬렉션"
+          desc="목적과 주제로 서비스를 컬렉션으로 묶어 소개하는 공간이에요."
           action={
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <SegmentedControl
@@ -39,7 +39,7 @@ export function CollectionsScreen() {
                 to="collectionNew"
                 className={buttonClass({ size: "sm" })}
               >
-                모음터 만들기
+                컬렉션 만들기
               </RouteLink>
             </div>
           }
@@ -50,7 +50,7 @@ export function CollectionsScreen() {
           </p>
         ) : list.status === "error" ? (
           <div role="alert" className="py-12 text-center">
-            <p className="mb-3 text-text-2">모음터를 불러오지 못했어요.</p>
+            <p className="mb-3 text-text-2">컬렉션을 불러오지 못했어요.</p>
             <Button variant="ghost" onClick={list.retry}>
               다시 시도
             </Button>
@@ -83,9 +83,9 @@ export function CollectionsScreen() {
         ) : (
           <EmptyState
             icon="grid"
-            title="공개된 모음터가 아직 없어요"
-            desc="첫 모음터를 만들어 서비스를 소개해 보세요."
-            action="모음터 만들기"
+            title="공개된 컬렉션이 아직 없어요"
+            desc="첫 컬렉션을 만들어 서비스를 소개해 보세요."
+            action="컬렉션 만들기"
             onAction={() => wt.go("collectionNew")}
           />
         )}

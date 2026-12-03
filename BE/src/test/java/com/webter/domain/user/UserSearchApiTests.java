@@ -114,4 +114,38 @@ class UserSearchApiTests extends DomainFixtureTest {
 		mockMvc.perform(get("/api/users/search").param("size", "101")).andExpect(status().isBadRequest());
 	}
 
+	String owner(String q) throws Exception {
+		return mockMvc.perform(get("/api/users/search/service-owner").param("q", q)).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+	}
+
+	@Test
+	void serviceOwnerPicksExactIdThenUniqueNicknameThenBestPartialRatio() throws Exception {
+		// 아이디 완전 일치는 같은 닉네임 회원이 있어도 항상 먼저다(닉네임 중복으로 숨기지 않는다)
+		member("z_sea", "qa_search", "");
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "qa_search"))
+			.andExpect(jsonPath("$.data.user.username").value("qa_search"));
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "@QA_SEARCH_MORE"))
+			.andExpect(jsonPath("$.data.user.username").value("qa_search_more"));
+		// 닉네임 완전 일치: 한 명이면 그 회원, 여럿이면 임의로 고르지 않는다
+		member("unique_nick", "유일한닉", "");
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "유일한닉"))
+			.andExpect(jsonPath("$.data.user.username").value("unique_nick"));
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "바다"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.user").doesNotExist());
+		// 부분 일치: 비율이 가장 높은 한 명. 최고 비율이 같으면 고르지 않는다
+		member("tomato_pie", "토마토파이", "");
+		member("tomato_pie_long_name", "긴이름", "");
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "tomato"))
+			.andExpect(jsonPath("$.data.user.username").value("tomato_pie"));
+		member("sunny_a", "맑음a", "");
+		member("sunny_b", "맑음b", "");
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "맑"))
+			.andExpect(jsonPath("$.data.user").doesNotExist());
+		// 일치 회원이 없거나 검색어가 비면 없음
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "없는회원이름"))
+			.andExpect(jsonPath("$.data.user").doesNotExist());
+		mockMvc.perform(get("/api/users/search/service-owner").param("q", "  "))
+			.andExpect(jsonPath("$.data.user").doesNotExist());
+	}
 }

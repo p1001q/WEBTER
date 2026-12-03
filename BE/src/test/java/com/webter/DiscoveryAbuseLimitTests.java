@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-// 비회원이 반복 호출할 수 있는 탐색 조회(랜덤·인기 태그·모음터 탐색)의 IP별 분당 상한
+// 비회원이 반복 호출할 수 있는 탐색 조회(랜덤·인기 태그·컬렉션 탐색)의 IP별 분당 상한
 @SpringBootTest(properties = "app.abuse.discovery-per-minute=2")
 class DiscoveryAbuseLimitTests extends IntegrationTest {
 

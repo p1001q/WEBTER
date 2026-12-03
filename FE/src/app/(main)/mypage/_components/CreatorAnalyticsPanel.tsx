@@ -75,7 +75,7 @@ const stamp = (iso: string | null) =>
 const errorText = (e: unknown): string => {
   if (e instanceof ApiError) {
     if (e.kind === "forbidden")
-      return "팀 소유 서비스·모음터의 상세 분석은 현재 제공하지 않아요.";
+      return "팀 소유 서비스·컬렉션의 상세 분석은 현재 제공하지 않아요.";
     if (e.kind === "notFound") return "분석할 대상을 찾을 수 없어요.";
     if (e.kind === "auth") return "로그인이 만료됐어요. 다시 로그인해 주세요.";
     return e.message;
@@ -83,7 +83,7 @@ const errorText = (e: unknown): string => {
   return "분석 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
 };
 
-/** 마이페이지 제작자 분석: 개인 소유 서비스·모음터의 성과, 기간 비교, 버전 전후, PDF·CSV */
+/** 마이페이지 성과 분석: 개인 소유 서비스·컬렉션의 성과, 기간 비교, 버전 전후, PDF·CSV */
 export function CreatorAnalyticsPanel() {
   const [targets, setTargets] = useState<Targets | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
@@ -125,7 +125,7 @@ export function CreatorAnalyticsPanel() {
             collectionId: t.collections[0].id,
           }));
         } else if (t.services.length === 0) {
-          // 개인 서비스·모음터가 없어도 본인 프로필 방문 분석은 볼 수 있다
+          // 개인 서비스·컬렉션이 없어도 본인 프로필 방문 분석은 볼 수 있다
           setScope("profile");
           setApplied((a) => ({ ...a, scope: "profile" }));
         }
@@ -243,8 +243,8 @@ export function CreatorAnalyticsPanel() {
   if (!realAuth)
     return (
       <Note>
-        제작자 분석은 서버와 연결된 환경에서만 볼 수 있어요. 현재는 목업
-        환경이라 표시할 실제 집계가 없습니다.
+        성과 분석은 서버와 연결된 환경에서만 볼 수 있어요. 현재는 목업 환경이라
+        표시할 실제 집계가 없습니다.
       </Note>
     );
   if (targetError)
@@ -260,12 +260,12 @@ export function CreatorAnalyticsPanel() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <p className="m-0 text-14 text-text-2">
-          내가 개인으로 등록한 서비스와 모음터의 성과예요. 현재 모든 분석과
+          내가 개인으로 등록한 서비스와 컬렉션의 성과예요. 현재 모든 분석과 분석
           리포트는 무료로 제공돼요.
         </p>
         {targets.hasTeamAssets && (
           <Note tone="butter">
-            팀 소유 서비스·모음터의 상세 분석은 현재 제공하지 않아요(보류). 팀의
+            팀 소유 서비스·컬렉션의 상세 분석은 현재 제공하지 않아요(보류). 팀의
             공개 기본 통계는 기존 화면에서 계속 볼 수 있어요.
           </Note>
         )}
@@ -286,8 +286,8 @@ export function CreatorAnalyticsPanel() {
         <LaunchPerformancePanel />
       ) : !hasTargets ? (
         <EmptyState
-          title="분석할 개인 서비스·모음터가 없어요"
-          desc="서비스를 등록하거나 모음터를 만들면 성과를 볼 수 있어요."
+          title="분석할 개인 서비스·컬렉션이 없어요"
+          desc="서비스를 등록하거나 컬렉션을 만들면 성과를 볼 수 있어요."
           icon="plus"
         />
       ) : (
@@ -303,7 +303,7 @@ export function CreatorAnalyticsPanel() {
                 onChange={changeScope}
                 options={[
                   ["services", "서비스"],
-                  ["collection", "모음터"],
+                  ["collection", "컬렉션"],
                   ["profile", "내 프로필"],
                 ]}
               />
@@ -402,7 +402,7 @@ export function CreatorAnalyticsPanel() {
               </fieldset>
             ) : (
               <label className="flex flex-col gap-1 text-13 font-semibold">
-                모음터
+                컬렉션
                 <select
                   value={collectionId ?? ""}
                   onChange={(e) => {
@@ -413,7 +413,7 @@ export function CreatorAnalyticsPanel() {
                   className="h-ctl-md max-w-sm rounded-md border border-border px-2 font-normal"
                 >
                   {targets.collections.length === 0 && (
-                    <option value="">개인 모음터가 없어요</option>
+                    <option value="">개인 컬렉션이 없어요</option>
                   )}
                   {targets.collections.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -464,8 +464,8 @@ export function CreatorAnalyticsPanel() {
                 />
               )}
               {data.scope !== "PROFILE" && <CampaignMetricsPanel data={data} />}
-              <section className={card} aria-label="리포트 내려받기">
-                <h3 className={h3}>리포트 내려받기</h3>
+              <section className={card} aria-label="분석 리포트 내려받기">
+                <h3 className={h3}>분석 리포트 내려받기</h3>
                 <p className="m-0 mb-3 text-13 text-muted">
                   선택한 대상과 기간({data.period.from} ~ {data.period.to})을
                   화면과 같은 집계로 바로 만들어 드려요. 파일은 서버에 보관하지
@@ -477,7 +477,7 @@ export function CreatorAnalyticsPanel() {
                     disabled={exporting !== null}
                     onClick={() => exportAs("pdf")}
                   >
-                    {exporting === "pdf" ? "PDF 만드는 중…" : "PDF 리포트"}
+                    {exporting === "pdf" ? "PDF 만드는 중…" : "PDF 분석 리포트"}
                   </Button>
                   <Button
                     variant="ghost"
@@ -639,7 +639,7 @@ function ServicesBody({
         {multi && (
           <p className="m-0 mb-3 text-12 text-muted">
             조회·클릭·반응처럼 더할 수 있는 지표만 합산했고, 순방문자와 전환율은
-            선택한 서비스 전체를 기준으로 다시 계산했어요. 모음터를 거쳐 들어온
+            선택한 서비스 전체를 기준으로 다시 계산했어요. 컬렉션을 거쳐 들어온
             방문은 유입 경로로만 보이며 합계에 다시 더하지 않아요.
           </p>
         )}
@@ -654,7 +654,7 @@ function ServicesBody({
             )}
           />
           <Kpi
-            label="이용하기 클릭(공식)"
+            label="이용하기 클릭 수(공식)"
             value={fmtCount(cur.metrics.official.launches)}
             prev={fmtCount(prev.metrics.official.launches)}
             change={changeText(
@@ -751,7 +751,7 @@ function ServicesBody({
         <Legend
           items={[
             [CHART_COLORS.views, "상세 조회(공식)"],
-            [CHART_COLORS.launches, "이용하기 클릭(공식)"],
+            [CHART_COLORS.launches, "이용하기 클릭 수(공식)"],
           ]}
         />
         {data.versionMarkers.length > 0 && (
@@ -772,7 +772,7 @@ function ServicesBody({
                 <tr className="text-muted">
                   <th className="p-1.5 text-left">날짜</th>
                   <th className="p-1.5">조회</th>
-                  <th className="p-1.5">이용하기</th>
+                  <th className="p-1.5">이용하기 클릭 수</th>
                   <th className="p-1.5">상세 방문(동의)</th>
                   <th className="p-1.5">그날 방문자(동의)</th>
                   <th className="p-1.5 text-left">상태</th>
@@ -824,7 +824,7 @@ function ServicesBody({
               />
               <p className="m-0 mt-2 text-12 text-muted">
                 경로별 방문자는 경로 안에서 중복을 제거한 값이라 경로 사이에
-                더할 수 없어요. 모음터 경유는 이 목록에만 보이며 위 합계에 다시
+                더할 수 없어요. 컬렉션 경유는 이 목록에만 보이며 위 합계에 다시
                 더하지 않아요.
               </p>
             </>
@@ -896,7 +896,7 @@ function ServicesBody({
                 <tr className="text-12 text-muted">
                   <th className="p-1.5 text-left">서비스</th>
                   <th className="p-1.5">조회</th>
-                  <th className="p-1.5">이용하기</th>
+                  <th className="p-1.5">이용하기 클릭 수</th>
                   <th className="p-1.5">신규 반응</th>
                   <th className="p-1.5">상세 방문(동의)</th>
                 </tr>
@@ -1182,7 +1182,7 @@ function CollectionBody({ data }: { data: Dashboard }) {
   const series = c.dailyClicks;
   return (
     <>
-      <section className={card} aria-label="모음터 기본 성과">
+      <section className={card} aria-label="컬렉션 기본 성과">
         <h3 className={h3}>{c.title}</h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           <Kpi label="좋아요(현재 유지 중)" value={fmtCount(c.likesTotal)} />
@@ -1205,7 +1205,7 @@ function CollectionBody({ data }: { data: Dashboard }) {
             }
           />
           <Kpi
-            label="모음터 상세 조회(동의 기반)"
+            label="컬렉션 상세 조회(동의 기반)"
             value={
               c.detailViews === null
                 ? STATUS_LABEL[c.viewsStatus]
@@ -1216,7 +1216,7 @@ function CollectionBody({ data }: { data: Dashboard }) {
             }
           />
           <Kpi
-            label="모음터 방문자(동의 기반)"
+            label="컬렉션 방문자(동의 기반)"
             value={
               c.detailVisitors === null
                 ? c.detailVisitorsReason === "RAW_EXPIRED"
@@ -1226,15 +1226,15 @@ function CollectionBody({ data }: { data: Dashboard }) {
             }
           />
           <Kpi
-            label="모음터 저장"
+            label="컬렉션 저장"
             value="준비 중"
             sub="저장 기능 연동 후 제공"
           />
         </div>
         <p className="m-0 mt-3 text-12 text-muted">
-          모음터 분석은 이 모음터 자체 성과와 이 모음터를 거쳐 포함 서비스
+          컬렉션 분석은 이 컬렉션 자체 성과와 이 컬렉션을 거쳐 포함 서비스
           상세로 이동한 횟수만 보여 줘요. 타인 서비스가 포함돼 있어도 그
-          서비스의 전체 통계는 볼 수 없어요. 모음터를 거친 이동은 서비스 성과
+          서비스의 전체 통계는 볼 수 없어요. 컬렉션을 거친 이동은 서비스 성과
           합계에 더하지 않아요.
         </p>
       </section>
@@ -1251,7 +1251,7 @@ function CollectionBody({ data }: { data: Dashboard }) {
         />
       </section>
       <section className={card} aria-label="포함 서비스별 경유 이동">
-        <h3 className={h3}>포함 서비스별 이 모음터 경유 이동</h3>
+        <h3 className={h3}>포함 서비스별 이 컬렉션 경유 이동</h3>
         {c.items.length === 0 ? (
           <p className="m-0 text-13 text-muted">표시할 포함 서비스가 없어요.</p>
         ) : (

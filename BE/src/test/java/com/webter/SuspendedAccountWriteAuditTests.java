@@ -97,7 +97,7 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		em.flush();
 		jdbc.update("update services set visibility_status = 'PUBLIC' where service_id = ?", service.getId());
 		long collection = id(create(s, post("/api/collections"),
-				"{\"title\":\"정지 전 모음터\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}"));
+				"{\"title\":\"정지 전 컬렉션\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}"));
 		long campaign = id(create(s, post("/api/campaigns"),
 				"{\"targetType\":\"SERVICE\",\"targetId\":\"" + service.getId() + "\",\"name\":\"정지 전\",\"channel\":\"SNS\"}"));
 		String joinCode = JsonPath.read(create(other, post("/api/teams/" + otherTeam + "/join-code"), "{}"), "$.data.code");
@@ -106,13 +106,13 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 
 		String t = "/api/teams/" + team;
 		String c = "/api/collections/" + collection;
-		// 모음터
-		probe("모음터 생성", s, post("/api/collections"),
-				"{\"title\":\"새 모음터\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}");
-		probe("모음터 수정", s, put(c), "{\"title\":\"변경\",\"summary\":\"요약\"}");
-		probe("모음터 공개 전환", s, put(c + "/visibility"), "{\"visibility\":\"PRIVATE\"}");
-		probe("모음터 분류 생성", s, post(c + "/nodes"), "{\"name\":\"분류\"}");
-		probe("모음터 서비스 추가", s, post(c + "/items"), "{\"serviceId\":" + service.getId() + "}");
+		// 컬렉션
+		probe("컬렉션 생성", s, post("/api/collections"),
+				"{\"title\":\"새 컬렉션\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}");
+		probe("컬렉션 수정", s, put(c), "{\"title\":\"변경\",\"summary\":\"요약\"}");
+		probe("컬렉션 공개 전환", s, put(c + "/visibility"), "{\"visibility\":\"PRIVATE\"}");
+		probe("컬렉션 분류 생성", s, post(c + "/nodes"), "{\"name\":\"분류\"}");
+		probe("컬렉션 서비스 추가", s, post(c + "/items"), "{\"serviceId\":" + service.getId() + "}");
 		// 팀
 		probe("팀 프로필 수정", s, put(t),
 				"{\"name\":\"변경\",\"publicId\":\"sus_team\",\"bio\":\"소개\",\"links\":[],\"contactEmail\":null}");
@@ -124,14 +124,14 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		probe("팀 가입 코드 비활성화", s, delete(t + "/join-code"), null);
 		probe("다른 팀 생성", s, post("/api/teams"),
 				"{\"name\":\"새 팀\",\"publicId\":\"sus_new_team\",\"bio\":\"소개\",\"links\":[],\"contactEmail\":null}");
-		// 캠페인·단축 주소
+		// 캠페인·단축 링크
 		probe("캠페인 생성", s, post("/api/campaigns"),
 				"{\"targetType\":\"SERVICE\",\"targetId\":\"" + service.getId() + "\",\"name\":\"정지 뒤\",\"channel\":\"SNS\"}");
 		probe("캠페인 이름 수정", s, put("/api/campaigns/" + campaign), "{\"name\":\"변경\",\"channel\":\"SNS\"}");
 		probe("캠페인 켜기/끄기", s, put("/api/campaigns/" + campaign + "/active"), "{\"active\":false}");
-		probe("캠페인 QR 설정", s, put("/api/campaigns/" + campaign + "/qr"), "{\"active\":true,\"expiresAt\":null}");
+		probe("캠페인 QR 코드 설정", s, put("/api/campaigns/" + campaign + "/qr"), "{\"active\":true,\"expiresAt\":null}");
 		probe("캠페인 종료", s, post("/api/campaigns/" + campaign + "/end"), null);
-		probe("단축 주소 생성", s, post("/api/short-links"),
+		probe("단축 링크 생성", s, post("/api/short-links"),
 				"{\"targetType\":\"SERVICE\",\"targetId\":\"" + service.getId() + "\"}");
 		// 개인 기록·프로필·업로드·임시저장·서비스
 		probe("프로필 수정", s, put("/api/users/me"),
@@ -141,7 +141,7 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		probe("서비스 운영 상태 변경", s, put("/api/services/" + service.getId() + "/availability"),
 				"{\"status\":\"UNAVAILABLE\",\"reason\":\"점검\"}");
 		// 그 밖의 쓰기
-		probe("저장 폴더 모음터 복사", s, post("/api/users/me/folders/1/copy-to-collection"), "{\"title\":\"복사\",\"visibility\":\"PRIVATE\"}");
+		probe("저장 폴더 컬렉션 복사", s, post("/api/users/me/folders/1/copy-to-collection"), "{\"title\":\"복사\",\"visibility\":\"PRIVATE\"}");
 		probe("회원 팔로우", s, post("/api/users/" + other.getId() + "/follow"), null);
 		probe("소통터 글 작성", s, post("/api/community/posts"), "{\"board\":\"USER\",\"title\":\"제목\",\"body\":\"본문\"}");
 		probe("다른 팀 가입 코드 입력", s, post("/api/teams/join"), "{\"code\":\"" + joinCode + "\"}");
@@ -163,13 +163,13 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		assertThat(call(s, post(os + "/events/LAUNCH"), null)).as("이용하기 집계").isEqualTo(200);
 		assertThat(call(s, put(os + "/reactions/SAVE"), null)).as("서비스 저장").isIn(200, 204);
 		long othersCollection = id(create(other, post("/api/collections"),
-				"{\"title\":\"타인 모음터\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}"));
+				"{\"title\":\"타인 컬렉션\",\"summary\":\"요약\",\"visibility\":\"PRIVATE\",\"ownership\":{\"type\":\"PERSONAL\"}}"));
 		jdbc.update("update collections set visibility = 'PUBLIC' where collection_id = ?", othersCollection);
-		assertThat(call(s, put("/api/collections/" + othersCollection + "/like"), null)).as("모음터 좋아요").isIn(200, 204);
-		assertThat(call(s, put("/api/collections/" + othersCollection + "/save"), null)).as("모음터 저장").isIn(200, 204);
+		assertThat(call(s, put("/api/collections/" + othersCollection + "/like"), null)).as("컬렉션 좋아요").isIn(200, 204);
+		assertThat(call(s, put("/api/collections/" + othersCollection + "/save"), null)).as("컬렉션 저장").isIn(200, 204);
 		assertThat(call(s, post("/api/users/me/folders"), "{\"name\":\"폴더\"}")).as("저장 폴더 생성").isIn(200, 201);
 		assertThat(call(s, post("/api/users/me/reflections"),
-				"{\"serviceId\":" + service.getId() + ",\"title\":\"기록\",\"body\":\"본문\"}")).as("개인 기록").isIn(200, 201);
+				"{\"serviceId\":" + service.getId() + ",\"title\":\"기록\",\"body\":\"본문\",\"visibility\":\"PRIVATE\"}")).as("개인 기록").isIn(200, 201);
 		assertThat(call(s, put("/api/users/me/analytics-consent"), "{\"granted\":true}")).as("분석 동의 변경").isEqualTo(200);
 		// 읽기는 막지 않는다
 		assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me/sanction")

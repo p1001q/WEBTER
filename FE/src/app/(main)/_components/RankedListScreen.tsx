@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import type { CategoryId } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
-import { MainNav } from "@/components/layout/MainNav";
 import { NoServices } from "@/components/service/NoServices";
 import { ServiceList } from "@/components/service/ServiceList";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
@@ -25,7 +24,7 @@ type Kind = "trending" | "popular" | "latest";
 /** 화면마다 고정된 제목·설명. 로딩 중에도 자리 표시 없이 그대로 보여 준다 */
 const COPY: Record<Kind, { title: string; desc: string }> = {
   trending: {
-    title: "트렌딩",
+    title: "급상승",
     desc: `최근 ${POLICY.trendingDays}일 동안 반응(이용하기·추천·저장)이 많이 늘어난 순서예요.`,
   },
   popular: {
@@ -69,7 +68,6 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
   const st = useListState(null);
   return (
     <>
-      <MainNav />
       <div className="page-wrap">
         <ListHead
           title={COPY[kind].title}
@@ -92,7 +90,7 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
   );
 }
 
-/** 트렌딩·인기·최신이 같이 쓰는 목록 화면. `cat`·`period` 는 주소의 쿼리에서 받는다 */
+/** 급상승·인기·최신이 같이 쓰는 목록 화면. `cat`·`period` 는 주소의 쿼리에서 받는다 */
 export function RankedListScreen({
   kind,
   cat,
@@ -141,7 +139,6 @@ export function RankedListScreen({
   }
   return (
     <>
-      <MainNav />
       <div className="page-wrap">
         <ListHead title={title} desc={desc} titleAction={right ?? undefined} />
         <ListToolbar st={st} count={items.length} sidebarCategories />

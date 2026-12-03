@@ -451,7 +451,7 @@ export function OnboardingScreen({
           <h1 style={{ marginTop: 0 }}>관심 있는 용도를 골라 주세요</h1>
           <p className={authSubClass}>
             최대 {POLICY.maxCategories}개까지 고를 수 있어요. 홈에서 해당 용도의
-            트렌딩·인기를 먼저 보여 드려요.
+            급상승·인기를 먼저 보여 드려요.
           </p>
           <p className={authSubClass}>
             선택하지 않아도 시작할 수 있어요. 관심 카테고리는 마이페이지에서

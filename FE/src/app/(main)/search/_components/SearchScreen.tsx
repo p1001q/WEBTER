@@ -24,6 +24,7 @@ import {
 } from "@/domain/search";
 import { CAT } from "@/domain/options";
 import { scoreOf } from "@/domain/score";
+import { useBackRestoredState } from "@/lib/useBackRestoredState";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
 import { ListToolbar } from "../../_components/ListToolbar";
@@ -31,6 +32,7 @@ import { SearchExamples } from "../../_components/SearchExamples";
 import { useListState, type ListState } from "../../_components/useListState";
 import { CollectionResults } from "./CollectionResults";
 import { MemberResults } from "./MemberResults";
+import { OwnerServiceBundle } from "./OwnerServiceBundle";
 import { TeamResults } from "./TeamResults";
 import { useServerSearch } from "./useServerSearch";
 import { shownCount } from "@/api/real/serviceSearchApi";
@@ -43,7 +45,11 @@ export function SearchScreen({ q, tag }: { q: string; tag?: string | null }) {
     shared: false,
     base: { ...FILTER_DEFAULT, tag: tag ?? null },
   });
-  const [sort, setSort] = useState<Sort>("rel");
+  const [sort, setSort] = useBackRestoredState<Sort>("search-sort", "rel", [
+    "rel",
+    "pop",
+    "new",
+  ]);
   return (
     <>
       <div className="page-wrap pt-6">
@@ -83,11 +89,11 @@ function SearchResults({
   sort: Sort;
   setSort: (s: Sort) => void;
 }) {
-  const [tab, setTab] = useState<
+  const [tab, setTab] = useBackRestoredState<
     "services" | "members" | "teams" | "collections"
-  >("services");
+  >("search-tab", "services", ["services", "members", "teams", "collections"]);
   const router = useRouter();
-  // 검색어 없이 태그만 고른 화면은 서비스만 보여 준다(회원·팀·모음터는 검색어가 필요하다)
+  // 검색어 없이 태그만 고른 화면은 서비스만 보여 준다(회원·팀·컬렉션은 검색어가 필요하다)
   const tabs = !!q;
   return (
     <>
@@ -126,7 +132,7 @@ function SearchResults({
               ["services", "서비스"],
               ["members", "회원"],
               ["teams", "팀"],
-              ["collections", "모음터"],
+              ["collections", "컬렉션"],
             ]}
           />
         </div>
@@ -173,23 +179,26 @@ function ServerResults({ q, st, sort, setSort }: ResultProps) {
     }
   }, [empty, q]);
   return (
-    <ResultsFrame
-      q={q}
-      st={st}
-      sort={sort}
-      setSort={setSort}
-      status={search.status}
-      onRetry={search.retry}
-      direct={r?.direct ?? []}
-      mapped={r?.mapped ?? []}
-      count={r ? shownCount(r) : null}
-      mappedCats={r?.mappedCats ?? []}
-      more={
-        search.hasMore
-          ? { state: search.more, onMore: search.loadMore }
-          : undefined
-      }
-    />
+    <>
+      {q && <OwnerServiceBundle q={q} />}
+      <ResultsFrame
+        q={q}
+        st={st}
+        sort={sort}
+        setSort={setSort}
+        status={search.status}
+        onRetry={search.retry}
+        direct={r?.direct ?? []}
+        mapped={r?.mapped ?? []}
+        count={r ? shownCount(r) : null}
+        mappedCats={r?.mappedCats ?? []}
+        more={
+          search.hasMore
+            ? { state: search.more, onMore: search.loadMore }
+            : undefined
+        }
+      />
+    </>
   );
 }
 

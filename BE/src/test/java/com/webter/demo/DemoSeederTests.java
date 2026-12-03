@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-// 선택 실행 시드가 새 스키마(팀·모음터)에서 끝까지 실행되고, 다시 실행해도 중복되지 않는지 확인한다.
+// 선택 실행 시드가 새 스키마(팀·컬렉션)에서 끝까지 실행되고, 다시 실행해도 중복되지 않는지 확인한다.
 // 시드는 업무 데이터를 지우고 커밋하므로 테스트가 끝나면 다시 정리한다.
 class DemoSeederTests extends IntegrationTest {
 
@@ -55,7 +55,7 @@ class DemoSeederTests extends IntegrationTest {
 	}
 
 	private void owner() {
-		jdbc.update("INSERT INTO users (user_id, username, nickname, email, role) VALUES (?, 'seed_owner', '운영자', 'seed-owner@example.test', 'ADMIN')",
+		jdbc.update("INSERT INTO users (user_id, username, nickname, email, role) VALUES (?, 'seed_owner', '운영진', 'seed-owner@example.test', 'ADMIN')",
 				UUID.randomUUID());
 	}
 

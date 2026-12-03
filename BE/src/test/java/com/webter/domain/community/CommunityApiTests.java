@@ -126,7 +126,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		mvc.perform(post("/api/community/posts").with(as(author)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"board\":\"USER\",\"title\":\"사진\",\"images\":[" + String.join(",", six) + "]}"))
 			.andExpect(status().isBadRequest());
-		// 사용자 게시판에는 외부 설문 링크를 쓸 수 없다
+		// To.제작자에는 외부 설문 링크를 쓸 수 없다
 		mvc.perform(post("/api/community/posts").with(as(author)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"board\":\"USER\",\"title\":\"설문\",\"surveyUrl\":\"https://forms.example.com/a\"}"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COMMUNITY_400_03"));
@@ -237,7 +237,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		mvc.perform(get("/api/community/posts/" + id)).andExpect(status().isNotFound());
 	}
 
-	// ---- 사용자 게시판: 공감·관련 서비스 ----
+	// ---- To.제작자: 공감·관련 서비스 ----
 
 	@Test
 	void empathyIsOnePerMemberCancelableAndNotForOwnPost() throws Exception {
@@ -331,7 +331,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		mvc.perform(get("/api/community/posts")).andExpect(jsonPath("$.data.items[0].serviceCount").value(0));
 	}
 
-	// ---- 개발자 게시판: 투표·설문 ----
+	// ---- To.사용자: 투표·설문 ----
 
 	@Test
 	void pollIsSingleChoiceChangeableCancelableAndPublishesOnlyTotals() throws Exception {
@@ -355,7 +355,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		assertThat(asAuthor).doesNotContain("cm_fan").doesNotContain("cm_other");
 		mvc.perform(get("/api/community/posts/" + id)).andExpect(jsonPath("$.data.poll.myChoice").isEmpty());
 		send(delete(vote), fan).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
-		// 투표는 사용자 게시판에서 할 수 없다
+		// 투표는 To.제작자에서 할 수 없다
 		long user = newPost(author, "USER", "사용자 글");
 		send(put("/api/community/posts/" + user + "/vote").content("{\"choice\":\"YES\"}"), fan).andExpect(status().isConflict());
 		// 투표 때문에 출시 알림이 자동 신청되지 않는다
@@ -640,7 +640,7 @@ class CommunityApiTests extends DomainFixtureTest {
 			.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DONE\"}")).andExpect(status().isOk());
 		assertThat(count("select count(*) from notifications where recipient_id = ? and notification_type = 'SUGGESTION_STATUS'", fan.getId()))
 			.isEqualTo(2);
-		// 사용자·개발자 게시판 글의 상태는 바꿀 수 없다
+		// 사용자·To.사용자 글의 상태는 바꿀 수 없다
 		long user = newPost(author, "USER", "사용자");
 		mvc.perform(put("/api/admin/community/suggestions/" + user + "/status").with(asAdmin()).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DONE\"}")).andExpect(status().isNotFound());

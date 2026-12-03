@@ -15,9 +15,9 @@ export const ATTACH_PER_MEMBER = 3;
 export const DAILY_POST_LIMIT = 5;
 
 export const BOARD_LABEL: Record<Board, string> = {
-  USER: "사용자 게시판",
-  DEVELOPER: "개발자 게시판",
-  SUGGESTION: "웹터 건의",
+  USER: "To.제작자",
+  DEVELOPER: "To.사용자",
+  SUGGESTION: "To.웹터",
 };
 
 export const BOARD_DESC: Record<Board, string> = {
@@ -26,12 +26,12 @@ export const BOARD_DESC: Record<Board, string> = {
   SUGGESTION: "웹터 개선 제안과 오류를 공개로 남기고 공감을 모아요.",
 };
 
-/** 반응 버튼 이름. 사용자 게시판·건의는 공감, 개발자 게시판은 출시 알림 */
+/** 반응 버튼 이름. To.제작자·건의는 공감, To.사용자는 출시 알림 */
 export const reactionLabel = (board: Board, on: boolean) =>
   board === "DEVELOPER"
     ? on
-      ? "알림 신청 중"
-      : "출시 알림 신청"
+      ? "알림 신청됨"
+      : "출시 알림 받기"
     : on
       ? "공감함"
       : "공감";

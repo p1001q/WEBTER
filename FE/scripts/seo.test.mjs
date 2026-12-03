@@ -203,7 +203,7 @@ test("서비스 JSON-LD 는 WebApplication 이고 가격·별점·이메일을 �
   assert.doesNotMatch(seo.serializeJsonLd(free), /<\/script/);
 });
 
-test("모음터·프로필·팀·홈·탐색 JSON-LD 는 맞는 유형을 쓰고 비공개 항목을 담지 않는다", () => {
+test("컬렉션·프로필·팀·홈·탐색 JSON-LD 는 맞는 유형을 쓰고 비공개 항목을 담지 않는다", () => {
   const col = ld.collectionLd({
     id: "5",
     name: "모음",

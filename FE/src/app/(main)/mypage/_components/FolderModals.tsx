@@ -336,15 +336,15 @@ export function FolderAssignModal({
 
 const VIOLATION_TEXT: Record<string, (p: CopyPreview) => string> = {
   COLLECTION_LIMIT: (p) =>
-    `개인 모음터는 ${p.personalCollectionLimit}개까지 만들 수 있어요(지금 ${p.personalCollectionCount}개). 모음터를 정리한 뒤 다시 시도해 주세요.`,
+    `개인 컬렉션은 ${p.personalCollectionLimit}개까지 만들 수 있어요(지금 ${p.personalCollectionCount}개). 컬렉션을 정리한 뒤 다시 시도해 주세요.`,
   ITEM_LIMIT: (p) =>
-    `모음터 하나에는 서비스를 ${p.itemLimit}개까지 담을 수 있어요(복사 대상 ${p.includedServiceCount}개). 폴더를 나눠 복사해 주세요.`,
+    `컬렉션 하나에는 서비스를 ${p.itemLimit}개까지 담을 수 있어요(복사 대상 ${p.includedServiceCount}개). 폴더를 나눠 복사해 주세요.`,
   NODE_LIMIT: (p) =>
-    `모음터 분류는 ${p.nodeLimit}개까지예요(복사 대상 ${p.nodeCount}개). 하위 폴더를 줄이거나 나눠 복사해 주세요.`,
-  DEPTH_LIMIT: () => "모음터는 최대 3단계까지예요.",
+    `컬렉션 분류는 ${p.nodeLimit}개까지예요(복사 대상 ${p.nodeCount}개). 하위 폴더를 줄이거나 나눠 복사해 주세요.`,
+  DEPTH_LIMIT: () => "컬렉션은 최대 3단계까지예요.",
 };
 
-/** 선택한 폴더와 하위 폴더를 개인 모음터로 복사한다. 한도를 넘으면 만들기 전에 안내한다 */
+/** 선택한 폴더와 하위 폴더를 개인 컬렉션으로 복사한다. 한도를 넘으면 만들기 전에 안내한다 */
 export function FolderCopyModal({
   folder,
   onClose,
@@ -377,10 +377,10 @@ export function FolderCopyModal({
   const valid = title.trim() && summary.trim() && preview?.canCopy;
   return (
     <Modal onClose={onClose} labelledBy={id} locked={busy} width={520}>
-      <h3 id={id}>“{folder.name}”를 모음터로 복사</h3>
+      <h3 id={id}>“{folder.name}”를 컬렉션으로 복사</h3>
       <p className="mt-1 mb-0 text-13 text-muted">
-        폴더 구조와 순서를 유지해 새 개인 모음터를 만들어요. 복사한 뒤에는
-        폴더와 모음터가 서로 영향을 주지 않아요.
+        폴더 구조와 순서를 유지해 새 개인 컬렉션을 만들어요. 복사한 뒤에는
+        폴더와 컬렉션이 서로 영향을 주지 않아요.
       </p>
       {loadError && (
         <Note tone="wine" role="alert" className="mt-3">
@@ -403,7 +403,7 @@ export function FolderCopyModal({
           )}
           {preview.violations.map((v) => (
             <Note key={v} tone="wine" role="alert">
-              {VIOLATION_TEXT[v]?.(preview) ?? "모음터 한도를 넘어요."}
+              {VIOLATION_TEXT[v]?.(preview) ?? "컬렉션 한도를 넘어요."}
             </Note>
           ))}
         </div>
@@ -436,7 +436,7 @@ export function FolderCopyModal({
       >
         <div className={fieldClass}>
           <label className={labelClass} htmlFor={`${id}-t`}>
-            모음터 제목
+            컬렉션 제목
             <span className={counterClass}>{title.length}/50</span>
           </label>
           <input
@@ -474,7 +474,7 @@ export function FolderCopyModal({
         </div>
         <div className={fieldClass}>
           <label className={labelClass} htmlFor={`${id}-v`}>
-            공개 범위
+            공개 설정
           </label>
           <select
             id={`${id}-v`}
@@ -509,7 +509,7 @@ export function FolderCopyModal({
             className={modalActionButton}
             disabled={busy || !valid}
           >
-            {busy ? "복사 중…" : "모음터로 복사"}
+            {busy ? "복사 중…" : "컬렉션으로 복사"}
           </Button>
         </div>
       </form>

@@ -25,6 +25,66 @@ public class UserSearchService {
 			    OR position(lower(:q) in lower(nickname)) > 0)
 			""";
 
+	/**
+	 * 서비스 검색에서 서비스 묶음을 먼저 보여 줄 회원 한 명을 고른다. 없으면 null.
+	 * 1) 공개 아이디 완전 일치(아이디는 전체에서 유일) 2) 닉네임 완전 일치: 같은 닉네임이 여럿이면 임의로 고르지 않고 없음
+	 * 3) 부분 일치: 검색어가 아이디·닉네임에서 차지하는 비율이 가장 높은 한 명, 최고 비율이 같은 회원이 여럿이면 없음.
+	 * 아이디 완전 일치는 닉네임 중복과 무관하게 항상 먼저 적용한다.
+	 */
+	@Transactional(readOnly = true)
+	public Item bestServiceOwner(String query) {
+		String q = query == null ? "" : query.strip();
+		if (q.length() > 100) {
+			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+		}
+		if (q.startsWith("@")) {
+			q = q.substring(1).strip();
+		}
+		if (q.isEmpty()) {
+			return null;
+		}
+		String base = """
+				SELECT user_id, username, nickname, avatar_url, coalesce(bio, '') AS bio FROM users
+				WHERE visibility_status = 'PUBLIC' AND account_status <> 'SUSPENDED'
+				""";
+		var byId = jdbc.sql(base + " AND lower(username) = lower(:q)").param("q", q).query(this::item).list();
+		if (byId.size() == 1) {
+			return byId.get(0);
+		}
+		var byNick = jdbc.sql(base + " AND lower(nickname) = lower(:q) ORDER BY user_id LIMIT 2").param("q", q)
+			.query(this::item).list();
+		if (byNick.size() == 1) {
+			return byNick.get(0);
+		}
+		if (byNick.size() > 1) {
+			return null;
+		}
+		var partial = jdbc.sql("""
+				SELECT user_id, username, nickname, avatar_url, coalesce(bio, '') AS bio,
+				  greatest(
+				    CASE WHEN position(lower(:q) in lower(username)) > 0
+				      THEN char_length(:q)::float8 / char_length(username) ELSE 0 END,
+				    CASE WHEN position(lower(:q) in lower(nickname)) > 0
+				      THEN char_length(:q)::float8 / char_length(nickname) ELSE 0 END) AS ratio
+				FROM users
+				WHERE visibility_status = 'PUBLIC' AND account_status <> 'SUSPENDED'
+				  AND (position(lower(:q) in lower(username)) > 0 OR position(lower(:q) in lower(nickname)) > 0)
+				ORDER BY ratio DESC, user_id LIMIT 2
+				""").param("q", q).query((rs, i) -> new Object[] { item(rs, i), rs.getDouble("ratio") }).list();
+		if (partial.isEmpty()) {
+			return null;
+		}
+		if (partial.size() > 1 && Double.compare((Double) partial.get(0)[1], (Double) partial.get(1)[1]) == 0) {
+			return null;
+		}
+		return (Item) partial.get(0)[0];
+	}
+
+	private Item item(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+		return new Item(rs.getObject("user_id", UUID.class), rs.getString("username"), rs.getString("nickname"),
+				rs.getString("avatar_url"), rs.getString("bio"));
+	}
+
 	@Transactional(readOnly = true)
 	public UserSearchResponse search(String query, int page, int size) {
 		String q = query == null ? "" : query.strip();

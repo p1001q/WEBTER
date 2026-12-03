@@ -27,7 +27,7 @@ function message(e: unknown): string {
     if (e.code === "CAMPAIGN_403_02")
       return "운영 정책에 따라 비활성화되어 다시 켤 수 없어요.";
     if (e.code === "CAMPAIGN_403_01")
-      return "팀 소유 서비스·모음터에는 캠페인을 만들 수 없어요.";
+      return "팀 소유 서비스·컬렉션에는 캠페인을 만들 수 없어요.";
     if (e.code === "CAMPAIGN_409_01")
       return "진행 중인 캠페인은 한 대상에 최대 20개까지 만들 수 있어요.";
     if (e.code === "CAMPAIGN_409_02")
@@ -38,8 +38,8 @@ function message(e: unknown): string {
 }
 
 /**
- * 캠페인 관리(개인 소유 서비스·모음터 제작자). 캠페인마다 고유 추적 링크와 관리형 QR 주소가 있다.
- * 홍보 채널은 제작자가 고른 라벨일 뿐 실제 접속 출처를 뜻하지 않고, QR 유입은 QR 주소 접속 수이지 스캔 수가 아니다.
+ * 캠페인 관리(개인 소유 서비스·컬렉션 제작자). 캠페인마다 고유 추적 링크와 관리형 QR 코드 주소가 있다.
+ * 홍보 채널은 제작자가 고른 라벨일 뿐 실제 접속 출처를 뜻하지 않고, QR 코드 유입은 QR 코드 주소 접속 수이지 스캔 수가 아니다.
  */
 export function CampaignPanel({
   type,
@@ -107,10 +107,10 @@ export function CampaignPanel({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <p className="m-0 text-13 font-bold">캠페인</p>
+      <p className="m-0 text-13 font-bold">홍보 캠페인</p>
       <p className="m-0 text-12 text-muted">
-        캠페인마다 추적 링크와 QR 주소가 따로 생겨요. 홍보 채널은 직접 고르는
-        분류이고, QR 유입은 QR 주소로 접속한 수예요.
+        캠페인마다 추적 링크와 QR 코드 주소가 따로 생겨요. 홍보 채널은 직접
+        고르는 분류이고, QR 코드 유입은 QR 코드 주소로 접속한 수예요.
       </p>
       <div className="flex flex-wrap gap-2">
         <input
@@ -236,7 +236,7 @@ function CampaignRow({
         </Button>
       </div>
       <p className="m-0 text-12 text-muted">
-        상태: {STATUS_LABEL[c.status] ?? c.status} · QR:{" "}
+        상태: {STATUS_LABEL[c.status] ?? c.status} · QR 코드:{" "}
         {STATUS_LABEL[c.qr.status] ?? c.qr.status}
         {c.qr.expiresAt
           ? ` (만료 ${c.qr.expiresAt.slice(0, 10)})`
@@ -265,11 +265,11 @@ function CampaignRow({
       </div>
       {!ended && (
         <div className="flex flex-wrap items-center gap-2 text-12">
-          <span className="text-muted">QR 만료일(선택)</span>
+          <span className="text-muted">QR 코드 만료일(선택)</span>
           <input
             type="date"
             className={`${inputClass} w-auto`}
-            aria-label="QR 만료일"
+            aria-label="QR 코드 만료일"
             value={expiry}
             disabled={c.qr.adminDisabled || locked}
             onChange={(e) => setExpiry(e.target.value)}
@@ -285,7 +285,7 @@ function CampaignRow({
               )
             }
           >
-            {c.qr.active ? "만료일 저장" : "QR 켜기"}
+            {c.qr.active ? "만료일 저장" : "QR 코드 켜기"}
           </Button>
           {c.qr.active && (
             <Button
@@ -294,7 +294,7 @@ function CampaignRow({
               disabled={busy || c.qr.adminDisabled || locked}
               onClick={() => onQr(false, c.qr.expiresAt)}
             >
-              QR만 끄기
+              QR 코드만 끄기
             </Button>
           )}
         </div>

@@ -269,7 +269,7 @@ class AdminApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.items.length()").value(1));
 	}
 
-	// ---- 서비스·팀·모음터(Q299~307) ----
+	// ---- 서비스·팀·컬렉션(Q299~307) ----
 
 	@Test
 	void assetListsSeparateMakerOperationStatusFromSanctionAndTeamProfileFromOwnedAssets() throws Exception {

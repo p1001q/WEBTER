@@ -145,7 +145,7 @@ class PeriodComparisonTests extends DomainFixtureTest {
 		assertThat(views).containsEntry("cur", 4).containsEntry("prev", 3).containsEntry("changeKind", "COMPUTED")
 			.containsEntry("changePct", 33.3).containsEntry("curAvg", 0.4).containsEntry("prevAvg", 0.3);
 		// 기준 0이면 변화율을 계산하지 않는다
-		var launches = row(json, "이용하기 클릭(공식)");
+		var launches = row(json, "이용하기 클릭 수(공식)");
 		assertThat(launches).containsEntry("cur", 2).containsEntry("prev", 0).containsEntry("changeKind", "BASE_ZERO");
 		assertThat(launches.get("changePct")).isNull();
 		assertThat(row(json, "신규 추천")).containsEntry("changeKind", "BOTH_ZERO");
@@ -363,13 +363,13 @@ class PeriodComparisonTests extends DomainFixtureTest {
 		String json = cmp(owner, "scope=collection&collectionId=" + col + "&" + q(today.minusDays(6), today, today.minusDays(40), today.minusDays(38)))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.data.compare.base.days").value(3))
 			.andExpect(jsonPath("$.data.compare.current.days").value(7)).andReturn().getResponse().getContentAsString();
-		var likes = row(json, "모음터 좋아요(기간 내 신규, 현재 유지 중인 것)");
+		var likes = row(json, "컬렉션 좋아요(기간 내 신규, 현재 유지 중인 것)");
 		assertThat(likes).containsEntry("cur", 1).containsEntry("prev", 0).containsEntry("changeKind", "BASE_ZERO");
 		assertThat(likes.get("curAvg")).isEqualTo(0.1);
 		cmp(owner, "scope=collection&collectionId=" + col + "&trendMonths=2").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.compare.monthly.length()").value(2))
 			.andExpect(jsonPath("$.data.compare.monthly[1].values.newLikes").exists());
-		// 남의 모음터는 존재하지 않는 것과 같다
+		// 남의 컬렉션은 존재하지 않는 것과 같다
 		cmp(stranger, "scope=collection&collectionId=" + col).andExpect(status().isNotFound());
 		cmp(owner, "scope=collection").andExpect(status().isBadRequest());
 	}

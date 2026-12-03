@@ -81,7 +81,7 @@ function brief(id: string): ServiceBrief | null {
   };
 }
 
-/** 목업 모음터 저장소. 새로 고치면 처음 상태로 돌아간다 */
+/** 목업 컬렉션 저장소. 새로 고치면 처음 상태로 돌아간다 */
 export function createCollectionMock(
   meId: () => string = () => ME_ID,
 ): CollectionApi {
@@ -151,7 +151,7 @@ export function createCollectionMock(
   ];
   const find = (id: string) => {
     const c = all.find((x) => x.id === id);
-    if (!c) throw new ApiError("notFound", "모음터를 찾을 수 없어요.");
+    if (!c) throw new ApiError("notFound", "컬렉션을 찾을 수 없어요.");
     return c;
   };
   const myTeamRoles = async () =>
@@ -162,7 +162,7 @@ export function createCollectionMock(
       : canManageTeam((await myTeamRoles()).get(c.ownerTeamId!) ?? null);
   const need = async (c: Stored) => {
     if (!(await canManage(c)))
-      throw new ApiError("forbidden", "이 모음터를 관리할 권한이 없어요.");
+      throw new ApiError("forbidden", "이 컬렉션을 관리할 권한이 없어요.");
   };
   /** 비관리자에게는 숨김 서비스가 아예 없다 */
   const visibleTree = (n: CollectionNode): CollectionNode => ({
@@ -294,7 +294,7 @@ export function createCollectionMock(
     get: async (id) => {
       const c = find(id);
       if (!(await readable(c)))
-        throw new ApiError("notFound", "모음터를 찾을 수 없어요.");
+        throw new ApiError("notFound", "컬렉션을 찾을 수 없어요.");
       return detail(c);
     },
     create: async (input) => {
@@ -308,7 +308,7 @@ export function createCollectionMock(
         if (!canManageTeam(role ?? null))
           throw new ApiError(
             "forbidden",
-            "팀 모음터는 소유자와 관리자만 만들 수 있어요.",
+            "팀 컬렉션은 소유자와 관리자만 만들 수 있어요.",
           );
       }
       const same = all.filter((c) =>
@@ -321,7 +321,7 @@ export function createCollectionMock(
         : COLLECTION_LIMITS.personal;
       if (same >= limit)
         throw rule(
-          `모음터는 ${owner.ownerTeamId ? "팀" : "개인"}당 ${limit}개까지 만들 수 있어요.`,
+          `컬렉션은 ${owner.ownerTeamId ? "팀" : "개인"}당 ${limit}개까지 만들 수 있어요.`,
         );
       if (input.visibility === "PUBLIC")
         throw rule(
@@ -366,7 +366,7 @@ export function createCollectionMock(
       if (c.moderation !== "NORMAL")
         throw new ApiError(
           "forbidden",
-          "운영자가 숨긴 모음터는 공개로 바꿀 수 없어요.",
+          "운영진가 숨긴 컬렉션은 공개로 바꿀 수 없어요.",
         );
       if (visibility === "PUBLIC" && !c.firstPublishedAt) {
         if (flattenItems(c.tree).length < 1)
@@ -448,10 +448,10 @@ export function createCollectionMock(
         throw new ApiError("notFound", "서비스를 찾을 수 없어요.");
       const flat = flattenItems(c.tree);
       if (flat.some((i) => i.service?.id === serviceId))
-        throw rule("이미 이 모음터에 있는 서비스예요.");
+        throw rule("이미 이 컬렉션에 있는 서비스예요.");
       if (flat.length >= COLLECTION_LIMITS.items)
         throw rule(
-          `서비스는 모음터당 ${COLLECTION_LIMITS.items}개까지 담을 수 있어요.`,
+          `서비스는 컬렉션당 ${COLLECTION_LIMITS.items}개까지 담을 수 있어요.`,
         );
       const node = findNode(c.tree, nodeId);
       if (!node) throw new ApiError("notFound", "분류를 찾을 수 없어요.");
@@ -489,7 +489,7 @@ export function createCollectionMock(
       if (!d.canLike)
         throw new ApiError(
           "forbidden",
-          "내 모음터와 내 팀의 모음터에는 좋아요를 누를 수 없어요.",
+          "내 컬렉션과 내 팀의 컬렉션에는 좋아요를 누를 수 없어요.",
         );
       c.likes.add(meId());
       return { liked: true, likeCount: c.likes.size };
@@ -505,7 +505,7 @@ export function createCollectionMock(
       if (!d.canSave)
         throw new ApiError(
           "forbidden",
-          "내 모음터와 내 팀의 관리 모음터는 저장할 수 없어요.",
+          "내 컬렉션과 내 팀의 관리 컬렉션은 저장할 수 없어요.",
         );
       c.saves.add(meId());
       return { saved: true, saveCount: (await summary(c)).saveCount };

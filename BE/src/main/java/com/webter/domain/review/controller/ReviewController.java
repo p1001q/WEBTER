@@ -119,8 +119,8 @@ public class ReviewController {
 
 	@PutMapping("/reviews/{reviewId}/vote")
 	@Operation(operationId = "Review_vote",
-		summary = "리뷰 평가 등록·변경",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. vote에 도움이 됨 또는 도움이 안 됨 enum 값을 보내 리뷰 평가를 설정한다.",
+		summary = "리뷰 도움 평가 등록·변경",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. vote에 UP(도움돼요) 또는 DOWN(도움 안 돼요)을 보내 리뷰 도움 평가를 설정한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<Votes> vote(@PathVariable long serviceId, @PathVariable long reviewId,
 			@Valid @RequestBody VoteInput input, @AuthenticationPrincipal SessionPrincipal.Member member) {
@@ -129,7 +129,7 @@ public class ReviewController {
 
 	@DeleteMapping("/reviews/{reviewId}/vote")
 	@Operation(operationId = "Review_unvote",
-		summary = "리뷰 평가 취소",
+		summary = "리뷰 도움 평가 취소",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 리뷰 평가를 취소한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<Votes> unvote(@PathVariable long serviceId, @PathVariable long reviewId,

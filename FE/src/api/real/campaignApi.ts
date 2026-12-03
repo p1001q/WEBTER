@@ -8,7 +8,7 @@ import type {
 const e = encodeURIComponent;
 const base = (id: number) => `/api/campaigns/${id}`;
 
-/** 캠페인 API. 개인 소유 서비스·모음터의 제작자만 쓸 수 있다 */
+/** 캠페인 API. 개인 소유 서비스·컬렉션의 제작자만 쓸 수 있다 */
 export const campaignApi = {
   list: (targetType: "SERVICE" | "COLLECTION", targetId: string) =>
     getJson<Campaign[]>(

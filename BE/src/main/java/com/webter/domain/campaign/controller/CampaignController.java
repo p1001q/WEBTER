@@ -35,8 +35,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 캠페인(제작자)·단축 주소(공개 해석)·관리자 조치 API. 상태 변경은 모두 소유자 또는 운영진만 가능하다. */
-@Tag(name = "캠페인·단축 링크", description = "캠페인·단축 링크 관련 API")
+/** 캠페인(제작자)·단축 링크(공개 해석)·관리자 조치 API. 상태 변경은 모두 소유자 또는 운영진만 가능하다. */
+@Tag(name = "홍보 캠페인·단축 링크", description = "홍보 캠페인·단축 링크 관련 API")
 @RestController
 @RequiredArgsConstructor
 public class CampaignController {
@@ -111,8 +111,8 @@ public class CampaignController {
 
 	@PutMapping("/api/campaigns/{id}/qr")
 	@Operation(operationId = "Campaign_qr",
-		summary = "캠페인 QR 설정 변경",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. active·expiresAt으로 캠페인 QR의 사용 여부와 만료 시각을 설정한다.",
+		summary = "캠페인 QR 코드 설정 변경",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. active·expiresAt으로 캠페인 QR 코드의 사용 여부와 만료 시각을 설정한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CampaignView> qr(@PathVariable long id, @RequestBody Qr body, Authentication auth) {
 		if (body == null) {
@@ -132,7 +132,7 @@ public class CampaignController {
 		return ApiResponse.ok(metrics.read(CurrentViewer.require(auth), id, from, to));
 	}
 
-	// ---- 단축 주소 ----
+	// ---- 단축 링크 ----
 
 	/** 공개 중인 내부 대상의 기본 단축 링크 발급(멱등). 외부 주소는 받지 않는다. */
 	@PostMapping("/api/short-links")
@@ -163,7 +163,7 @@ public class CampaignController {
 	@Operation(operationId = "Campaign_adminList",
 		summary = "운영진 캠페인 목록 조회",
 		description = "운영진 전용. 운영진 캠페인 목록을 조회한다.",
-		tags = { "운영진 - 캠페인·단축 링크" },
+		tags = { "운영진 - 홍보 캠페인·단축 링크" },
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<List<AdminView>> adminList(@RequestParam(required = false) Long campaignId,
 			@RequestParam(required = false) String ownerId, @RequestParam(defaultValue = "50") int limit) {
@@ -174,7 +174,7 @@ public class CampaignController {
 	@Operation(operationId = "Campaign_adminDisable",
 		summary = "운영진 캠페인 비활성화",
 		description = "운영진 전용. 사유와 함께 캠페인을 운영 비활성화한다.",
-		tags = { "운영진 - 캠페인·단축 링크" },
+		tags = { "운영진 - 홍보 캠페인·단축 링크" },
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AdminView> adminDisable(@PathVariable long id, @RequestBody(required = false) Reason body, Authentication auth) {
 		return ApiResponse.ok(campaigns.adminSet(adminId(auth), id, "CAMPAIGN", true, body == null ? null : body.reason()));
@@ -184,7 +184,7 @@ public class CampaignController {
 	@Operation(operationId = "Campaign_adminEnable",
 		summary = "운영진 캠페인 활성화",
 		description = "운영진 전용. 운영 조치로 비활성화한 캠페인을 다시 활성화한다.",
-		tags = { "운영진 - 캠페인·단축 링크" },
+		tags = { "운영진 - 홍보 캠페인·단축 링크" },
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AdminView> adminEnable(@PathVariable long id, Authentication auth) {
 		return ApiResponse.ok(campaigns.adminSet(adminId(auth), id, "CAMPAIGN", false, null));
@@ -192,9 +192,9 @@ public class CampaignController {
 
 	@PostMapping("/api/admin/campaigns/{id}/qr/disable")
 	@Operation(operationId = "Campaign_adminQrDisable",
-		summary = "운영진 QR 비활성화",
-		description = "운영진 전용. 사유와 함께 캠페인 QR을 운영 비활성화한다.",
-		tags = { "운영진 - 캠페인·단축 링크" },
+		summary = "운영진 QR 코드 비활성화",
+		description = "운영진 전용. 사유와 함께 캠페인 QR 코드를 운영 비활성화한다.",
+		tags = { "운영진 - 홍보 캠페인·단축 링크" },
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AdminView> adminQrDisable(@PathVariable long id, @RequestBody(required = false) Reason body, Authentication auth) {
 		return ApiResponse.ok(campaigns.adminSet(adminId(auth), id, "QR", true, body == null ? null : body.reason()));
@@ -202,9 +202,9 @@ public class CampaignController {
 
 	@PostMapping("/api/admin/campaigns/{id}/qr/enable")
 	@Operation(operationId = "Campaign_adminQrEnable",
-		summary = "운영진 QR 활성화",
-		description = "운영진 전용. 운영 조치로 비활성화한 QR을 다시 활성화한다.",
-		tags = { "운영진 - 캠페인·단축 링크" },
+		summary = "운영진 QR 코드 활성화",
+		description = "운영진 전용. 운영 조치로 비활성화한 QR 코드를 다시 활성화한다.",
+		tags = { "운영진 - 홍보 캠페인·단축 링크" },
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AdminView> adminQrEnable(@PathVariable long id, Authentication auth) {
 		return ApiResponse.ok(campaigns.adminSet(adminId(auth), id, "QR", false, null));

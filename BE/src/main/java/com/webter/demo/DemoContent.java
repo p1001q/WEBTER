@@ -244,7 +244,7 @@ final class DemoContent {
 		json.comment("jcdel", "sw", "제 블로그에서 더 좋은 도구를 소개해요. 프로필 링크 확인!", 3);
 		json.comment("jcph", "ph", "탭 크기 4칸으로 바꾸는 법 알려 주세요.", 4);
 
-		// A3: 트렌딩(최근 3일) 1위
+		// A3: 급상승(최근 3일) 1위
 		Svc pomodoro = p.service("pomodoro", "a", "포모도로 메이트", "25분 집중, 5분 휴식을 친구와 함께")
 			.cats("TOOLS").tags("집중", "타이머", "공부").icon("icon-timer").created(20)
 			.likes(12, 0.2, 18).saves(5, 0.1, 2.8).launches(70, 0.05, 2.8).launches(10, 4, 18).views(500, 0, 19)
@@ -368,7 +368,7 @@ final class DemoContent {
 
 		extraServices(p);
 
-		// R12·T4: 본계정이 남긴 리뷰에 제작자 답글
+		// R12·T4: 본계정이 남긴 리뷰에 제작자 답변
 		Svc quiz = p.service("quiz", "g", "한국사 퀴즈", "하루 10문제로 끝내는 한국사 복습")
 			.cats("LEARNING", "PLAY").tags("한국사", "퀴즈", "시험").icon("icon-quiz").thumb("square-quiz")
 			.previews("quiz-1").allow(false, true, true).created(30)
@@ -383,7 +383,7 @@ final class DemoContent {
 	// ---------------------------------------------------------------- 리뷰·댓글이 많은 서비스
 
 	/**
-	 * 리뷰·댓글을 많이 단다. 리뷰는 평가 회원(firstRater부터)이 fromDays~toDays 사이에 남기고, 일부는 익명·제작자 답글·투표를 붙인다.
+	 * 리뷰·댓글을 많이 단다. 리뷰는 평가 회원(firstRater부터)이 fromDays~toDays 사이에 남기고, 일부는 익명·제작자 답변·투표를 붙인다.
 	 * 텍스트가 "-"로 시작하면 비추천이다. 댓글은 평가 회원과 이름 있는 회원이 남기고 제작자가 답한다.
 	 */
 	private static void rich(Svc s, String prefix, String maker, String[] reviews, String[][] comments, int firstRater,
@@ -672,7 +672,7 @@ final class DemoContent {
 
 		Svc p4 = guide(p, "demo-p4", "g", "[시연] 익명 댓글 허용", "비회원 리뷰 X · 익명 리뷰 X · 익명 댓글 O", false, false, true);
 		p4.comment("p4c", "c", "[시연] 회원이 익명으로 남긴 댓글이에요.", 4).anonymous()
-			.with("p4cr", "g", "[시연] 제작자 답글에는 제작자 표시가 붙어요.", 3.5);
+			.with("p4cr", "g", "[시연] 제작자 답변에는 제작자 표시가 붙어요.", 3.5);
 
 		Svc p5 = guide(p, "demo-p5", "j", "[시연] 비회원·익명 리뷰 허용", "비회원 리뷰 O · 익명 리뷰 O · 익명 댓글 X", true, true, false);
 		p5.review("p5r1", "guest", "NONE", "[시연] 비회원 리뷰예요.", 5).guestIp("198.51.100.23");
@@ -714,7 +714,7 @@ final class DemoContent {
 		// R8·C6·C7·C10: 탈퇴 회원 글, 삭제된 댓글 자리, 비공개 닉네임
 		Svc gone = guide(p, "demo-withdrawn", "h", "[시연] 탈퇴 회원 리뷰·댓글", "탈퇴 회원 글은 '떠난 나그네'로 보여요", false, false, false);
 		gone.review("gr1", "w", "UP", "[시연] 탈퇴 전에 남긴 리뷰예요. 작성자가 '떠난 나그네'로 보여요.", 20)
-			.reply("h", "[시연] 탈퇴 회원 리뷰에 단 제작자 답글이에요.", 19).up("c");
+			.reply("h", "[시연] 탈퇴 회원 리뷰에 단 제작자 답변이에요.", 19).up("c");
 		gone.review("gr2", "c", "UP", "[시연] 일반 회원 리뷰예요.", 10);
 		gone.comment("gc1", "w", "[시연] 탈퇴 회원이 남긴 댓글이에요.", 18)
 			.with("gc1r", "c", "[시연] 탈퇴 회원 댓글에 단 답글이에요.", 17);
@@ -728,7 +728,7 @@ final class DemoContent {
 		// V5·V8·O3·A4·R1
 		guide(p, "demo-stopped", "g", "[시연] 운영 중지 서비스", "운영 중지 배지와 평가 제한을 확인하는 사례", false, false, false)
 			.stopped("시연용으로 운영 중지 상태를 보여 주는 서비스예요.");
-		guide(p, "demo-saved-hidden", "k", "[시연] 저장 후 비공개된 서비스", "저장한 뒤 운영자가 비공개한 사례(마이페이지 저장 탭)", false, false, false)
+		guide(p, "demo-saved-hidden", "k", "[시연] 저장 후 비공개된 서비스", "저장한 뒤 운영진가 비공개한 사례(마이페이지 저장 탭)", false, false, false)
 			.mine(false, true).reacted(4);
 		guide(p, "demo-report3", "b", "[시연] 신고 3건 누적 서비스", "한 번 더 신고하면 4건이 되어 자동으로 임시 비공개돼요", false, false, false);
 		guide(p, "demo-newest", "k", "[시연] 가장 최근 등록 서비스", "최신순 목록 맨 위에 보이는 서비스", false, false, false)
@@ -785,7 +785,7 @@ final class DemoContent {
 			.report("r16", "OTHER", "시연용 신고예요.").report("r17", "INAPPROPRIATE_CONTENT", null)
 			.handled("adm2", "시연용 비공개 처리 사례예요.", 3);
 		p.moderate(Kind.HIDE, Target.reply("re4"), 7).report("r21", "OTHER", "시연용 신고예요.")
-			.handled(ME, "시연용으로 제작자 답글을 비공개 처리했어요.", 6.5);
+			.handled(ME, "시연용으로 제작자 답변을 비공개 처리했어요.", 6.5);
 		p.moderate(Kind.HIDE, Target.profile("ph"), 12)
 			.report("r18", "INAPPROPRIATE_EXPRESSION", null).report("r19", "INAPPROPRIATE_EXPRESSION", null)
 			.handled(ME, "부적절한 닉네임이라 프로필을 비공개 처리했어요.", 11);

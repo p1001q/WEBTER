@@ -165,8 +165,8 @@ const CAMPAIGN_STATUS: Record<string, string> = {
 };
 
 /**
- * 캠페인 조회와 악성 캠페인 강제 비활성화. 비활성화는 캠페인의 링크·QR·신규 귀속에만 적용되고, 정상 기본 공유 주소와
- * 연결된 서비스·모음터에는 영향이 없어요. 제작자는 운영진이 막은 캠페인을 직접 다시 켤 수 없어요.
+ * 캠페인 조회와 악성 캠페인 강제 비활성화. 비활성화는 캠페인의 링크·QR 코드·신규 귀속에만 적용되고, 정상 기본 공유 주소와
+ * 연결된 서비스·컬렉션에는 영향이 없어요. 제작자는 운영진이 막은 캠페인을 직접 다시 켤 수 없어요.
  */
 export function CampaignsSection() {
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -222,7 +222,7 @@ export function CampaignsSection() {
       )}
       {acting && (
         <ReasonForm
-          label={`${acting.scope === "qr" ? "QR" : "캠페인"} 강제 비활성화 사유(조치 이력에 남아요)`}
+          label={`${acting.scope === "qr" ? "QR 코드" : "캠페인"} 강제 비활성화 사유(조치 이력에 남아요)`}
           submitLabel="비활성화"
           danger
           onSubmit={(reason) =>
@@ -252,7 +252,14 @@ export function CampaignsSection() {
         {(items) =>
           items.length ? (
             <AdminTable
-              headings={["캠페인", "연결 자산", "상태", "QR", "발급일", "조치"]}
+              headings={[
+                "캠페인",
+                "연결 자산",
+                "상태",
+                "QR 코드",
+                "발급일",
+                "조치",
+              ]}
             >
               {items.map((c) => (
                 <tr key={c.id}>
@@ -263,7 +270,7 @@ export function CampaignsSection() {
                     </div>
                   </td>
                   <td>
-                    {c.targetType === "SERVICE" ? "서비스" : "모음터"}{" "}
+                    {c.targetType === "SERVICE" ? "서비스" : "컬렉션"}{" "}
                     {c.targetId}
                   </td>
                   <td>
@@ -317,11 +324,11 @@ export function CampaignsSection() {
                         onClick={() =>
                           run(
                             () => adminApi.enableCampaignQr(c.id),
-                            "QR 비활성화를 해제하고 이력에 기록했어요.",
+                            "QR 코드 비활성화를 해제하고 이력에 기록했어요.",
                           )
                         }
                       >
-                        QR 해제
+                        QR 코드 해제
                       </Button>
                     ) : (
                       <Button
@@ -329,7 +336,7 @@ export function CampaignsSection() {
                         variant="ghost"
                         onClick={() => setActing({ campaign: c, scope: "qr" })}
                       >
-                        QR만 비활성화
+                        QR 코드만 비활성화
                       </Button>
                     )}
                   </td>

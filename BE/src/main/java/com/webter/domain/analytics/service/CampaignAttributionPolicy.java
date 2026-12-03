@@ -16,7 +16,7 @@ public interface CampaignAttributionPolicy {
 	boolean attributable(long campaignId, Type targetType, String targetId, Instant at);
 
 	/**
-	 * 유입 경로(link|qr)까지 보는 판정. 기본은 경로를 무시하는 위 판정과 같고, 캠페인 도메인은 QR 경로의
+	 * 유입 경로(link|qr)까지 보는 판정. 기본은 경로를 무시하는 위 판정과 같고, 캠페인 도메인은 QR 코드 경로의
 	 * 개별 비활성·만료·운영 비활성까지 반영해 재정의한다.
 	 */
 	default boolean attributable(long campaignId, String path, Type targetType, String targetId, Instant at) {

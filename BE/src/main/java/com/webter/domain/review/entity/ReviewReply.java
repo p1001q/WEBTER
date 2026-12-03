@@ -15,7 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 리뷰에 달린 제작자 답글(리뷰당 1개). reviews 테이블의 reply_* 컬럼에 함께 저장된다. */
+/** 리뷰에 달린 제작자 답변(리뷰당 1개). reviews 테이블의 reply_* 컬럼에 함께 저장된다. */
 @Getter
 @Embeddable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

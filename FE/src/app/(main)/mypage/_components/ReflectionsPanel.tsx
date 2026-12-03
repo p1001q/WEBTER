@@ -6,6 +6,7 @@ import {
   type ReflectionApi,
   type ReflectionEntry,
   type ReflectionPage,
+  type ReflectionVisibility,
 } from "@/api/real/reflectionApi";
 import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
@@ -16,16 +17,24 @@ import { markdownPlainText } from "@/domain/markdownText";
 import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
-import { ReflectionWritePanel } from "./ReflectionWritePanel";
+import { ReflectionWritePanel, VisibilityField } from "./ReflectionWritePanel";
+import { reflectionServices } from "@/domain/maker";
 import { inputClass, labelClass, selectClass } from "@/components/ui/field";
 import { useWt } from "@/providers/context";
 
-export function ReflectionsPanel({ active = true }: { active?: boolean }) {
+export function ReflectionsPanel({
+  active = true,
+  initialServiceId,
+}: {
+  active?: boolean;
+  /** 서비스 상세에서 회고 작성으로 넘어온 경우 미리 선택할 서비스 */
+  initialServiceId?: string;
+}) {
   const wt = useWt();
   const [tab, setTab] = useState<"write" | "list">("write");
   const [revision, setRevision] = useState(0);
   const userId = wt.me!.id;
-  const services = wt.services.filter((service) => service.owner === userId);
+  const services = reflectionServices(wt.services, userId, wt.myTeams);
   return (
     <>
       <Tabs
@@ -40,7 +49,8 @@ export function ReflectionsPanel({ active = true }: { active?: boolean }) {
         <ReflectionWritePanel
           key={`${userId}|${revision}`}
           userId={userId}
-          services={services.map(({ id, name }) => ({ id, name }))}
+          services={services}
+          initialServiceId={initialServiceId}
           onSaved={() => {
             setRevision((n) => n + 1);
             setTab("list");
@@ -72,7 +82,7 @@ export function ReflectionsHome({
   refreshKey: number;
 }) {
   const wt = useWt();
-  const services = wt.services.filter((service) => service.owner === userId);
+  const services = reflectionServices(wt.services, userId, wt.myTeams);
   const [api] = useState(() => reflectionApi(userId));
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState("");
@@ -115,22 +125,23 @@ export function ReflectionsHome({
   const data = result?.key === key ? result.data : undefined;
   const error = result?.key === key ? result.error : undefined;
   return (
-    <section className="max-w-[900px]" aria-label="내 회고">
+    <section className="max-w-[900px]" aria-label="내 개발 회고">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-20 font-bold">서비스 회고</h2>
+          <h2 className="text-20 font-bold">개발 회고</h2>
           <p className="mt-1 text-13 text-muted">
-            서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 작성한 회고는 나만
-            볼 수 있어요.
+            서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓴 회고는
+            서비스 상세의 제작 회고 탭에 보이고, 비공개 회고는 나만 볼 수
+            있어요.
           </p>
         </div>
         <Button disabled={!services.length || !!opening} onClick={onWrite}>
-          회고 쓰기
+          개발 회고 쓰기
         </Button>
       </div>
       {!services.length && (
         <p className="mb-4 text-13 text-muted">
-          내가 등록한 서비스가 있으면 새 회고를 작성할 수 있어요.
+          내가 등록한 서비스가 있으면 새 개발 회고를 작성할 수 있어요.
         </p>
       )}
       <label className="mb-5 flex max-w-[320px] flex-col gap-2 text-13 font-semibold">
@@ -158,19 +169,21 @@ export function ReflectionsHome({
       )}
       {error ? (
         <div role="alert">
-          <p className="mb-3 text-wine">회고를 불러오지 못했어요. {error}</p>
+          <p className="mb-3 text-wine">
+            개발 회고를 불러오지 못했어요. {error}
+          </p>
           <Button variant="ghost" onClick={() => setRefresh((n) => n + 1)}>
             다시 시도
           </Button>
         </div>
       ) : !data ? (
         <p role="status" className="py-10 text-muted">
-          회고를 불러오고 있어요…
+          개발 회고를 불러오고 있어요…
         </p>
       ) : !data.total ? (
         <EmptyState
           icon="edit"
-          title="아직 작성한 회고가 없어요"
+          title="아직 작성한 개발 회고가 없어요"
           desc="만든 서비스와 함께 나만의 개발 기록을 남겨보세요."
         />
       ) : (
@@ -200,7 +213,8 @@ export function ReflectionsHome({
                 >
                   <span className="text-12 text-muted">
                     {note.serviceName}
-                    {note.serviceId == null && " · 삭제된 서비스"}
+                    {note.serviceId == null && " · 삭제된 서비스"} ·{" "}
+                    {note.visibility === "PUBLIC" ? "공개" : "비공개"}
                   </span>
                   <h3 className="mt-1 text-17 font-bold">
                     {opening === note.id ? "불러오는 중…" : note.title}
@@ -218,7 +232,7 @@ export function ReflectionsHome({
           {data.total > data.size && (
             <nav
               className="mt-6 flex justify-center gap-4"
-              aria-label="회고 페이지"
+              aria-label="개발 회고 페이지"
             >
               <Button
                 variant="ghost"
@@ -248,7 +262,11 @@ export function ReflectionsHome({
           key={editor === "new" ? "new" : editor.id}
           api={api}
           note={editor === "new" ? null : editor}
-          services={services.map(({ id, name }) => ({ id, name }))}
+          services={services.map(({ id, name, team }) => ({
+            id,
+            name,
+            team: !!team,
+          }))}
           onClose={() => setEditor(null)}
           onDone={() => {
             setEditor(null);
@@ -270,7 +288,7 @@ export function ReflectionModal({
 }: {
   api: ReflectionApi;
   note: ReflectionEntry | null;
-  services: { id: string; name: string }[];
+  services: { id: string; name: string; team?: boolean }[];
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -281,6 +299,9 @@ export function ReflectionModal({
   );
   const [title, setTitle] = useState(note?.title ?? "");
   const [body, setBody] = useState(note?.body ?? "");
+  const [visibility, setVisibility] = useState<ReflectionVisibility | "">(
+    note?.visibility ?? "",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [baseNote, setBaseNote] = useState(note);
@@ -291,6 +312,7 @@ export function ReflectionModal({
     editing &&
     (title !== (note?.title ?? "") ||
       body !== (note?.body ?? "") ||
+      visibility !== (note?.visibility ?? "") ||
       serviceId !== (note?.serviceId ?? (note ? "" : (services[0]?.id ?? ""))));
   useEffect(() => {
     if (!dirty) return;
@@ -312,6 +334,7 @@ export function ReflectionModal({
       conflict ||
       !title.trim() ||
       !body.trim() ||
+      !visibility ||
       body.length > POLICY.reflectionBodyMax ||
       (!note && !serviceId)
     )
@@ -321,7 +344,7 @@ export function ReflectionModal({
     try {
       await api.save(
         baseNote,
-        { serviceId: serviceId || null, title, body },
+        { serviceId: serviceId || null, title, body, visibility },
         services.find((s) => s.id === serviceId)?.name ??
           note?.serviceName ??
           "",
@@ -336,7 +359,7 @@ export function ReflectionModal({
           setLatest(await api.get(note.id));
         } catch (reloadError) {
           setError(
-            `최신 회고를 불러오지 못했어요. ${toApiError(reloadError).message}`,
+            `최신 개발 회고를 불러오지 못했어요. ${toApiError(reloadError).message}`,
           );
         }
       }
@@ -350,11 +373,11 @@ export function ReflectionModal({
         {confirm === "discard"
           ? "변경 내용을 저장하지 않고 닫을까요?"
           : confirm === "delete"
-            ? "이 회고를 삭제할까요?"
+            ? "이 개발 회고를 삭제할까요?"
             : editing
               ? note
-                ? "회고 수정"
-                : "회고 쓰기"
+                ? "개발 회고 수정"
+                : "개발 회고 쓰기"
               : note?.title}
       </h3>
       {confirm ? (
@@ -362,7 +385,7 @@ export function ReflectionModal({
           <p>
             {confirm === "discard"
               ? "저장하지 않은 변경 내용은 사라져요."
-              : "삭제한 회고는 복구할 수 없어요."}
+              : "삭제한 개발 회고는 복구할 수 없어요."}
           </p>
           {error && (
             <p className="mt-3 text-wine!" role="alert">
@@ -409,7 +432,8 @@ export function ReflectionModal({
       ) : editing ? (
         <div className="mt-5 flex flex-col gap-5" aria-busy={busy}>
           <p className="text-13! text-muted!">
-            선택한 서비스에 연결되며 나에게만 표시돼요.
+            선택한 서비스에 연결돼요. 공개 여부에 따라 서비스 상세의 제작 회고
+            탭에 보여요.
           </p>
           <label className={`${labelClass} flex-col! items-stretch!`}>
             서비스
@@ -449,6 +473,12 @@ export function ReflectionModal({
             />
           </label>
           <MarkdownEditor value={body} disabled={busy} onChange={setBody} />
+          <VisibilityField
+            value={visibility}
+            onChange={setVisibility}
+            disabled={busy}
+            teamService={!!services.find((s) => s.id === serviceId)?.team}
+          />
           {error && (
             <p className="text-wine!" role="alert">
               저장하지 못했어요. {error}
@@ -456,7 +486,7 @@ export function ReflectionModal({
           )}
           {conflict && (
             <section
-              aria-label="최신 회고 확인"
+              aria-label="최신 개발 회고 확인"
               className="rounded-md border border-border bg-light p-4"
             >
               <p className="text-13!">
@@ -515,6 +545,7 @@ export function ReflectionModal({
                 conflict ||
                 !title.trim() ||
                 !body.trim() ||
+                !visibility ||
                 body.length > POLICY.reflectionBodyMax ||
                 (!note && !serviceId)
               }
@@ -522,16 +553,46 @@ export function ReflectionModal({
                 void save();
               }}
             >
-              {busy ? "저장 중…" : "회고 저장"}
+              {busy ? "저장 중…" : "개발 회고 저장"}
             </Button>
           </div>
         </div>
       ) : (
         <>
-          <p className="mt-1 text-13! text-muted!">
-            {note?.serviceName}
-            {note?.serviceId == null && " · 삭제된 서비스"} · 나만 보기
-          </p>
+          {/* 상단(서비스·날짜·공개 상태)을 누르면 수정으로 들어간다 */}
+          <button
+            type="button"
+            className="mt-2 block w-full rounded-md border border-border bg-light px-4 py-3 text-left hover:border-border-strong"
+            aria-label="개발 회고 수정하기"
+            onClick={() => setEditing(true)}
+          >
+            <span className="block text-13 text-muted">
+              <b className="text-ink">{note?.serviceName}</b>
+              {note?.serviceId == null && " · 삭제된 서비스"} ·{" "}
+              {note?.visibility === "PUBLIC" ? "공개" : "나만 보기"}
+            </span>
+            {note && (
+              <span className="mt-1 flex flex-wrap items-baseline gap-x-3 text-muted">
+                <time
+                  dateTime={note.createdAt}
+                  className="text-17 font-bold text-ink"
+                >
+                  {new Date(note.createdAt).toLocaleDateString("ko-KR", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </time>
+                {note.updatedAt.slice(0, 10) !==
+                  note.createdAt.slice(0, 10) && (
+                  <span className="text-12">
+                    {new Date(note.updatedAt).toLocaleDateString("ko-KR")} 수정
+                  </span>
+                )}
+                <span className="ml-auto text-12">눌러서 수정</span>
+              </span>
+            )}
+          </button>
           <div className="mt-6">
             <MarkdownViewer>{note?.body ?? ""}</MarkdownViewer>
           </div>

@@ -61,7 +61,7 @@ public class SecurityConfig {
 				.requestMatchers("/health", "/health/**", "/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/session", "/api/auth/login/google",
-						"/api/policies/current", "/api/policies/*", "/api/categories", "/api/services/**", "/api/users/search",
+						"/api/policies/current", "/api/policies/*", "/api/categories", "/api/services/**", "/api/users/search", "/api/users/search/service-owner",
 						"/api/teams/**", "/api/collections/**", "/api/community/posts", "/api/community/posts/**",
 						"/api/short-links/*/resolve", "/api/seo/sitemap/counts", "/api/seo/sitemap/*", "/api/notices", "/api/notices/*",
 						"/api/users/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}/{part:teams|services|collections|followers|following|follow-summary}",

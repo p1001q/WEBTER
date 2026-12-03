@@ -41,8 +41,8 @@ function errorText(e: unknown): string {
 }
 
 /**
- * 캠페인 성과(개인 소유 서비스·모음터 제작자 전용). 대시보드와 같은 기간·같은 값 정의를 쓰며
- * 전체 공식 성과에는 더하지 않는다. 모음터 캠페인은 유입·순방문자만 제공한다.
+ * 캠페인 성과(개인 소유 서비스·컬렉션 제작자 전용). 대시보드와 같은 기간·같은 값 정의를 쓰며
+ * 전체 공식 성과에는 더하지 않는다. 컬렉션 캠페인은 유입·순방문자만 제공한다.
  */
 export function CampaignMetricsPanel({ data }: { data: Dashboard }) {
   const collection = data.scope === "COLLECTION" ? data.collection : null;
@@ -122,9 +122,9 @@ export function CampaignMetricsPanel({ data }: { data: Dashboard }) {
       <h3 className="m-0 mb-1 text-16 font-bold">캠페인 성과</h3>
       <p className="m-0 mb-3 text-13 text-muted">
         위에서 고른 기간({from} ~ {to}) 기준이에요. 선택 동의한 세션의 상세
-        분석만으로 계산하므로 전체 공식 성과와 모집단이 달라요. QR은 QR 주소로
-        접속한 수이지 카메라 스캔 수가 아니고, 이용하기 클릭은 외부 서비스 접속
-        성공이 아니에요.
+        분석만으로 계산하므로 전체 공식 성과와 모집단이 달라요. QR 코드는 QR
+        코드 주소로 접속한 수이지 카메라 스캔 수가 아니고, 이용하기 클릭은 외부
+        서비스 접속 성공이 아니에요.
       </p>
       <div className="mb-3 flex flex-wrap gap-3 text-13">
         {data.scope === "SERVICES" && data.targets.length > 1 && (
@@ -193,7 +193,9 @@ export function CampaignMetricsPanel({ data }: { data: Dashboard }) {
                   <th className="py-1.5 pr-3 font-semibold">지표</th>
                   <th className="px-3 py-1.5 text-right font-semibold">전체</th>
                   <th className="px-3 py-1.5 text-right font-semibold">링크</th>
-                  <th className="px-3 py-1.5 text-right font-semibold">QR</th>
+                  <th className="px-3 py-1.5 text-right font-semibold">
+                    QR 코드
+                  </th>
                 </tr>
               </thead>
               <tbody>

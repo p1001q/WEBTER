@@ -43,7 +43,7 @@ class ReportEntitiesTests extends DomainFixtureTest {
 			.authorKind(AuthorKind.MEMBER)
 			.content("신고될 리뷰")
 			.build());
-		review.writeReply(owner, "제작자 답글");
+		review.writeReply(owner, "제작자 답변");
 		ServiceComment comment = commentRepository
 			.save(ServiceComment.builder().webService(service).author(owner).content("신고될 댓글").build());
 		flushAndClear();

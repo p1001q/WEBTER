@@ -66,11 +66,11 @@ public class AnalyticsController {
 		return ApiResponse.ok(Map.of("accepted", result.accepted(), "enabled", ingest.enabled(), "status", result.status()));
 	}
 
-	/** 모음터에서 포함 서비스 상세로 이동한 횟수 기록(공식 기본 집계). */
+	/** 컬렉션에서 포함 서비스 상세로 이동한 횟수 기록(공식 기본 집계). */
 	@PostMapping("/api/collections/{id}/service-clicks")
 	@Operation(operationId = "Analytics_serviceClick",
-		summary = "모음터 서비스 이동 기록",
-		description = "로그인 없이 호출할 수 있다. 모음터에 포함된 서비스 상세로 이동한 공식 클릭을 기록한다. serviceId를 본문에 전달한다.")
+		summary = "컬렉션 서비스 이동 기록",
+		description = "로그인 없이 호출할 수 있다. 컬렉션에 포함된 서비스 상세로 이동한 공식 클릭을 기록한다. serviceId를 본문에 전달한다.")
 	public ApiResponse<Void> serviceClick(@PathVariable long id, @RequestBody ServiceClick body,
 			@AuthenticationPrincipal SessionPrincipal principal, HttpServletRequest request) {
 		if (principal instanceof SessionPrincipal.PendingSignup || body == null || body.serviceId() == null) {

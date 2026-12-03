@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>보존: 본계정(회원·Google 연결·동의·관심 카테고리·권한), 카테고리·약관, Flyway 이력, URL 검사 캐시,
  * 시연 이미지가 아닌 업로드 기록(참조가 끊긴 파일은 기존 정리 작업이 처리한다).
- * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·팀·모음터·회고·초안·사용 횟수.
+ * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·팀·컬렉션·회고·초안·사용 횟수.
  */
 @Slf4j
 @Component
@@ -70,7 +70,7 @@ class DemoSeeder {
 		var owner = jdbc.sql("SELECT role, account_status FROM users WHERE user_id = :id").param("id", me)
 			.query((rs, i) -> rs.getString(1) + "/" + rs.getString(2)).single();
 		if (!"ADMIN/ACTIVE".equals(owner)) {
-			throw new IllegalStateException("본계정이 운영자(ADMIN)·정상(ACTIVE) 상태가 아닙니다: " + owner);
+			throw new IllegalStateException("본계정이 운영진(ADMIN)·정상(ACTIVE) 상태가 아닙니다: " + owner);
 		}
 		Set<String> names = new LinkedHashSet<>();
 		plan.members.forEach(m -> addImage(names, m.avatar));
@@ -371,7 +371,7 @@ class DemoSeeder {
 					""").update();
 		}
 
-		// ---------- 모음터 ----------
+		// ---------- 컬렉션 ----------
 
 		private void insertCollections() {
 			long mine = collection("내 추천 모음", null, "추천 서비스를 분류해 모았어요", "PUBLIC", 30, DemoPlan.ME);
@@ -402,7 +402,7 @@ class DemoSeeder {
 					VALUES (:user, :team, :title, :summary, :description, :visibility,
 					  CAST(:published AS timestamptz), :creator, :at, :at) RETURNING collection_id
 					""").param("user", team ? null : user(ownerKey)).param("team", team ? teamIds.get(teamName) : null)
-				.param("title", title).param("summary", summary).param("description", "## " + title + "\n[시연] 모음터")
+				.param("title", title).param("summary", summary).param("description", "## " + title + "\n[시연] 컬렉션")
 				.param("visibility", visibility).param("creator", user(ownerKey)).param("at", ts(days))
 				.param("published", "PUBLIC".equals(visibility) ? ts(days) : null)
 				.query(Long.class).single();
@@ -463,7 +463,7 @@ class DemoSeeder {
 				requireJoined(r.author, r.days, "리뷰");
 			}
 			if (r.replyAuthor != null) {
-				requireJoined(r.replyAuthor, r.replyDays, "제작자 답글");
+				requireJoined(r.replyAuthor, r.replyDays, "제작자 답변");
 			}
 			if (!guest && !reviewed.computeIfAbsent(s.key, k -> new HashSet<>()).add(r.author)) {
 				throw new IllegalStateException("같은 회원의 리뷰가 두 개입니다: " + r.key);
@@ -672,9 +672,9 @@ class DemoSeeder {
 		private void insertReflection(DemoPlan.Reflection r) {
 			boolean deleted = r.service().startsWith("#");
 			jdbc.sql("""
-					INSERT INTO user_reflections(reflection_id, user_id, service_id, service_name, title, body, revision,
+					INSERT INTO user_reflections(reflection_id, user_id, service_id, service_name, title, body, is_public, revision,
 					  created_at, updated_at)
-					VALUES (:id, :me, :service, :name, :title, :body, :revision, :at, :at)
+					VALUES (:id, :me, :service, :name, :title, :body, false, :revision, :at, :at)
 					""").param("id", UUID.randomUUID()).param("me", me)
 				.param("service", deleted ? null : service(r.service()))
 				.param("name", deleted ? r.service().substring(1) : specs.get(r.service()).name)

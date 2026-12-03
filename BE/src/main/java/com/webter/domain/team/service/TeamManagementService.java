@@ -142,7 +142,7 @@ public class TeamManagementService {
 		return ts == null ? null : ts.toInstant();
 	}
 
-	/** 팀 프로필. 제재된 팀은 구성원·운영자가 아니면 이름·아이디·이미지·소개·연락 정보를 가려서 준다. */
+	/** 팀 프로필. 제재된 팀은 구성원·운영진가 아니면 이름·아이디·이미지·소개·연락 정보를 가려서 준다. */
 	@Transactional(readOnly = true)
 	public TeamDetail detail(long teamId, UUID viewerId, boolean admin) {
 		Row t = row(teamId);
@@ -366,7 +366,7 @@ public class TeamManagementService {
 		return detail(teamId, userId, false);
 	}
 
-	/** 팀과 소유 서비스·모음터·소속·초대를 삭제한다. 확인용 공개 아이디가 맞아야 하고 구성원 전체에 알린다. */
+	/** 팀과 소유 서비스·컬렉션·소속·초대를 삭제한다. 확인용 공개 아이디가 맞아야 하고 구성원 전체에 알린다. */
 	@Transactional
 	public void delete(long teamId, UUID userId, String confirm) {
 		access.requireOwner(teamId, userId);
@@ -380,7 +380,7 @@ public class TeamManagementService {
 				notifier.deleted(memberId, userId, teamId, t.name());
 			}
 		}
-		// 서비스·모음터·소속·초대·가입 코드는 DB의 삭제 연쇄로 함께 지워지고, 다른 모음터가 참조한 서비스 연결도 사라진다
+		// 서비스·컬렉션·소속·초대·가입 코드는 DB의 삭제 연쇄로 함께 지워지고, 다른 컬렉션이 참조한 서비스 연결도 사라진다
 		jdbc.sql("DELETE FROM teams WHERE team_id = :t").param("t", teamId).update();
 	}
 
@@ -444,7 +444,7 @@ public class TeamManagementService {
 			.param("t", teamId)
 			.param("u", targetUserId)
 			.update();
-		// 소유자·관리자가 되면 자기 팀 모음터 저장은 금지된다(정책 P1-Q068 표)
+		// 소유자·관리자가 되면 자기 팀 컬렉션 저장은 금지된다(정책 P1-Q068 표)
 		reactionCleanup.collectionSaves(teamId, targetUserId);
 		if (!targetUserId.equals(actorId)) {
 			notifier.roleChanged(targetUserId, actorId, teamId, row(teamId).name(), newRole);

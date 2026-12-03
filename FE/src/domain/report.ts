@@ -1,11 +1,11 @@
 export const REPORT_TARGET_LABELS = {
   SERVICE: "서비스",
   REVIEW: "리뷰",
-  REVIEW_REPLY: "제작자 답글",
+  REVIEW_REPLY: "제작자 답변",
   COMMENT: "댓글",
   PROFILE: "프로필",
   TEAM: "팀",
-  COLLECTION: "모음터",
+  COLLECTION: "컬렉션",
   COMMUNITY_POST: "소통터 게시글",
   COMMUNITY_OPINION: "소통터 의견",
   POST_SERVICE: "관련 서비스 첨부",
@@ -81,7 +81,7 @@ export const REPORT_REASONS: Record<ReportTargetType, readonly ReportReason[]> =
     ],
     COMMUNITY_POST: contentReasons,
     COMMUNITY_OPINION: contentReasons,
-    // 관련 서비스 첨부는 모음터와 같은 사유를 쓴다(서버 ReportReason 과 같다)
+    // 관련 서비스 첨부는 컬렉션과 같은 사유를 쓴다(서버 ReportReason 과 같다)
     POST_SERVICE: [
       "SPAM_ADVERTISING",
       "ABUSE",

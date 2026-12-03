@@ -9,8 +9,8 @@ import { CAT, OPTL } from "@/domain/options";
 import { useOwnImpressionRef } from "@/components/analytics/useOwnAnalytics";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
+import { ServiceCardImage } from "./ServiceCardImage";
 import { ServiceReactions } from "./ServiceReactions";
-import { ServiceThumb } from "./ServiceThumb";
 import { StatusBadge } from "./StatusBadge";
 
 export interface ServiceItemProps {
@@ -27,10 +27,6 @@ const PRICE_COLOR: Record<Price, string> = {
   partial: "text-price-partial",
   paid: "text-price-paid",
 };
-
-// 카드에 마우스를 올리거나 포커스가 들어오면(또는 hover 지정) 나타나는 요소
-const reveal =
-  "group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-data-[hover]/card:translate-y-0 group-data-[hover]/card:opacity-100";
 
 interface ServiceCardProps extends ServiceItemProps {
   /** 서비스 이름의 제목 수준. 앞에 h2 가 없는 화면(h1 바로 아래)에서는 h2 로 둔다 */
@@ -54,103 +50,85 @@ export function ServiceCard({
   const agg = wt.agg(s);
   const down = s.use === "stop";
   const c = CAT[s.cats[0]];
+  // 1~3위는 숫자 배지 대신 카드 테두리로 보이고, 화면 읽기 프로그램에는 순위를 읽어 준다
+  const top = rank != null && rank >= 1 && rank <= 3;
   return (
     <article
       ref={impressionRef}
-      className="group/card relative flex min-w-0 flex-col overflow-hidden rounded-sm bg-card shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-1.5 hover:shadow-hover data-[hover]:shadow-hover"
+      className={cx(
+        "group/card relative flex min-w-0 flex-col overflow-hidden rounded-sm bg-card shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-1.5 hover:shadow-hover data-[hover]:shadow-hover",
+        top && "rank-frame",
+      )}
       data-hover={hover ? "" : undefined}
+      data-rank={top ? rank : undefined}
       data-sid={s.id}
     >
-      <RouteLink
-        inert={previewOnly}
-        to="detail"
-        params={{ id: s.id }}
-        className="order-2 flex flex-1 flex-col text-inherit focus-visible:outline-offset-[-2px]"
-      >
-        <div className="flex flex-1 flex-col gap-1.5 px-4 pt-4 pb-3.5">
-          <div className="flex min-w-0 items-center gap-2 text-12 text-muted">
-            <span>
-              {c.label}
-              {s.cats.length > 1 && ` 외 ${s.cats.length - 1}`}
-            </span>
-            {down && <StatusBadge kind="stop" />}
-            <span
-              className={cx(
-                PRICE_COLOR[s.price],
-                "ml-auto font-semibold opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-data-[hover]/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden",
-              )}
-            >
-              {OPTL.price[s.price]}
-            </span>
-          </div>
-          <Heading
-            className="m-0 truncate text-16 leading-[1.35] font-bold tracking-[-0.01em]"
-            title={s.name}
-          >
-            {s.name}
-          </Heading>
-          <p className="m-0 line-clamp-2 min-h-[2.9em] text-14 leading-[1.45] text-text-2 @max-[560px]/app:text-16">
-            {s.tagline}
-          </p>
-        </div>
-      </RouteLink>
-      <div className="relative order-1 block" inert={previewOnly}>
+      <div className="order-2 flex flex-1 flex-col">
         <RouteLink
+          inert={previewOnly}
           to="detail"
           params={{ id: s.id }}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="block"
+          className="flex flex-1 flex-col text-inherit focus-visible:outline-offset-[-2px]"
         >
-          <ServiceThumb s={s} className={down ? "opacity-70" : undefined} />
+          <div className="flex flex-1 flex-col gap-1.5 px-4 pt-4 pb-3.5">
+            <div className="flex min-w-0 items-center gap-2 text-12 text-muted">
+              <span>
+                {c.label}
+                {s.cats.length > 1 && ` 외 ${s.cats.length - 1}`}
+              </span>
+              {down && <StatusBadge kind="stop" />}
+              <span
+                className={cx(
+                  PRICE_COLOR[s.price],
+                  "ml-auto font-semibold opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-data-[hover]/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden",
+                )}
+              >
+                {OPTL.price[s.price]}
+              </span>
+            </div>
+            <Heading
+              className="m-0 truncate text-16 leading-[1.35] font-bold tracking-[-0.01em]"
+              title={s.name}
+            >
+              {s.name}
+            </Heading>
+            <p className="m-0 line-clamp-2 min-h-[2.9em] text-14 leading-[1.45] text-text-2 @max-[560px]/app:text-16">
+              {s.tagline}
+            </p>
+          </div>
         </RouteLink>
-        <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5">
-          <GradeBadge
-            grade={agg.grade}
-            count={agg.total}
-            size="lg"
-            className={cx(
-              "-translate-y-1 opacity-0 transition-[opacity,translate] duration-[180ms] @max-[560px]/app:opacity-100 [@media(hover:none)]:opacity-100",
-              reveal,
-            )}
+        <div className="flex justify-end px-4 pb-3.5" inert={previewOnly}>
+          <button
+            type="button"
+            className="inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 bg-launch-bg px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 hover:bg-navy disabled:cursor-not-allowed disabled:bg-[#8d8d8d]"
+            disabled={down}
+            aria-label={`${s.name} 이용하기 (새 탭)`}
+            title={down ? "지금은 이용할 수 없어요" : undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              wt.launch(s, "card");
+            }}
+          >
+            이용하기 <Icon name="external" size={13} stroke={2} />
+          </button>
+        </div>
+      </div>
+      <ServiceCardImage s={s} down={down} inert={previewOnly} />
+      <div className="order-3 flex min-h-11 items-center gap-1 border-t border-light px-4 py-2 text-[12.5px]">
+        {/* 미리보기 카드에서도 footerStart(임시 저장 버튼 등)는 눌러야 하므로 inert 로 막지 않는다 */}
+        {footerStart}
+        <div
+          className="flex min-w-0 flex-1 items-center gap-1"
+          inert={previewOnly}
+        >
+          {top && <span className="sr-only">{rank}위</span>}
+          <GradeBadge grade={agg.grade} count={agg.total} size="lg" />
+          <ServiceReactions
+            s={s}
+            confirmUnsave={confirmUnsave}
+            className="-mr-1.5 ml-auto"
           />
         </div>
-        <button
-          className={cx(
-            "absolute right-2.5 bottom-2.5 inline-flex h-ctl-sm translate-y-1 items-center gap-1 rounded-pill border-0 bg-launch-bg px-3 text-[12.5px] font-semibold text-white opacity-0 transition-[opacity,translate] duration-[180ms] hover:bg-navy disabled:cursor-not-allowed disabled:bg-[#8d8d8d] @max-[560px]/app:hidden [@media(hover:none)]:hidden",
-            reveal,
-          )}
-          disabled={down}
-          aria-label={`${s.name} 이용하기 (새 탭)`}
-          title={down ? "지금은 이용할 수 없어요" : undefined}
-          onClick={(e) => {
-            e.stopPropagation();
-            wt.launch(s, "card");
-          }}
-        >
-          이용하기 <Icon name="external" size={13} stroke={2} />
-        </button>
-      </div>
-      <div
-        className="order-3 flex min-h-11 items-center gap-1 border-t border-light px-4 py-2 text-[12.5px]"
-        inert={previewOnly}
-      >
-        {footerStart}
-        {rank != null && (
-          <span
-            className={cx(
-              "inline-grid h-[26px] shrink-0 place-items-center rounded-sm px-1.5 text-12 font-bold tabular-nums",
-              rank <= 3 ? "bg-butter text-ink" : "bg-light text-ink",
-            )}
-          >
-            {rank}위
-          </span>
-        )}
-        <ServiceReactions
-          s={s}
-          confirmUnsave={confirmUnsave}
-          className="-mr-1.5 ml-auto"
-        />
       </div>
     </article>
   );

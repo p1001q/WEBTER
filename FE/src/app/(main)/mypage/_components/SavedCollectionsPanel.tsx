@@ -12,8 +12,8 @@ import { useWt } from "@/providers/context";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
 
 /**
- * 내가 저장한 모음터(정책 P1-Q064). 저장한 서비스와 따로 보이고 폴더에는 넣지 않는다.
- * 비공개·운영 숨김이 된 모음터는 접근이 제한돼 저장 해제만 할 수 있으며, 다시 공개되면 그대로 보인다.
+ * 내가 저장한 컬렉션(정책 P1-Q064). 저장한 서비스와 따로 보이고 폴더에는 넣지 않는다.
+ * 비공개·운영 숨김이 된 컬렉션은 접근이 제한돼 저장 해제만 할 수 있으며, 다시 공개되면 그대로 보인다.
  */
 export function SavedCollectionsPanel() {
   const wt = useWt();
@@ -41,7 +41,7 @@ export function SavedCollectionsPanel() {
                   <CollectionCard c={s.summary} />
                 ) : (
                   <Note tone="butter" className="h-full flex-col items-start">
-                    지금은 볼 수 없는 모음터예요. 다시 공개되면 그대로 보여요.
+                    지금은 볼 수 없는 컬렉션이에요. 다시 공개되면 그대로 보여요.
                   </Note>
                 )}
                 <MiniButton className="self-end" onClick={() => unsave(s.id)}>
@@ -52,9 +52,9 @@ export function SavedCollectionsPanel() {
           </ul>
         ) : (
           <EmptyState
-            title="저장한 모음터가 없어요"
-            desc="마음에 드는 공개 모음터를 저장해 두고 다시 찾아보세요."
-            action="모음터 둘러보기"
+            title="저장한 컬렉션이 없어요"
+            desc="마음에 드는 공개 컬렉션을 저장해 두고 다시 찾아보세요."
+            action="컬렉션 둘러보기"
             onAction={() => wt.go("collections")}
             icon="bookmark"
           />

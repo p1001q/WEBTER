@@ -165,20 +165,20 @@ export function Header() {
                   </button>
                   <div className={popSep} />
                   {item("user", "마이페이지", () => wt.go("mypage"))}
-                  {item("eye", "프로필 보기", () =>
-                    wt.go("profile", { id: me.id }),
-                  )}
-                  {item("settings", "프로필 수정", () =>
-                    wt.go("mypage", { tab: "settings" }),
-                  )}
-                  {item("grid", "서비스 관리", () => wt.go("manage"))}
-                  {item("grid", "내 모음터", () => wt.go("collectionsMine"))}
                   {item(
                     "user",
-                    "내 팀",
+                    "팀페이지",
                     () => wt.go("teams"),
                     wt.myTeams.length || undefined,
                   )}
+                  {item("eye", "프로필 보기", () =>
+                    wt.go("profile", { id: me.id }),
+                  )}
+                  {item("settings", "프로필 설정", () =>
+                    wt.go("mypage", { tab: "settings" }),
+                  )}
+                  {item("grid", "서비스 관리", () => wt.go("manage"))}
+                  {item("grid", "내 컬렉션", () => wt.go("collectionsMine"))}
                   {item(
                     "bookmark",
                     "저장한 서비스",
@@ -186,7 +186,6 @@ export function Header() {
                     wt.saves.size,
                   )}
                   {item("info", "1:1 문의", () => wt.go("support"))}
-                  {item("alert", "제재·이의 제기", () => wt.go("sanction"))}
                   <div className={popSep} />
                   {item("logout", "로그아웃", () => {
                     wt.logout();

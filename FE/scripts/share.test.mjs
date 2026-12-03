@@ -88,7 +88,7 @@ test("팀 미리보기: 정상 팀은 이름·소개·로고, 제재는 기본 n
   assert.equal((await fetchPublicTeam("../x")).state, "missing");
 });
 
-test("모음터 미리보기: 공개·정상만 노출하고 조회자별 항목은 비운다", async () => {
+test("컬렉션 미리보기: 공개·정상만 노출하고 조회자별 항목은 비운다", async () => {
   const base = {
     id: "5",
     title: "내 모음",

@@ -3,14 +3,11 @@
 import { Fragment } from "react";
 import type { Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
-import { MainNav } from "@/components/layout/MainNav";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { NoServices } from "@/components/service/NoServices";
 import { ServiceList } from "@/components/service/ServiceList";
-import { Icon } from "@/components/ui/Icon";
 import { HomeCollections } from "./HomeCollections";
-import { RouteLink } from "@/components/ui/RouteLink";
-import { CAT } from "@/domain/options";
+import { HomeHero } from "./HomeHero";
 import { DISPLAY, POLICY } from "@/domain/policy";
 import { scoreOf } from "@/domain/score";
 import type { RouteName } from "@/lib/routes";
@@ -24,7 +21,7 @@ interface Section {
   rank?: boolean;
 }
 
-/** 홈: 소개, 트렌딩, 관심 카테고리 안내, 인기·최신 미리보기 */
+/** 홈: 소개, 급상승, 관심 카테고리 안내, 인기·최신 미리보기 */
 export function HomeScreen() {
   const wt = useWt();
   const live = wt.publicServices.filter((s) => s.use === "live");
@@ -68,7 +65,6 @@ export function HomeScreen() {
   };
   return (
     <>
-      <MainNav />
       <div className="page-wrap">
         <section className="pt-8 pb-0 text-left">
           <h1 className="m-0 text-[32px] leading-[1.2] font-extrabold tracking-[-0.035em] text-balance @max-[560px]/app:text-[25px]">
@@ -77,14 +73,8 @@ export function HomeScreen() {
           <p className="mt-2 text-16 text-pretty text-muted @max-[560px]/app:text-15">
             찾던 웹도, 몰랐던 웹도 이곳에서! 설치 없이 버튼 하나로 만나봐요
           </p>
-          <RouteLink
-            to="random"
-            className="mt-4 inline-flex h-ctl-sm items-center gap-1.5 rounded-pill border border-border bg-card px-3.5 text-13 font-semibold text-ink hover:border-border-strong"
-          >
-            <Icon name="spark" size={14} />
-            랜덤 발견
-          </RouteLink>
         </section>
+        {live.length > 0 && <HomeHero />}
         {live.length === 0 ? (
           <section className="mt-10">
             <NoServices />
@@ -106,23 +96,6 @@ export function HomeScreen() {
                     rankStart={sec.rank ? 1 : undefined}
                   />
                 </section>
-                {k === "trending" && interests.length > 0 && (
-                  <div className="mt-5 flex flex-wrap items-center gap-2 text-13 text-text-3">
-                    <Icon name="spark" size={14} />
-                    관심 카테고리:{" "}
-                    <b className="font-bold text-ink">
-                      {interests.map((c) => CAT[c].label).join(", ")}
-                    </b>{" "}
-                    — 트렌딩·인기에서 먼저 보여 드려요
-                    <RouteLink
-                      to="mypage"
-                      params={{ tab: "settings" }}
-                      className="font-bold text-navy underline underline-offset-[3px]"
-                    >
-                      변경
-                    </RouteLink>
-                  </div>
-                )}
               </Fragment>
             );
           })

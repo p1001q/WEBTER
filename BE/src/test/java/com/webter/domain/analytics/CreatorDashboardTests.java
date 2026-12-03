@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// 개인 제작자 분석 대시보드·PDF·CSV(P1-4): 대상 범위·권한, 비교 기간·상태 구분, 통합 지표, 모음터 경유 성과, 버전 전후, 내보내기 보안.
+// 개인 성과 분석 대시보드·PDF·CSV(P1-4): 대상 범위·권한, 비교 기간·상태 구분, 통합 지표, 컬렉션 경유 성과, 버전 전후, 내보내기 보안.
 @TestPropertySource(properties = { "app.analytics.enabled=true", "app.analytics.report-min-interval-ms=0" })
 class CreatorDashboardTests extends DomainFixtureTest {
 
@@ -118,11 +118,11 @@ class CreatorDashboardTests extends DomainFixtureTest {
 		// 서비스 전체 선택은 개인 소유만 포함한다
 		dash(owner, "").andExpect(status().isOk()).andExpect(jsonPath("$.data.targets.length()").value(1))
 			.andExpect(jsonPath("$.data.targets[0].id").value(mine));
-		// 팀 소유 서비스·모음터는 소유자·팀원이어도 상세 분석을 열 수 없다(보류)
+		// 팀 소유 서비스·컬렉션은 소유자·팀원이어도 상세 분석을 열 수 없다(보류)
 		dash(owner, "serviceIds=" + teamSvc).andExpect(status().isForbidden());
 		dash(member, "serviceIds=" + teamSvc).andExpect(status().isForbidden());
 		dash(owner, "scope=collection&collectionId=" + teamCol).andExpect(status().isForbidden());
-		// 남의 서비스·모음터는 존재하지 않는 것과 같다
+		// 남의 서비스·컬렉션은 존재하지 않는 것과 같다
 		dash(stranger, "serviceIds=" + mine).andExpect(status().isNotFound());
 		dash(stranger, "serviceIds=" + mine + "," + mine).andExpect(status().isNotFound());
 		dash(stranger, "scope=collection&collectionId=" + col).andExpect(status().isNotFound());
@@ -264,7 +264,7 @@ class CreatorDashboardTests extends DomainFixtureTest {
 		jdbc.update("insert into collection_service_clicks (collection_id, service_id, actor_key, counted, created_at) values (?, ?, 'ip:x', false, ?)", col,
 				theirs, clickAt);
 		jdbc.update("insert into collection_likes (collection_id, user_id, created_at) values (?, ?, ?)", col, other.getId(), clickAt);
-		// 타인 서비스의 전체 조회·방문 성과(이 모음터를 경유하지 않은 것)는 응답에 나타나지 않는다
+		// 타인 서비스의 전체 조회·방문 성과(이 컬렉션을 경유하지 않은 것)는 응답에 나타나지 않는다
 		officialRow(theirs, "VIEW", at(today.minusDays(1), 10), true);
 		String body = dash(owner, "scope=collection&collectionId=" + col + "&" + range(today.minusDays(6), today))
 			.andExpect(status().isOk())
@@ -280,7 +280,7 @@ class CreatorDashboardTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.collection.items[0].viaClicks").value(3))
 			.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(body).doesNotContain("\"views\"");
-		// 다른 회원은 이 모음터의 통계를 볼 수 없다
+		// 다른 회원은 이 컬렉션의 통계를 볼 수 없다
 		dash(other, "scope=collection&collectionId=" + col).andExpect(status().isNotFound());
 	}
 
@@ -391,7 +391,7 @@ class CreatorDashboardTests extends DomainFixtureTest {
 		for (int p = 1; p <= reader.getNumberOfPages(); p++) {
 			text.append(extractor.getTextFromPage(p)).append('\n');
 		}
-		assertThat(text.toString()).contains("WEBTER 제작자 분석 리포트").contains("한글서비스").contains("직전 기간 비교")
+		assertThat(text.toString()).contains("WEBTER 성과 분석 리포트").contains("한글서비스").contains("직전 기간 비교")
 			.contains("일별 추이").contains("유입 경로").contains("카드 직접 이용 vs 상세 경유").contains("지표 정의와 유의사항")
 			.contains("외부 서비스에 실제 접속");
 		// 글꼴 포함 확인

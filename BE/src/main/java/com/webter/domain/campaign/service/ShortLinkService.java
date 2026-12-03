@@ -17,9 +17,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 단축 URL(WEBTER 내부 주소만). 코드는 불변 대상 ID에 묶인 무작위 값이고, 리다이렉트 경로는 저장하지 않고
+ * 단축 링크(WEBTER 내부 주소만). 코드는 불변 대상 ID에 묶인 무작위 값이고, 리다이렉트 경로는 저장하지 않고
  * 서버가 대상 종류·ID로 만든다(요청이 넘긴 주소·경로를 사용하지 않으므로 Open Redirect·SSRF가 생기지 않는다).
- * 비공개·삭제·제재 자산은 우회하지 않으며, 캠페인 링크·QR은 캠페인·QR 상태까지 서버가 매번 다시 확인한다.
+ * 비공개·삭제·제재 자산은 우회하지 않으며, 캠페인 링크·QR 코드는 캠페인·QR 코드 상태까지 서버가 매번 다시 확인한다.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,7 +42,7 @@ public class ShortLinkService {
 		return sb.toString();
 	}
 
-	/** 캠페인 링크·QR 행을 만든다(캠페인 생성 트랜잭션 안에서 호출). 만든 코드를 돌려준다. */
+	/** 캠페인 링크·QR 코드 행을 만든다(캠페인 생성 트랜잭션 안에서 호출). 만든 코드를 돌려준다. */
 	String insertCampaignLink(long campaignId, String kind) {
 		for (int attempt = 0; attempt < 8; attempt++) {
 			String code = newCode();
@@ -58,7 +58,7 @@ public class ShortLinkService {
 		throw new BusinessException(CommonErrorCode.INTERNAL_SERVER_ERROR);
 	}
 
-	/** 공개 중인 서비스·모음터·개인·팀의 기본 단축 링크를 발급한다. 같은 대상은 항상 같은 코드(멱등). */
+	/** 공개 중인 서비스·컬렉션·개인·팀의 기본 단축 링크를 발급한다. 같은 대상은 항상 같은 코드(멱등). */
 	@Transactional
 	public ShortLinkView createDefault(String targetType, String targetId) {
 		Type type = targets.parse(targetType).orElseThrow(() -> new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE));
@@ -93,7 +93,7 @@ public class ShortLinkService {
 	}
 
 	/**
-	 * 코드를 해석한다. status: OK(path 있음), ENDED 종료된 캠페인, INACTIVE 비활성, EXPIRED 만료된 QR,
+	 * 코드를 해석한다. status: OK(path 있음), ENDED 종료된 캠페인, INACTIVE 비활성, EXPIRED 만료된 QR 코드,
 	 * UNAVAILABLE 없음·비공개·삭제·제재·운영 비활성(원인을 구분해 알리지 않는다).
 	 */
 	@Transactional(readOnly = true)
@@ -129,7 +129,7 @@ public class ShortLinkService {
 			type = row.serviceId() != null ? Type.SERVICE : Type.COLLECTION;
 			id = Long.toString(row.serviceId() != null ? row.serviceId() : row.collectionId());
 		}
-		// 비공개·삭제·제재 자산은 어떤 단축 주소로도 열리지 않는다
+		// 비공개·삭제·제재 자산은 어떤 단축 링크로도 열리지 않는다
 		if (!targets.isPublic(type, id)) {
 			return unavailable();
 		}

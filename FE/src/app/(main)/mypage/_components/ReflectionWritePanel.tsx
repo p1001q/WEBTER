@@ -1,29 +1,173 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { reflectionApi } from "@/api/real/reflectionApi";
+import { useEffect, useMemo, useState } from "react";
+import {
+  reflectionApi,
+  type ReflectionVisibility,
+} from "@/api/real/reflectionApi";
+import type { Service } from "@/api/types";
 import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
+import { ServiceMiniCard } from "@/components/service/ServiceMiniCard";
 import { inputClass, labelClass, selectClass } from "@/components/ui/field";
+import {
+  clearDraft,
+  draftTimeText,
+  readDraft,
+  writeDraft,
+} from "@/lib/localDraft";
+
+interface DraftData {
+  serviceId: string;
+  title: string;
+  body: string;
+  visibility: ReflectionVisibility | "";
+}
+
+/** 공개 여부 선택. 기본값 없이 작성 때마다 직접 고른다 */
+export function VisibilityField({
+  value,
+  onChange,
+  disabled,
+  teamService,
+}: {
+  value: ReflectionVisibility | "";
+  onChange: (v: ReflectionVisibility) => void;
+  disabled?: boolean;
+  teamService?: boolean;
+}) {
+  const options: [ReflectionVisibility, string, string][] = [
+    [
+      "PUBLIC",
+      "공개",
+      "서비스 상세의 ‘제작 회고’ 탭에서 누구나 읽을 수 있어요.",
+    ],
+    [
+      "PRIVATE",
+      "비공개",
+      teamService
+        ? "작성자와 팀 소유자·관리자만 볼 수 있어요."
+        : "나만 볼 수 있어요.",
+    ],
+  ];
+  return (
+    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
+      <legend className={`${labelClass} mb-2`}>공개 여부</legend>
+      <div className="grid grid-cols-2 gap-2 @max-[560px]/app:grid-cols-1">
+        {options.map(([v, label, desc]) => (
+          <label
+            key={v}
+            className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-card p-3 has-[:checked]:border-ink has-[:checked]:bg-light"
+          >
+            <input
+              type="radio"
+              name="reflection-visibility"
+              className="mt-1"
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
+            <span>
+              <b className="block text-14">{label}</b>
+              <span className="text-12 text-muted">{desc}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {!value && (
+        <p className="mt-1.5 mb-0 text-12 text-muted">
+          저장하기 전에 공개 여부를 골라 주세요.
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
 export function ReflectionWritePanel({
   userId,
   services,
+  initialServiceId,
   onSaved,
 }: {
   userId: string;
-  services: { id: string; name: string }[];
+  services: Service[];
+  /** 서비스 상세에서 넘어온 경우 미리 선택할 서비스 */
+  initialServiceId?: string;
   onSaved: () => void;
 }) {
   const [api] = useState(() => reflectionApi(userId));
-  const [serviceId, setService] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const draftKey = `webter:reflection-draft:${userId}`;
+  const preselect =
+    initialServiceId && services.some((s) => s.id === initialServiceId)
+      ? initialServiceId
+      : "";
+  // 이 브라우저에 임시저장한 글이 있으면 처음부터 이어 쓸 수 있게 채운다(서비스 상세에서 다른 서비스를 골라 온 경우는 불러오기 버튼으로 둔다)
+  const [start] = useState(() => {
+    const stored =
+      typeof window === "undefined" ? null : readDraft<DraftData>(draftKey);
+    const auto =
+      !!stored && (!preselect || stored.data.serviceId === preselect);
+    const d = auto ? stored.data : null;
+    const keep =
+      d && services.some((s) => s.id === d.serviceId) ? d.serviceId : "";
+    return { stored, auto, d, service: preselect || keep };
+  });
+  const [serviceId, setService] = useState(start.service);
+  const [title, setTitle] = useState(start.d?.title ?? "");
+  const [body, setBody] = useState(start.d?.body ?? "");
+  const [visibility, setVisibility] = useState<ReflectionVisibility | "">(
+    start.d?.visibility ?? "",
+  );
+  const [editorKey, setEditorKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const dirty = !!title || !!body;
+  const [draft, setDraft] = useState<{
+    savedAt: string;
+    data: DraftData;
+  } | null>(start.stored);
+  const [draftNote, setDraftNote] = useState<
+    { kind: "saved"; at: string } | { kind: "failed" } | null
+  >(
+    start.auto && start.stored
+      ? { kind: "saved", at: start.stored.savedAt }
+      : null,
+  );
+  const [saved, setSaved] = useState(
+    start.d
+      ? JSON.stringify({
+          serviceId: start.service,
+          title: start.d.title,
+          body: start.d.body,
+          visibility: start.d.visibility,
+        })
+      : "",
+  );
+  const snapshot = JSON.stringify({ serviceId, title, body, visibility });
+  const dirty = (!!title || !!body) && snapshot !== saved;
+  const selected = useMemo(
+    () => services.find((s) => s.id === serviceId),
+    [services, serviceId],
+  );
+
+  const apply = (data: DraftData) => {
+    const keep = services.some((s) => s.id === data.serviceId)
+      ? data.serviceId
+      : "";
+    setService(preselect || keep);
+    setTitle(data.title);
+    setBody(data.body);
+    setVisibility(data.visibility);
+    setEditorKey((n) => n + 1);
+    setSaved(
+      JSON.stringify({
+        serviceId: preselect || keep,
+        title: data.title,
+        body: data.body,
+        visibility: data.visibility,
+      }),
+    );
+  };
   useEffect(() => {
     if (!dirty) return;
     const leave = (event: BeforeUnloadEvent) => {
@@ -33,34 +177,91 @@ export function ReflectionWritePanel({
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
+
+  const saveDraft = () => {
+    const at = writeDraft<DraftData>(draftKey, {
+      serviceId,
+      title,
+      body,
+      visibility,
+    });
+    if (at) {
+      setDraft({ savedAt: at, data: { serviceId, title, body, visibility } });
+      setDraftNote({ kind: "saved", at });
+      setSaved(snapshot);
+    } else {
+      setDraftNote({ kind: "failed" });
+    }
+  };
+  const canSave =
+    !busy &&
+    !!serviceId &&
+    !!visibility &&
+    !!title.trim() &&
+    !!body.trim() &&
+    body.length <= POLICY.reflectionBodyMax;
   return (
-    <div className="max-w-[1100px] py-6" aria-label="회고 작성">
+    <div className="max-w-[1100px] py-6" aria-label="개발 회고 작성">
       <p className="mb-6 text-13 text-muted">
-        서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 지금은 나만 볼 수
-        있어요.
+        서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓰면 서비스
+        상세의 제작 회고 탭에 보이고, 비공개로 쓰면 나만 볼 수 있어요.
       </p>
-      <div className="flex flex-col gap-5" aria-busy={busy}>
-        <label
-          className={`${labelClass} max-w-[440px] flex-col! items-stretch!`}
+      {draft && draftNote === null && (
+        <div
+          className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-border bg-light px-4 py-3 text-13"
+          role="status"
         >
-          서비스 선택
-          <select
-            className={selectClass}
-            value={serviceId}
-            disabled={busy}
-            onChange={(event) => setService(event.target.value)}
+          <span>
+            {draftTimeText(draft.savedAt)}에 임시저장한 글이 있어요. 이
+            브라우저에만 저장돼요.
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              apply(draft.data);
+              setDraftNote({ kind: "saved", at: draft.savedAt });
+            }}
           >
-            <option value="">어떤 서비스에 대한 회고인가요?</option>
-            {services.map((service) => (
-              <option key={service.id} value={service.id}>
-                {service.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            불러오기
+          </Button>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => {
+              clearDraft(draftKey);
+              setDraft(null);
+            }}
+          >
+            삭제
+          </Button>
+        </div>
+      )}
+      <div className="flex flex-col gap-5" aria-busy={busy}>
+        <div className="grid grid-cols-[minmax(0,440px)_minmax(0,1fr)] items-end gap-4 @max-[860px]/app:grid-cols-1">
+          <label className={`${labelClass} flex-col! items-stretch!`}>
+            서비스 선택
+            <select
+              className={selectClass}
+              value={serviceId}
+              disabled={busy}
+              onChange={(event) => setService(event.target.value)}
+            >
+              <option value="">어떤 서비스에 대한 개발 회고인가요?</option>
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name}
+                  {service.team ? ` (팀 · ${service.team.name})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selected ? <ServiceMiniCard s={selected} /> : null}
+        </div>
         {!services.length && (
           <p className="text-13 text-muted">
-            내가 등록한 서비스가 있어야 회고를 저장할 수 있어요.
+            내가 등록한 서비스가 있거나 팀 소유자·관리자로 속한 팀의 서비스가
+            있어야 개발 회고를 저장할 수 있어요.
           </p>
         )}
         <label className={`${labelClass} flex-col! items-stretch!`}>
@@ -74,32 +275,56 @@ export function ReflectionWritePanel({
             placeholder="이번에 배우고 느낀 점은 무엇인가요?"
           />
         </label>
-        <MarkdownEditor value={body} onChange={setBody} disabled={busy} />
+        <MarkdownEditor
+          value={body}
+          onChange={setBody}
+          disabled={busy}
+          resetKey={editorKey}
+        />
+        <VisibilityField
+          value={visibility}
+          onChange={setVisibility}
+          disabled={busy}
+          teamService={!!selected?.team}
+        />
         {error && (
           <p role="alert" className="text-13 text-wine">
             저장하지 못했어요. {error}
           </p>
         )}
-        <div className="flex justify-end">
+        {draftNote?.kind === "failed" && (
+          <p role="alert" className="text-13 text-wine">
+            이 브라우저에서는 임시저장하지 못했어요. 저장 공간을 쓸 수 없는
+            상태일 수 있어요.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {draftNote?.kind === "saved" && (
+            <span className="text-12 text-muted" role="status">
+              {draftTimeText(draftNote.at)}에 임시저장했어요
+            </span>
+          )}
           <Button
-            disabled={
-              busy ||
-              !serviceId ||
-              !title.trim() ||
-              !body.trim() ||
-              body.length > POLICY.reflectionBodyMax
-            }
+            variant="ghost"
+            disabled={busy || (!title && !body && !serviceId && !visibility)}
+            onClick={saveDraft}
+          >
+            임시저장
+          </Button>
+          <Button
+            disabled={!canSave}
             onClick={async () => {
-              if (busy) return;
+              if (busy || !visibility) return;
               setBusy(true);
               setError("");
               try {
                 await api.save(
                   null,
-                  { serviceId, title, body },
-                  services.find((service) => service.id === serviceId)?.name ??
-                    "",
+                  { serviceId, title, body, visibility },
+                  selected?.name ?? "",
                 );
+                clearDraft(draftKey);
+                setSaved(snapshot);
                 onSaved();
               } catch (error) {
                 setError(toApiError(error).message);
@@ -108,7 +333,7 @@ export function ReflectionWritePanel({
               }
             }}
           >
-            {busy ? "저장 중…" : "회고 저장"}
+            {busy ? "저장 중…" : "개발 회고 저장"}
           </Button>
         </div>
       </div>

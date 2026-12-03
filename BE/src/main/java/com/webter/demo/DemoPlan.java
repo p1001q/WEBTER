@@ -278,7 +278,7 @@ final class DemoPlan {
 
 	/**
 	 * PENDING: 처리 대기. AUTO_HIDE: 신고 누적 자동 임시 비공개(처리 대기 유지).
-	 * HIDE·DELETE·DISMISS: 운영자 처리 완료. RESTORE: 자동 임시 비공개 뒤 운영자가 복구.
+	 * HIDE·DELETE·DISMISS: 운영진 처리 완료. RESTORE: 자동 임시 비공개 뒤 운영진가 복구.
 	 */
 	enum Kind { PENDING, AUTO_HIDE, HIDE, DELETE, DISMISS, RESTORE }
 

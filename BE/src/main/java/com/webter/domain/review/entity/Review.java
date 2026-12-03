@@ -98,7 +98,7 @@ public class Review extends BaseTimeEntity {
 		this.creatorReview = creatorReview;
 	}
 
-	/** 제작자 답글을 단다. 이미 있으면 새 답글로 바꾼다. */
+	/** 제작자 답변을 단다. 이미 있으면 새 답글로 바꾼다. */
 	public void writeReply(User replyAuthor, String replyContent) {
 		this.reply = ReviewReply.create(replyAuthor, replyContent);
 	}

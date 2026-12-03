@@ -14,7 +14,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-// V19·V20: 기존 데이터가 있는 DB(V18)에 적용해도 저장·모음터·좋아요 데이터가 그대로이고, 폴더·모음터 저장 제약이 동작하는지 확인한다.
+// V19·V20: 기존 데이터가 있는 DB(V18)에 적용해도 저장·컬렉션·좋아요 데이터가 그대로이고, 폴더·컬렉션 저장 제약이 동작하는지 확인한다.
 class SavedFoldersMigrationTests {
 
 	static PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));

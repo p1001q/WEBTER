@@ -63,7 +63,7 @@ class NotificationApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.items[1].actor").doesNotExist())
 			.andExpect(jsonPath("$.data.items[1].quote").value("익명 리뷰"));
 
-		// 제작자 답글: 리뷰 작성자에게. 같은 답글을 고쳐 쓰면 다시 알리지 않는다
+		// 제작자 답변: 리뷰 작성자에게. 같은 답글을 고쳐 쓰면 다시 알리지 않는다
 		putAs(base + "/reviews/" + reviewId + "/reply", owner, "{\"text\":\"감사합니다\"}");
 		putAs(base + "/reviews/" + reviewId + "/reply", owner, "{\"text\":\"고쳐 씁니다\"}");
 		assertThat(types(writer)).containsExactly("REVIEW_REPLY");

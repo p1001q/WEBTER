@@ -120,7 +120,7 @@ export function serviceLd(s: ServiceLdInput): JsonLd {
   });
 }
 
-/** 모음터: CollectionPage + ItemList(화면에 보이는 서비스) */
+/** 컬렉션: CollectionPage + ItemList(화면에 보이는 서비스) */
 export function collectionLd(input: {
   id: string;
   name: string;

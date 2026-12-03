@@ -11,7 +11,7 @@ import {
 import { useWt } from "@/providers/context";
 
 /**
- * 기본 SNS 홍보 이미지(서비스 전용). 규격(1:1·9:16)마다 고정된 템플릿 하나로 서비스명·소개·썸네일·로고·QR 을 자동 구성하고
+ * 기본 SNS 홍보 이미지(서비스 전용). 규격(1:1·9:16)마다 고정된 템플릿 하나로 서비스명·소개·썸네일·로고·QR 코드를 자동 구성하고
  * PNG 로 내려받는다. 위치·글꼴·색 편집은 제공하지 않는다. 브라우저에서 만들어 서버에 저장하지 않는다.
  */
 export function PromoImagePanel({
@@ -23,7 +23,7 @@ export function PromoImagePanel({
   name: string;
   tagline: string;
   thumbUrl: string | null;
-  /** 선택한 QR(기본 QR 또는 자신의 캠페인 QR)의 주소 */
+  /** 선택한 QR 코드(기본 QR 코드 또는 자신의 캠페인 QR)의 주소 */
   qrUrl: string;
 }) {
   const wt = useWt();
@@ -79,7 +79,7 @@ export function PromoImagePanel({
     <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
       <p className="m-0 text-13 font-bold">SNS 홍보 이미지</p>
       <p className="m-0 text-12 text-muted">
-        위에서 고른 QR이 들어가요. 서비스명·소개·썸네일은 등록 정보로 자동
+        위에서 고른 QR 코드가 들어가요. 서비스명·소개·썸네일은 등록 정보로 자동
         채워져요.
       </p>
       <div className="flex flex-wrap items-center gap-2">
