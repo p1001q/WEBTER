@@ -38,6 +38,21 @@ public class TeamReactionCleanup {
 			.param("u", userId)
 			.param("t", teamId)
 			.update();
+		collectionSaves(teamId, userId);
+	}
+
+	/**
+	 * 소유자·관리자가 된 회원의 자기 팀 모음터 저장을 지운다(일반 팀원의 저장은 재방문 편의로 허용). 지운 저장은 이후 역할이
+	 * 바뀌어도 자동 복원하지 않는다.
+	 */
+	public void collectionSaves(long teamId, UUID userId) {
+		jdbc.sql("""
+				DELETE FROM collection_saves
+				WHERE user_id = :u AND collection_id IN (SELECT collection_id FROM collections WHERE owner_team_id = :t)
+				  AND EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = :t AND m.user_id = :u AND m.role IN ('OWNER', 'ADMIN'))""")
+			.param("u", userId)
+			.param("t", teamId)
+			.update();
 	}
 
 }

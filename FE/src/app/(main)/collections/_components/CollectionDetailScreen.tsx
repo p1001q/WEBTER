@@ -133,6 +133,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
   const wt = useWt();
   useOwnPageview("COLLECTION", c.visibility === "PUBLIC" ? c.id : null);
   const [likeBusy, setLikeBusy] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const visible = c.serviceCount;
   const maker = c.team ? (
@@ -175,6 +176,21 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
         setLikeBusy(false);
       }
     }, "좋아요는 로그인한 회원만 누를 수 있어요.");
+  const toggleSave = () =>
+    wt.requireLogin(async () => {
+      setSaveBusy(true);
+      try {
+        if (c.saved) await collectionApi.unsave(c.id);
+        else await collectionApi.save(c.id);
+        reload();
+      } catch (e) {
+        wt.toast(failureText("저장을 처리하지", toApiError(e)), {
+          err: true,
+        });
+      } finally {
+        setSaveBusy(false);
+      }
+    }, "모음터 저장은 로그인한 회원만 할 수 있어요.");
   return (
     <div className="page-wrap">
       <div className="pt-8 pb-6">
@@ -214,6 +230,22 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           >
             <Icon name="heart" size={14} />
             {c.liked ? "좋아요 취소" : "좋아요"}
+          </Button>
+          <span>저장 {c.saveCount}</span>
+          <Button
+            variant={c.saved ? "soft" : "ghost"}
+            size="sm"
+            disabled={saveBusy || (!c.canSave && !c.saved)}
+            title={
+              c.canSave || c.saved
+                ? undefined
+                : "내 모음터와 내 팀이 관리하는 모음터는 저장할 수 없어요."
+            }
+            aria-pressed={c.saved}
+            onClick={toggleSave}
+          >
+            <Icon name="bookmark" size={14} />
+            {c.saved ? "저장 취소" : "저장"}
           </Button>
           <ShareButton
             target={{
