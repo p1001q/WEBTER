@@ -3,7 +3,7 @@
 export const DEPARTED_MEMBER_NAME = "떠난 나그네";
 
 export const POLICY = {
-  trendingDays: 3, // 정책서 5.5 트렌딩 최근 3일 — 확정
+  trendingDays: 3, // 정책서 5.5 급상승 최근 3일 — 확정
   popularPeriods: ["w", "m", "all"] as const,
   popularDefault: "m" as "w" | "m" | "all", // 주간/월간/전체, 기본 월간
   reportThreshold: 3, // 정책서 8 자동 임시 비공개 — 제안값

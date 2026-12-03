@@ -5,6 +5,7 @@ import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { Header } from "./Header";
 import { InertWhenOverlay } from "./InertWhenOverlay";
+import { MainNav } from "./MainNav";
 import { NetworkBanner } from "./NetworkBanner";
 import { Sidebar } from "./Sidebar";
 import { ToastHost } from "./ToastHost";
@@ -41,6 +42,7 @@ export function AppShell({
         <div className="min-w-0 @container/app">
           <InertWhenOverlay>
             <NetworkBanner />
+            <MainNav />
             {children}
           </InertWhenOverlay>
         </div>

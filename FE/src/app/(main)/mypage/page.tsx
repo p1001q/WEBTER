@@ -11,12 +11,18 @@ export const metadata: Metadata = noindexMetadata("마이페이지");
 export default async function MyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    service?: string | string[];
+  }>;
 }) {
-  const tab = oneOf((await searchParams).tab, MYPAGE_TABS) ?? "services";
+  const params = await searchParams;
+  const tab = oneOf(params.tab, MYPAGE_TABS) ?? "services";
+  const service =
+    typeof params.service === "string" ? params.service : undefined;
   return (
     <AuthGate fallback={<GenericPageSkeleton />}>
-      <MyPageScreen tab={tab} />
+      <MyPageScreen tab={tab} reflectionService={service} />
     </AuthGate>
   );
 }

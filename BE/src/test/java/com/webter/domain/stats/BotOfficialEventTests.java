@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// 식별 가능한 검색로봇·미리보기 요청은 공식 VIEW·LAUNCH, 상세 분석 연결, 모음터 이동 집계를 만들지 않고, 일반 사용자 집계는 그대로다.
+// 식별 가능한 검색로봇·미리보기 요청은 공식 VIEW·LAUNCH, 상세 분석 연결, 컬렉션 이동 집계를 만들지 않고, 일반 사용자 집계는 그대로다.
 @TestPropertySource(properties = "app.analytics.enabled=true")
 class BotOfficialEventTests extends DomainFixtureTest {
 

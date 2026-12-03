@@ -55,7 +55,7 @@ interface Props {
 }
 
 type ReactionState = Awaited<ReturnType<typeof interactionApi.reactions>>;
-/** 목록과 함께 받은 작성자(리뷰는 제작자 답글의 작성자도)를 사용자 맵에 넣는다 */
+/** 목록과 함께 받은 작성자(리뷰는 제작자 답변의 작성자도)를 사용자 맵에 넣는다 */
 type Authored<T> = { item: T; author?: User; replyAuthor?: User };
 
 function mergeEntries<T extends { id: string; fresh?: boolean }>(
@@ -553,7 +553,10 @@ export function useRealInteractions({
     addReview: (s, role, v) =>
       interact(`my-review:${s.id}`, "리뷰를 남기지", async (current) => {
         if (role === "maker" || isMaker(s, meId, myTeamIds))
-          throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
+          throw new ApiError(
+            "rule",
+            "본인 서비스에는 제작자 답변만 남길 수 있어요.",
+          );
         const guest = role === "guest";
         const markGuestReviewed = () =>
           setGuestReviewed((old) => updateSet(old, s.id, true));
@@ -632,7 +635,7 @@ export function useRealInteractions({
     setReply: (rid, text) =>
       interact(
         `reply:${rid}`,
-        text ? "답글을 저장하지" : "답글을 삭제하지",
+        text ? "제작자 답변을 저장하지" : "제작자 답변을 삭제하지",
         async (current) => {
           const r = findReview(rid);
           if (!r) throw new ApiError("notFound");
@@ -640,7 +643,9 @@ export function useRealInteractions({
           if (!current()) return;
           rememberReview(entry);
           refreshReviews(r.sid);
-          toast(text ? "답글을 저장했어요." : "답글을 삭제했어요.");
+          toast(
+            text ? "제작자 답변을 저장했어요." : "제작자 답변을 삭제했어요.",
+          );
         },
       ),
     addComment: (s, v, parentId) =>

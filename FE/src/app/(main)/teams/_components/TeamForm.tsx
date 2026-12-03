@@ -57,7 +57,7 @@ import {
 
 /**
  * 팀 만들기·정보 수정 입력. 외부 링크와 연락 이메일은 개인 프로필과 같은 규칙(`domain/profileLinks`, `domain/contactEmail`)이다.
- * 만들 때만 공개 아이디를 입력한다(바꾸는 일은 소유자의 팀 관리에서 한다).
+ * 만들 때만 공개 아이디를 입력한다(바꾸는 일은 팀 소유자의 팀 관리에서 한다).
  */
 export function TeamForm({
   team,

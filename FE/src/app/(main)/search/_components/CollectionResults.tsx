@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { usePagedList } from "@/lib/usePagedList";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
 
-/** 모음터 검색 결과: 제목·소개·만든 쪽 이름으로 찾는다(공개·정상 모음터만) */
+/** 컬렉션 검색 결과: 제목·소개·만든 쪽 이름으로 찾는다(공개·정상 컬렉션만) */
 export function CollectionResults({ q }: { q: string }) {
   const list = usePagedList((page) => collectionApi.list("LATEST", q, page), q);
   if (list.status === "loading")
@@ -19,7 +19,7 @@ export function CollectionResults({ q }: { q: string }) {
     return (
       <div role="alert" className="py-10 text-center">
         <p className="mb-3 text-text-2">
-          모음터 검색 결과를 불러오지 못했어요.
+          컬렉션 검색 결과를 불러오지 못했어요.
         </p>
         <Button variant="ghost" onClick={list.retry}>
           다시 시도
@@ -30,7 +30,7 @@ export function CollectionResults({ q }: { q: string }) {
     return (
       <EmptyState
         title="검색 결과가 없어요"
-        desc="모음터 제목이나 소개로 검색해 보세요."
+        desc="컬렉션 제목이나 소개로 검색해 보세요."
         icon="grid"
       />
     );

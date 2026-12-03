@@ -1,6 +1,6 @@
 import type { CollectionItem, CollectionNode } from "@/api/collectionTypes";
 
-/** 모음터 정책 수치(정책서 4.5·4.6). 서버가 같은 한도를 검증한다 */
+/** 컬렉션 정책 수치(정책서 4.5·4.6). 서버가 같은 한도를 검증한다 */
 export const COLLECTION_LIMITS = {
   title: 50,
   summary: 100,
@@ -13,7 +13,7 @@ export const COLLECTION_LIMITS = {
   team: 10,
 } as const;
 
-/** 루트(모음터 바로 아래)는 id 가 null 이다 */
+/** 루트(컬렉션 바로 아래)는 id 가 null 이다 */
 export const isRoot = (n: CollectionNode) => n.id === null;
 
 export function findNode(
@@ -68,7 +68,7 @@ export function moveNodeBlock(
   if (nodeId === parentId || (parentId !== null && findNode(node, parentId)))
     return "자기 자신이나 자기 하위 분류로는 옮길 수 없어요.";
   if (parent.depth + height(node) > COLLECTION_LIMITS.maxDepth)
-    return `분류는 모음터 아래 ${COLLECTION_LIMITS.maxDepth - 1}단계까지만 만들 수 있어요.`;
+    return `분류는 컬렉션 아래 ${COLLECTION_LIMITS.maxDepth - 1}단계까지만 만들 수 있어요.`;
   return null;
 }
 
@@ -80,9 +80,9 @@ export function addNodeBlock(
   const parent = findNode(root, parentId);
   if (!parent) return "분류를 만들 위치를 찾을 수 없어요.";
   if (parent.depth + 1 > COLLECTION_LIMITS.maxDepth)
-    return `분류는 모음터 아래 ${COLLECTION_LIMITS.maxDepth - 1}단계까지만 만들 수 있어요.`;
+    return `분류는 컬렉션 아래 ${COLLECTION_LIMITS.maxDepth - 1}단계까지만 만들 수 있어요.`;
   if (countNodes(root) >= COLLECTION_LIMITS.nodes)
-    return `분류는 모음터당 ${COLLECTION_LIMITS.nodes}개까지 만들 수 있어요.`;
+    return `분류는 컬렉션당 ${COLLECTION_LIMITS.nodes}개까지 만들 수 있어요.`;
   return null;
 }
 

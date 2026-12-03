@@ -1,5 +1,5 @@
 /**
- * 개인 제작자 분석 대시보드(P1-4)의 응답 형식과 표시 규칙. 화면 코드가 아닌 순수 함수만 둔다.
+ * 개인 성과 분석 대시보드(P1-4)의 응답 형식과 표시 규칙. 화면 코드가 아닌 순수 함수만 둔다.
  * 값이 null이면 "값 없음"이고 0은 실제 0건이다. 미수집·집계 중·계산 불가를 0으로 바꿔 보이지 않는다.
  */
 
@@ -274,7 +274,7 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const fmtCount = (n: number) => n.toLocaleString("ko-KR");
 
-/** 캠페인 성과 표시용. 모음터 캠페인의 이용하기·반응·전환율(NOT_APPLICABLE)은 미수집·0과 구분해 "해당 없음"으로 보인다. */
+/** 캠페인 성과 표시용. 컬렉션 캠페인의 이용하기·반응·전환율(NOT_APPLICABLE)은 미수집·0과 구분해 "해당 없음"으로 보인다. */
 export function campaignFigureText(
   f: { status: string; value: number | null } | null | undefined,
 ): string {
@@ -351,12 +351,12 @@ export const PATH_LABEL: Record<string, string> = {
 export const SOURCE_LABEL: Record<string, string> = {
   direct: "직접 접속",
   home: "홈",
-  trending: "트렌딩",
+  trending: "급상승",
   popular: "인기",
   latest: "최신",
   category: "카테고리",
   search: "검색",
-  collection: "모음터",
+  collection: "컬렉션",
   profile: "프로필",
   team: "팀",
   similar: "비슷한 서비스",
@@ -419,7 +419,7 @@ export const METRIC_HELP: MetricHelp[] = [
       "서비스 조회 기록. 분석 동의와 무관한 전체 성과이며 본인·팀원 조회와 제한 건은 제외",
   },
   {
-    name: "이용하기 클릭(공식)",
+    name: "이용하기 클릭 수(공식)",
     numerator: "집계에 포함된 이용하기 버튼 클릭 수",
     denominator: "-",
     source:
@@ -477,7 +477,7 @@ export const METRIC_HELP: MetricHelp[] = [
     numerator: "경로별 상세 방문 수와 경로 안 순방문자 수",
     denominator: "-",
     source:
-      "분석 동의한 방문자. 경로별 순방문자는 경로 간에 더할 수 없고 모음터 경유는 경로로만 보이며 합계에 다시 더하지 않습니다",
+      "분석 동의한 방문자. 경로별 순방문자는 경로 간에 더할 수 없고 컬렉션 경유는 경로로만 보이며 합계에 다시 더하지 않습니다",
   },
   {
     name: "일별 · 요일별 · 시간대별",

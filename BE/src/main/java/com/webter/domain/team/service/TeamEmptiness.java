@@ -5,7 +5,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * 빈 팀 정리 기준 시각 관리. 서비스·모음터(공개·비공개·운영 중지 포함)가 하나라도 있으면 정리 대상이 아니고,
+ * 빈 팀 정리 기준 시각 관리. 서비스·컬렉션(공개·비공개·운영 중지 포함)가 하나라도 있으면 정리 대상이 아니고,
  * 모두 사라지면 그 시점부터 새 30일이 시작한다.
  */
 @Component
@@ -14,7 +14,7 @@ public class TeamEmptiness {
 
 	private final JdbcClient jdbc;
 
-	/** 서비스·모음터를 만들거나 지운 뒤 호출한다. 같은 트랜잭션에서 부른다. */
+	/** 서비스·컬렉션을 만들거나 지운 뒤 호출한다. 같은 트랜잭션에서 부른다. */
 	public void refresh(Long teamId) {
 		if (teamId == null) {
 			return;

@@ -4,7 +4,7 @@ import type { CollectionApi } from "../collectionTypes";
 const e = encodeURIComponent;
 const base = (id: string) => `/api/collections/${e(id)}`;
 
-/** 모음터 API(계약 3장)를 서버에 요청한다 */
+/** 컬렉션 API(계약 3장)를 서버에 요청한다 */
 export const realCollectionApi: CollectionApi = {
   list: (sort, q, page = 0) =>
     getJson(`/api/collections?sort=${sort}&q=${e(q)}&page=${page}&size=20`),

@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// P1-5 개인 저장 폴더·폴더→모음터 복사. 각 테스트는 롤백된다.
+// P1-5 개인 저장 폴더·폴더→컬렉션 복사. 각 테스트는 롤백된다.
 class SavedFolderApiTests extends DomainFixtureTest {
 
 	static final String F = "/api/users/me/folders";
@@ -279,7 +279,7 @@ class SavedFolderApiTests extends DomainFixtureTest {
 		long collection = Long.parseLong(JsonPath.read(res, "$.data.collection.id"));
 		flushAndClear();
 
-		// 복사 후 원본 독립: 폴더·저장·연결은 그대로, 폴더를 바꿔도 모음터는 그대로
+		// 복사 후 원본 독립: 폴더·저장·연결은 그대로, 폴더를 바꿔도 컬렉션은 그대로
 		mvc.perform(get(F).with(as(me))).andExpect(jsonPath("$.data.totalSaved").value(5)).andExpect(jsonPath("$.data.folderCount").value(4));
 		mvc.perform(get(F + "/items").param("scope", "FOLDER").param("folderId", String.valueOf(sub1)).with(as(me)))
 			.andExpect(jsonPath("$.data", hasSize(3)));
@@ -322,7 +322,7 @@ class SavedFolderApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.violations", hasItem("NODE_LIMIT")));
 		org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from collections", Long.class)).isZero();
 
-		// 개인 모음터 5개를 채우면 한도 위반
+		// 개인 컬렉션 5개를 채우면 한도 위반
 		jdbc.update("delete from saved_folders where parent_id = ?", root);
 		for (int i = 0; i < 5; i++) {
 			jdbc.update("insert into collections (owner_user_id, title, summary) values (?, ?, 's')", me.getId(), "c" + i);

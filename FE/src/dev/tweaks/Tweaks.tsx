@@ -7,7 +7,7 @@ import type { TweakValues } from "./values";
 /** 화면 바로가기: [이름, 경로] */
 const JUMPS: [string, string][] = [
   ["01 홈", "/"],
-  ["02 트렌딩", "/trending"],
+  ["02 급상승", "/trending"],
   ["03 인기", "/popular"],
   ["04 최신", "/latest"],
   ["06 검색 · 일반", "/search?q=" + encodeURIComponent("게임")],

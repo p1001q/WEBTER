@@ -25,8 +25,8 @@ const NOTICE: Record<Exclude<ResolutionStatus, "OK">, [string, string]> = {
     "제작자가 이 주소를 잠시 꺼 두었어요. 나중에 다시 열릴 수 있어요.",
   ],
   EXPIRED: [
-    "만료된 QR이에요",
-    "이 QR의 사용 기간이 끝났어요. 제작자에게 새 주소를 요청해 주세요.",
+    "만료된 QR 코드가에요",
+    "이 QR 코드의 사용 기간이 끝났어요. 제작자에게 새 주소를 요청해 주세요.",
   ],
   UNAVAILABLE: [
     "열 수 없는 주소예요",

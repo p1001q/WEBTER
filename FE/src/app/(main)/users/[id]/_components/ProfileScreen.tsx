@@ -64,7 +64,7 @@ export function ProfileScreen({
   const teamIds = new Set(
     teams.status === "ready" ? teams.data.map((t) => t.id) : [],
   );
-  // 이 회원이 만든 공개 모음터와 이 회원이 소유자·관리자인 팀의 공개 모음터
+  // 이 회원이 만든 공개 컬렉션과 이 회원이 소유자·관리자인 팀의 공개 컬렉션
   const collections = usePagedList(
     (page) => collectionApi.ofUser(id, page),
     `c|${id}`,
@@ -112,7 +112,7 @@ export function ProfileScreen({
                   params={{ tab: "settings" }}
                   className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
                 >
-                  프로필 수정
+                  프로필 설정
                 </RouteLink>
               )}
             </h1>
@@ -255,8 +255,8 @@ export function ProfileScreen({
           )}
         </section>
         {collections.status === "ready" && collections.items.length > 0 && (
-          <section className="mt-8" aria-label="모음터">
-            <SectionHead title="모음터" sub={`${collections.total}개`} />
+          <section className="mt-8" aria-label="컬렉션">
+            <SectionHead title="컬렉션" sub={`${collections.total}개`} />
             <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
               {collections.items.map((c) => (
                 <li key={c.id} className="min-w-0">

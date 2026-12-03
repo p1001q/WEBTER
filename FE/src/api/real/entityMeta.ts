@@ -28,7 +28,7 @@ export async function fetchPublicTeam(
 }
 
 /**
- * 모음터를 로그인 없이 읽는다. 공개이고 정상(제재 아님)이 아니면 `missing` 이다.
+ * 컬렉션을 로그인 없이 읽는다. 공개이고 정상(제재 아님)이 아니면 `missing` 이다.
  * 조회자별 항목(좋아요·저장·관리 권한)은 비워 둔다.
  */
 export async function fetchPublicCollection(
@@ -81,7 +81,7 @@ export function teamMetadata(t: TeamDetail): Metadata {
   };
 }
 
-/** 모음터 메타 */
+/** 컬렉션 메타 */
 export function collectionMetadata(c: CollectionDetail): Metadata {
   const description = seoDescription(c.summary, SITE_DESCRIPTION);
   return {

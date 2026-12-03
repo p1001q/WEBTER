@@ -10,7 +10,7 @@ import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
 /**
- * 사용 의향 투표(개발자 게시판 상세에서만). 항목별 인원과 비율은 모두에게 공개하고, 누가 무엇을 골랐는지는 어디에도 보이지 않는다.
+ * 사용 의향 투표(To.사용자 상세에서만). 항목별 인원과 비율은 모두에게 공개하고, 누가 무엇을 골랐는지는 어디에도 보이지 않는다.
  * 회원당 하나만 고를 수 있고 종료 전에는 바꾸거나 취소할 수 있다. 자기 글에는 투표할 수 없다.
  */
 export function PollSection({
@@ -52,7 +52,7 @@ export function PollSection({
       className="rounded-lg border border-border bg-card p-5"
     >
       <h2 id="poll-title" className="m-0 mb-1 text-[17px] font-extrabold">
-        이 서비스를 쓸 의향이 있나요?
+        써보고 싶나요?
       </h2>
       <p className="m-0 mb-4 text-13 text-muted">
         {poll.open

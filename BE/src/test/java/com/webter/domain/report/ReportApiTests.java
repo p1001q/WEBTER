@@ -183,7 +183,7 @@ class ReportApiTests extends DomainFixtureTest {
 		flushAndClear();
 		String rid = read(write(service + "/reviews", members.get(0), "{\"text\":\"리뷰 본문\"}"), "$.data.id");
 		String replyId = read(mvc.perform(put(service + "/reviews/" + rid + "/reply")
-			.with(as(owner, "USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"제작자 답글\"}")),
+			.with(as(owner, "USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"제작자 답변\"}")),
 			"$.data.reply.id");
 		String root = read(write(service + "/comments", owner, "{\"text\":\"댓글 본문\"}"), "$.data.id");
 		String child = read(write(service + "/comments", members.get(0),

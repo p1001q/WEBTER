@@ -23,7 +23,7 @@ export interface PromoLayout {
     size: number;
     lines: number;
   };
-  /** QR 이 그려지는 정사각형(흰 카드 안쪽). 여백(quiet zone)은 QR 이미지에 이미 들어 있다 */
+  /** QR 코드가 그려지는 정사각형(흰 카드 안쪽). 여백(quiet zone)은 QR 코드 이미지에 이미 들어 있다 */
   qr: Rect;
   qrCard: Rect;
   caption: { x: number; y: number; size: number; align: "left" | "center" };
@@ -95,7 +95,7 @@ export interface PromoContent {
   tagline: string;
   /** 서비스 썸네일 주소. 없거나 불러오지 못하면 기본 배경을 쓴다 */
   thumbUrl: string | null;
-  /** QR 에 담을 주소(기본 공유 QR 주소 또는 자신의 캠페인 QR 주소) */
+  /** QR 코드 에 담을 주소(기본 공유 QR 코드 주소 또는 자신의 캠페인 QR 코드 주소) */
   qrUrl: string;
 }
 
@@ -207,7 +207,7 @@ export async function makePromoPng(
   draw(L.name, content.name, 800, "#16161a");
   draw(L.tagline, content.tagline, 500, "#5b6070");
 
-  // QR 카드: 실제 스캔 가능한 QR 을 그대로(리샘플 없이 정수 배율에 가깝게) 그린다
+  // QR 코드 카드: 실제 스캔 가능한 QR 코드를 그대로(리샘플 없이 정수 배율에 가깝게) 그린다
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.roundRect(L.qrCard.x, L.qrCard.y, L.qrCard.w, L.qrCard.h, 24);

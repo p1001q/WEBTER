@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
+import { useIndicatorControl } from "./useIndicatorControl";
 
 interface TabsProps<T extends string> {
   value: T;
@@ -47,9 +48,26 @@ export function Tabs<T extends string>({
   }, []);
   // 선택이 바뀌거나, 탭의 숫자가 바뀌어 탭 너비가 달라져도 밑줄을 다시 맞춘다
   const layoutKey = items.map(([, , count]) => count ?? "").join("|");
+  const ctl = useIndicatorControl<T>({
+    root,
+    indicator: bar,
+    itemSelector: '[role="tab"]',
+    selectedSelector: '[aria-selected="true"]',
+    values: items.map(([v]) => v),
+    value,
+    onChange,
+    place,
+    cycle: true,
+    // 탭이 넘쳐 가로로 스크롤되는 좁은 화면에서는 드래그 대신 스크롤을 쓴다
+    dragDisabled: () => {
+      const r = root.current;
+      return !r || r.scrollWidth > r.clientWidth + 1;
+    },
+  });
   useLayoutEffect(() => {
-    place(placed.current);
+    ctl.settle(placed.current);
     placed.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, layoutKey, place]);
   useEffect(() => {
     const r = root.current;
@@ -69,6 +87,7 @@ export function Tabs<T extends string>({
         ref={root}
         className="group/tabs relative -mb-px flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="tablist"
+        {...ctl.rootProps}
       >
         {items.map(([v, label, count]) => {
           const on = value === v;
@@ -83,7 +102,7 @@ export function Tabs<T extends string>({
                 on ? "font-bold text-ink" : "font-semibold text-muted",
                 groupStarts?.includes(v) && "ml-6 @max-[560px]/app:ml-3",
               )}
-              onClick={() => onChange(v)}
+              onClick={() => ctl.onItemClick(v)}
             >
               {label}
               {count != null && (
@@ -100,7 +119,7 @@ export function Tabs<T extends string>({
         <span
           ref={bar}
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 bg-ink transition-[transform,width] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          className="absolute bottom-0 left-0 h-0.5 bg-ink transition-[transform,width] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
           style={{ width: 0 }}
         />
       </div>

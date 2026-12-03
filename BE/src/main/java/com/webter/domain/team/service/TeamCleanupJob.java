@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 빈 팀 자동 정리(정책 3.5). 서비스·모음터가 모두 없는 팀은 기준 시각부터 23일째 소유자 전원에게 삭제 예정을 알리고
+ * 빈 팀 자동 정리(정책 3.5). 서비스·컬렉션이 모두 없는 팀은 기준 시각부터 23일째 소유자 전원에게 삭제 예정을 알리고
  * 30일째 삭제한다. 구성원이 있어도 대상이다. 기간 판단은 서버 시간이며 {@link #run(Instant)}를 직접 호출해 확인할 수 있다.
  */
 @Slf4j

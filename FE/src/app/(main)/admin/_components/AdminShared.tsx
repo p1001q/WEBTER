@@ -49,8 +49,8 @@ export const dateTime = (value: string) =>
 export function AdminDenied() {
   return (
     <Restricted
-      title="관리자만 접근할 수 있어요"
-      desc="관리자 권한이 있는 계정으로 로그인해 주세요."
+      title="운영진만 접근할 수 있어요"
+      desc="운영진 권한이 있는 계정으로 로그인해 주세요."
     />
   );
 }

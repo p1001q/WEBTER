@@ -46,7 +46,7 @@ import {
   submitBarClass,
 } from "../../_components/formStyles";
 
-/** 모음터 작성·수정. 만든 뒤 서비스를 담고, 서비스를 1개 이상 담으면 공개로 바꿀 수 있다 */
+/** 컬렉션 작성·수정. 만든 뒤 서비스를 담고, 서비스를 1개 이상 담으면 공개로 바꿀 수 있다 */
 export function CollectionFormScreen({ id }: { id?: string }) {
   const wt = useWt();
   const state = useLoad(
@@ -58,14 +58,14 @@ export function CollectionFormScreen({ id }: { id?: string }) {
       <LoadView
         state={state}
         retry={state.retry}
-        notFoundTitle="모음터를 찾을 수 없어요"
-        notFoundDesc="삭제되었거나 볼 수 없는 모음터예요."
+        notFoundTitle="컬렉션을 찾을 수 없어요"
+        notFoundDesc="삭제되었거나 볼 수 없는 컬렉션이에요."
       >
         {(c) =>
           id && !c?.manage ? (
             <Restricted
               title="수정 권한이 없어요"
-              desc="개인 모음터는 만든 사람이, 팀 모음터는 팀 소유자·관리자가 수정할 수 있어요."
+              desc="개인 컬렉션은 만든 사람이, 팀 컬렉션은 팀 소유자·팀 관리자가 수정할 수 있어요."
             />
           ) : (
             <Form
@@ -141,11 +141,11 @@ function Form({
             visibility: "PRIVATE",
             ownership,
           });
-      wt.toast(c ? "모음터를 저장했어요." : "모음터를 만들었어요.");
+      wt.toast(c ? "컬렉션을 저장했어요." : "컬렉션을 만들었어요.");
       onDone(saved);
     } catch (e) {
       wt.toast(
-        failureText(c ? "모음터를 저장하지" : "모음터를 만들지", toApiError(e)),
+        failureText(c ? "컬렉션을 저장하지" : "컬렉션을 만들지", toApiError(e)),
         { err: true },
       );
     } finally {
@@ -157,7 +157,7 @@ function Form({
   return (
     <div className="page-wrap">
       <ListHead
-        title={c ? "모음터 수정" : "모음터 만들기"}
+        title={c ? "컬렉션 수정" : "컬렉션 만들기"}
         desc="목적과 주제로 서비스를 묶어 소개해 보세요."
       />
       <div className={formClass}>
@@ -173,7 +173,7 @@ function Form({
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
               >
-                <option value="me">개인 모음터</option>
+                <option value="me">개인 컬렉션</option>
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     팀 · {t.name}
@@ -183,7 +183,7 @@ function Form({
               <span className={helpClass}>
                 개인은 {COLLECTION_LIMITS.personal}개, 팀은{" "}
                 {COLLECTION_LIMITS.team}개까지(공개·비공개 합산) 만들 수 있어요.
-                팀 모음터는 소유자·관리자만 만들 수 있고, 만든 뒤에는 소유
+                팀 컬렉션은 팀 소유자·팀 관리자만 만들 수 있고, 만든 뒤에는 소유
                 주체를 바꿀 수 없어요.
               </span>
             </div>
@@ -301,7 +301,7 @@ function Form({
         </div>
         <div className={submitBarClass}>
           <Button disabled={saving || (touched && !ok)} onClick={submit}>
-            {saving ? "저장 중…" : c ? "저장" : "모음터 만들기"}
+            {saving ? "저장 중…" : c ? "저장" : "컬렉션 만들기"}
           </Button>
         </div>
       </div>

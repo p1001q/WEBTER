@@ -23,7 +23,7 @@ export const makerLabel = (s: Service, users: Record<string, User>): string => {
   return u ? `${u.nick} @${u.handle}` : "";
 };
 
-/** 모음터에 담을 공개 서비스를 서비스명 또는 제작자(회원)로 찾는다. 이미 담은 서비스는 표시만 하고 누를 수 없다 */
+/** 컬렉션에 담을 공개 서비스를 서비스명 또는 제작자(회원)로 찾는다. 이미 담은 서비스는 표시만 하고 누를 수 없다 */
 export function AddServicePanel({
   taken,
   onAdd,

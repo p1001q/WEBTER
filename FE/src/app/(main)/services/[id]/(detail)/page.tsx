@@ -43,7 +43,7 @@ export default async function ServiceDetailPage({
     throw new Error("서비스 정보를 일시적으로 불러오지 못했어요.");
   const initial = found?.state === "ok" ? mapService(found.data) : undefined;
   const sp = await searchParams;
-  const tab = oneOf(sp.tab, ["reviews", "comments"] as const);
+  const tab = oneOf(sp.tab, ["reviews", "comments", "reflections"] as const);
   // 랜덤 발견으로 들어왔으면 같은 조건(용도·모바일 지원)으로 다음 랜덤을 이어 갈 수 있다
   const rnd = firstParam(sp.rnd);
   const random =

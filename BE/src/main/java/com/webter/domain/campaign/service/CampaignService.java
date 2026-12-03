@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 캠페인 생성·관리(개인 소유 서비스·모음터만). 연결 자산은 만든 뒤 바꾸지 않고, 삭제 API가 없어 종료·비활성 캠페인의 과거 성과가 남는다.
+ * 캠페인 생성·관리(개인 소유 서비스·컬렉션만). 연결 자산은 만든 뒤 바꾸지 않고, 삭제 API가 없어 종료·비활성 캠페인의 과거 성과가 남는다.
  * 한도(자산당 20)는 종료되지 않은 캠페인(활성·비활성·운영 비활성 포함)을 센다. 운영 비활성화는 제작자가 되돌릴 수 없다.
  * 소유자가 아니면 캠페인의 존재를 알리지 않고 NOT_FOUND로 답한다(팀 소속원도 마찬가지).
  */
@@ -290,7 +290,7 @@ public class CampaignService {
 		return view(owned(id, owner));
 	}
 
-	/** 관리형 QR 설정. 이 QR 주소만 켜고 끄며 주소(코드)는 바뀌지 않는다. expiresAt이 null이면 무기한. */
+	/** 관리형 QR 코드 설정. 이 QR 코드 주소만 켜고 끄며 주소(코드)는 바뀌지 않는다. expiresAt이 null이면 무기한. */
 	@Transactional
 	public CampaignView setQr(UUID owner, long id, Boolean active, Instant expiresAt) {
 		Full f = owned(id, owner);
@@ -349,8 +349,8 @@ public class CampaignService {
 	}
 
 	/**
-	 * 운영진 강제 비활성화/해제. scope CAMPAIGN은 캠페인 전체(링크·QR·신규 귀속), QR은 QR 주소 하나다.
-	 * 해제는 운영진만 할 수 있으며, 해제해도 제작자가 끈 상태(INACTIVE)는 그대로 남는다. 기본 공유 주소·기본 QR·연결 자산에는 영향이 없다.
+	 * 운영진 강제 비활성화/해제. scope CAMPAIGN은 캠페인 전체(링크·QR 코드·신규 귀속), QR 코드는 QR 코드 주소 하나다.
+	 * 해제는 운영진만 할 수 있으며, 해제해도 제작자가 끈 상태(INACTIVE)는 그대로 남는다. 기본 공유 주소·기본 QR 코드·연결 자산에는 영향이 없다.
 	 */
 	@Transactional
 	public AdminView adminSet(UUID admin, long id, String scope, boolean disable, String reason) {

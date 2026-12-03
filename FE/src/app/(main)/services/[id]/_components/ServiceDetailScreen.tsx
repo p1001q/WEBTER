@@ -25,15 +25,19 @@ import { ratioText } from "@/domain/review";
 import { cx } from "@/lib/cx";
 import { useSimilarServices } from "@/lib/useDiscovery";
 import { ServiceCollections } from "./ServiceCollections";
+import { ServiceReflections } from "./ServiceReflections";
 import { MakerCardBody } from "@/components/service/MakerLink";
+import { stickyAsideClass } from "../../../_components/formStyles";
+import { FloatAside } from "../../_components/FloatAside";
 import { isMaker } from "@/domain/maker";
+import { useBackRestoredState } from "@/lib/useBackRestoredState";
 import { useWt } from "@/providers/context";
 import { NextRandom } from "./NextRandom";
 import { ServiceOverview } from "./ServiceOverview";
 import { ServiceVersions } from "./ServiceVersions";
 import { ServiceIntroduction } from "./ServiceIntroduction";
 
-type Tab = "reviews" | "comments";
+type Tab = "reviews" | "comments" | "reflections";
 
 const banner = "mb-6 flex items-center gap-2.5 rounded-md px-4 py-3 text-14";
 const statCell =
@@ -58,11 +62,15 @@ export function ServiceDetailScreen({
 }) {
   const wt = useWt();
   const s = wt.svc(id) ?? initialService;
-  const [tab, setTab] = useState<Tab>(tabParam ?? "reviews");
+  const [tab, setTab] = useBackRestoredState<Tab>(
+    "detail-tab",
+    tabParam ?? "reviews",
+    ["reviews", "comments", "reflections"],
+  );
   // 탭이 오른쪽으로 가면 본문도 오른쪽에서, 왼쪽으로 가면 왼쪽에서 들어온다
   const [slide, setSlide] = useState<"r" | "l">("r");
   const changeTab = (next: Tab) => {
-    const order: Tab[] = ["reviews", "comments"];
+    const order: Tab[] = ["reviews", "comments", "reflections"];
     setSlide(order.indexOf(next) >= order.indexOf(tab) ? "r" : "l");
     setTab(next);
   };
@@ -102,8 +110,8 @@ export function ServiceDetailScreen({
   const down = s.use === "stop";
   /** [값, 이름, 아이콘] 조회수·이용하기 클릭 · 평가 요약 · 추천·저장 순서 */
   const stats = {
-    views: [fmtNum(s.views), "조회수", "eye"],
-    clicks: [fmtNum(s.clicks), "이용하기 클릭", "click"],
+    views: [fmtNum(s.views), "조회 수", "eye"],
+    clicks: [fmtNum(s.clicks), "이용하기 클릭 수", "click"],
     recommendations: [fmtNum(agg.up), "추천", "thumbUp"],
     saves: [fmtNum(s.saves), "저장", "bookmark"],
   } as const;
@@ -235,6 +243,7 @@ export function ServiceDetailScreen({
               items={[
                 ["reviews", "리뷰", realAuth ? undefined : agg.total],
                 ["comments", "댓글", realAuth ? undefined : commentCount],
+                ["reflections", "제작 회고"],
               ]}
             />
             <div
@@ -245,33 +254,37 @@ export function ServiceDetailScreen({
             >
               {tab === "reviews" ? (
                 <ReviewSection s={s} />
-              ) : (
+              ) : tab === "comments" ? (
                 <CommentSection s={s} />
+              ) : (
+                <ServiceReflections s={s} />
               )}
             </div>
             <ServiceVersions s={s} />
             <ServiceCollections serviceId={s.id} />
           </div>
-          <aside className="flex flex-col gap-3">
-            <div
-              className={`${boxClass} flex flex-col gap-3 p-6`}
-              data-component="maker-card"
-            >
-              <div className={helpClass}>제작자</div>
-              <MakerCardBody s={s} />
-            </div>
-            {!isOwner && (
-              <ReportButton
-                className="self-start"
-                target={{
-                  targetType: "SERVICE",
-                  targetId: s.id,
-                  label: s.name,
-                }}
+          <aside className="self-stretch">
+            <FloatAside className={stickyAsideClass}>
+              <div
+                className={`${boxClass} flex flex-col gap-3 p-6`}
+                data-component="maker-card"
               >
-                이 서비스 신고
-              </ReportButton>
-            )}
+                <div className={helpClass}>제작자</div>
+                <MakerCardBody s={s} />
+              </div>
+              {!isOwner && (
+                <ReportButton
+                  className="self-start"
+                  target={{
+                    targetType: "SERVICE",
+                    targetId: s.id,
+                    label: s.name,
+                  }}
+                >
+                  이 서비스 신고
+                </ReportButton>
+              )}
+            </FloatAside>
           </aside>
         </div>
         {similar.length > 0 && (

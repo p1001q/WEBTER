@@ -85,7 +85,7 @@ export interface WtStore {
 
   view: ViewMode;
   setView: (v: ViewMode) => void;
-  /** 트렌딩·인기·최신이 함께 쓰는 목록 필터 */
+  /** 급상승·인기·최신이 함께 쓰는 목록 필터 */
   listFilter: FilterState;
   setListFilter: Dispatch<SetStateAction<FilterState>>;
   /** 화면 너비 560px 이하. 서버 렌더링과 첫 hydration 에서는 false */

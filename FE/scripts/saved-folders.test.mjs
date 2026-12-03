@@ -1,4 +1,4 @@
-// 개인 저장 폴더 API 요청 경로, 폴더 트리 계산, 모음터 저장 목업 규칙을 확인한다.
+// 개인 저장 폴더 API 요청 경로, 폴더 트리 계산, 컬렉션 저장 목업 규칙을 확인한다.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness } from "./helpers/uiHarness.mjs";
@@ -83,9 +83,9 @@ test("폴더 트리 계산: 경로·하위 집합·높이·형제", () => {
   );
 });
 
-test("모음터 저장 목업: 내 모음터는 저장할 수 없고 저장 목록은 따로 모인다", async () => {
+test("컬렉션 저장 목업: 내 컬렉션은 저장할 수 없고 저장 목록은 따로 모인다", async () => {
   const { createCollectionMock } = h.load("api/mock/collectionMock.ts");
-  // 모음터 소유자는 저장할 수 없고, 다른 회원은 저장·해제할 수 있다
+  // 컬렉션 소유자는 저장할 수 없고, 다른 회원은 저장·해제할 수 있다
   const owner = createCollectionMock();
   const mine = (await owner.list("LATEST", "")).items.find(
     (c) => c.owner?.id === "u_me",

@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** 모음터 요청 본문 모음. */
+/** 컬렉션 요청 본문 모음. */
 public final class CollectionRequests {
 
 	private CollectionRequests() {

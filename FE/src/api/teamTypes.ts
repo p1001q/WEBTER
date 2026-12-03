@@ -8,7 +8,7 @@ export interface UserRef {
   nickname: string;
 }
 
-/** 서비스·모음터의 제작자 표기(팀). 제재된 팀은 이름이 "비공개된 팀"이고 아이디·이미지는 null */
+/** 서비스·컬렉션의 제작자 표기(팀). 제재된 팀은 이름이 "비공개된 팀"이고 아이디·이미지는 null */
 export interface TeamRef {
   id: string;
   publicId: string | null;
@@ -97,7 +97,7 @@ export interface NewTeamInput extends TeamProfileInput {
   publicId: string;
 }
 
-/** 서비스·모음터 등록 때 고르는 소유 주체 */
+/** 서비스·컬렉션 등록 때 고르는 소유 주체 */
 export type Ownership =
   | { type: "PERSONAL" }
   | { type: "TEAM"; teamId: string }

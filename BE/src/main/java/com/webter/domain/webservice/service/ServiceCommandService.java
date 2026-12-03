@@ -215,7 +215,7 @@ public class ServiceCommandService {
 			throw new BusinessException(TeamErrorCode.FORBIDDEN_ACTION);
 		}
 		Long teamId = service.getTeamId();
-		// 리뷰·댓글·버전 기록·좋아요·저장·모음터 포함 관계는 DB의 삭제 연쇄로 함께 지워진다(정책서 4.6)
+		// 리뷰·댓글·버전 기록·좋아요·저장·컬렉션 포함 관계는 DB의 삭제 연쇄로 함께 지워진다(정책서 4.6)
 		services.delete(service);
 		services.flush();
 		teamEmptiness.refresh(teamId);

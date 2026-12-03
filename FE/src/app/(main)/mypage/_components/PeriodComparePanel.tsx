@@ -44,7 +44,7 @@ const h3 = "m-0 mb-3 text-16 font-bold";
 const errorText = (e: unknown): string => {
   if (e instanceof ApiError) {
     if (e.kind === "forbidden")
-      return "팀 소유 서비스·모음터의 상세 분석은 현재 제공하지 않아요.";
+      return "팀 소유 서비스·컬렉션의 상세 분석은 현재 제공하지 않아요.";
     if (e.kind === "notFound") return "분석할 대상을 찾을 수 없어요.";
     if (e.kind === "auth") return "로그인이 만료됐어요. 다시 로그인해 주세요.";
     return e.message;
@@ -155,7 +155,7 @@ export function PeriodComparePanel({ target }: { target: DashboardQuery }) {
   if (profile)
     return (
       <Note tone="butter">
-        기간 비교는 서비스와 모음터에서 제공해요. 내 프로필은 기본 성과 탭에서
+        기간 비교는 서비스와 컬렉션에서 제공해요. 내 프로필은 기본 성과 탭에서
         직전 기간과 비교해 볼 수 있어요.
       </Note>
     );
@@ -424,7 +424,7 @@ export function PeriodComparePanel({ target }: { target: DashboardQuery }) {
                     isServices
                       ? [
                           ["#35445c", "상세 조회(공식)"],
-                          ["#823f43", "이용하기 클릭(공식)"],
+                          ["#823f43", "이용하기 클릭 수(공식)"],
                         ]
                       : [
                           ["#35445c", "포함 서비스 상세 이동"],

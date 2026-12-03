@@ -5,7 +5,7 @@ import type { RouteName, RouteParams } from "@/lib/routes";
 const TARGET_LABEL = {
   SERVICE: "서비스",
   REVIEW: "리뷰",
-  REVIEW_REPLY: "제작자 답글",
+  REVIEW_REPLY: "제작자 답변",
   COMMENT: "댓글",
   PROFILE: "프로필",
 } as const;
@@ -17,7 +17,7 @@ export function notificationText(
   service: string,
 ): string {
   const team = n.team?.name ?? "삭제된 팀";
-  const collection = n.collection?.title ?? "삭제된 모음터";
+  const collection = n.collection?.title ?? "삭제된 컬렉션";
   switch (n.kind) {
     case "review":
       return `${actor} 님이 내 서비스 ${service}에 리뷰를 남겼어요.`;
@@ -26,15 +26,15 @@ export function notificationText(
     case "reply":
       return `${actor} 님이 ${service}의 내 댓글에 답글을 남겼어요.`;
     case "maker-reply":
-      return `${actor} 님이 ${service}의 내 리뷰에 제작자 답글을 남겼어요.`;
+      return `${actor} 님이 ${service}의 내 리뷰에 제작자 답변을 남겼어요.`;
     case "hidden":
-      return `${service}이(가) 신고가 쌓여 임시 비공개되었어요. 운영자가 검토하고 있어요.`;
+      return `${service}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.`;
     case "unhidden":
       return `${service}의 임시 비공개가 해제되었어요.`;
     case "blocked":
       return `${service}이(가) 운영 검토 결과 비공개 처리되었어요.`;
     case "content-hidden":
-      return `내 ${n.targetKind && n.targetKind in TARGET_LABEL ? TARGET_LABEL[n.targetKind as keyof typeof TARGET_LABEL] : TARGET_LABEL.SERVICE}이(가) 신고가 쌓여 임시 비공개되었어요. 운영자가 검토하고 있어요.`;
+      return `내 ${n.targetKind && n.targetKind in TARGET_LABEL ? TARGET_LABEL[n.targetKind as keyof typeof TARGET_LABEL] : TARGET_LABEL.SERVICE}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.`;
     case "restricted":
       return "서비스 등록이 제한되었어요. 사유를 확인해 주세요.";
     case "invite":
@@ -50,19 +50,19 @@ export function notificationText(
     case "team-deleted":
       return `${team} 팀이 삭제되었어요.`;
     case "team-empty":
-      return `${team} 팀에 서비스와 모음터가 없어 곧 자동으로 삭제돼요. 유지하려면 팀 관리에서 유지를 요청해 주세요.`;
+      return `${team} 팀에 서비스와 컬렉션이 없어 곧 자동으로 삭제돼요. 유지하려면 팀 관리에서 유지를 요청해 주세요.`;
     case "collection-hidden":
-      return `모음터 ${collection}이(가) 운영 검토로 임시 비공개되었어요.`;
+      return `컬렉션 ${collection}이(가) 운영 검토로 임시 비공개되었어요.`;
     case "collection-unhidden":
-      return `모음터 ${collection}의 임시 비공개가 해제되었어요.`;
+      return `컬렉션 ${collection}의 임시 비공개가 해제되었어요.`;
     case "follow-service":
       return n.team
         ? `팔로우한 ${team} 팀이 새 서비스 ${service}을(를) 공개했어요.`
         : `팔로우한 ${actor} 님이 새 서비스 ${service}을(를) 공개했어요.`;
     case "redeploy-request":
       return n.team
-        ? `${team} 팀의 운영 중지 서비스 ${service}에 재배포 요청이 들어왔어요.`
-        : `운영 중지된 내 서비스 ${service}에 재배포 요청이 들어왔어요.`;
+        ? `${team} 팀의 운영 중지 서비스 ${service}에 다시 쓰고 싶다는 요청이 들어왔어요.`
+        : `운영 중지된 내 서비스 ${service}에 다시 쓰고 싶다는 요청이 들어왔어요.`;
     case "redeploy-done":
       return `요청한 서비스 ${service}의 운영이 다시 시작됐어요.`;
     case "community-launch":

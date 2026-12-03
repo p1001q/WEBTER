@@ -37,7 +37,7 @@ export function AdminScreen() {
 }
 
 /**
- * 운영진 화면. 화면에 보이는 메뉴는 편의일 뿐이고, 모든 관리자 API는 서버가 요청마다 현재 운영진 권한을 다시 확인해요.
+ * 운영진 화면. 화면에 보이는 메뉴는 편의일 뿐이고, 모든 운영진 API는 서버가 요청마다 현재 운영진 권한을 다시 확인해요.
  * 권한이 회수되면 다음 요청부터 모든 목록·조치가 거절돼요.
  */
 function AdminWorkspace() {
@@ -57,8 +57,8 @@ function AdminWorkspace() {
   return (
     <>
       <div className="page-wrap grid gap-5 py-8">
-        <h1 className="m-0 text-28 font-extrabold">관리자 페이지</h1>
-        <nav className="flex flex-wrap gap-2" aria-label="관리자 메뉴">
+        <h1 className="m-0 text-28 font-extrabold">운영진 페이지</h1>
+        <nav className="flex flex-wrap gap-2" aria-label="운영진 메뉴">
           {tabs.map((tab) => (
             <Button
               key={tab}

@@ -13,12 +13,12 @@ export const TEAM_LIMITS = {
 } as const;
 
 export const ROLE_LABEL: Record<TeamRole, string> = {
-  OWNER: "소유자",
-  ADMIN: "관리자",
+  OWNER: "팀 소유자",
+  ADMIN: "팀 관리자",
   MEMBER: "팀원",
 };
 
-/** 정보 수정·초대·가입 코드·모음터 관리가 가능한 역할(정책서 3.3) */
+/** 정보 수정·초대·가입 코드·컬렉션 관리가 가능한 역할(정책서 3.3) */
 export const canManageTeam = (role: TeamRole | null | undefined) =>
   role === "OWNER" || role === "ADMIN";
 

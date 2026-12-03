@@ -146,7 +146,7 @@ test("이용 경로 비중은 네 경로 합이 분모이고 값이 없으면 �
   assert.equal(pathShares(undefined), null);
 });
 
-test("요청 주소: 서비스 범위는 선택 서비스만, 모음터 범위는 모음터 ID만 보낸다", () => {
+test("요청 주소: 서비스 범위는 선택 서비스만, 컬렉션 범위는 컬렉션 ID만 보낸다", () => {
   assert.equal(
     dashboardQuery({ scope: "services", from: "2026-11-01", to: "2026-11-30" }),
     "scope=services&from=2026-11-01&to=2026-11-30",
@@ -184,7 +184,7 @@ test("도움말은 분자·분모·원천을 모두 갖고, 이용하기 클릭�
   assert.equal(STATUS_LABEL.AGGREGATING, "집계 중");
 });
 
-test("캠페인 성과는 0건·미수집·계산 불가·해당 없음(모음터)을 서로 다르게 보인다", () => {
+test("캠페인 성과는 0건·미수집·계산 불가·해당 없음(컬렉션)을 서로 다르게 보인다", () => {
   assert.equal(campaignFigureText(fig("READY", 0)), "0");
   assert.equal(campaignFigureText(fig("READY", 1234)), "1,234");
   assert.equal(campaignFigureText(fig("NOT_COLLECTED", null)), "미수집");
@@ -215,7 +215,7 @@ test("캠페인 성과는 0건·미수집·계산 불가·해당 없음(모음�
   );
 });
 
-test("프로필 분석 요청은 scope만 보내고 서비스·모음터 조건을 섞지 않는다", () => {
+test("프로필 분석 요청은 scope만 보내고 서비스·컬렉션 조건을 섞지 않는다", () => {
   const q = new URLSearchParams(
     dashboardQuery({
       scope: "profile",

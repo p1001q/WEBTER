@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 회원·서비스·팀·모음터 관리 목록(정책 Q290~307). 검색·필터·정렬은 모두 읽기 전용이다. 조치(숨김·복구·삭제·제재)는 기존
+ * 회원·서비스·팀·컬렉션 관리 목록(정책 Q290~307). 검색·필터·정렬은 모두 읽기 전용이다. 조치(숨김·복구·삭제·제재)는 기존
  * 통합 신고 조치 API를 그대로 쓰므로 여기에는 쓰기가 없다. 운영진이 서비스 일반 정보를 수정하는 API도 없다.
  *
  * <p>
@@ -217,7 +217,7 @@ public class AdminDirectoryService {
 		return AdminHistoryService.slice(rows, page);
 	}
 
-	/** 팀 구성원·소유 서비스·모음터. 팀 프로필 제재 상태와 소유 자산의 상태는 따로 보인다(제재는 서로 전파되지 않는다). */
+	/** 팀 구성원·소유 서비스·컬렉션. 팀 프로필 제재 상태와 소유 자산의 상태는 따로 보인다(제재는 서로 전파되지 않는다). */
 	@Transactional(readOnly = true)
 	public TeamDetail team(UUID adminId, long id) {
 		guard.require(adminId);
@@ -253,7 +253,7 @@ public class AdminDirectoryService {
 				rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getTimestamp(9).toInstant(), rs.getLong(10));
 	}
 
-	// ---- 모음터 ----
+	// ---- 컬렉션 ----
 
 	private static final String COLLECTION_SELECT = """
 			SELECT c.collection_id, c.title, c.owner_user_id, u.nickname, c.owner_team_id, t.name, c.visibility,

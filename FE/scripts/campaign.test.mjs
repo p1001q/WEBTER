@@ -92,7 +92,7 @@ test("이동 경로는 서버가 만든 WEBTER 내부 상세 경로만 허용한
     assert.equal(safeInternalPath(bad), false, String(bad));
 });
 
-test("단축 주소 해석: 형식이 틀린 코드는 서버에 묻지 않고, 비정상 응답·외부 경로는 이용 불가", async () => {
+test("단축 링크 해석: 형식이 틀린 코드는 서버에 묻지 않고, 비정상 응답·외부 경로는 이용 불가", async () => {
   const calls = serve({ status: "OK", path: "/services/1?ref=share" });
   for (const code of ["", "short", "A".repeat(10), "../etc", "a b c d e f"])
     assert.equal((await resolveShortLink(code)).status, "UNAVAILABLE");
@@ -131,7 +131,7 @@ test("홍보 이미지 규격: 1:1 은 1080×1080, 9:16 은 1080×1920 이고 �
       assert.ok(r.x >= 0 && r.y >= 0, "음수 좌표");
       assert.ok(r.x + r.w <= L.width && r.y + r.h <= L.height, "캔버스 밖");
     }
-    // QR 은 정사각형이고 흰 카드 안에 있다
+    // QR 코드는 정사각형이고 흰 카드 안에 있다
     assert.equal(L.qr.w, L.qr.h);
     assert.ok(
       L.qr.x >= L.qrCard.x &&
@@ -139,17 +139,17 @@ test("홍보 이미지 규격: 1:1 은 1080×1080, 9:16 은 1080×1920 이고 �
         L.qr.x + L.qr.w <= L.qrCard.x + L.qrCard.w &&
         L.qr.y + L.qr.h <= L.qrCard.y + L.qrCard.h,
     );
-    assert.ok(L.qr.w >= 290, "QR 이 너무 작다");
-    // 썸네일과 QR 카드는 세로로 겹치지 않는다
+    assert.ok(L.qr.w >= 290, "QR 코드가 너무 작다");
+    // 썸네일과 QR 코드 카드는 세로로 겹치지 않는다
     assert.ok(L.thumb.y + L.thumb.h <= L.qrCard.y);
-    // 문구는 썸네일 아래·QR 카드 위(정사각형은 QR 옆)에 둔다
+    // 문구는 썸네일 아래·QR 코드 카드 위(정사각형은 QR 코드 옆)에 둔다
     assert.ok(L.name.y > L.thumb.y + L.thumb.h);
     assert.ok(L.caption.y < L.height);
   }
-  // 정사각형의 문구 영역은 QR 카드와 가로로 겹치지 않는다
+  // 정사각형의 문구 영역은 QR 코드 카드와 가로로 겹치지 않는다
   assert.ok(sq.name.x + sq.name.maxWidth <= sq.qrCard.x);
   assert.ok(sq.tagline.x + sq.tagline.maxWidth <= sq.qrCard.x);
-  // 스토리의 문구는 QR 카드 위에서 끝난다
+  // 스토리의 문구는 QR 코드 카드 위에서 끝난다
   const storyTextBottom =
     st.tagline.y + (st.tagline.lines - 1) * Math.round(st.tagline.size * 1.3);
   assert.ok(storyTextBottom < st.qrCard.y);
@@ -170,8 +170,8 @@ test("문구 줄바꿈: 폭을 넘으면 줄을 나누고 줄 수를 넘으면 �
 });
 
 /**
- * 홍보 이미지의 QR 영역을 화면과 같은 방식(1024 정사각 이미지, 여백 4칸, 가운데 로고 22% 박스를 최악의 경우 완전히 가림)으로
- * 픽셀로 만들어 배경·카드와 함께 캔버스 크기 버퍼에 놓고 실제 QR 디코더로 읽는다.
+ * 홍보 이미지의 QR 코드 영역을 화면과 같은 방식(1024 정사각 이미지, 여백 4칸, 가운데 로고 22% 박스를 최악의 경우 완전히 가림)으로
+ * 픽셀로 만들어 배경·카드와 함께 캔버스 크기 버퍼에 놓고 실제 QR 코드 디코더로 읽는다.
  */
 function composite(L, url, scaleDown = 1) {
   const qr = QRCode.create(url, { errorCorrectionLevel: "H" });
@@ -229,7 +229,7 @@ function composite(L, url, scaleDown = 1) {
   return { data: out, w, h: hh };
 }
 
-test("두 규격 모두 기본 QR·캠페인 QR 주소가 실제 QR 디코더로 읽힌다(로고 가림·절반 축소 포함)", () => {
+test("두 규격 모두 기본 QR 코드·캠페인 QR 코드 주소가 실제 QR 코드 디코더로 읽힌다(로고 가림·절반 축소 포함)", () => {
   const urls = [
     "https://app.webter.store/services/123456?ref=qr",
     "https://app.webter.store/services/123456?ref=qr&cid=987654",
@@ -248,7 +248,7 @@ test("두 규격 모두 기본 QR·캠페인 QR 주소가 실제 QR 디코더로
   }
 });
 
-test("대조: QR 영역을 지우면 디코더가 읽지 못한다(디코드 테스트가 실제로 판별함)", () => {
+test("대조: QR 코드 영역을 지우면 디코더가 읽지 못한다(디코드 테스트가 실제로 판별함)", () => {
   const L = promoLayout("square");
   const { data, w, h } = composite(L, "https://app.webter.store/c/abcdefghjk");
   for (let y = L.qr.y; y < L.qr.y + L.qr.h; y++)

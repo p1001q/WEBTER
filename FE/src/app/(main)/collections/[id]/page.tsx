@@ -11,18 +11,18 @@ import { absoluteUrl, SITE_DESCRIPTION } from "@/lib/shareMetadata";
 import { noindexMetadata, seoDescription } from "@/lib/seo";
 import { CollectionDetailScreen } from "../_components/CollectionDetailScreen";
 
-/** 모음터 제목·소개·커버(OG)·canonical. 공개·정상이 아니면(없음·비공개·제재·삭제) 색인하지 않는다 */
+/** 컬렉션 제목·소개·커버(OG)·canonical. 공개·정상이 아니면(없음·비공개·제재·삭제) 색인하지 않는다 */
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  if (!realAuth) return { title: "모음터" };
+  if (!realAuth) return { title: "컬렉션" };
   const { id } = await params;
   const r = await fetchPublicCollection(id);
   return r.state === "ok"
     ? collectionMetadata(r.data)
-    : noindexMetadata("모음터");
+    : noindexMetadata("컬렉션");
 }
 
 /** 화면에 보이는 순서(루트 서비스 → 분류별 서비스)대로 서비스를 모은다 */
@@ -43,7 +43,7 @@ export default async function CollectionPage({
   const { id } = await params;
   const found = realAuth ? await fetchPublicCollection(id) : null;
   if (found?.state === "error")
-    throw new Error("모음터를 일시적으로 불러오지 못했어요.");
+    throw new Error("컬렉션을 일시적으로 불러오지 못했어요.");
   const c = found?.state === "ok" ? found.data : null;
   return (
     <>

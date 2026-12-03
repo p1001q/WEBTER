@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness } from "./helpers/uiHarness.mjs";
 
-test("제작자 답글 신고는 리뷰 ID 대신 답글 UUID와 사유 코드를 보낸다", async () => {
+test("제작자 답변 신고는 리뷰 ID 대신 답글 UUID와 사유 코드를 보낸다", async () => {
   const calls = [];
   const receipt = { id: "17", temporarilyHidden: true };
   const h = harness({

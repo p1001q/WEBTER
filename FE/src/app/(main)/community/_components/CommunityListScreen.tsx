@@ -24,7 +24,7 @@ const BOARDS: Board[] = ["USER", "DEVELOPER", "SUGGESTION"];
 
 type Sort = "latest" | "reactions";
 
-/** 소통터 목록. 사용자 게시판·개발자 게시판·웹터 건의가 같은 포스트잇 카드 목록을 쓴다 */
+/** 소통터 목록. To.제작자·To.사용자·To.웹터가 같은 포스트잇 카드 목록을 쓴다 */
 export function CommunityListScreen({ board }: { board: Board }) {
   const wt = useWt();
   const [q, setQ] = useState("");

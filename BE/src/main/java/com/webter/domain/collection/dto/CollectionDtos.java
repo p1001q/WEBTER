@@ -6,7 +6,7 @@ import com.webter.domain.webservice.entity.AvailabilityStatus;
 import java.time.Instant;
 import java.util.List;
 
-/** 모음터 응답 모양 모음. 소유 주체는 owner(개인) 또는 team(팀) 중 하나만 값이 있다. */
+/** 컬렉션 응답 모양 모음. 소유 주체는 owner(개인) 또는 team(팀) 중 하나만 값이 있다. */
 public final class CollectionDtos {
 
 	private CollectionDtos() {
@@ -28,7 +28,7 @@ public final class CollectionDtos {
 			boolean canEditVisibility) {
 	}
 
-	/** 분류 노드. 루트(모음터 바로 아래)는 id·name이 null이고 depth 1이다. */
+	/** 분류 노드. 루트(컬렉션 바로 아래)는 id·name이 null이고 depth 1이다. */
 	public record Node(String id, String name, int depth, int position, List<Item> items, List<Node> children) {
 	}
 
@@ -43,11 +43,11 @@ public final class CollectionDtos {
 	public record LikeResult(boolean liked, long likeCount) {
 	}
 
-	/** 모음터 저장 결과. saveCount는 공식(소유 주체 쪽을 뺀) 저장 수다. */
+	/** 컬렉션 저장 결과. saveCount는 공식(소유 주체 쪽을 뺀) 저장 수다. */
 	public record SaveResult(boolean saved, long saveCount) {
 	}
 
-	/** 내가 저장한 모음터. 비공개·운영자 제재 중이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다. */
+	/** 내가 저장한 컬렉션. 비공개·운영진 제재 중이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다. */
 	public record SavedCollection(String id, Instant savedAt, boolean accessible, Summary summary) {
 	}
 

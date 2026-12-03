@@ -288,3 +288,32 @@ test("서비스를 등록할 때 소유 주체를 요청에 싣는다", () => {
     "NEW_TEAM",
   );
 });
+
+test("새로운 소식을 열면 버전 기록으로 바뀌고 닫으면 진입 문구로 돌아간다", () => {
+  const h = harness();
+  const { ServiceVersions } = h.load(
+    "app/(main)/services/[id]/_components/ServiceVersions.tsx",
+  );
+  const render = () => h.render(ServiceVersions, { s: { versions: [] } });
+  const find = (tree, predicate) => nodes(tree, predicate)[0];
+  const trigger = (tree) => find(tree, (node) => node.type === "button");
+  let button = trigger(render());
+  assert.match(text(button), /새로운 소식/);
+  assert.equal(button.props["aria-expanded"], false);
+  button.props.onClick();
+  let tree = render();
+  button = trigger(tree);
+  assert.match(text(button), /버전 기록/);
+  assert.equal(button.props["aria-expanded"], true);
+  assert.equal(
+    find(tree, (node) => node.props?.id === "version-list").props.inert,
+    false,
+  );
+  button.props.onClick();
+  tree = render();
+  assert.match(text(trigger(tree)), /새로운 소식/);
+  assert.equal(
+    find(tree, (node) => node.props?.id === "version-list").props.inert,
+    true,
+  );
+});

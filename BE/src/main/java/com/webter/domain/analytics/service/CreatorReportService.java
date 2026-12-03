@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 제작자 분석 PDF·CSV 리포트. 대시보드와 같은 {@link CreatorDashboardService} 결과를 그대로 쓰고, 파일은 요청마다 만들어 바로 내려주며
+ * 성과 분석 PDF·CSV 분석 리포트. 대시보드와 같은 {@link CreatorDashboardService} 결과를 그대로 쓰고, 파일은 요청마다 만들어 바로 내려주며
  * 서버에 저장하지 않는다(보관함 없음). 개인 식별 정보·원본 방문자 값·개인별 행동 이력은 넣지 않는다.
  * 요청 반복·동시 생성을 제한한다(회원당 {@value #DEFAULT_MIN_INTERVAL_MS}ms 간격(설정 가능), {@value #PER_WINDOW}회/{@value #WINDOW_MS}ms, 서버 전체 동시 {@value #CONCURRENT}건).
  */
@@ -88,7 +88,7 @@ public class CreatorReportService {
 		}
 		else {
 			boolean collection = "collection".equalsIgnoreCase(scope);
-			// 서비스·모음터는 기간 비교 경로를 쓴다(baseFrom·baseTo가 없으면 직전 동일 길이 비교). 권한 재검증도 같은 경로에서 한다.
+			// 서비스·컬렉션은 기간 비교 경로를 쓴다(baseFrom·baseTo가 없으면 직전 동일 길이 비교). 권한 재검증도 같은 경로에서 한다.
 			var c = comparisons.build(viewer, collection ? "collection" : "services", serviceIds, collection && collectionId == null ? Long.valueOf(-1) : collectionId,
 					from, to, baseFrom, baseTo, equalDays, null);
 			d = c.dashboard();
@@ -268,14 +268,14 @@ public class CreatorReportService {
 		}
 		if (d.collection() != null) {
 			var c = d.collection();
-			rows.add(row("모음터 좋아요(기간 내 신규, 현재 유지 중인 것)", longV(c.newLikes()), longV(c.previousNewLikes()), "집계 완료", "",
+			rows.add(row("컬렉션 좋아요(기간 내 신규, 현재 유지 중인 것)", longV(c.newLikes()), longV(c.previousNewLikes()), "집계 완료", "",
 					"기간 안에 누른 좋아요 중 지금도 유지된 수", all));
 			rows.add(row("포함 서비스 상세 이동", longV(c.serviceClicks()), longV(c.previousServiceClicks()), statusLabel(c.clickStatus()), "",
-					"이 모음터에서 포함 서비스 상세로 이동한 유효 횟수(본인·팀원·한도 초과 제외). 원본은 90일만 보관", all));
+					"이 컬렉션에서 포함 서비스 상세로 이동한 유효 횟수(본인·팀원·한도 초과 제외). 원본은 90일만 보관", all));
 			V views = c.detailViews() != null ? longV(c.detailViews())
 					: "NOT_COLLECTED".equals(c.viewsStatus()) ? new V("미수집", "NOT_COLLECTED") : new V(statusLabel(c.viewsStatus()), c.viewsStatus());
-			rows.add(row("모음터 상세 조회(동의 기반)", views, new V("", "NOT_APPLICABLE"), statusLabel(c.viewsStatus()), "",
-					"선택 동의한 방문자의 모음터 상세 조회 이벤트 수", all));
+			rows.add(row("컬렉션 상세 조회(동의 기반)", views, new V("", "NOT_APPLICABLE"), statusLabel(c.viewsStatus()), "",
+					"선택 동의한 방문자의 컬렉션 상세 조회 이벤트 수", all));
 			return rows;
 		}
 		Snapshot a = d.current();
@@ -285,7 +285,7 @@ public class CreatorReportService {
 		String official = "공식 집계";
 		rows.add(row("상세 조회(공식)", longV(a.metrics().official().views()), longV(b.metrics().official().views()), official, "",
 				"집계에 포함된 상세 조회 수. 선택 동의와 무관하며 본인·팀원·제한 건 제외", all));
-		rows.add(row("이용하기 클릭(공식)", longV(a.metrics().official().launches()), longV(b.metrics().official().launches()), official, "",
+		rows.add(row("이용하기 클릭 수(공식)", longV(a.metrics().official().launches()), longV(b.metrics().official().launches()), official, "",
 				"집계에 포함된 이용하기 버튼 클릭 수. 외부 서비스에 실제 접속하거나 가입에 성공했다는 뜻이 아님", all));
 		var ra = a.reactions();
 		var rb = b.reactions();
@@ -347,7 +347,7 @@ public class CreatorReportService {
 			case "latest" -> "최신";
 			case "category" -> "카테고리";
 			case "search" -> "WEBTER 검색";
-			case "collection" -> "모음터";
+			case "collection" -> "컬렉션";
 			case "profile" -> "프로필";
 			case "team" -> "팀";
 			case "similar" -> "비슷한 서비스";
@@ -431,7 +431,7 @@ public class CreatorReportService {
 		out.add("미수집·집계 중 표시는 실제 0건이 아닙니다. 수집이 꺼져 있던 기간은 미수집, 아직 집계가 끝나지 않은 날은 집계 중입니다.");
 		out.add("순방문자는 선택한 서비스 전체에서 중복을 제거한 값이며 일별 순방문자를 더해 만들지 않습니다. 계산할 수 없는 기간은 표시하지 않습니다.");
 		out.add("서비스를 여러 개 선택하면 조회·클릭·반응처럼 더할 수 있는 지표만 합산하고, 순방문자와 전환율은 전체 대상을 기준으로 다시 계산합니다.");
-		out.add("모음터를 경유한 방문은 유입 경로 항목으로만 보여 주며 합계에 다시 더하지 않습니다.");
+		out.add("컬렉션을 경유한 방문은 유입 경로 항목으로만 보여 주며 합계에 다시 더하지 않습니다.");
 		out.add("직전 기간은 선택한 기간과 같은 길이의 바로 앞 기간입니다. 기준값이 0이면 변화율을 계산하지 않습니다.");
 		out.add("모든 날짜와 시간은 한국 표준시(KST) 기준입니다.");
 		return out;
@@ -477,8 +477,8 @@ public class CreatorReportService {
 
 	byte[] csv(Dashboard d, Extras x) {
 		StringBuilder sb = new StringBuilder("﻿");
-		line(sb, "WEBTER 제작자 분석 리포트");
-		line(sb, "분석 대상", d.profile() != null ? "내 프로필" : d.collection() != null ? "모음터: " + d.collection().title()
+		line(sb, "WEBTER 성과 분석 리포트");
+		line(sb, "분석 대상", d.profile() != null ? "내 프로필" : d.collection() != null ? "컬렉션: " + d.collection().title()
 				: d.targets().stream().map(t -> t.name()).collect(java.util.stream.Collectors.joining(" / ")));
 		line(sb, "분석 기간(KST)", d.period().from() + " ~ " + d.period().to());
 		if (custom(x)) {
@@ -538,7 +538,7 @@ public class CreatorReportService {
 			line(sb, "날짜", "이동 수");
 			c.dailyClicks().forEach(dc -> line(sb, dc.day().toString(), dc.clicks()));
 			sb.append("\r\n");
-			line(sb, "[포함 서비스별 이 모음터 경유 이동]");
+			line(sb, "[포함 서비스별 이 컬렉션 경유 이동]");
 			line(sb, "서비스", "내 서비스 여부", "현재 기간", "직전 기간");
 			c.items().forEach(i -> line(sb, i.name(), i.mine() ? "예" : "아니오", i.viaClicks(), i.previousViaClicks()));
 		}
@@ -548,7 +548,7 @@ public class CreatorReportService {
 				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 			}
 			line(sb, "[일별 합계(상세 지표는 동의 기반, 날짜별 순방문자는 서로 더할 수 없음)]");
-			line(sb, "날짜", "상태", "공식 조회", "공식 이용하기 클릭", "신규 추천", "신규 비추천", "신규 저장", "신규 리뷰", "상세 방문(동의 기반)",
+			line(sb, "날짜", "상태", "공식 조회", "공식 이용하기 클릭 수", "신규 추천", "신규 비추천", "신규 저장", "신규 리뷰", "상세 방문(동의 기반)",
 					"그날 순방문자(동의 기반)");
 			for (var r : d.series().daily()) {
 				line(sb, r.day().toString(), statusLabel(r.detailStatus()), r.views(), r.launches(), r.recommend(), r.notRecommend(),
@@ -576,7 +576,7 @@ public class CreatorReportService {
 			var official = metrics.officialDaily(ids, d.period().from(), d.period().to());
 			var reactions = metrics.reactionDaily(ids, d.period().from(), d.period().to());
 			line(sb, "[일별 서비스별(공식 집계)]");
-			line(sb, "날짜", "서비스 ID", "서비스", "공식 조회", "공식 이용하기 클릭", "신규 추천", "신규 비추천", "신규 저장", "신규 리뷰");
+			line(sb, "날짜", "서비스 ID", "서비스", "공식 조회", "공식 이용하기 클릭 수", "신규 추천", "신규 비추천", "신규 저장", "신규 리뷰");
 			for (var t : d.targets()) {
 				for (LocalDate day = d.period().from(); !day.isAfter(d.period().to()); day = day.plusDays(1)) {
 					long[] o = official.getOrDefault(t.id(), Map.of()).getOrDefault(day, new long[2]);
@@ -630,7 +630,7 @@ public class CreatorReportService {
 			}
 		}
 		else {
-			line(sb, "월", "집계 범위", "일수", "포함 서비스 상세 이동", "상세 이동 값 구분", "신규 좋아요", "모음터 상세 조회(동의 기반)", "상세 조회 값 구분");
+			line(sb, "월", "집계 범위", "일수", "포함 서비스 상세 이동", "상세 이동 값 구분", "신규 좋아요", "컬렉션 상세 조회(동의 기반)", "상세 조회 값 구분");
 			for (var m : x.monthly()) {
 				var v = m.values();
 				line(sb, m.month(), m.from() + " ~ " + m.to() + (m.inProgress() ? " (진행 중)" : ""), m.days(), figCell(v.get("serviceClicks")),

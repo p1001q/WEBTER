@@ -42,7 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
  * 비공개 운영 문의와 제재 이의 제기. 모두 로그인한 회원 본인(또는 운영진) 전용이며 비회원은 접근할 수 없다. 첨부는 이 컨트롤러의
  * 다운로드 API로만 내려가고 공개 이미지 주소로는 노출되지 않는다.
  */
-@Tag(name = "문의·이의 제기", description = "문의·이의 제기 관련 API")
+@Tag(name = "1:1 문의·이의 제기", description = "1:1 문의·이의 제기 관련 API")
 @RestController
 @RequiredArgsConstructor
 public class InquiryController {
@@ -57,7 +57,7 @@ public class InquiryController {
 
 	@PostMapping("/api/inquiries")
 	@Operation(operationId = "Inquiry_create",
-		summary = "비공개 문의 작성",
+		summary = "1:1 문의 작성",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 문의 내용과 선택한 첨부 ID로 비공개 운영 문의를 작성한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "생성 완료", useReturnTypeSchema = true)

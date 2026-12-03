@@ -16,7 +16,7 @@ public enum FolderErrorCode implements ErrorCode {
 	NAME_DUPLICATED(HttpStatus.CONFLICT, "FOLDER_409_02", "같은 위치에 같은 이름의 폴더가 있습니다."),
 	ITEM_DUPLICATED(HttpStatus.CONFLICT, "FOLDER_409_03", "이미 이 폴더에 담긴 서비스입니다."),
 	NOT_SAVED(HttpStatus.CONFLICT, "FOLDER_409_04", "저장한 서비스만 폴더에 담을 수 있습니다."),
-	COPY_LIMIT(HttpStatus.CONFLICT, "FOLDER_409_05", "모음터 한도를 넘어 복사할 수 없습니다. 폴더나 모음터를 조정해 주세요.");
+	COPY_LIMIT(HttpStatus.CONFLICT, "FOLDER_409_05", "컬렉션 한도를 넘어 복사할 수 없습니다. 폴더나 컬렉션을 조정해 주세요.");
 
 	private final HttpStatus status;
 	private final String code;

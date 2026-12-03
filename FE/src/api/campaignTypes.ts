@@ -1,4 +1,4 @@
-/* 캠페인·단축 주소 API 계약(P1-4)의 값 모양. */
+/* 캠페인·단축 링크 API 계약(P1-4)의 값 모양. */
 
 export type CampaignChannel =
   "SNS" | "COMMUNITY" | "MESSENGER" | "OFFLINE" | "OTHER";
@@ -78,7 +78,7 @@ export interface CampaignPathMetrics {
 
 /**
  * 캠페인 성과. 선택 동의한 세션의 상세 분석만으로 계산하며 전체 공식 성과에 더하지 않는다.
- * qr 경로는 "QR 주소로 접속한 수"이지 카메라 스캔 수가 아니고, launches 는 이용하기 클릭이지 외부 서비스 접속 성공이 아니다.
+ * qr 경로는 "QR 코드 주소로 접속한 수"이지 카메라 스캔 수가 아니고, launches 는 이용하기 클릭이지 외부 서비스 접속 성공이 아니다.
  */
 export interface CampaignMetrics {
   campaignId: number;

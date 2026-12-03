@@ -2,6 +2,7 @@ import { realAuth } from "@/api/auth/config";
 import { AnalyticsSettingsButton } from "@/components/analytics/Analytics";
 import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { RouteLink } from "@/components/ui/RouteLink";
+import { FooterContact } from "./FooterContact";
 import { Wordmark } from "./Wordmark";
 
 const link = "font-semibold text-ink hover:underline";
@@ -33,9 +34,7 @@ export function Footer() {
               개인정보 취급 방침
             </RouteLink>
           </div>
-          <div>
-            문의 <span className="font-mono">tndus10@skuniv.ac.kr</span>
-          </div>
+          <FooterContact email="tndus10@skuniv.ac.kr" />
         </div>
         {!realAuth && (
           <div className="w-full text-12">

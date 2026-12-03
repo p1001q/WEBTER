@@ -46,7 +46,7 @@ public final class AdminView {
 			long totalReports, List<SanctionRecord> sanctions) {
 	}
 
-	// ---- 서비스·팀·모음터 ----
+	// ---- 서비스·팀·컬렉션 ----
 
 	public record Owner(String kind, String id, String name) {
 	}
@@ -103,7 +103,7 @@ public final class AdminView {
 			long subscribers, Instant sentAt, String sentByNickname) {
 	}
 
-	/** 개발자 게시판 글의 투표 집계와 출시 알림 발송 결과. 개인별 선택·신청자 목록은 담지 않는다. */
+	/** To.사용자 글의 투표 집계와 출시 알림 발송 결과. 개인별 선택·신청자 목록은 담지 않는다. */
 	public record PostInsights(long postId, String board, VoteTally votes, boolean pollClosed, long subscribers,
 			LaunchResult launch) {
 	}

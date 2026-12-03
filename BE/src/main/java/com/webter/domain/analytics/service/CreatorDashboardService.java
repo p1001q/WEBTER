@@ -27,9 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 개인 제작자 분석 대시보드(P1-4). 개인 소유(팀 소유 아님) 서비스와 모음터만 대상이며, 팀 소유 자산의 상세 분석은 제공하지 않는다(Q202 보류).
+ * 개인 성과 분석 대시보드(P1-4). 개인 소유(팀 소유 아님) 서비스와 컬렉션만 대상이며, 팀 소유 자산의 상세 분석은 제공하지 않는다(Q202 보류).
  * 모든 지표는 {@link AnalyticsMetricsService}의 계산 경로를 쓰고, PDF·CSV도 이 서비스의 결과를 그대로 쓴다.
- * 서비스 범위의 모음터 유입은 유입 경로 항목으로만 보여 주고 합계에 다시 더하지 않는다. 모음터 범위는 해당 모음터를 경유한 성과만 보여 주며
+ * 서비스 범위의 컬렉션 유입은 유입 경로 항목으로만 보여 주고 합계에 다시 더하지 않는다. 컬렉션 범위는 해당 컬렉션을 경유한 성과만 보여 주며
  * 포함된 서비스(타인 서비스 포함)의 전체 성과는 열람하지 않는다.
  */
 @Service
@@ -38,7 +38,7 @@ public class CreatorDashboardService {
 
 	public static final int MAX_DAYS = 366;
 	public static final int MAX_SERVICES = 100;
-	/** 모음터 서비스 이동 원본(collection_service_clicks)의 보관 일수. 이보다 오래된 기간은 일부만 남는다. */
+	/** 컬렉션 서비스 이동 원본(collection_service_clicks)의 보관 일수. 이보다 오래된 기간은 일부만 남는다. */
 	static final int CLICK_RETENTION_DAYS = 90;
 	public static final List<Integer> VERSION_WINDOWS = List.of(7, 14, 30);
 
@@ -196,7 +196,7 @@ public class CreatorDashboardService {
 				Instant.now(), metrics.lastAggregatedAt(period.from(), period.to()), part);
 	}
 
-	/** 개인 모음터의 기본 성과. 포함 서비스의 전체 성과는 보여 주지 않고 이 모음터를 경유한 이동만 보여 준다. */
+	/** 개인 컬렉션의 기본 성과. 포함 서비스의 전체 성과는 보여 주지 않고 이 컬렉션을 경유한 이동만 보여 준다. */
 	@Transactional(readOnly = true)
 	public Dashboard collection(UUID viewer, long collectionId, LocalDate from, LocalDate to) {
 		requireMember(viewer);
@@ -204,7 +204,7 @@ public class CreatorDashboardService {
 		return collection(viewer, collectionId, period, previousOf(period));
 	}
 
-	/** 비교 기간을 직접 정한 모음터 성과(기간 비교). */
+	/** 비교 기간을 직접 정한 컬렉션 성과(기간 비교). */
 	@Transactional(readOnly = true)
 	public Dashboard collection(UUID viewer, long collectionId, Period period, Period previous) {
 		requireMember(viewer);
@@ -214,7 +214,7 @@ public class CreatorDashboardService {
 			.query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
 			.optional();
 		if (row.isEmpty()) {
-			// 팀 모음터는 존재를 아는 팀원에게만 보류 안내(403), 그 밖에는 대상이 없는 것과 같은 응답
+			// 팀 컬렉션은 존재를 아는 팀원에게만 보류 안내(403), 그 밖에는 대상이 없는 것과 같은 응답
 			throw new BusinessException(targets.canViewReport(Type.COLLECTION, Long.toString(collectionId), viewer)
 					? CommonErrorCode.FORBIDDEN : CommonErrorCode.NOT_FOUND);
 		}

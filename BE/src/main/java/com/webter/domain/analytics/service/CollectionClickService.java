@@ -12,16 +12,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 모음터에서 포함 서비스 상세로 이동한 횟수(Q70 인기 점수의 이동 항목)를 센다.
+ * 컬렉션에서 포함 서비스 상세로 이동한 횟수(Q70 인기 점수의 이동 항목)를 센다.
  * 공식 기본 집계라 지속 방문자 식별값을 쓰지 않는다. 회원 UUID 또는 IP HMAC만 어뷰징 판단용으로 90일 보관한다.
- * 제작자·소속 팀원의 이동은 기록만 하고 점수에서 제외한다. 같은 주체가 한 모음터에서 1분에 10회를 넘기면 제외한다.
+ * 제작자·소속 팀원의 이동은 기록만 하고 점수에서 제외한다. 같은 주체가 한 컬렉션에서 1분에 10회를 넘기면 제외한다.
  */
 @Service
 @RequiredArgsConstructor
 public class CollectionClickService {
 
 	static final int PER_MINUTE_LIMIT = 10;
-	/** 같은 주체가 같은 모음터의 같은 서비스로 1시간에 인정받는 이동 수 */
+	/** 같은 주체가 같은 컬렉션의 같은 서비스로 1시간에 인정받는 이동 수 */
 	static final int PER_SERVICE_HOUR_LIMIT = 20;
 
 	private final JdbcClient jdbc;
@@ -49,7 +49,7 @@ public class CollectionClickService {
 			reason = "MAKER";
 		}
 		else {
-			// 같은 주체의 동시 요청이 한도를 함께 통과하지 않도록 (모음터, 주체) 단위로 직렬화한다
+			// 같은 주체의 동시 요청이 한도를 함께 통과하지 않도록 (컬렉션, 주체) 단위로 직렬화한다
 			jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").param("k", collectionId + "|" + actor).query().listOfRows();
 			long recent = jdbc.sql("""
 					SELECT count(*) FROM collection_service_clicks

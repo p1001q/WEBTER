@@ -17,3 +17,22 @@ export const isMaker = (
   if (s.team) return s.viewer?.canManage ?? !!teamIds?.has(s.team.id);
   return s.owner === userId;
 };
+
+/**
+ * 개발 회고를 쓰고 관리할 수 있는 서비스: 내가 소유한 개인 서비스와, 내가 소유자·관리자인 팀의 서비스.
+ * 서버가 같은 규칙으로 최종 판정한다.
+ */
+export const reflectionServices = (
+  services: readonly Service[],
+  userId: string,
+  myTeams: readonly { id: string; role: string | null }[],
+) => {
+  const managed = new Set(
+    myTeams
+      .filter((t) => t.role === "OWNER" || t.role === "ADMIN")
+      .map((t) => t.id),
+  );
+  return services.filter((s) =>
+    s.team ? managed.has(s.team.id) : s.owner === userId,
+  );
+};

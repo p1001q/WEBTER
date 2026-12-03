@@ -125,7 +125,7 @@ public class Notification extends BaseCreatedEntity {
 		return notification;
 	}
 
-	/** 내 리뷰·제작자 답글·댓글·프로필의 임시 비공개. 대상 종류로 구분한다. */
+	/** 내 리뷰·제작자 답변·댓글·프로필의 임시 비공개. 대상 종류로 구분한다. */
 	public static Notification contentHidden(User recipient, String kind, Long serviceId, Long reviewId,
 			Long commentId) {
 		Notification notification = new Notification(recipient, null, NotificationType.CONTENT_HIDDEN, serviceId);
@@ -168,7 +168,7 @@ public class Notification extends BaseCreatedEntity {
 		return notification;
 	}
 
-	/** 내 모음터 운영자 임시 비공개·해제. */
+	/** 내 컬렉션 운영진 임시 비공개·해제. */
 	public static Notification collectionModeration(NotificationType type, User recipient, Long collectionId,
 			String reason) {
 		Notification notification = new Notification(recipient, null, type, null);

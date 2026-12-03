@@ -17,7 +17,7 @@ public final class CampaignDtos {
 	public record Active(Boolean active) {
 	}
 
-	/** 관리형 QR 설정: 기본은 무기한(expiresAt = null). */
+	/** 관리형 QR 코드 설정: 기본은 무기한(expiresAt = null). */
 	public record Qr(Boolean active, Instant expiresAt) {
 	}
 
@@ -40,7 +40,7 @@ public final class CampaignDtos {
 			Instant endsAt, Instant endedAt, Instant createdAt, LinkView link, QrView qr) {
 	}
 
-	/** 단축 주소 해석 결과. 비정상 상태에서는 path가 없다. */
+	/** 단축 링크 해석 결과. 비정상 상태에서는 path가 없다. */
 	public record Resolution(String status, String path) {
 	}
 

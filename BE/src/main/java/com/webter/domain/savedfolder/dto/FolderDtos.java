@@ -25,7 +25,7 @@ public final class FolderDtos {
 	public record Impact(long descendantFolderCount, long serviceLinkCount) {
 	}
 
-	/** 모음터 복사 사전 점검. violations가 비어 있어야 복사할 수 있다. */
+	/** 컬렉션 복사 사전 점검. violations가 비어 있어야 복사할 수 있다. */
 	public record CopyPreview(long includedServiceCount, long excludedPrivateCount, long duplicateCount, long nodeCount,
 			int depth, long personalCollectionCount, int personalCollectionLimit, int itemLimit, int nodeLimit,
 			List<String> violations, boolean canCopy) {
