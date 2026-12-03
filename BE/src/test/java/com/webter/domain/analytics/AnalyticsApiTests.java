@@ -70,7 +70,11 @@ class AnalyticsApiTests extends DomainFixtureTest {
 	}
 
 	static String batch(boolean consent, String... events) {
-		return "{\"consent\":" + consent + ",\"visitorKey\":\"" + VISITOR + "\",\"sessionId\":\"" + SESSION
+		return batchIn(SESSION, consent, events);
+	}
+
+	static String batchIn(String session, boolean consent, String... events) {
+		return "{\"consent\":" + consent + ",\"visitorKey\":\"" + VISITOR + "\",\"sessionId\":\"" + session
 				+ "\",\"events\":[" + String.join(",", events) + "]}";
 	}
 
@@ -142,7 +146,9 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long col = collection(owner, team, "PUBLIC", "NORMAL");
 		send(post("/api/analytics/events"), member, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
 			.andExpect(status().isOk());
-		send(post("/api/analytics/events"), other, batch(true, event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
+		// 한 세션은 한 회원만 쓴다(다른 회원은 자기 세션을 쓴다)
+		send(post("/api/analytics/events"), other, batchIn("44444444-4444-4444-8444-444444444444", true,
+				event("collection_viewed", "COLLECTION", "" + col, "")), "203.0.113.3")
 			.andExpect(status().isOk());
 		assertThat(count("excluded and exclusion_reason = 'MAKER'")).isEqualTo(1);
 		assertThat(count("not excluded")).isEqualTo(1);
@@ -182,13 +188,24 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long col = collection(owner, team, "PUBLIC", "NORMAL");
 		long svc = createTeamService(team, owner, "https://example.com/an5").getId();
 		String q = "?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now();
-		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(owner))).andExpect(status().isOk());
-		// 일반 팀원은 팀 모음터 리포트를 볼 수 없지만 팀 서비스 리포트는 볼 수 있다
+		// P1-Q202: 팀 소유 서비스·모음터의 상세 분석은 보류라 소유자·관리자·팀원 모두 대상이 없는 것과 같은 응답을 받는다
+		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/COLLECTION/" + col + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
-		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(member))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q).with(as(stranger))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/SERVICE/" + svc + "/daily" + q)).andExpect(status().isUnauthorized());
-		// 개인 프로필은 본인만
+		mvc.perform(get("/api/analytics/services/metrics?serviceIds=" + svc + "&from=" + LocalDate.now().minusDays(1) + "&to="
+				+ LocalDate.now()).with(as(owner))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/analytics/TEAM/" + team + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
+		// 개인 소유 서비스·모음터는 소유자만 볼 수 있다
+		long personalSvc = createService(owner, "https://example.com/an5-personal").getId();
+		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(owner))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/SERVICE/" + personalSvc + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
+		long personalCol = collection(owner, null, "PUBLIC", "NORMAL");
+		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(owner))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
+		// 개인 프로필은 본인만, 팀 프로필은 보류라 팀원도 막는다
 		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(owner))).andExpect(status().isOk());
 	}

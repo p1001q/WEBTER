@@ -5,6 +5,7 @@ export type RouteName =
   | "popular"
   | "latest"
   | "search"
+  | "random"
   | "detail"
   | "profile"
   | "teams"
@@ -25,6 +26,15 @@ export type RouteName =
   | "manage"
   | "mypage"
   | "notifications"
+  | "community"
+  | "communityNew"
+  | "communityEdit"
+  | "communityPost"
+  | "support"
+  | "supportDetail"
+  | "sanction"
+  | "notices"
+  | "noticeDetail"
   | "terms"
   | "privacy";
 
@@ -37,6 +47,7 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["popular", "/popular"],
   ["latest", "/latest"],
   ["search", "/search"],
+  ["random", "/random"],
   ["register", "/services/new"],
   ["edit", "/services/:id/edit"],
   ["registered", "/services/:id/registered"],
@@ -57,6 +68,15 @@ export const ROUTE_PATHS: [RouteName, string][] = [
   ["manage", "/manage"],
   ["mypage", "/mypage"],
   ["notifications", "/notifications"],
+  ["community", "/community"],
+  ["communityNew", "/community/new"],
+  ["communityEdit", "/community/:id/edit"],
+  ["communityPost", "/community/:id"],
+  ["support", "/support"],
+  ["supportDetail", "/support/:id"],
+  ["sanction", "/sanction"],
+  ["notices", "/notices"],
+  ["noticeDetail", "/notices/:id"],
   ["terms", "/terms"],
   ["privacy", "/privacy"],
 ];
@@ -76,6 +96,11 @@ export const AUTH_ONLY: ReadonlySet<RouteName> = new Set([
   "collectionNew",
   "collectionsMine",
   "collectionEdit",
+  "communityNew",
+  "communityEdit",
+  "support",
+  "supportDetail",
+  "sanction",
 ]);
 
 const compiled = ROUTE_PATHS.map(([name, pattern]) => ({

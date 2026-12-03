@@ -78,12 +78,13 @@ public class ReportService {
 
 		var report = reports.save(target.newReport(reporter, input.reason().name(), detail));
 		// 회원마다 한 건이라는 유일 제약이 있다. 탈퇴로 reporter_id가 비워진 행도 한 건씩 센다.
-		boolean hidden = reports.countByTargetTypeAndTargetKeyAndStatus(ref.targetType(), ref.targetId(), OPEN)
-			>= hideThreshold;
+		boolean hidden = ref.targetType().autoHides()
+			&& reports.countByTargetTypeAndTargetKeyAndStatus(ref.targetType(), ref.targetId(), OPEN) >= hideThreshold;
 		if (hidden) {
 			targets.changeVisibility(ref, TEMP_HIDDEN, AUTO_HIDE_REASON);
 			actions.save(ModerationAction.builder().targetType(ref.targetType()).targetKey(ref.targetId())
-				.report(report).actionType("TEMP_HIDE").reason(AUTO_HIDE_REASON).automatic(true).build());
+				.report(report).actionType("TEMP_HIDE").reason(AUTO_HIDE_REASON).automatic(true)
+				.beforeState("{\"visibility\":\"PUBLIC\"}").afterState("{\"visibility\":\"TEMP_HIDDEN\"}").build());
 			notifyHidden(ref, target);
 		}
 		return new Receipt(report.getId().toString(), hidden);
@@ -103,6 +104,9 @@ public class ReportService {
 			case TEAM -> notifications.teamHidden(target.rowId());
 			case COLLECTION ->
 				notifications.collectionModerated(NotificationType.COLLECTION_HIDDEN, target.rowId(), null);
+			case COMMUNITY_POST, COMMUNITY_OPINION, POST_SERVICE -> {
+				// 소통터 대상은 자동 숨김을 하지 않으므로 여기에 오지 않는다
+			}
 		}
 	}
 

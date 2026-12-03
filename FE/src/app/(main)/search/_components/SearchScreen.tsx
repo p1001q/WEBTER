@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceList } from "@/components/service/ServiceList";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
@@ -13,7 +14,8 @@ import { helpClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
-import { applyFilter } from "@/domain/filter";
+import { applyFilter, FILTER_DEFAULT } from "@/domain/filter";
+import { useRouter } from "next/navigation";
 import {
   arrangeSearchResults,
   keywordSearch,
@@ -35,14 +37,17 @@ import { shownCount } from "@/api/real/serviceSearchApi";
 
 type Sort = "rel" | "pop" | "new";
 
-/** 검색 화면. 검색어(`q`)는 주소의 쿼리에서 받는다 */
-export function SearchScreen({ q }: { q: string }) {
-  const st = useListState(null, { shared: false });
+/** 검색 화면. 검색어(`q`)와 정확히 일치하는 태그(`tag`)는 주소의 쿼리에서 받는다 */
+export function SearchScreen({ q, tag }: { q: string; tag?: string | null }) {
+  const st = useListState(null, {
+    shared: false,
+    base: { ...FILTER_DEFAULT, tag: tag ?? null },
+  });
   const [sort, setSort] = useState<Sort>("rel");
   return (
     <>
       <div className="page-wrap pt-6">
-        {!q && (
+        {!q && !tag && (
           <div className="animate-unfold">
             <p className={`${helpClass} mb-2.5`}>
               서비스 이름이나 하고 싶은 일로 찾아보세요.
@@ -50,9 +55,16 @@ export function SearchScreen({ q }: { q: string }) {
             <SearchExamples align="start" />
           </div>
         )}
-        {q && (
+        {(q || tag) && (
           // 검색어가 바뀌면 처음부터 다시 검색한다
-          <SearchResults key={q} q={q} st={st} sort={sort} setSort={setSort} />
+          <SearchResults
+            key={q}
+            q={q}
+            tag={tag ?? null}
+            st={st}
+            sort={sort}
+            setSort={setSort}
+          />
         )}
       </div>
       <Footer />
@@ -62,9 +74,11 @@ export function SearchScreen({ q }: { q: string }) {
 
 function SearchResults({
   q,
+  tag,
   ...props
 }: {
   q: string;
+  tag: string | null;
   st: ListState;
   sort: Sort;
   setSort: (s: Sort) => void;
@@ -72,22 +86,52 @@ function SearchResults({
   const [tab, setTab] = useState<
     "services" | "members" | "teams" | "collections"
   >("services");
+  const router = useRouter();
+  // 검색어 없이 태그만 고른 화면은 서비스만 보여 준다(회원·팀·모음터는 검색어가 필요하다)
+  const tabs = !!q;
   return (
     <>
-      <ListHead title={<>“{q}” 검색 결과</>} variant="result" />
-      <div className="mb-5">
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            ["services", "서비스"],
-            ["members", "회원"],
-            ["teams", "팀"],
-            ["collections", "모음터"],
-          ]}
-        />
-      </div>
-      <div hidden={tab !== "services"}>
+      <ListHead
+        title={q ? <>“{q}” 검색 결과</> : <>#{tag} 태그의 서비스</>}
+        variant="result"
+      />
+      {tag && (
+        <div
+          className="mb-4 flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="태그 필터"
+        >
+          <span className="mr-1 text-13 font-semibold text-muted">태그</span>
+          <Chip
+            size="sm"
+            on
+            aria-label={`#${tag} 태그 필터 해제`}
+            onClick={() =>
+              router.replace(
+                q ? `/search?q=${encodeURIComponent(q)}` : "/search",
+              )
+            }
+          >
+            #{tag}
+            <Icon name="close" size={12} />
+          </Chip>
+        </div>
+      )}
+      {tabs && (
+        <div className="mb-5">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            items={[
+              ["services", "서비스"],
+              ["members", "회원"],
+              ["teams", "팀"],
+              ["collections", "모음터"],
+            ]}
+          />
+        </div>
+      )}
+      <div hidden={tabs && tab !== "services"}>
         <ServiceResults q={q} {...props} />
       </div>
       {tab === "members" && <MemberResults q={q} />}
@@ -155,9 +199,9 @@ function MockResults({ q, st, sort, setSort }: ResultProps) {
   useEffect(() => {
     // 목업: 화면의 서비스에서 이름·태그·소개를 찾는다(표현 연결은 서버 검색에만 있다)
     const t = setTimeout(() => {
-      const hits = keywordSearch(wt.publicServices, q).sort(
-        (a, b) => b.score - a.score,
-      );
+      const hits = q
+        ? keywordSearch(wt.publicServices, q).sort((a, b) => b.score - a.score)
+        : wt.publicServices.map((s) => ({ s, score: 0 }));
       setOrder({ ids: hits.map((h) => h.s.id), directCount: hits.length });
     }, 450);
     return () => clearTimeout(t);

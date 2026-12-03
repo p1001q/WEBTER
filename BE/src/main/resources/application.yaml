@@ -30,6 +30,11 @@ spring:
       # Redis는 세션 저장에만 쓴다. JPA 리포지토리를 Redis 리포지토리 후보로 검사하는 시작 로그를 없앤다
       repositories:
         enabled: false
+  servlet:
+    multipart:
+      # 비공개 문의 첨부 이미지(장당 5MB, 문의당 3장은 서비스 규칙). 이 밖의 API에는 파일 업로드가 없다
+      max-file-size: 5MB
+      max-request-size: 6MB
   session:
     # 로그인 세션을 Redis에 저장한다(기본 설정=운영). local·test 프로파일은 아래 문서에서 서버 메모리 세션으로 바꾼다.
     # 만료 시간은 server.servlet.session.timeout(SESSION_TIMEOUT) 하나로 정하고 Redis 세션도 이 값을 따른다.
@@ -70,6 +75,7 @@ app:
   abuse:
     url-per-minute: ${URL_CHECKS_PER_MINUTE:10}
     search-per-minute: ${SEARCHES_PER_MINUTE:60}
+    discovery-per-minute: ${DISCOVERY_PER_MINUTE:120}
     guest-reviews-per-hour: ${GUEST_REVIEWS_PER_HOUR:3}
     web-risk-per-day: ${WEB_RISK_LOOKUPS_PER_DAY:1000}
     writes-per-minute: ${WRITES_PER_MINUTE:60}

@@ -99,6 +99,27 @@ async function send<T>(
 export const getJson = <T>(path: string, cancel?: AbortSignal) =>
   send<T>(path, {}, cancel);
 
+/**
+ * 선택 동의한 브라우저의 분석 세션 연결 정보. 반응(저장·추천·리뷰) 요청에는 헤더로, 이용하기·조회 기록에는 본문으로 보낸다.
+ * 동의 전이거나 분석이 꺼져 있으면 null이라 아무것도 보내지 않는다.
+ */
+export interface AnalyticsLink {
+  sessionId: string;
+  visitorKey: string;
+}
+let linkProvider: (() => AnalyticsLink | null) | null = null;
+let linkReset: ((res: unknown) => void) | null = null;
+export const setAnalyticsLink = (
+  provider: (() => AnalyticsLink | null) | null,
+  reset: ((res: unknown) => void) | null = null,
+) => {
+  linkProvider = provider;
+  linkReset = reset;
+};
+export const analyticsLink = () => linkProvider?.() ?? null;
+export const analyticsLinkRejected = (res: unknown) => linkReset?.(res);
+const REACTION_PATH = /\/(reactions\/|rating$|reviews(\/|$))/;
+
 /** 상태를 바꾸는 요청. 요청마다 CSRF 토큰을 새로 받아 헤더에 싣는다 */
 async function mutate<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
@@ -108,11 +129,13 @@ async function mutate<T>(
   const csrf = await send<{ headerName: string; token: string }>(
     "/api/auth/csrf",
   );
+  const link = REACTION_PATH.test(path) ? analyticsLink() : null;
   return send<T>(path, {
     method,
     headers: {
       "Content-Type": "application/json",
       [csrf.headerName]: csrf.token,
+      ...(link ? { "X-Analytics-Session": link.sessionId } : {}),
     },
     body: json === undefined ? undefined : JSON.stringify(json),
   });
@@ -169,3 +192,27 @@ export const putJson = <T>(path: string, json?: unknown) =>
 export const patchJson = <T>(path: string, json: unknown) =>
   mutate<T>("PATCH", path, json);
 export const deleteJson = <T>(path: string) => mutate<T>("DELETE", path);
+
+/** 파일을 담은 multipart 요청(비공개 문의 첨부). Content-Type 은 브라우저가 경계값과 함께 정한다 */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const csrf = await send<{ headerName: string; token: string }>(
+    "/api/auth/csrf",
+  );
+  return send<T>(path, {
+    method: "POST",
+    headers: { [csrf.headerName]: csrf.token },
+    body: form,
+  });
+}
+
+/** 로그인한 세션으로 받는 비공개 파일을 화면에 띄울 임시 주소(Blob URL)로 바꾼다. 쓰고 나면 revoke 한다 */
+export async function getBlobUrl(path: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+  } catch {
+    throw new ApiError("network");
+  }
+  if (!res.ok) throw new ApiError(kindOf(res.status));
+  return URL.createObjectURL(await res.blob());
+}

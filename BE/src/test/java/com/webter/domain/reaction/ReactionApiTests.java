@@ -44,7 +44,8 @@ class ReactionApiTests extends DomainFixtureTest {
 
 		jdbc.update("update users set account_status = 'SUSPENDED' where user_id = ?", member.getId());
 		em.clear();
-		mvc.perform(put(url + "/LIKE").with(as(member)).with(csrf())).andExpect(status().isForbidden());
+		// 이용 제한 회원도 반응(개인 식별 정보를 만들지 않는 동작)은 허용된다
+		mvc.perform(put(url + "/LIKE").with(as(member)).with(csrf())).andExpect(status().isOk());
 		jdbc.update("update services set visibility_status = 'TEMP_HIDDEN' where service_id = ?", service.getId());
 		em.clear();
 		mvc.perform(get(url)).andExpect(status().isNotFound());

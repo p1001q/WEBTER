@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
 import { LoginGate, Restricted } from "@/components/layout/Restricted";
 import {
-  REPORT_REASON_LABELS,
-  REPORT_TARGET_LABELS,
-  type ReportReason,
-  type ReportRef,
-} from "@/domain/report";
+  auditActionName,
+  auditTargetName,
+  VISIBILITY_LABEL,
+} from "@/domain/admin";
+import { REPORT_REASON_LABELS, type ReportReason } from "@/domain/report";
 
 export const decisionLabels = {
   RESTORE: "복구",
@@ -25,23 +25,18 @@ export const sanctionLabels = {
   SUSPENDED: "계정 이용 제한",
 };
 
-export const visibilityLabels = {
-  PUBLIC: "공개",
-  TEMP_HIDDEN: "임시 비공개",
-  HIDDEN: "최종 비공개",
-};
+export const visibilityLabels = VISIBILITY_LABEL;
 
-const actionLabels: Record<string, string> = {
-  ...decisionLabels,
-  ...sanctionLabels,
-  TEMP_HIDE: "자동 임시 비공개",
-};
+export const actionName = auditActionName;
 
-export const actionName = (type: string) =>
-  Object.hasOwn(actionLabels, type) ? actionLabels[type] : type;
-
-export const targetName = ({ targetType, targetId }: ReportRef) =>
-  `${REPORT_TARGET_LABELS[targetType]} · ${targetId}`;
+/** 대상 이름. 신고 대상 외에 공지·캠페인·문의 같은 운영 대상도 같은 형식으로 보인다 */
+export const targetName = ({
+  targetType,
+  targetId,
+}: {
+  targetType: string;
+  targetId: string;
+}) => `${auditTargetName(targetType)} · ${targetId}`;
 
 export const reasonName = (reason: string) =>
   Object.hasOwn(REPORT_REASON_LABELS, reason)
@@ -60,6 +55,10 @@ export function AdminDenied() {
   );
 }
 
+/**
+ * 운영진 화면의 조회 틀. 조건이 바뀌면 부모가 `key` 를 바꿔 다시 마운트한다.
+ * 최신 `load` 는 ref 로 읽으므로 부모가 다시 그려져도(입력 중 등) 조회를 되풀이하지 않는다.
+ */
 export function AdminQuery<T>({
   load,
   children,
@@ -67,6 +66,10 @@ export function AdminQuery<T>({
   load: () => Promise<T>;
   children: (data: T) => ReactNode;
 }) {
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<
     { data: T } | { error: ReturnType<typeof toApiError> } | null
@@ -74,7 +77,7 @@ export function AdminQuery<T>({
 
   useEffect(() => {
     let current = true;
-    load().then(
+    loadRef.current().then(
       (data) => {
         if (current) setResult({ data });
       },
@@ -85,7 +88,7 @@ export function AdminQuery<T>({
     return () => {
       current = false;
     };
-  }, [attempt, load]);
+  }, [attempt]);
 
   if (!result) return <p role="status">불러오는 중이에요.</p>;
   if ("data" in result) return children(result.data);

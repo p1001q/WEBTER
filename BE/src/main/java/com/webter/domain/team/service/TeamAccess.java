@@ -60,6 +60,18 @@ public class TeamAccess {
 		}
 	}
 
+	/** 회원 행을 잠그되 정지 여부는 보지 않는다(개인 식별 정보를 만들지 않는 본인 전용 기능의 한도 판정용). */
+	public void lockUser(UUID userId) {
+		if (userId == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		jdbc.sql("SELECT account_status FROM users WHERE user_id = :u FOR NO KEY UPDATE")
+			.param("u", userId)
+			.query(String.class)
+			.optional()
+			.orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED));
+	}
+
 	/** 소유자·관리자만 통과한다. 팀이 없으면 404, 구성원이 아니거나 일반 팀원이면 403이다. */
 	public TeamRole requireManager(long teamId, UUID userId) {
 		if (userId == null) {

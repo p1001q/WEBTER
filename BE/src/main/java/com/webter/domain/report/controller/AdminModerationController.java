@@ -3,9 +3,11 @@ package com.webter.domain.report.controller;
 import static com.webter.domain.reaction.service.ServiceInteractionAccess.viewerId;
 import static com.webter.domain.report.repository.ReportTargetStore.ref;
 
+import com.webter.domain.report.dto.ModerationInput.ReleaseSanction;
 import com.webter.domain.report.dto.ModerationInput.Resolve;
 import com.webter.domain.report.dto.ModerationInput.SanctionMember;
 import com.webter.domain.report.dto.ModerationView.Action;
+import com.webter.domain.report.dto.ModerationView.DeleteImpact;
 import com.webter.domain.report.dto.ModerationView.Detail;
 import com.webter.domain.report.dto.ModerationView.HiddenTarget;
 import com.webter.domain.report.dto.ModerationView.Page;
@@ -35,8 +37,10 @@ public class AdminModerationController {
 
 	@GetMapping("/reports")
 	public ApiResponse<Queue> queue(@AuthenticationPrincipal SessionPrincipal.Member admin,
-			@RequestParam(defaultValue = "true") boolean pendingOnly, @RequestParam(defaultValue = "0") int page) {
-		return ApiResponse.ok(moderation.queue(viewerId(admin), pendingOnly, page));
+			@RequestParam(defaultValue = "true") boolean pendingOnly, @RequestParam(required = false) String status,
+			@RequestParam(required = false) ReportTargetType type, @RequestParam(defaultValue = "0") int page) {
+		String effective = status != null && !status.isBlank() ? status : pendingOnly ? "ACTIVE" : "ALL";
+		return ApiResponse.ok(moderation.queue(viewerId(admin), effective, type, page));
 	}
 
 	@GetMapping("/reports/{type}/{id}")
@@ -49,6 +53,25 @@ public class AdminModerationController {
 	public ApiResponse<Action> resolve(@AuthenticationPrincipal SessionPrincipal.Member admin,
 			@PathVariable ReportTargetType type, @PathVariable String id, @Valid @RequestBody Resolve input) {
 		return ApiResponse.ok(moderation.resolve(viewerId(admin), ref(type, id), input));
+	}
+
+	@PostMapping("/reports/{type}/{id}/review")
+	public ApiResponse<Void> startReview(@AuthenticationPrincipal SessionPrincipal.Member admin,
+			@PathVariable ReportTargetType type, @PathVariable String id) {
+		moderation.startReview(viewerId(admin), ref(type, id));
+		return ApiResponse.ok();
+	}
+
+	@GetMapping("/reports/{type}/{id}/delete-impact")
+	public ApiResponse<DeleteImpact> deleteImpact(@AuthenticationPrincipal SessionPrincipal.Member admin,
+			@PathVariable ReportTargetType type, @PathVariable String id) {
+		return ApiResponse.ok(moderation.deleteImpact(viewerId(admin), ref(type, id)));
+	}
+
+	@PostMapping("/users/{id}/sanctions/release")
+	public ApiResponse<Action> release(@AuthenticationPrincipal SessionPrincipal.Member admin, @PathVariable UUID id,
+			@Valid @RequestBody ReleaseSanction input) {
+		return ApiResponse.ok(moderation.releaseSanction(viewerId(admin), id, input));
 	}
 
 	@GetMapping("/temporarily-hidden")

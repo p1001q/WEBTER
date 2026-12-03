@@ -14,13 +14,13 @@ public final class CollectionDtos {
 
 	public record Summary(String id, String title, String summary, String coverImageUrl, String visibility,
 			String moderation, ServiceResponse.Owner owner, TeamBrief team, long serviceCount, Long totalItemCount,
-			long likeCount, Instant createdAt, Instant updatedAt) {
+			long likeCount, long saveCount, Instant createdAt, Instant updatedAt) {
 	}
 
 	public record Detail(String id, String title, String summary, String coverImageUrl, String visibility,
 			String moderation, ServiceResponse.Owner owner, TeamBrief team, long serviceCount, long likeCount,
-			Instant createdAt, Instant updatedAt, String description, Instant firstPublishedAt, boolean liked,
-			boolean canLike, Manage manage, Node tree) {
+			long saveCount, Instant createdAt, Instant updatedAt, String description, Instant firstPublishedAt,
+			boolean liked, boolean canLike, boolean saved, boolean canSave, Manage manage, Node tree) {
 	}
 
 	/** 관리 권한자에게만 오는 정보. totalItemCount는 숨김 서비스까지 센 값이다. */
@@ -41,6 +41,14 @@ public final class CollectionDtos {
 	}
 
 	public record LikeResult(boolean liked, long likeCount) {
+	}
+
+	/** 모음터 저장 결과. saveCount는 공식(소유 주체 쪽을 뺀) 저장 수다. */
+	public record SaveResult(boolean saved, long saveCount) {
+	}
+
+	/** 내가 저장한 모음터. 비공개·운영자 제재 중이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다. */
+	public record SavedCollection(String id, Instant savedAt, boolean accessible, Summary summary) {
 	}
 
 	public record NodeImpact(long serviceCount, long descendantNodeCount) {

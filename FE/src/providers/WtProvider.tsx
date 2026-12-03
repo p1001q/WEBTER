@@ -53,7 +53,11 @@ import type {
 } from "@/api/types";
 import type { WebterApi } from "@/api/webterApi";
 import type { ToastContent } from "@/components/ui/Toast";
-import { FILTER_DEFAULT, type FilterState } from "@/domain/filter";
+import {
+  FILTER_DEFAULT,
+  sameCategories,
+  type FilterState,
+} from "@/domain/filter";
 import { gradeOf, reviewAgg } from "@/domain/review";
 import { githubCheck } from "@/domain/validation";
 import {
@@ -206,9 +210,13 @@ export function WtProvider({
       setEditedListFilter((previous) => {
         const active =
           previous?.viewerId === meId ? previous.filter : { ...FILTER_DEFAULT };
+        const filter = typeof next === "function" ? next(active) : next;
         return {
           viewerId: meId,
-          filter: typeof next === "function" ? next(active) : next,
+          // 카테고리가 바뀌면 선택한 태그는 해제한다(정책 Q022)
+          filter: sameCategories(active.cats, filter.cats)
+            ? filter
+            : { ...filter, tag: null },
         };
       });
     },

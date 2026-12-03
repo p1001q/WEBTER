@@ -29,13 +29,14 @@ public class AnalyticsIngestService {
 	static final int MAX_DURATION_MS = 30 * 60 * 1000;
 	static final Pattern UUID_FORMAT = Pattern
 		.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
-	static final Pattern BOT = Pattern
+	public static final Pattern BOT = Pattern
 		.compile("bot|crawl|spider|slurp|headless|preview|facebookexternalhit|bingpreview", Pattern.CASE_INSENSITIVE);
 
 	static final Set<String> SOURCES = Set.of("direct", "home", "trending", "popular", "latest", "category", "search",
 			"collection", "profile", "team", "similar", "saved", "google", "naver", "instagram", "youtube", "x",
 			"messenger", "external");
 	static final Set<String> SHARE_METHODS = Set.of("link", "qr", "native_share");
+	static final Set<String> SHARE_PATHS = Set.of("link", "qr");
 
 	private static final Set<Type> ALL = Set.of(Type.SERVICE, Type.COLLECTION, Type.PROFILE, Type.TEAM);
 	/** 이벤트 종류별로 허용하는 대상 종류 */
@@ -50,7 +51,12 @@ public class AnalyticsIngestService {
 			Map.entry("active_display_time_recorded", ALL), Map.entry("github_link_clicked", Set.of(Type.SERVICE)));
 
 	public record Item(String eventId, String type, String targetType, String targetId, Instant occurredAt,
-			String entrySource, String previousSource, String shareMethod, Integer durationMs, Integer imagePosition) {
+			String entrySource, String previousSource, String shareMethod, Integer durationMs, Integer imagePosition,
+			Long campaignId, String campaignPath) {
+	}
+
+	/** status: ok, disabled, bot, consent_revoked, session_revoked, session_conflict. 저장하지 않은 요청도 오류가 아니라 status로 알린다. */
+	public record Result(int accepted, String status) {
 	}
 
 	public record Batch(boolean consent, String visitorKey, String sessionId, List<Item> events) {
@@ -58,12 +64,16 @@ public class AnalyticsIngestService {
 
 	private final JdbcClient jdbc;
 	private final AnalyticsTargets targets;
+	private final AnalyticsConsentGate gate;
+	private final CampaignAttributionPolicy campaigns;
 	private final boolean enabled;
 
-	public AnalyticsIngestService(JdbcClient jdbc, AnalyticsTargets targets,
-			@Value("${app.analytics.enabled:false}") boolean enabled) {
+	public AnalyticsIngestService(JdbcClient jdbc, AnalyticsTargets targets, AnalyticsConsentGate gate,
+			CampaignAttributionPolicy campaigns, @Value("${app.analytics.enabled:false}") boolean enabled) {
 		this.jdbc = jdbc;
 		this.targets = targets;
+		this.gate = gate;
+		this.campaigns = campaigns;
 		this.enabled = enabled;
 	}
 
@@ -71,18 +81,29 @@ public class AnalyticsIngestService {
 		return enabled;
 	}
 
-	/** 저장한 이벤트 수를 돌려준다. */
+	/** 저장한 이벤트 수와 처리 상태를 돌려준다. */
 	@Transactional
-	public int ingest(Batch batch, UUID viewer, String userAgent) {
+	public Result ingest(Batch batch, UUID viewer, String userAgent) {
 		if (batch == null || !batch.consent() || batch.events() == null || batch.events().isEmpty()
 				|| batch.events().size() > MAX_BATCH || !uuid(batch.sessionId())
 				|| (batch.visitorKey() != null && !uuid(batch.visitorKey()))) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
-		if (!enabled || (userAgent != null && BOT.matcher(userAgent).find())) {
-			return 0;
+		if (!enabled) {
+			return new Result(0, "disabled");
+		}
+		if (userAgent != null && BOT.matcher(userAgent).find()) {
+			return new Result(0, "bot");
+		}
+		// 서버 측 동의·세션 검증. 통과하지 못하면 상세 분석은 저장하지 않는다(공식 업무 이벤트는 별도 경로라 영향이 없다)
+		var verdict = gate.check(viewer, batch.sessionId(), batch.consent());
+		if (verdict != AnalyticsConsentGate.Verdict.OK) {
+			return new Result(0, verdict.code());
 		}
 		Instant now = Instant.now();
+		jdbc.sql("INSERT INTO analytics_coverage_days (day) VALUES (:d) ON CONFLICT (day) DO NOTHING")
+			.param("d", java.sql.Date.valueOf(java.time.LocalDate.now(AnalyticsJobs.KST)))
+			.update();
 		Map<String, Boolean> publicCache = new HashMap<>();
 		Map<String, Boolean> makerCache = new HashMap<>();
 		int stored = 0;
@@ -100,7 +121,7 @@ public class AnalyticsIngestService {
 			// 같은 대상이 다른 문자열(05, +5 등)로 쪼개져 저장되지 않도록 표준 형태로 바꾼다
 			String targetId = targets.canonicalId(type.get(), item.targetId())
 				.orElseThrow(() -> new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE));
-			if (!validExtras(item)) {
+			if (!validExtras(item) || !validCampaign(item)) {
 				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 			}
 			String key = type.get() + ":" + targetId;
@@ -108,14 +129,17 @@ public class AnalyticsIngestService {
 				continue;
 			}
 			boolean maker = makerCache.computeIfAbsent(key, k -> targets.isMaker(type.get(), targetId, viewer));
+			// 신규 캠페인 귀속이 허용된 경우에만 캠페인 유입으로 기록한다(종료·비활성·다른 대상이면 일반 공유 유입으로만 남긴다)
+			boolean campaign = item.campaignId() != null
+					&& campaigns.attributable(item.campaignId(), item.campaignPath(), type.get(), targetId, Instant.now());
 			Instant at = item.occurredAt() == null || item.occurredAt().isBefore(now.minus(Duration.ofDays(1)))
 					|| item.occurredAt().isAfter(now.plus(Duration.ofMinutes(5))) ? now : item.occurredAt();
 			stored += jdbc.sql("""
 					INSERT INTO analytics_events (event_id, event_type, target_type, target_id, occurred_at, visitor_key,
 					  user_id, session_id, entry_source, previous_source, share_method, duration_ms, image_position,
-					  excluded, exclusion_reason)
+					  excluded, exclusion_reason, campaign_id, campaign_path)
 					VALUES (:id, :type, :tt, :tid, :at, :visitor, :user, :session, :entry, :prev, :method, :dur, :pos,
-					  :excluded, :reason)
+					  :excluded, :reason, :cid, :cpath)
 					ON CONFLICT (event_id) DO NOTHING""")
 				.param("id", UUID.fromString(item.eventId()))
 				.param("type", item.type())
@@ -132,6 +156,8 @@ public class AnalyticsIngestService {
 				.param("pos", item.imagePosition())
 				.param("excluded", maker)
 				.param("reason", maker ? "MAKER" : null)
+				.param("cid", campaign ? item.campaignId() : null)
+				.param("cpath", campaign ? item.campaignPath() : null)
 				.update();
 		}
 		if (viewer != null) {
@@ -144,7 +170,7 @@ public class AnalyticsIngestService {
 				excludeMakerEvents(batch.sessionId(), viewer);
 			}
 		}
-		return stored;
+		return new Result(stored, "ok");
 	}
 
 	/** 로그인 전에 쌓인 기록이 본인 자산에 대한 것이면 제작자 제외로 다시 표시한다. */
@@ -190,8 +216,17 @@ public class AnalyticsIngestService {
 		return item.imagePosition() == null;
 	}
 
+	/** 캠페인 필드는 공유 주소 방문 이벤트에서만 허용하고, ID와 경로(link·qr)는 함께 있어야 한다. */
+	private static boolean validCampaign(Item item) {
+		if (item.campaignId() == null && item.campaignPath() == null) {
+			return true;
+		}
+		return item.campaignId() != null && item.campaignId() > 0 && item.campaignPath() != null
+				&& SHARE_PATHS.contains(item.campaignPath()) && item.type().equals("shared_content_viewed");
+	}
+
 	private static boolean uuid(String value) {
-		return value != null && UUID_FORMAT.matcher(value).matches();
+		return AnalyticsConsentGate.uuid(value);
 	}
 
 }

@@ -1,4 +1,6 @@
 import {
+  analyticsLink,
+  analyticsLinkRejected,
   deleteJson,
   getJson,
   patchJson,
@@ -186,8 +188,22 @@ export const interactionApi = {
       ? putJson<{ on: boolean }>(path)
       : deleteJson<{ on: boolean }>(path);
   },
-  record: (sid: string, type: "VIEW" | "LAUNCH") =>
-    postJson<null>(`${base(sid)}/events/${type}`),
+  /** 공식 조회·이용하기 기록. 선택 동의한 브라우저는 분석 세션과 클릭 위치를 함께 보내 서버가 연결한다. */
+  record: async (
+    sid: string,
+    type: "VIEW" | "LAUNCH",
+    placement?: "card" | "detail" | "other",
+  ) => {
+    const link = analyticsLink();
+    const res = await postJson<{ analytics?: string } | null>(
+      `${base(sid)}/events/${type}`,
+      link
+        ? { sessionId: link.sessionId, visitorKey: link.visitorKey, placement }
+        : undefined,
+    );
+    analyticsLinkRejected(res);
+    return res;
+  },
   async reviews(sid: string, sort: ReviewSort, cursor?: string) {
     const query = new URLSearchParams({ sort });
     if (cursor) query.set("cursor", cursor);

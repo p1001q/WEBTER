@@ -1,6 +1,6 @@
 # WEBTER 백엔드
 
-Spring Boot(Java) 기반 API 서버입니다. 엔티티·리포지토리, Flyway V1~V4·기본 데이터, 공통 응답/예외·CORS·OpenAPI·Testcontainers 기반과 구글 로그인·온보딩 가입·현재 사용자 조회·계정 설정·로그아웃·회원 탈퇴 API가 있습니다. 서비스·리뷰·댓글·알림·좋아요·저장 등 나머지 업무 API와 배포 연결은 후속 작업입니다.
+Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18이 있습니다. 2026-12-03 develop 3047acb 기준이며, P1 API(V19~V34)는 develop 대상 PR #103~#110에 구현돼 있으나 병합 전입니다. 범위와 상태는 문서 마지막 "P1 API 구현 현황"과 PM/docs/P1_개발인계.md를 참고합니다.
 
 ## 실행 환경
 
@@ -180,7 +180,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 | GET | `/api/services/{id}` | 서비스 상세 |
 
 - **목록 조건**: `q`(이름·한 줄 소개·설명·태그·카테고리 이름 검색과 표현 연결), `category`, `type`, `device`, `price`, `team`(팀 소유 서비스), `ownerUser`(그 회원의 개인 서비스), `language`, `availability`. 여러 값은 쉼표로 보내며 같은 항목 안은 OR, 항목 사이는 AND입니다. 값은 DB 코드값(예: `PLAY`, `SIDE`, `MOBILE`, `FREE`)입니다.
-- **정렬**: `sort`는 `LATEST`(기본), `TRENDING`(최근 3일 점수), `POPULAR`(`period`로 `WEEK`·`MONTH`·`ALL`, 기본 전체), `RELEVANCE`(검색어 필요, 이름 3점·태그 2점·소개·설명·카테고리 이름 1점). 점수는 이용하기 ×1 + 좋아요 ×3 + 저장 ×5이고 주간·월간은 7일·30일입니다(제안값).
+- **정렬**: `sort`는 `LATEST`(기본), `TRENDING`(최근 3일 점수), `POPULAR`(`period`로 `WEEK`·`MONTH`·`ALL`, 기본 전체), `RELEVANCE`(검색어 필요, 이름 3점·태그 2점·소개·설명·카테고리 이름 1점). 현재 서비스 공식 인기 점수는 유효 이용하기 ×1 + 현재 유효 추천 ×3 + 현재 유효 저장 ×5입니다. 리뷰 글 투표/하트 LIKE와 구분합니다. 기간은 일간 KST 당일 0시·주간 7일·월간 30일·트렌딩 72시간입니다. 정확한 지원 enum은 실제 API 계약을 따릅니다.
 - **표현 연결 검색**: 검색어에 정해 둔 표현(예: `엑셀`, `심심풀이`, `공부`)이 들어 있으면 연결된 카테고리의 서비스도 결과에 넣습니다(`SearchExpressions`, 외부 호출·오타 보정 없음). 검색어와 표현은 소문자로 바꾸고 공백을 지워 포함 여부를 보며, 3자 이하 영문·숫자 표현(`ai`, `pdf` 등)은 단어 단위로만 비교합니다. 어느 정렬에서든 직접 일치한 서비스가 표현으로만 연결된 서비스보다 앞에 옵니다. 다른 어절이 있으면 한 글자 어절과 꾸밈말(`같은`, `될만한` 등)은 직접 일치 비교에서 뺍니다. 검색어가 있으면 응답에 `search`(`directTotal`: 직접 일치 수, `mappedCategories`: 연결한 카테고리 코드)가 붙습니다.
 - **페이지**: `page`(0부터), `size`(기본 20, 최대 100). 응답은 `items`, `page`, `size`, `total`입니다.
 - **응답의 집계**: `views`, `clicks`, `likes`, `saves`, `reviews`(`up`·`down`·`none`), `scores`(`threeDays`·`week`·`month`)는 저장된 기록에서 계산합니다. 집계에서 제외된 클릭, 제작자 리뷰, 숨겨진 리뷰는 세지 않습니다.
@@ -200,10 +200,10 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 | POST | `/api/services/url-check` | 서비스 주소 검사(`url`, 수정 화면은 `selfId`). 결과는 항상 200이고 `state`가 `OK`·`FORMAT`·`DUPLICATE`·`UNREACHABLE` |
 | GET | `/api/users/me/services` | 내가 등록한 서비스 전체(비공개·운영 중지 포함, 최신순) |
 
-- **등록 규칙**: 이름 30자, 한 줄 소개 60자, 상세 설명 5000자, 서비스 용도 1~3개(코드, 첫 번째가 대표), 태그 10개 이하(앞의 `#` 제거, 대소문자 무시 중복 제거), 미리보기 8장 이하. 서비스 주소는 `https`만 받고 `github.com`·`gitlab.com`·`bitbucket.org`는 거절합니다. GitHub 링크는 저장소 주소만 받습니다. `teamName`이 있으면 팀 등록, 없으면 개인 등록입니다. 등록 확인 동의(`agreeRegistration`)가 필요합니다.
+- **등록 규칙**: 이름 30자, 한 줄 소개 60자, 상세 설명 5000자, 서비스 용도 1~3개(코드, 첫 번째가 대표), 태그 10개 이하(앞의 `#` 제거, 대소문자 무시 중복 제거), 미리보기 8장 이하. 서비스 주소는 `https`만 받고 `github.com`·`gitlab.com`·`bitbucket.org`는 거절합니다. GitHub 링크는 저장소 주소만 받습니다. `ownership`은 `PERSONAL`/`TEAM`/`NEW_TEAM`입니다. 기존 팀은 `teamId`, 새 팀은 `team` 생성 입력을 사용하며 생략하면 개인 등록입니다. 구성원·한도 검증 후 등록 성공 트랜잭션에서 소유 주체를 확정하고 이후 변경하지 않습니다. 등록 확인 동의(`agreeRegistration`)가 필요합니다.
 - **하루 등록 한도**: 한 계정당 하루 5개(한국 시간 기준). 중복·검증 실패처럼 저장에 실패한 요청은 횟수를 쓰지 않습니다. 등록 제한(`REGISTRATION_RESTRICTED`) 계정은 등록할 수 없습니다.
 - **주소 중복**: 앞뒤 공백·끝의 `/`·대소문자를 무시하고 같은 주소는 등록할 수 없습니다. 수정 때 주소를 바꾸면 다시 검사합니다.
-- **주소 검사의 접속 확인**: 서버가 주소로 GET 요청을 보내 상태 코드가 500 미만이면 접속 가능으로 봅니다. 사설·루프백·링크 로컬 주소는 접속하지 않고 리디렉션은 따라가지 않습니다. 확인한 주소와 실제 접속 주소가 달라질 수 있는 한계(DNS 재조회)가 있고, 정책서가 정한 최종 검사 방식은 아닙니다. 등록·수정 API는 접속 가능 여부를 다시 확인하지 않습니다.
+- **주소 검사의 접속 확인**: 서버가 주소로 GET 요청을 보내 상태 코드가 500 미만이면 접속 가능으로 봅니다. 사설·루프백·링크 로컬 주소는 접속하지 않고 리디렉션은 따라가지 않습니다. 확인한 주소와 실제 접속 주소가 달라질 수 있는 한계(DNS 재조회)가 있고, 정책서가 정한 최종 검사 방식은 아닙니다. 등록·수정은 `UrlSecurityChecks.requireChecked`로 검사하며, 수정은 주소 변경 시 검사합니다. 새 URL 검증과 트랜잭션 안 캐시 확인을 구분합니다. 외부 실제 이용 성공을 보장하는 API는 아닙니다.
 - **이미지 주소**: 아이콘·썸네일·미리보기는 "이미지 업로드 API"로 올린 이 서버의 이미지 주소(`imageUrl`)만 받습니다. 외부 주소나 다른 경로는 `SERVICE_400_06`, 저장소에 없거나 실제 이미지가 아니면 `UPLOAD_400_03`·`UPLOAD_400_04`로 거절합니다. 수정할 때는 새로 연결하는 이미지만 저장소에서 확인하며, 확인은 DB 트랜잭션 밖에서 합니다. 이미지 저장소 설정(`IMAGE_BUCKET`)이 없으면 이미지를 연결할 수 없습니다(이미지 없는 서비스는 등록됩니다).
 
 ## 프로필·마이페이지 API
@@ -255,9 +255,12 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 모음터 API
 
-- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
+- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3 + 공식 저장 수×5`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
 - **분류·서비스**: `POST .../nodes`, `PUT .../nodes/{id}`, `POST .../nodes/{id}/move`, `GET .../nodes/{id}/impact`, `DELETE .../nodes/{id}`, `POST .../items`, `POST .../items/{id}/move`, `DELETE .../items/{id}`. 분류는 모음터 포함 3단계·50개, 서비스는 200개(숨김 포함)이고 같은 모음터에 중복할 수 없습니다. 비공개·임시 비공개 서비스는 공개 응답에서 빠지고 관리 응답에는 `hidden: true` 자리표시자만 옵니다.
 - **좋아요**: `PUT/DELETE .../like`. 개인 소유자·소속 팀원은 자기 모음터에 좋아요할 수 없고 비회원도 불가합니다.
+- **모음터 저장**: `PUT/DELETE /api/collections/{id}/save`(공개·정상 모음터만 신규 저장, 개인 소유자와 팀 소유자·관리자는 거부, 일반 팀원은 저장 가능하나 공식 저장 수·인기 점수 0, 해제는 비공개 뒤에도 가능), `GET /api/users/me/saved-collections`(비공개·제재 중이면 `accessible=false`로 저장 해제만 가능, 재공개하면 복원). 팀 소유자·관리자로 역할이 바뀌면 자기 팀 모음터 저장은 삭제되고 자동 복원하지 않습니다. 서비스 저장·좋아요와 별개 관계입니다.
+- **개인 저장 폴더**: 본인 전용 `GET/POST /api/users/me/folders`(트리·전체·미분류 수), `PUT /api/users/me/folders/{id}`(이름), `POST .../{id}/move`, `GET .../{id}/impact`, `DELETE .../{id}`, `GET .../items?scope=ALL|UNCLASSIFIED|FOLDER&folderId=&sort=LATEST|OLDEST|MANUAL`, `POST/DELETE .../{id}/items`, `POST .../{id}/items/{serviceId}/move`, `PUT .../services/{serviceId}`(소속 폴더 일괄 지정). 회원당 100개·3단계·이름 30자·같은 상위 이름 중복 불가는 회원 행 잠금과 DB UNIQUE·CHECK로 보장하고, 저장 해제·서비스 삭제·탈퇴 때 폴더 연결은 FK로 함께 지웁니다.
+- **폴더→모음터 복사**: `GET /api/users/me/folders/{id}/copy-preview`, `POST .../{id}/copy-to-collection`(개인 모음터만). 선택 폴더가 모음터 루트, 하위 폴더가 분류가 되며 중복 서비스는 처음 위치에만 담고 비공개 서비스는 제외합니다. 한도 초과는 생성 전에 `FOLDER_409_05`로 거부하고 응답 data에 점검 결과를 담습니다. 서비스가 1개 이상 담기면 공개로 만들 수 있습니다(AUD-07).
 - **목록**: `GET /api/users/me/collections`, `GET /api/users/{id}/collections`, `GET /api/teams/{id}/collections`, `GET /api/services/{id}/collections`.
 - **신고·제재**: `POST /api/reports`의 `targetType`에 `TEAM`·`COLLECTION`이 있습니다. 서로 다른 회원 4명이면 자동 임시 비공개이고 모음터 제재는 원 서비스에 전파하지 않습니다.
 
@@ -265,7 +268,8 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 - **모음터 이동 기록**: `POST /api/collections/{id}/service-clicks`(`{serviceId}`). 모음터에서 포함 서비스 상세로 이동한 횟수를 `collections.service_click_count`에 누적하는 공식 기본 집계다. 공개·정상 모음터의 공개 서비스만 받고, 제작자·소속 팀원은 제외, 같은 주체의 같은 모음터 이동이 1분 10회를 넘으면 제외한다. 회원 UUID 또는 IP HMAC만 어뷰징 판단용으로 90일 보관한다.
 - **자체 상세 분석 수집**: `POST /api/analytics/events`(`consent: true`, 방문자 키·분석 세션 ID, 최대 50개). 선택 동의가 없으면 400, `APP_ANALYTICS_ENABLED`가 꺼져 있으면 저장 없이 `accepted: 0`. 대상이 공개·정상일 때만 저장하고 제작자·팀원은 `excluded`로 표시하며 이벤트 ID로 멱등 처리, 봇 UA 제외, 같은 IP 분당 120회 제한. 로그인하면 같은 분석 세션의 이전 비회원 기록만 회원과 연결한다.
-- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 서비스는 제작자·소속 팀원 전원, 모음터·팀 프로필은 팀 소유자·관리자(개인 자산은 본인), 개인 프로필은 본인만 볼 수 있고 권한이 없으면 404다.
+- **일별 집계 조회**: `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily?from=&to=`. 개인 소유 서비스·모음터의 소유자와 개인 프로필의 본인만 볼 수 있고, 팀 소유 자산·팀 프로필은 상세 분석 보류(P1-Q202)로 역할과 관계없이, 권한이 없을 때도 404다.
+- **개인 프로필 방문 분석**: `GET /api/creator-analytics/dashboard?scope=profile&from=&to=`(PDF·CSV는 `/report?scope=profile`). 로그인한 회원 본인의 개인 프로필만 대상이고 `profileId`를 보내면 본인 ID여야 하며 그 밖(타인·팀)은 404다. 프로필 조회 수(`profile_viewed`)와 기간 전체 중복 제거 순방문자(원본 보관 13개월 밖은 계산 불가), 직전 동일 길이 기간 비교, 일별 추이, 유입 경로를 돌려준다. 선택 동의 기반이며 본인·팀원 방문은 수집 단계에서 제외한다. 수집 기록이 없는 기간은 값 null(미수집), 오늘·미집계 날은 집계 중, 집계된 날의 0은 실제 0건이다. `APP_ANALYTICS_ENABLED`가 꺼져 있으면 이벤트가 저장되지 않아 미수집으로 보인다.
 - **배치**: 5분마다 KST 어제·오늘 일별 집계(`analytics_daily`)를 원본에서 다시 계산하고, 매일 03:30에 원본 13개월·모음터 이동 상세 90일·집계 5년 보관을 정리하며 삭제된 대상의 기록도 지운다. 회원 탈퇴 시 식별값은 지우고 본인 프로필 기록은 삭제한다.
 
 ## 이미지 업로드 API
@@ -316,7 +320,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 인증 후속으로 운영 세션 정책·제재 계정 처리·프로필 사진 서버 저장·아이디 변경 이력·도메인/프록시·쿠키 전달이 남아 있습니다. 실제 회원 탈퇴와 업무 목업의 화면 데이터 삭제를 혼동하지 않습니다.
 - 알림은 9종(정책서 6.5)과 팀 초대 흐름입니다. 좋아요·저장·리뷰 투표 수신 알림은 제외합니다. V5가 알림 종류를 넓히고 초대에 거절됨 상태를 더했습니다.
 - 이미지 업로드는 1차 연동에서 S3로 구현합니다. 비공개 버킷에 CloudFront를 앞에 두고 브라우저가 일회용 주소로 직접 올리며, 백업용 버킷과 분리합니다. 용량을 넘는 이미지는 브라우저에서 압축하고 서버가 형식·용량을 다시 검증합니다. 아직 구현하지 않았습니다.
-- 관리자 페이지(신고 목록·처리, 임시 비공개 목록, 회원 제재 지정, 조치 이력)는 첫 출시에 포함합니다. 아직 구현하지 않았습니다.
+- 관리자 페이지(신고 목록·처리, 임시 비공개 목록, 회원 제재 지정, 조치 이력)는 구현했고, P1 확장(대시보드·회원/자산 관리·공지·태그 현황 등)은 아래 "운영진 페이지 API (P1-6)"를 봅니다.
 - 회원 탈퇴는 개인 서비스·모음터를 삭제하고 소속을 제거합니다. 마지막 소유자인 팀이 있으면 거절합니다(팀 API 절).
 
 ## 후속 작업
@@ -327,3 +331,81 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - 운영 세션 기간·재인증·여러 기기·도메인별 쿠키 전달과 계정 제재 세부 결정.
 - 서비스·리뷰 등 업무 API 연결, 프로필 사진 업로드(이미지 S3 연동과 함께), 아이디 변경 이력·횟수 제한 적용.
 - 새 마이그레이션이 필요한 변경: 아이디 변경 이력 테이블.
+
+
+## 소통터·비공개 문의 API (V26~V29)
+
+게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 개인 식별 정보를 만드는 쓰기가 거절되고, 이의 제기 경로와 조회·이용하기·반응 같은 비식별 동작만 쓴다.
+
+| 메서드 | 경로 | 용도·접근 |
+|---|---|---|
+| GET | `/api/community/posts?board=USER\|DEVELOPER\|SUGGESTION&q&sort=latest\|reactions&cursor&limit` | 포스트잇 카드 목록(공개만). 비회원 가능 |
+| GET | `/api/community/posts/{id}` | 상세(본문·이미지·반응·투표 집계·관련 서비스·출시 카드·공식 답변). 비공개 글은 작성자만 |
+| POST·PUT·DELETE | `/api/community/posts[/{id}]` | 작성(회원당 하루 5개, 제목 60·본문 5000·이미지 5)·수정·삭제. 게시판 유형은 못 바꾼다. 개발자 글은 첫 유효 투표 뒤 제목·본문·이미지 수정 불가, 공식 답변이 달린 건의는 삭제 불가 |
+| PUT·DELETE | `/api/community/posts/{id}/empathy` | 공감·취소(사용자 게시판·건의, 자기 글 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/launch-subscription` | 출시 알림 신청·취소(개발자 게시판, 발송 뒤 신규 신청 불가) |
+| PUT·DELETE | `/api/community/posts/{id}/vote` | 사용 의향 투표 `YES\|CONDITIONAL\|NO`·취소(개발자 게시판, 자기 글 불가, 종료 후 불가). 개인별 선택은 어떤 응답에도 없다 |
+| POST | `/api/community/posts/{id}/poll/close` | 작성자의 투표 종료(재개 없음) |
+| GET·PUT·DELETE | `/api/community/posts/{id}/opinions[/mine]` | 의견 목록(최신순)·내 의견 저장(글별 1개, 300자)·삭제. 의견 받기 OFF·운영진 강제 OFF에는 새 의견·수정 불가 |
+| PUT | `/api/community/posts/{id}/opinion-setting` | 작성자의 의견 받기 ON/OFF |
+| POST·DELETE | `/api/community/posts/{id}/services[/{attachmentId}]` | 관련 서비스 첨부(회원당 글별 3개, 중복 불가)·제거(첨부자·글 작성자·운영진, 연결만 삭제) |
+| GET | `/api/community/my/launch-services`, `/my/launch-preview?postId=` | 출시 서비스 후보(내가 관리하는 공개·운영 중), 수신 인원 미리보기 |
+| POST | `/api/community/posts/{id}/launch` | 수동 출시 알림(글당 1회, 확인한 인원과 다르면 409, 같은 내용 재시도는 중복 없이 허용) |
+| POST·GET·PUT·DELETE | `/api/inquiries[/{id}]` | 비공개 문의 접수·내 목록·상세·답변 전 수정·취소 |
+| POST | `/api/inquiries/attachments` | multipart `file`. 비공개 첨부(장당 5MB, JPG·PNG·WebP는 파일 내용으로 판정, 하루 10장) |
+| GET | `/api/inquiries/{id}/attachments/{attachmentId}`, `/api/admin/inquiries/{id}/attachments/{attachmentId}` | 인증·권한(작성자/운영진)을 검사한 뒤 서버가 바이트를 내려준다. 저장소 주소·서명 주소는 노출하지 않는다 |
+| GET·POST | `/api/me/sanction`, `/api/me/sanction/appeals[/{id}]` | 본인 제재 내역·이의 제기 등록(답변 대기 1건·하루 3건)·답변 확인. 본인 것만 |
+| GET·POST | `/api/admin/inquiries`, `/{id}`, `/{id}/start`, `/{id}/answer` | 운영진 접수 목록·상세·처리 중 표시·답변(작성자에게 필수 알림 INQUIRY_ANSWER) |
+| PUT | `/api/admin/community/posts/{id}/opinions-disabled`, `/settings/opinions-disabled`, `/opinions/{id}/hidden`, `/suggestions/{id}/status`, `/suggestions/{id}/answer` | 글별·전체 의견 강제 비활성화, 의견 숨김/복구, 건의 상태 변경(작성자에게 선택형 알림 SUGGESTION_STATUS)·공식 답변. 모두 조치 이력을 남긴다 |
+
+- 신고 대상 `COMMUNITY_POST`·`COMMUNITY_OPINION`·`POST_SERVICE`(관련 서비스 첨부)를 `POST /api/reports`와 `/api/admin/reports`에 더했다. 이 대상은 신고가 쌓여도 자동 임시 비공개하지 않고 운영진 대기열로만 간다(정책: 신규 대상 임계값은 별도 검토).
+- 비공개 문의 첨부는 저장소의 `private/inquiries/` 경로에 두고 `uploads/`(공개 이미지) 경로와 섞지 않는다. 문의에 연결되지 않은 임시본·취소로 끊긴 첨부는 하루 뒤 정리 작업(`app.inquiry.cleanup-delay-ms`)이 저장소와 DB에서 지운다. 저장소의 공개 읽기 차단은 인프라 설정으로 별도 확인해야 한다.
+- 선택형 알림 `COMMUNITY_LAUNCH`·`POST_NEW_OPINION`·`SUGGESTION_STATUS`는 `NotificationDispatcher`로 발행하고 알림 클릭 시 `CommunityNotificationTargetAccess`가 최신 접근 권한을 확인한다.
+
+## 운영진 페이지 API (P1-6)
+
+모든 `/api/admin/**` 요청은 컨트롤러에 닿기 전에 `AdminAccessInterceptor`가 DB의 현재 역할(ADMIN)과 이용 제한 여부를 다시 확인하고(세션 역할 불신), 서비스도 `AdminGuard`로 한 번 더 확인한다. 운영진 권한 회수 시 다음 요청부터 403이다. 권한 계층(슈퍼관리자·상담원)은 없고 지정·회수는 개발자의 DB 직접 수정이다. 운영진 화면에는 DB 조작·서버 명령·비밀번호 조회·계정 대리 접속·이력 수정/삭제가 없다.
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/api/admin/dashboard?range=today\|7d\|30d\|90d` | 회원·서비스·팀·모음터·소통터 글 수, 일별 신규 회원·서비스(KST), 미처리 신고·임시 비공개·미답변 문의·신규 건의 |
+| GET | `/api/admin/members?q&status&from&to&page`, `/members/{id}` | 닉네임·아이디(부분)·이메일(정확히 일치) 검색, 상태·가입일 필터. 상세는 소속 팀·등록 서비스·모음터·게시글 수·신고·제재 이력(이메일은 마스킹, 저장 폴더·비공개 행동 이력 없음) |
+| POST | `/api/admin/users/{id}/sanctions`, `/sanctions/release` | 기존 제재(경고·등록 제한·이용 제한)에 사유 필수·사용자 알림(경고 포함, 필수 운영 안내라 알림 설정과 무관하게 발송, Q295)·전후 상태 기록, 이용 제한은 `confirmed:true` 필요. 해제 추가 |
+| GET | `/api/admin/services`, `/teams[/{id}]`, `/collections[/{id}]` | 검색·공개/운영 상태·날짜·카테고리 필터 목록. 서비스 운영 상태(제작자)와 공개 상태(제재)는 별도 필드. 팀 프로필 제재는 소유 자산에 전파되지 않음 |
+| GET·POST | `/api/admin/reports?status=WAITING\|REVIEWING\|DONE\|ACTIVE\|ALL&type=`, `/reports/{type}/{id}`, `/review`, `/delete-impact`, `/actions` | 통합 신고(대상별 묶음·임시 비공개·미처리 우선, 신고자 정보 없음). 삭제는 영향 범위 조회 뒤 `confirmed:true` 필요 |
+| GET | `/api/admin/community/posts[/{id}]`, `/posts/{id}/opinions`, `/posts/{id}/insights`, `/launches`, `/settings` | 게시판별 글·의견, 투표 집계(조회만)와 출시 알림 발송 결과(대리 발송 없음), 전체 의견 설정 |
+| POST | `/api/admin/community/opinions/{id}/delete` | 의견 삭제(사유 필수, 작성자 알림) |
+| GET | `/api/admin/taxonomy/categories`, `/tags?q`, `/tags/{id}/services` | 카테고리별 서비스 수, 실제 태그 빈도·관련 서비스(조회만. 순위 편집·카테고리 CRUD·태그 병합 없음) |
+| GET·POST·PUT | `/api/admin/notices`, `/{id}`, `/{id}/pin`, `/{id}/delete` / 공개 `GET /api/notices[/{id}]` | 공지(일반·업데이트·점검, 상단 고정). 작성 시 `notifyMode`(NONE·GENERAL=선택형 공지 알림·OPERATION=필수 운영 안내)로 한 번만 알림, 수정·고정·삭제는 재발송 없음 |
+| GET | `/api/admin/audit-log?targetType&actionType&actorId` | 조치 이력(운영진·대상·행위·사유·시각·변경 전후). 읽기 전용 |
+
+조치 이력(`moderation_actions`)은 V33에서 `before_state`·`after_state`를 더했고 DB 트리거가 기록된 내용의 수정·삭제를 거절한다(운영진·계정 삭제 시 FK가 참조를 비우는 것만 허용). 시연 데이터 초기화처럼 의도적으로 지울 때만 트랜잭션 안에서 `webter.audit_maintenance=on`을 켠다. 신고 대상의 '검토 중' 표시는 `report_reviews`, 공지는 `notices`(V34)다.
+
+## P1 API 구현 현황 — 2026-12-03
+
+Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#110과 통합 마무리 브랜치에 **구현돼 있으나 develop 병합 전**이다. 병합·운영 배포·분석 수집 활성화와 구분하며, 시험 결과는 PR 본문과 CI 기준이다. 마이그레이션은 V19~V34(기존 데이터 유지형, DROP·TRUNCATE 없음)다.
+
+| 묶음 | 구현 상태 | 주요 API |
+|---|---|---|
+| P1-1 탐색 (#103) | 구현 완료·병합 전 | `GET /api/services/random?category&mobile&exclude`(균등 랜덤, 최근 10개 제외, 후보 0·1개 처리), `GET /api/services/{id}/similar`(태그 우선 최대 6개), `GET /api/services/tags/popular?category&minServices&limit`(DISTINCT 서비스 빈도 상위 10), `GET /api/services?tag=`(정확 일치 태그 필터). 비회원의 탐색 조회는 IP별 분당 120회(`DISCOVERY_PER_MINUTE`)로 제한한다 |
+| P1-5 저장 (#105) | 구현 완료·병합 전 | 위 "모음터 API"의 저장 폴더·폴더→모음터 복사·모음터 저장 |
+| P1-3 팔로우·알림 (#104) | 구현 완료·병합 전 | `POST/DELETE /api/users/{id}/follow`, `/api/teams/{id}/follow`, `GET .../follow-summary`·`followers`·`following`(공개 목록). `GET/POST/DELETE /api/services/{id}/redeploy-requests`(재배포 요청, 공개·중지 서비스만, 자기·소속 팀 제외). `GET /api/notifications/settings`, `PUT /api/notifications/settings/{type}`(선택형 7종 기본 ON, 필수 알림은 설정 대상 아님) |
+| 분석 기반 (#106) | 구현 완료·병합 전 | `POST /api/analytics/events`(분석 세션·이용 위치 연결, 서버 동의 검증), `PUT /api/users/me/analytics-consent`, `GET /api/analytics/services/metrics?serviceIds&from&to`(중복 제거 기간 UV, 수집 상태), 반응 이력·캠페인 귀속·공식 누적 보존 |
+| P1-4 캠페인·단축 (#107) | 구현 완료·병합 전 | `POST/GET /api/campaigns`, `GET/PUT /api/campaigns/{id}`, `PUT .../active`, `POST .../end`, `PUT .../qr`, `GET /api/campaigns/{id}/metrics?from&to`(소유자 전용: 유입·유입 세션·UV·이용하기 클릭·반응·전환율, 링크/QR 구분, 모음터 캠페인은 이용하기·반응·전환율 `NOT_APPLICABLE`), `POST /api/short-links`(공개 내부 대상의 기본 단축 링크, 멱등), `GET /api/short-links/{code}/resolve`(서버가 만든 내부 경로만 반환), 운영진 `/api/admin/campaigns/**` |
+| P1-4 대시보드 (#108) | 구현 완료·병합 전 | `GET /api/creator-analytics/targets`, `/dashboard?scope=services\|collection&serviceIds&collectionId&from&to`, `/services/{id}/versions?window=`, `/report?format=pdf\|csv`(대시보드와 같은 집계, 개인 소유 자산만, 수식 주입 방어·반복 제한) |
+| P1-2 소통터 (#109) | 구현 완료·병합 전 | 위 "소통터·비공개 문의 API" |
+| P1-6 운영진 (#110) | 구현 완료·병합 전 | 위 "운영진 페이지 API" |
+
+### 현재 API와 확정 정책의 차이
+
+- 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07). 일반 생성에서의 공개 선택은 사용자 결정 전이다.
+- 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류(P1-Q202)다. `GET /api/analytics/{SERVICE|COLLECTION|PROFILE|TEAM}/{id}/daily`와 `GET /api/analytics/services/metrics`는 개인 소유 서비스·모음터의 소유자만 허용하고, 팀 소유 자산·팀 프로필은 팀 역할과 관계없이 404다(개인 프로필은 본인만 허용. P0의 팀 열람 권한 기준은 팀 상세 분석 도입 때를 위해 코드에 보존). 팀 공개 기본 통계(조회·실행 수 등)는 영향이 없다.
+- `daily`는 일별 집계이며 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간·다서비스 UV로 표시하면 안 되고, 기간 UV는 `services/metrics`·대시보드의 중복 제거 값을 쓴다.
+- 공식 VIEW/LAUNCH는 선택 동의한 세션에서만 분석 세션·이용 위치를 연결한다(AUD-01). 동의하지 않은 요청의 공식 카운트·인기는 그대로다.
+- V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며, 전체 신규/취소 이력은 V25 `reaction_events`가 따로 보관한다.
+- 비공개 문의 첨부는 공개 이미지 경로(`uploads/`)와 분리된 `private/inquiries/`에 저장하고 권한 있는 API로만 내려 준다(AUD-06).
+- 관리자 API는 세션 ADMIN 검사 외 DB 현재 역할·상태를 검사한다. 조치 이력은 전후 상태를 함께 남기며 수정·삭제할 수 없다.
+- 계정 정지(SUSPENDED) 회원의 쓰기는 `SuspendedWriteInterceptor`가 요청마다 DB의 현재 상태로 판정해 모두 403으로 막는다(읽기는 허용, 오류 코드는 기능별 기존 정지 코드가 있으면 그 코드, 없으면 `COMMON_403_01`). 예외는 `/api/me/sanction/**`, 로그아웃, `DELETE /api/users/me`, `PUT·DELETE /api/inquiries/{id}`(일반 문의는 서비스가 거절), `POST /api/analytics/events`, `POST /api/collections/{id}/service-clicks`, 본인 알림 읽음 처리(`PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`, 다른 회원 알림은 404)에 더해 개인 식별 정보를 만들지 않는 동작(`POST /api/services/{id}/events/VIEW|LAUNCH`, `PUT·DELETE /api/services/{id}/reactions/{type}`, `PUT·DELETE /api/collections/{id}/like|save`, `/api/users/me/folders/**`(모음터로 복사 제외), `/api/users/me/reflections/**`, `PUT /api/users/me/analytics-consent`, 알림 삭제·`PUT /api/notifications/settings/{type}`)도 허용한다.
+- Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 알림, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영했다.
+
+공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 병합·운영 DB 적용·분석 수집 활성화를 뜻하지 않는다.

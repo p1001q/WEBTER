@@ -1,6 +1,7 @@
 package com.webter.domain.analytics.controller;
 
 import com.webter.domain.analytics.service.AnalyticsIngestService;
+import com.webter.domain.analytics.service.AnalyticsMetricsService;
 import com.webter.domain.analytics.service.AnalyticsReadService;
 import com.webter.domain.analytics.service.CollectionClickService;
 import com.webter.domain.stats.service.ClientIpHmac;
@@ -32,6 +33,7 @@ public class AnalyticsController {
 
 	private final AnalyticsIngestService ingest;
 	private final AnalyticsReadService reads;
+	private final AnalyticsMetricsService metrics;
 	private final CollectionClickService clicks;
 	private final ClientIpHmac ipHmac;
 
@@ -53,8 +55,8 @@ public class AnalyticsController {
 			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
 		}
 		UUID viewer = principal instanceof SessionPrincipal.Member member ? member.userId() : null;
-		int stored = ingest.ingest(batch, viewer, request.getHeader("User-Agent"));
-		return ApiResponse.ok(Map.of("accepted", stored, "enabled", ingest.enabled()));
+		var result = ingest.ingest(batch, viewer, request.getHeader("User-Agent"));
+		return ApiResponse.ok(Map.of("accepted", result.accepted(), "enabled", ingest.enabled(), "status", result.status()));
 	}
 
 	/** 모음터에서 포함 서비스 상세로 이동한 횟수 기록(공식 기본 집계). */
@@ -80,6 +82,19 @@ public class AnalyticsController {
 			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
 		}
 		return ApiResponse.ok(reads.daily(targetType, targetId, from, to, member.userId()));
+	}
+
+	/**
+	 * 서비스 하나 또는 여러 개의 기간 지표(공식 누적, 동의 기반 상세 지표, 수집 상태). 여러 서비스의 순방문자는 중복을 제거해 센다.
+	 * 권한이 없거나 없는 서비스가 있으면 대상이 없는 것과 같은 응답을 준다.
+	 */
+	@GetMapping("/api/analytics/services/metrics")
+	public ApiResponse<AnalyticsMetricsService.Metrics> serviceMetrics(@RequestParam List<Long> serviceIds,
+			@RequestParam LocalDate from, @RequestParam LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
+		if (!(principal instanceof SessionPrincipal.Member member)) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		return ApiResponse.ok(metrics.services(serviceIds, from, to, member.userId()));
 	}
 
 	private boolean allow(String key) {

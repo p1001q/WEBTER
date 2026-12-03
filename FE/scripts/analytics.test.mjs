@@ -56,6 +56,11 @@ test("운영은 명시한 production·정규 origin·스위치 모든 조건을 
     null,
   );
 });
+test("랜덤 발견과 검색 화면도 허용된 공개 화면이고 주소 쿼리는 쓰지 않는다", () => {
+  assert.equal(analyticsPage("/random"), "/random");
+  assert.equal(analyticsPage("/search"), "/search");
+  assert.equal(analyticsPage("/random/1"), null);
+});
 test("공개 상태를 별도로 확인하며 외부 URL은 자산ID·쿼리·해시를 포함하지 않는다", () => {
   assert.equal(analyticsPage("/services/123"), "/services/detail");
   for (const path of [

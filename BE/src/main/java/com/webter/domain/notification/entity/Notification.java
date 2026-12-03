@@ -83,6 +83,16 @@ public class Notification extends BaseCreatedEntity {
 	@Column(name = "reason")
 	private String reason;
 
+	// 소통터 글·공지·건의 같은 후속 기능이 가리키는 대상 ID와 제목 스냅샷
+	@Column(name = "target_ref_id")
+	private Long targetRefId;
+
+	@Column(name = "title", length = 100)
+	private String title;
+
+	@Column(name = "dedupe_key", length = 200)
+	private String dedupeKey;
+
 	@Column(name = "read_at")
 	private Instant readAt;
 

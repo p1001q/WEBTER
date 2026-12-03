@@ -88,7 +88,7 @@ class ModerationNotificationTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void registrationRestrictionIsNotifiedWithTheReasonButWarningIsNot() throws Exception {
+	void warningAndRegistrationRestrictionAreNotifiedWithTheReason() throws Exception {
 		User admin = admin();
 		User member = createUser("mn_restricted");
 		String url = "/api/admin/users/" + member.getId() + "/sanctions";
@@ -96,13 +96,15 @@ class ModerationNotificationTests extends DomainFixtureTest {
 		sanction(url, admin, "WARNING", "정책 위반 경고").andExpect(status().isOk());
 		flushAndClear();
 		mvc.perform(get("/api/notifications").with(as(member, "USER"))).andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.items").isEmpty());
+			.andExpect(jsonPath("$.data.items.length()").value(1))
+			.andExpect(jsonPath("$.data.items[0].type").value("OPERATION_NOTICE"))
+			.andExpect(jsonPath("$.data.items[0].reason").value("정책 위반 경고"));
 
 		sanction(url, admin, "REGISTRATION_RESTRICTED", "등록 규칙 위반").andExpect(status().isOk());
 		flushAndClear();
 		mvc.perform(get("/api/notifications").with(as(member, "USER"))).andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.items.length()").value(1))
-			.andExpect(jsonPath("$.data.items[0].type").value("REGISTRATION_RESTRICTED"))
+			.andExpect(jsonPath("$.data.items.length()").value(2))
+			.andExpect(jsonPath("$.data.items[?(@.type=='REGISTRATION_RESTRICTED')].reason").value("등록 규칙 위반"))
 			.andExpect(jsonPath("$.data.items[0].reason").value("등록 규칙 위반"))
 			.andExpect(jsonPath("$.data.items[0].serviceId").doesNotExist());
 	}

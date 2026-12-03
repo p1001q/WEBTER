@@ -27,7 +27,17 @@ export interface OwnEvent {
   shareMethod?: "link" | "qr" | "native_share";
   durationMs?: number;
   imagePosition?: number;
+  /** 공유 주소로 들어온 방문(shared_content_viewed)에서 캠페인 주소의 ID·경로. 둘 다 있을 때만 보낸다. */
+  campaignId?: number;
+  campaignPath?: "link" | "qr";
 }
+
+/** 서버가 저장하지 않고 알려 주는 처리 상태 중, 이 브라우저의 세션을 새로 시작해야 하는 경우 */
+export const RESET_STATUSES = [
+  "session_conflict",
+  "session_revoked",
+  "consent_revoked",
+];
 
 export const DENIAL_KEY = "webter.own-analytics.denied";
 export const VISITOR_KEY = "webter.own-analytics.visitor";
@@ -202,10 +212,40 @@ export class OwnAnalytics {
       shareMethod: event.shareMethod ?? null,
       durationMs: event.durationMs ?? null,
       imagePosition: event.imagePosition ?? null,
+      campaignId: event.campaignId ?? null,
+      campaignPath:
+        event.campaignId != null ? (event.campaignPath ?? null) : null,
     });
     if (this.queue.length >= BATCH) void this.flush();
     else if (this.timer === null)
       this.timer = this.deps.setTimer(() => void this.flush(), FLUSH_MS);
+  }
+
+  /**
+   * 공식 이벤트·반응 요청에 붙일 분석 연결 정보. 허용 상태일 때만 돌려주며(동의 전에는 식별값을 만들지 않는다),
+   * 서버가 세션을 새로 시작하라고 알리면 resetSession으로 비운다.
+   */
+  link(): { sessionId: string; visitorKey: string } | null {
+    if (this.choice !== "granted") return null;
+    const visitorKey = this.visitor();
+    const session = this.session();
+    return visitorKey && session ? { sessionId: session.id, visitorKey } : null;
+  }
+
+  /** 서버가 이 세션을 받지 않으면(계정 전환·로그아웃·철회) 세션을 지워 다음 활동에서 새로 시작한다. */
+  resetIfRejected(res: unknown) {
+    const status =
+      res && typeof res === "object"
+        ? ((res as Record<string, unknown>).status ??
+          (res as Record<string, unknown>).analytics)
+        : undefined;
+    if (typeof status === "string" && RESET_STATUSES.includes(status)) {
+      try {
+        this.deps.storage.removeItem(SESSION_KEY);
+      } catch {
+        // 지우지 못해도 서버가 계속 거부하므로 저장되지 않는다.
+      }
+    }
   }
 
   async flush() {
@@ -216,12 +256,13 @@ export class OwnAnalytics {
     if (!visitorKey || !session) return;
     const events = this.queue.splice(0, BATCH);
     try {
-      await this.deps.send({
+      const res = await this.deps.send({
         consent: true,
         visitorKey,
         sessionId: session.id,
         events,
       });
+      this.resetIfRejected(res);
     } catch {
       // 일반 UX 이벤트는 일부 손실을 허용한다. 재시도 폭주를 막기 위해 다시 넣지 않는다.
     }

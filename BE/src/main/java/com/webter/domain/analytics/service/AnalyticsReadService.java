@@ -32,7 +32,7 @@ public class AnalyticsReadService {
 		}
 		// 권한이 없거나 대상이 없으면 존재 여부를 드러내지 않도록 같은 응답을 준다
 		targetId = targets.canonicalId(type, targetId).orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
-		if (!targets.canViewReport(type, targetId, viewer)) {
+		if (!targets.canViewDetailedReport(type, targetId, viewer)) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND);
 		}
 		return jdbc.sql("""

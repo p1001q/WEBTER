@@ -18,6 +18,9 @@ export function Footer() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-4">
+            <RouteLink to="notices" className={link}>
+              공지사항
+            </RouteLink>
             <RouteLink to="terms" className={link}>
               이용약관
             </RouteLink>

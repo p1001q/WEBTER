@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
+import type { CategoryId } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { Restricted } from "@/components/layout/Restricted";
 import { SectionHead } from "@/components/layout/SectionHead";
@@ -12,6 +13,7 @@ import { Gallery } from "@/components/service/Gallery";
 import { ServiceList } from "@/components/service/ServiceList";
 import { StatusBadge } from "@/components/service/StatusBadge";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { Tabs } from "@/components/ui/Tabs";
@@ -20,12 +22,13 @@ import { helpClass } from "@/components/ui/field";
 import { fmtNum } from "@/domain/format";
 import { CAT } from "@/domain/options";
 import { ratioText } from "@/domain/review";
-import { scoreOf } from "@/domain/score";
 import { cx } from "@/lib/cx";
+import { useSimilarServices } from "@/lib/useDiscovery";
 import { ServiceCollections } from "./ServiceCollections";
 import { MakerCardBody } from "@/components/service/MakerLink";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
+import { NextRandom } from "./NextRandom";
 import { ServiceOverview } from "./ServiceOverview";
 import { ServiceVersions } from "./ServiceVersions";
 import { ServiceIntroduction } from "./ServiceIntroduction";
@@ -43,9 +46,12 @@ const statKey = "text-12 text-muted";
 export function ServiceDetailScreen({
   id,
   tab: tabParam,
+  random,
 }: {
   id: string;
   tab?: Tab;
+  /** 랜덤 발견으로 들어온 경우의 조건 */
+  random?: { cat?: CategoryId; mobileOnly: boolean };
 }) {
   const wt = useWt();
   const s = wt.svc(id);
@@ -57,10 +63,12 @@ export function ServiceDetailScreen({
     setSlide(order.indexOf(next) >= order.indexOf(tab) ? "r" : "l");
     setTab(next);
   };
+  const similar = useSimilarServices(s);
   const counted = useRef<string>(undefined);
   useEffect(() => {
     if (realAuth && !wt.sessionReady) return;
-    if (s && s.pub === "public" && counted.current !== s.id) {
+    // 랜덤 발견으로 들어온 방문은 조회로 세지 않는다
+    if (!random && s && s.pub === "public" && counted.current !== s.id) {
       counted.current = s.id;
       wt.countView(s);
     }
@@ -89,15 +97,6 @@ export function ServiceDetailScreen({
     (c) => c.sid === s.id && !c.deleted,
   ).length;
   const down = s.use === "stop";
-  const similar = wt.publicServices
-    .filter(
-      (x) =>
-        x.id !== s.id &&
-        x.use === "live" &&
-        x.cats.some((c) => s.cats.includes(c)),
-    )
-    .sort((a, b) => scoreOf(b, "m") - scoreOf(a, "m"))
-    .slice(0, 4);
   /** [값, 이름, 아이콘] 조회수·이용하기 클릭 · 평가 요약 · 추천·저장 순서 */
   const stats = {
     views: [fmtNum(s.views), "조회수", "eye"],
@@ -137,6 +136,13 @@ export function ServiceDetailScreen({
           )}
           <span className="font-semibold text-ink">{s.name}</span>
         </nav>
+        {random && (
+          <NextRandom
+            currentId={s.id}
+            cat={random.cat}
+            mobileOnly={random.mobileOnly}
+          />
+        )}
         {down && (
           <div
             className={`${banner} border border-border bg-light text-ink`}
@@ -146,6 +152,9 @@ export function ServiceDetailScreen({
             <StatusBadge kind="stop" />
             <span>
               <b>지금은 이용할 수 없어요.</b> {s.stopReason}
+            </span>
+            <span className="ml-auto">
+              <RedeployRequest sid={s.id} maker={isOwner} />
             </span>
           </div>
         )}
@@ -262,11 +271,11 @@ export function ServiceDetailScreen({
             )}
           </aside>
         </div>
-        {firstCategory && similar.length > 0 && (
+        {similar.length > 0 && (
           <section className="mt-14 @max-[560px]/app:mt-10">
             <SectionHead
               title="비슷한 서비스"
-              sub={`${CAT[firstCategory].label} 용도의 다른 서비스`}
+              sub="공통 태그와 서비스 용도가 비슷한 서비스"
             />
             <ServiceList items={similar} />
           </section>

@@ -125,7 +125,7 @@ export function ServiceCard({
           title={down ? "지금은 이용할 수 없어요" : undefined}
           onClick={(e) => {
             e.stopPropagation();
-            wt.launch(s);
+            wt.launch(s, "card");
           }}
         >
           이용하기 <Icon name="external" size={13} stroke={2} />

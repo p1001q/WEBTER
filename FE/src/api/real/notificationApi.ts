@@ -23,6 +23,8 @@ interface BackendNotification {
   team: { id: string; name: string; publicId: string | null } | null;
   role: TeamRole | null;
   collection: { id: string; title: string } | null;
+  refId: string | null;
+  title: string | null;
   read: boolean;
   createdAt: string;
 }
@@ -52,6 +54,16 @@ const KIND: Record<string, NotificationKind> = {
   SERVICE_BLOCKED: "blocked",
   CONTENT_HIDDEN: "content-hidden",
   REGISTRATION_RESTRICTED: "restricted",
+  FOLLOWED_MAKER_SERVICE: "follow-service",
+  REDEPLOY_REQUESTED: "redeploy-request",
+  REDEPLOY_COMPLETED: "redeploy-done",
+  COMMUNITY_LAUNCH: "community-launch",
+  POST_NEW_OPINION: "post-opinion",
+  SUGGESTION_STATUS: "suggestion-status",
+  NOTICE_GENERAL: "notice",
+  ACCOUNT_SECURITY: "account-security",
+  INQUIRY_ANSWER: "inquiry-answer",
+  OPERATION_NOTICE: "operation-notice",
 };
 
 export interface MappedNotification {
@@ -80,6 +92,8 @@ export function mapNotification(b: BackendNotification): MappedNotification[] {
         team: b.team ?? undefined,
         role: b.role ?? undefined,
         collection: b.collection ?? undefined,
+        refId: b.refId ?? undefined,
+        title: b.title ?? undefined,
       },
       actor: b.actor ? makerToUser(b.actor) : undefined,
     },

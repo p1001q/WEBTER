@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/analytics",
+        "/c/",
         "/admin",
         "/mypage",
         "/manage",
@@ -28,6 +29,10 @@ export default function robots(): MetadataRoute.Robots {
         "/services/new",
         "/services/*/edit",
         "/services/*/registered",
+        "/support",
+        "/sanction",
+        "/community/new",
+        "/community/*/edit",
       ],
     },
     ...(SITE_URL ? { sitemap: new URL("/sitemap.xml", SITE_URL).href } : {}),

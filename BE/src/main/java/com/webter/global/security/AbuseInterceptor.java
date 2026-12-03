@@ -33,8 +33,17 @@ public class AbuseInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 			String subject = user != null ? user : ips.hash(request.getRemoteAddr());
 			limits.consume("writes", subject, limits.limit("writes-per-minute", 60), Duration.ofMinutes(1));
 		}
+		if (user != null && (method.equals("POST") || method.equals("DELETE"))
+				&& path.matches("/api/(users/[^/]+|teams/[0-9]+)/follow")) {
+			limits.consume("follow", user, limits.limit("follows-per-minute", 30), Duration.ofMinutes(1));
+		}
 		if (method.equals("GET") && (path.equals("/api/services") || path.equals("/api/users/search") || path.matches("/api/services/[0-9]+/launch"))) {
 			limits.consume("search", ips.hash(request.getRemoteAddr()), limits.limit("search-per-minute", 60), Duration.ofMinutes(1));
+		}
+		else if (method.equals("GET") && (path.equals("/api/services/random") || path.equals("/api/services/tags/popular")
+				|| path.matches("/api/services/[0-9]+/similar") || path.equals("/api/collections"))) {
+			// 비회원도 반복 호출할 수 있는 탐색 조회(랜덤·유사·인기 태그·모음터 탐색). 정상 화면 이동을 막지 않는 넉넉한 상한이다
+			limits.consume("discovery", ips.hash(request.getRemoteAddr()), limits.limit("discovery-per-minute", 120), Duration.ofMinutes(1));
 		}
 		else if (method.equals("POST") && path.matches("/api/services/[^/]+/reviews/guest")) {
 			limits.consume("guest-review", ips.hash(request.getRemoteAddr()), limits.limit("guest-reviews-per-hour", 3), Duration.ofHours(1));
