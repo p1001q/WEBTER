@@ -63,6 +63,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/session", "/api/auth/login/google",
 						"/api/policies/current", "/api/policies/*", "/api/categories", "/api/services/**", "/api/users/search",
 						"/api/teams/**", "/api/collections/**", "/api/community/posts", "/api/community/posts/**",
+						"/api/short-links/*/resolve",
 						"/api/users/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}/{part:teams|services|collections|followers|following|follow-summary}",
 						"/api/users/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}", "/oauth2/authorization/google",
 						"/login/oauth2/code/google")

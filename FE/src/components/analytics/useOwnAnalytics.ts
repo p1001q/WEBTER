@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { OWN_ANALYTICS_ENABLED, ownAnalytics, ownTrack } from "./OwnAnalytics";
 import type { OwnTargetType } from "@/lib/ownAnalytics";
+import { readCampaignRef } from "@/domain/shareTarget";
 
 const SHARE_REF: Record<string, "link" | "qr" | "native_share"> = {
   share: "link",
@@ -26,12 +27,17 @@ export function useOwnPageview(
     else if (targetType === "PROFILE" || targetType === "TEAM")
       ownTrack({ type: "profile_viewed", targetType, targetId });
     const ref = new URLSearchParams(window.location.search).get("ref");
+    // 캠페인 주소로 들어왔으면 캠페인 ID·경로를 함께 보낸다(서버가 활성·종료·대상 일치를 검증해 귀속 여부를 정한다)
+    const campaign = readCampaignRef(window.location.search);
     if (ref && ref in SHARE_REF)
       ownTrack({
         type: "shared_content_viewed",
         targetType,
         targetId,
         shareMethod: SHARE_REF[ref],
+        ...(campaign
+          ? { campaignId: campaign.id, campaignPath: campaign.path }
+          : {}),
       });
     let visibleSince: number | null =
       document.visibilityState === "visible" ? Date.now() : null;
