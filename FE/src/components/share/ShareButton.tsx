@@ -4,11 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { selectClass } from "@/components/ui/field";
 import {
+  readCampaignRef,
   shareUrl,
   type ShareMethod,
   type ShareTargetType,
 } from "@/domain/shareTarget";
+import { realAuth } from "@/api/auth/config";
+import type { Campaign } from "@/api/campaignTypes";
+import { campaignApi } from "@/api/real/campaignApi";
+import { CampaignPanel } from "@/components/share/CampaignPanel";
+import { PromoImagePanel } from "@/components/share/PromoImagePanel";
 import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { copyText } from "@/lib/copyText";
@@ -24,6 +31,10 @@ interface ShareTarget {
   title: string;
   /** 공개 대상일 때만 외부 분석 이벤트를 보낸다 */
   isPublic?: boolean;
+  /** 개인 소유 서비스·모음터의 제작자에게만 캠페인 관리와 캠페인 QR 선택을 보여 준다(서버가 소유권을 다시 검증한다) */
+  campaignOwner?: boolean;
+  /** 서비스일 때 기본 SNS 홍보 이미지에 쓰는 등록 정보 */
+  promo?: { name: string; tagline: string; thumbUrl: string | null };
 }
 
 const LABEL: Record<ShareTargetType, string> = {
@@ -73,7 +84,39 @@ function ShareDialog({
   const [qrFailed, setQrFailed] = useState(false);
   const busy = useRef(false);
   const canNative = typeof navigator !== "undefined" && "share" in navigator;
-  const qrTarget = shareUrl(origin, target.path, "qr");
+  // 캠페인 주소로 들어온 사람이 다시 공유하면 처음 발급된 캠페인 식별(cid)을 이어 붙인다
+  const [inherited] = useState(
+    () => readCampaignRef(window.location.search)?.id ?? null,
+  );
+  const manage =
+    realAuth &&
+    target.campaignOwner === true &&
+    (target.type === "service" || target.type === "collection");
+  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
+  const [showCampaigns, setShowCampaigns] = useState(false);
+  const [qrChoice, setQrChoice] = useState<"default" | number>("default");
+  useEffect(() => {
+    if (!manage) return;
+    let alive = true;
+    campaignApi
+      .list(target.type === "service" ? "SERVICE" : "COLLECTION", target.id)
+      .then((list) => alive && setCampaigns(list))
+      .catch(() => alive && setCampaigns([]));
+    return () => {
+      alive = false;
+    };
+  }, [manage, target.type, target.id]);
+  // 켜져 있는 캠페인의 QR 만 고를 수 있다. 선택한 캠페인이 꺼지거나 종료되면 기본 QR 로 돌아간다
+  const qrChoices = (campaigns ?? []).filter(
+    (c) => c.status === "ACTIVE" && c.qr.active,
+  );
+  const chosen =
+    qrChoice === "default"
+      ? null
+      : (qrChoices.find((c) => c.id === qrChoice) ?? null);
+  const qrTarget = chosen
+    ? `${origin}${chosen.qr.path}`
+    : shareUrl(origin, target.path, "qr", inherited);
 
   useEffect(() => {
     let alive = true;
@@ -113,7 +156,7 @@ function ShareDialog({
   const copy = async () => {
     if (busy.current) return;
     busy.current = true;
-    const url = shareUrl(origin, target.path, "link");
+    const url = shareUrl(origin, target.path, "link", inherited);
     try {
       await copyText(url);
       emit("share_link_copied", "link");
@@ -146,7 +189,7 @@ function ShareDialog({
     try {
       await navigator.share({
         title: target.title,
-        url: shareUrl(origin, target.path, method),
+        url: shareUrl(origin, target.path, method, inherited),
       });
       emit("native_share_completed", "native_share");
     } catch (e) {
@@ -189,6 +232,27 @@ function ShareDialog({
           />
         )}
         <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4">
+          {manage && (
+            <select
+              className={`${selectClass} w-full`}
+              aria-label="QR 선택"
+              value={chosen ? chosen.id : "default"}
+              onChange={(e) =>
+                setQrChoice(
+                  e.target.value === "default"
+                    ? "default"
+                    : Number(e.target.value),
+                )
+              }
+            >
+              <option value="default">기본 QR(무기한)</option>
+              {qrChoices.map((c) => (
+                <option key={c.id} value={c.id}>
+                  캠페인 QR · {c.name}
+                </option>
+              ))}
+            </select>
+          )}
           {qr ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -208,6 +272,34 @@ function ShareDialog({
             QR 이미지 저장
           </Button>
         </div>
+        {manage && target.type === "service" && target.promo && (
+          <PromoImagePanel
+            name={target.promo.name}
+            tagline={target.promo.tagline}
+            thumbUrl={target.promo.thumbUrl}
+            qrUrl={qrTarget}
+          />
+        )}
+        {manage && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowCampaigns((v) => !v)}
+            >
+              {showCampaigns ? "캠페인 관리 닫기" : "캠페인 관리"}
+            </Button>
+            {showCampaigns && (
+              <CampaignPanel
+                type={target.type === "service" ? "SERVICE" : "COLLECTION"}
+                targetId={target.id}
+                origin={origin}
+                campaigns={campaigns}
+                onChange={setCampaigns}
+              />
+            )}
+          </>
+        )}
       </div>
     </Modal>
   );

@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/analytics",
+        "/c/",
         "/admin",
         "/mypage",
         "/manage",

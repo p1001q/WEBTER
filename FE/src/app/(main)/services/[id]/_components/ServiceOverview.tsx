@@ -179,6 +179,12 @@ export function ServiceOverview({
               path: pathFor("detail", { id: s.id, v: shareVersion(s) }),
               title: s.name,
               isPublic: s.pub === "public",
+              campaignOwner: isOwner && !s.team,
+              promo: {
+                name: s.name,
+                tagline: s.tagline,
+                thumbUrl: s.thumbImg ?? null,
+              },
             }}
           />
           {s.github ? (
