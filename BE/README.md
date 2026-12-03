@@ -1,6 +1,6 @@
 # WEBTER 백엔드
 
-Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 Flyway V1~V18이 있습니다. 2026-12-03 develop 3047acb 기준이며, P1 API(V19~V34)는 develop 대상 PR #103~#110에 구현돼 있으나 병합 전입니다. 범위와 상태는 문서 마지막 "P1 API 구현 현황"과 PM/docs/P1_개발인계.md를 참고합니다.
+Spring Boot(Java 21) 기반 API 서버입니다. 인증·계정·서비스·평가/리뷰/댓글·저장·알림·신고·독립 팀·모음터·공유/분석 기반과 P1 API를 포함하며 Flyway V1~V36이 있습니다. 2026-12-04 develop(P1-7 #119 병합 커밋 5980285) 기준입니다. 운영에는 P1-1~6(#115, V19~V34 적용)까지 배포됐고 P1-7·P1-11(V35·V36 포함)은 병합 완료·배포 대기입니다. 범위와 상태는 문서 마지막 "P1 API 구현 현황"과 PM/docs/P1_개발인계.md를 참고합니다.
 
 ## 실행 환경
 
@@ -401,20 +401,22 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 - **순회**: id 오름차순 커서(keyset)다. `size`는 1~5000(기본 1000)이며 잘못된 `kind`·`size`·`after`는 400이다. 순회 중 등록·삭제·공개 전환이 있어도 이미 받은 항목이 중복되지 않는다.
 - FE는 이 API를 서버에서 읽어 5분 데이터 캐시로 `/sitemap.xml`(인덱스)과 `/sitemaps/{종류}-{번호}.xml`(파일당 5,000건)을 만든다. 백엔드 장애 시 빈 사이트맵을 내지 않고 503을 응답한다.
 
-## P1 API 구현 현황 — 2026-12-03
+## P1 API 구현 현황 — 2026-12-04
 
-Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#110과 통합 마무리 브랜치에 **구현돼 있으나 develop 병합 전**이다. 병합·운영 배포·분석 수집 활성화와 구분하며, 시험 결과는 PR 본문과 CI 기준이다. 마이그레이션은 V19~V34(기존 데이터 유지형, DROP·TRUNCATE 없음)다.
+Q001~356 제품 정책은 종료됐고, 아래 API는 PR #103~#119로 develop에 병합됐다. #103~#114 범위는 PR #115로 운영(main)에 배포됐고(운영 DB Flyway V19~V34 적용, 공개 API·헬스 200 확인) P1-7·P1-11(#118·#119)은 병합 완료·배포 대기다. 분석 수집 활성화·실기기·운영 첨부 업로드는 검증하지 않았다. 시험 결과는 PR 본문과 CI 기준이며 병합된 develop에서 BE 679건이 통과했다. 마이그레이션은 V19~V36(기존 데이터 유지형, DROP·TRUNCATE 없음)이다.
 
 | 묶음 | 구현 상태 | 주요 API |
 |---|---|---|
-| P1-1 탐색 (#103) | 구현 완료·병합 전 | `GET /api/services/random?category&mobile&exclude`(균등 랜덤, 최근 10개 제외, 후보 0·1개 처리), `GET /api/services/{id}/similar`(태그 우선 최대 6개), `GET /api/services/tags/popular?category&minServices&limit`(DISTINCT 서비스 빈도 상위 10), `GET /api/services?tag=`(정확 일치 태그 필터). 비회원의 탐색 조회는 IP별 분당 120회(`DISCOVERY_PER_MINUTE`)로 제한한다 |
-| P1-5 저장 (#105) | 구현 완료·병합 전 | 위 "모음터 API"의 저장 폴더·폴더→모음터 복사·모음터 저장 |
-| P1-3 팔로우·알림 (#104) | 구현 완료·병합 전 | `POST/DELETE /api/users/{id}/follow`, `/api/teams/{id}/follow`, `GET .../follow-summary`·`followers`·`following`(공개 목록). `GET/POST/DELETE /api/services/{id}/redeploy-requests`(재배포 요청, 공개·중지 서비스만, 자기·소속 팀 제외). `GET /api/notifications/settings`, `PUT /api/notifications/settings/{type}`(선택형 7종 기본 ON, 필수 알림은 설정 대상 아님) |
-| 분석 기반 (#106) | 구현 완료·병합 전 | `POST /api/analytics/events`(분석 세션·이용 위치 연결, 서버 동의 검증), `PUT /api/users/me/analytics-consent`, `GET /api/analytics/services/metrics?serviceIds&from&to`(중복 제거 기간 UV, 수집 상태), 반응 이력·캠페인 귀속·공식 누적 보존 |
-| P1-4 캠페인·단축 (#107) | 구현 완료·병합 전 | `POST/GET /api/campaigns`, `GET/PUT /api/campaigns/{id}`, `PUT .../active`, `POST .../end`, `PUT .../qr`, `GET /api/campaigns/{id}/metrics?from&to`(소유자 전용: 유입·유입 세션·UV·이용하기 클릭·반응·전환율, 링크/QR 구분, 모음터 캠페인은 이용하기·반응·전환율 `NOT_APPLICABLE`), `POST /api/short-links`(공개 내부 대상의 기본 단축 링크, 멱등), `GET /api/short-links/{code}/resolve`(서버가 만든 내부 경로만 반환), 운영진 `/api/admin/campaigns/**` |
-| P1-4 대시보드 (#108) | 구현 완료·병합 전 | `GET /api/creator-analytics/targets`, `/dashboard?scope=services\|collection&serviceIds&collectionId&from&to`, `/services/{id}/versions?window=`, `/report?format=pdf\|csv`(대시보드와 같은 집계, 개인 소유 자산만, 수식 주입 방어·반복 제한) |
-| P1-2 소통터 (#109) | 구현 완료·병합 전 | 위 "소통터·비공개 문의 API" |
-| P1-6 운영진 (#110) | 구현 완료·병합 전 | 위 "운영진 페이지 API" |
+| P1-1 탐색 (#103) | 구현 완료·병합·배포 완료 | `GET /api/services/random?category&mobile&exclude`(균등 랜덤, 최근 10개 제외, 후보 0·1개 처리), `GET /api/services/{id}/similar`(태그 우선 최대 6개), `GET /api/services/tags/popular?category&minServices&limit`(DISTINCT 서비스 빈도 상위 10), `GET /api/services?tag=`(정확 일치 태그 필터). 비회원의 탐색 조회는 IP별 분당 120회(`DISCOVERY_PER_MINUTE`)로 제한한다 |
+| P1-5 저장 (#105) | 구현 완료·병합·배포 완료 | 위 "모음터 API"의 저장 폴더·폴더→모음터 복사·모음터 저장 |
+| P1-3 팔로우·알림 (#104) | 구현 완료·병합·배포 완료 | `POST/DELETE /api/users/{id}/follow`, `/api/teams/{id}/follow`, `GET .../follow-summary`·`followers`·`following`(공개 목록). `GET/POST/DELETE /api/services/{id}/redeploy-requests`(재배포 요청, 공개·중지 서비스만, 자기·소속 팀 제외). `GET /api/notifications/settings`, `PUT /api/notifications/settings/{type}`(선택형 7종 기본 ON, 필수 알림은 설정 대상 아님) |
+| 분석 기반 (#106) | 구현 완료·병합·배포 완료 | `POST /api/analytics/events`(분석 세션·이용 위치 연결, 서버 동의 검증), `PUT /api/users/me/analytics-consent`, `GET /api/analytics/services/metrics?serviceIds&from&to`(중복 제거 기간 UV, 수집 상태), 반응 이력·캠페인 귀속·공식 누적 보존 |
+| P1-4 캠페인·단축 (#107) | 구현 완료·병합·배포 완료 | `POST/GET /api/campaigns`, `GET/PUT /api/campaigns/{id}`, `PUT .../active`, `POST .../end`, `PUT .../qr`, `GET /api/campaigns/{id}/metrics?from&to`(소유자 전용: 유입·유입 세션·UV·이용하기 클릭·반응·전환율, 링크/QR 구분, 모음터 캠페인은 이용하기·반응·전환율 `NOT_APPLICABLE`), `POST /api/short-links`(공개 내부 대상의 기본 단축 링크, 멱등), `GET /api/short-links/{code}/resolve`(서버가 만든 내부 경로만 반환), 운영진 `/api/admin/campaigns/**` |
+| P1-4 대시보드 (#108) | 구현 완료·병합·배포 완료 | `GET /api/creator-analytics/targets`, `/dashboard?scope=services\|collection&serviceIds&collectionId&from&to`, `/services/{id}/versions?window=`, `/report?format=pdf\|csv`(대시보드와 같은 집계, 개인 소유 자산만, 수식 주입 방어·반복 제한) |
+| P1-2 소통터 (#109) | 구현 완료·병합·배포 완료 | 위 "소통터·비공개 문의 API" |
+| P1-6 운영진 (#110) | 구현 완료·병합·배포 완료 | 위 "운영진 페이지 API" |
+| P1-7 기간 비교·출시 성과 (#119) | 구현 완료·병합 완료·배포 대기 | `GET /api/creator-analytics/compare`, `GET /api/creator-analytics/launch-performance`, `/report`의 `baseFrom`·`baseTo`·`equalDays`. V35 `community_launch_snapshots`, V36 유입 출처 CHECK. 상세는 위 "기간 비교"·"수요조사·출시 후 성과"·"검색 유입 분류" |
+| P1-11 SEO (#118) | 구현 완료·병합 완료·배포 대기 | `GET /api/seo/sitemap/counts`, `GET /api/seo/sitemap/{kind}?after=&size=`(마이그레이션 없음). 위 "SEO 사이트맵 API" |
 
 ### 현재 API와 확정 정책의 차이
 
@@ -428,4 +430,4 @@ Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#11
 - 계정 정지(SUSPENDED) 회원의 쓰기는 `SuspendedWriteInterceptor`가 요청마다 DB의 현재 상태로 판정해 모두 403으로 막는다(읽기는 허용, 오류 코드는 기능별 기존 정지 코드가 있으면 그 코드, 없으면 `COMMON_403_01`). 예외는 `/api/me/sanction/**`, 로그아웃, `DELETE /api/users/me`, `PUT·DELETE /api/inquiries/{id}`(일반 문의는 서비스가 거절), `POST /api/analytics/events`, `POST /api/collections/{id}/service-clicks`, 본인 알림 읽음 처리(`PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`, 다른 회원 알림은 404)에 더해 개인 식별 정보를 만들지 않는 동작(`POST /api/services/{id}/events/VIEW|LAUNCH`, `PUT·DELETE /api/services/{id}/reactions/{type}`, `PUT·DELETE /api/collections/{id}/like|save`, `/api/users/me/folders/**`(모음터로 복사 제외), `/api/users/me/reflections/**`, `PUT /api/users/me/analytics-consent`, 알림 삭제·`PUT /api/notifications/settings/{type}`)도 허용한다.
 - Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 알림, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영했다.
 
-공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 병합·운영 DB 적용·분석 수집 활성화를 뜻하지 않는다.
+공식 정책은 [정책서](../PM/docs/정책서.md) 18~27절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 분석 수집 활성화를 뜻하지 않는다. P1-7·P1-11의 운영 배포 결과는 배포 후 이 표에 반영한다.
