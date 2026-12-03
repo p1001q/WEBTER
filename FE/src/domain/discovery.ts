@@ -11,6 +11,8 @@ export const RECENT_LIMIT = 10;
 export const SIMILAR_LIMIT = 6;
 /** 태그 탐색·등록 추천 태그 최대 개수 */
 export const TAG_LIMIT = 10;
+/** 등록 추천이 서버에서 받아 오는 태그 수. 추가한 태그(최대 10개)를 뺀 뒤에도 10개를 채우기 위한 고정 조회 범위다 */
+export const TAG_FETCH_LIMIT = 20;
 
 /** 서버와 같이 앞의 #·공백을 떼고 대소문자는 구분하지 않는다 */
 export const normalizeTag = (tag: string) =>
@@ -208,9 +210,19 @@ const browserStore = (): SessionStore | null => {
   }
 };
 
+/** 저장소를 쓸 수 없을 때를 위한 메모리 기록(페이지를 새로 열기 전까지 화면 이동에도 유지된다) */
+let memoryRecent: string[] = [];
+
 export function loadRecent(store: SessionStore | null = browserStore()) {
+  if (!store) return [...memoryRecent];
+  let raw: string | null;
   try {
-    const raw = store?.getItem(RECENT_KEY);
+    raw = store.getItem(RECENT_KEY);
+  } catch {
+    // 저장소가 막혀 있으면 메모리 기록을 쓴다
+    return [...memoryRecent];
+  }
+  try {
     const list: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(list)
       ? list
@@ -226,9 +238,11 @@ export function saveRecent(
   recent: readonly string[],
   store: SessionStore | null = browserStore(),
 ) {
+  const kept = recent.slice(0, RECENT_LIMIT);
+  memoryRecent = [...kept];
   try {
-    store?.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, RECENT_LIMIT)));
+    store?.setItem(RECENT_KEY, JSON.stringify(kept));
   } catch {
-    // 저장소를 쓸 수 없으면 이번 화면에서만 기억한다
+    // 저장소를 쓸 수 없으면 메모리 기록만 쓴다
   }
 }
