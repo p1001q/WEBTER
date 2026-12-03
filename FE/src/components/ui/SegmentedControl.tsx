@@ -15,8 +15,6 @@ interface SegmentedControlProps<T extends string> {
   compact?: boolean;
   /** 좁은 화면(560px 이하)에서는 아이콘만 보인다. 이름은 접근성 라벨로 남는다 */
   iconOnlyOnNarrow?: boolean;
-  /** 선택지가 둘일 때, 어디를 눌러도(이미 선택된 쪽도) 다른 쪽으로 바뀐다 */
-  toggle?: boolean;
   className?: string;
 }
 
@@ -31,24 +29,70 @@ export function SegmentedControl<T extends string>({
   label,
   compact,
   iconOnlyOnNarrow,
-  toggle,
   className,
 }: SegmentedControlProps<T>) {
-  const flip = toggle && options.length === 2;
+  // 선택지가 둘이면 어디를 눌러도(이미 선택된 쪽도) 다른 쪽으로 바뀌는 토글로 통일한다
+  const flip = options.length === 2;
   const wrap = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
-  const place = useCallback((animate: boolean) => {
-    const w = wrap.current;
-    const p = pill.current;
-    const b = w?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!w || !p || !b) return;
-    p.style.transition = animate ? "" : "none";
-    p.style.width = `${b.offsetWidth}px`;
-    p.style.transform = `translateX(${b.offsetLeft}px)`;
-    w.dataset.ready = "";
-    if (!animate) void p.offsetWidth;
+  const overlay = useRef<HTMLDivElement>(null);
+  const raf = useRef(0);
+  /**
+   * 검정 표시자가 지나가는 부분의 글자만 흰색으로 보이게 한다. 표시자가 움직이는 동안(선택 전환·드래그·튕김)
+   * 매 프레임 실제 위치를 재서 흰 글자 레이어를 같은 영역만큼 잘라 보여 준다. 위치가 멈추면 반복을 끝낸다.
+   */
+  const syncOverlay = useCallback(() => {
+    if (raf.current) return;
+    let last = NaN;
+    let stable = 0;
+    const tick = () => {
+      const w = wrap.current;
+      const p = pill.current;
+      const o = overlay.current;
+      if (!w || !p || !o) {
+        raf.current = 0;
+        return;
+      }
+      const wr = w.getBoundingClientRect();
+      const pr = p.getBoundingClientRect();
+      const left = pr.left - wr.left;
+      const right = wr.right - pr.right;
+      o.style.clipPath = `inset(0 ${Math.max(0, right)}px 0 ${Math.max(0, left)}px round 9999px)`;
+      o.style.opacity = pr.width > 0 ? "1" : "0";
+      // 표시자 전환·애니메이션이 진행 중이거나 드래그 중이면 위치가 잠깐 같아 보여도 계속 따라간다
+      const moving =
+        "dragging" in w.dataset ||
+        p.getAnimations().some((a) => a.playState === "running");
+      stable = left === last && !moving ? stable + 1 : 0;
+      last = left;
+      raf.current = stable < 4 ? requestAnimationFrame(tick) : 0;
+    };
+    raf.current = requestAnimationFrame(tick);
   }, []);
+  useEffect(
+    () => () => {
+      // 개발 모드에서 effect 가 두 번 돌 때 취소한 프레임 번호가 남아 다음 동기화를 막지 않게 비운다
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+    },
+    [],
+  );
+  const place = useCallback(
+    (animate: boolean) => {
+      const w = wrap.current;
+      const p = pill.current;
+      const b = w?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!w || !p || !b) return;
+      p.style.transition = animate ? "" : "none";
+      p.style.width = `${b.offsetWidth}px`;
+      p.style.transform = `translateX(${b.offsetLeft}px)`;
+      w.dataset.ready = "";
+      if (!animate) void p.offsetWidth;
+      syncOverlay();
+    },
+    [syncOverlay],
+  );
   const values = options.map(([v]) => v);
   const ctl = useIndicatorControl<T>({
     root: wrap,
@@ -84,13 +128,17 @@ export function SegmentedControl<T extends string>({
     <div
       ref={wrap}
       className={cx(
-        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink",
+        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink [&:not([data-ready])_[aria-pressed=true]]:text-white",
         flip && "cursor-pointer",
         className,
       )}
       role="group"
       aria-label={label}
       {...ctl.rootProps}
+      onPointerMove={(e) => {
+        ctl.rootProps.onPointerMove(e);
+        syncOverlay();
+      }}
       onClick={
         flip
           ? () => onChange(options[value === options[0][0] ? 1 : 0][0])
@@ -110,7 +158,7 @@ export function SegmentedControl<T extends string>({
           className={cx(
             "relative inline-flex h-ctl-sm items-center gap-1.5 rounded-pill text-13 font-semibold transition-colors duration-200",
             compact ? "px-2.5" : "px-3.5",
-            value === v ? "text-white" : "text-muted",
+            "text-muted",
           )}
           aria-pressed={value === v}
           aria-label={iconOnlyOnNarrow ? text : undefined}
@@ -125,6 +173,30 @@ export function SegmentedControl<T extends string>({
           )}
         </button>
       ))}
+      {/* 표시자 위로 보이는 흰 글자. 표시자 영역만 잘라 보여 글자색이 표시자와 함께 자연스럽게 바뀐다 */}
+      <div
+        ref={overlay}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 inline-flex gap-0.5 p-[3px] opacity-0"
+        style={{ clipPath: "inset(0 100% 0 0)" }}
+      >
+        {options.map(([v, text, icon]) => (
+          <span
+            key={v}
+            className={cx(
+              "inline-flex h-ctl-sm items-center gap-1.5 text-13 font-semibold text-white",
+              compact ? "px-2.5" : "px-3.5",
+            )}
+          >
+            {icon && <Icon name={icon} size={15} />}
+            {iconOnlyOnNarrow ? (
+              <span className="@max-[560px]/app:hidden">{text}</span>
+            ) : (
+              text
+            )}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

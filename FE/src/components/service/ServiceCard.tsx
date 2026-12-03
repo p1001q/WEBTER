@@ -32,6 +32,8 @@ interface ServiceCardProps extends ServiceItemProps {
   /** 서비스 이름의 제목 수준. 앞에 h2 가 없는 화면(h1 바로 아래)에서는 h2 로 둔다 */
   heading?: "h2" | "h3";
   previewOnly?: boolean;
+  /** 서비스 등록 미리보기처럼 아직 평가가 있을 수 없는 카드에서는 평가 표시를 뺀다 */
+  hideRating?: boolean;
   footerStart?: ReactNode;
 }
 
@@ -42,6 +44,7 @@ export function ServiceCard({
   hover,
   heading: Heading = "h3",
   previewOnly,
+  hideRating,
   footerStart,
   confirmUnsave,
 }: ServiceCardProps) {
@@ -122,7 +125,9 @@ export function ServiceCard({
           inert={previewOnly}
         >
           {top && <span className="sr-only">{rank}위</span>}
-          <GradeBadge grade={agg.grade} count={agg.total} size="lg" />
+          {!hideRating && (
+            <GradeBadge grade={agg.grade} count={agg.total} size="lg" />
+          )}
           <ServiceReactions
             s={s}
             confirmUnsave={confirmUnsave}

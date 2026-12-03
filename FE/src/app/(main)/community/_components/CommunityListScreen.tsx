@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/field";
 import { Note } from "@/components/ui/Note";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
 import {
   BOARD_DESC,
@@ -30,6 +31,11 @@ export function CommunityListScreen({ board }: { board: Board }) {
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
   const [sort, setSort] = useState<Sort>("latest");
+  // 주소(board)가 바뀌면 누른 값은 자동으로 무시된다
+  const [pressed, setPressed] = useState<{ board: Board; from: Board } | null>(
+    null,
+  );
+  const shownBoard = pressed && pressed.from === board ? pressed.board : board;
   const [items, setItems] = useState<PostCardData[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -88,9 +94,13 @@ export function CommunityListScreen({ board }: { board: Board }) {
           }
         />
         <Tabs
-          value={board}
+          value={shownBoard}
           items={BOARDS.map((b) => [b, BOARD_LABEL[b]] as const)}
-          onChange={(b) => wt.go("community", { board: b })}
+          onChange={(b) => {
+            // 화면 이동이 끝나기 전에도 표시자가 바로 미끄러지도록 누른 게시판을 먼저 보여 준다
+            setPressed({ board: b, from: board });
+            wt.go("community", { board: b });
+          }}
         />
         <form
           className="mt-4 flex flex-wrap items-center gap-2"
@@ -124,20 +134,15 @@ export function CommunityListScreen({ board }: { board: Board }) {
               검색 해제
             </Button>
           )}
-          <div className="ml-auto flex gap-1" role="group" aria-label="정렬">
-            {(["latest", "reactions"] as Sort[]).map((s) => (
-              <Button
-                key={s}
-                type="button"
-                size="sm"
-                variant={sort === s ? "ink" : "ghost"}
-                aria-pressed={sort === s}
-                onClick={() => setSort(s)}
-              >
-                {SORT_LABEL(board)[s]}
-              </Button>
-            ))}
-          </div>
+          <SegmentedControl
+            className="ml-auto"
+            label="정렬"
+            value={sort}
+            onChange={setSort}
+            options={(["latest", "reactions"] as Sort[]).map(
+              (k) => [k, SORT_LABEL(board)[k]] as const,
+            )}
+          />
         </form>
         <Note className="mt-3">
           게시글은 회원당 하루 {DAILY_POST_LIMIT}개까지 올릴 수 있어요. 글을

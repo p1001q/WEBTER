@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useState, type FormEvent } from "react";
 import { toApiError } from "@/api/errors";
 import { adminApi, type OpinionRow, type PostRow } from "@/api/real/adminApi";
@@ -137,30 +138,19 @@ export function CommunitySection({ preset, go }: SectionProps) {
           </div>
         )}
       </AdminQuery>
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="소통터 보기"
-      >
-        {(
-          [
+      <div>
+        <SegmentedControl
+          label="소통터 보기"
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            setPage(0);
+          }}
+          options={[
             ["posts", "게시글·건의"],
             ["launches", "출시 알림 발송 결과"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={tab === value ? "primary" : "ghost"}
-            aria-pressed={tab === value}
-            onClick={() => {
-              setTab(value);
-              setPage(0);
-            }}
-          >
-            {label}
-          </Button>
-        ))}
+          ]}
+        />
       </div>
       {tab === "launches" ? (
         <AdminQuery key={`launch:${page}`} load={() => adminApi.launches(page)}>

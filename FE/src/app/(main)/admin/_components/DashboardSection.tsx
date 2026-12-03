@@ -1,8 +1,8 @@
 "use client";
 
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useState } from "react";
 import { adminApi, type Dashboard } from "@/api/real/adminApi";
-import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
 import { DASHBOARD_RANGES, type DashboardRange } from "@/domain/admin";
 import { AnalyticsLinks } from "./AnalyticsLinks";
@@ -85,22 +85,13 @@ export function DashboardSection({ go }: { go: Go }) {
   const [range, setRange] = useState<DashboardRange>("7d");
   return (
     <div className="grid gap-5">
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label="기간 선택"
-      >
-        {DASHBOARD_RANGES.map((r) => (
-          <Button
-            key={r.value}
-            size="sm"
-            variant={range === r.value ? "primary" : "ghost"}
-            aria-pressed={range === r.value}
-            onClick={() => setRange(r.value)}
-          >
-            {r.label}
-          </Button>
-        ))}
+      <div>
+        <SegmentedControl
+          label="기간 선택"
+          value={range}
+          onChange={setRange}
+          options={DASHBOARD_RANGES.map((r) => [r.value, r.label] as const)}
+        />
       </div>
       <AdminQuery key={range} load={() => adminApi.dashboard(range)}>
         {(d) => (

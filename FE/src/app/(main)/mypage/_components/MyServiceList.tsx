@@ -59,7 +59,6 @@ export function MyServiceList({
             value={sort}
             onChange={(v) => inListTransition(() => setSort(v))}
             options={mine ? MINE_SORT_OPTIONS : SAVED_SORT_OPTIONS}
-            toggle={!mine}
           />
         }
       />

@@ -88,6 +88,25 @@ export function Tabs<T extends string>({
         className="group/tabs relative -mb-px flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="tablist"
         {...ctl.rootProps}
+        onKeyDown={(e) => {
+          // 탭 키보드 탐색: 좌우 방향키·Home·End 로 이웃 탭에 포커스를 옮기고 선택한다
+          const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+          if (!keys.includes(e.key)) return;
+          const at = items.findIndex(([v]) => v === value);
+          const last = items.length - 1;
+          const to =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? last
+                : (at + (e.key === "ArrowRight" ? 1 : -1) + items.length) %
+                  items.length;
+          e.preventDefault();
+          onChange(items[to][0]);
+          root.current
+            ?.querySelectorAll<HTMLElement>('[role="tab"]')
+            [to]?.focus();
+        }}
       >
         {items.map(([v, label, count]) => {
           const on = value === v;
@@ -97,6 +116,7 @@ export function Tabs<T extends string>({
               type="button"
               role="tab"
               aria-selected={on}
+              tabIndex={on ? 0 : -1}
               className={cx(
                 "relative inline-flex h-12 items-center gap-1.5 px-4 text-15 whitespace-nowrap transition-colors duration-200 hover:text-ink",
                 on ? "font-bold text-ink" : "font-semibold text-muted",
