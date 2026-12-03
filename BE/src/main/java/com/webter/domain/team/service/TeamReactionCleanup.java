@@ -32,6 +32,18 @@ public class TeamReactionCleanup {
 			.param("u", userId)
 			.param("t", teamId)
 			.update();
+		// 팔로우한 팀에 가입하면 팔로우 관계를 제거하고(탈퇴해도 자동 복원하지 않는다), 이 팀 서비스에 걸어 둔 재배포 요청을 취소한다
+		jdbc.sql("DELETE FROM user_follows WHERE follower_id = :u AND target_team_id = :t")
+			.param("u", userId)
+			.param("t", teamId)
+			.update();
+		jdbc.sql("""
+				UPDATE redeploy_requests SET status = 'CANCELED', updated_at = now()
+				WHERE user_id = :u AND status = 'ACTIVE'
+				  AND service_id IN (SELECT service_id FROM services WHERE team_id = :t)""")
+			.param("u", userId)
+			.param("t", teamId)
+			.update();
 		jdbc.sql("""
 				DELETE FROM collection_likes
 				WHERE user_id = :u AND collection_id IN (SELECT collection_id FROM collections WHERE owner_team_id = :t)""")

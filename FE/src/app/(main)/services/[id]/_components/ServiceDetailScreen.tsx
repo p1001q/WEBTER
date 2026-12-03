@@ -12,6 +12,7 @@ import { Gallery } from "@/components/service/Gallery";
 import { ServiceList } from "@/components/service/ServiceList";
 import { StatusBadge } from "@/components/service/StatusBadge";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { Tabs } from "@/components/ui/Tabs";
@@ -146,6 +147,9 @@ export function ServiceDetailScreen({
             <StatusBadge kind="stop" />
             <span>
               <b>지금은 이용할 수 없어요.</b> {s.stopReason}
+            </span>
+            <span className="ml-auto">
+              <RedeployRequest sid={s.id} maker={isOwner} />
             </span>
           </div>
         )}

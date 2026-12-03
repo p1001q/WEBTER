@@ -33,6 +33,10 @@ public class AbuseInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 			String subject = user != null ? user : ips.hash(request.getRemoteAddr());
 			limits.consume("writes", subject, limits.limit("writes-per-minute", 60), Duration.ofMinutes(1));
 		}
+		if (user != null && (method.equals("POST") || method.equals("DELETE"))
+				&& path.matches("/api/(users/[^/]+|teams/[0-9]+)/follow")) {
+			limits.consume("follow", user, limits.limit("follows-per-minute", 30), Duration.ofMinutes(1));
+		}
 		if (method.equals("GET") && (path.equals("/api/services") || path.equals("/api/users/search") || path.matches("/api/services/[0-9]+/launch"))) {
 			limits.consume("search", ips.hash(request.getRemoteAddr()), limits.limit("search-per-minute", 60), Duration.ofMinutes(1));
 		}
