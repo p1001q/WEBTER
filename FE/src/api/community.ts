@@ -25,7 +25,7 @@ export interface PostAuthor {
   moderated: boolean;
 }
 
-/** 목록의 포스트잇 카드. reactionCount 는 사용자 게시판·건의는 공감 수, 개발자 게시판은 출시 알림 신청 수 */
+/** 목록의 포스트잇 카드. reactionCount 는 To.제작자·건의는 공감 수, To.사용자는 출시 알림 신청 수 */
 export interface PostCardData {
   id: string;
   board: Board;
@@ -207,7 +207,7 @@ const previewOnly = <T>(): Promise<T> =>
 
 const base = "/api/community";
 
-/** 소통터(사용자·개발자 게시판, 공개 건의). 서버가 없는 미리보기에서는 빈 목록만 보여 준다 */
+/** 소통터(사용자·To.사용자, 공개 건의). 서버가 없는 미리보기에서는 빈 목록만 보여 준다 */
 export const communityApi = {
   list: (opts: {
     board: Board;
@@ -240,7 +240,7 @@ export const communityApi = {
     realAuth
       ? putJson<PostDetail>(`${base}/posts/${id}/opinion-setting`, { enabled })
       : previewOnly<PostDetail>(),
-  /** 공감(사용자 게시판·건의) 또는 출시 알림 신청(개발자 게시판) */
+  /** 공감(To.제작자·건의) 또는 출시 알림 신청(To.사용자) */
   react: (post: { id: string; board: Board }, on: boolean) => {
     if (!realAuth) return previewOnly<{ active: boolean; count: number }>();
     const path =

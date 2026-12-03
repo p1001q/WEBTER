@@ -41,8 +41,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 모음터(정책 4장): 서비스 큐레이션 묶음. 개인 5개·팀 10개(공개+비공개 합산), 포함 서비스 200개(숨김 포함), 분류 50개·최상위 포함 3단계.
- * 관리는 개인 소유자 또는 팀 소유자·관리자만 한다. 비공개·운영자 제재 모음터는 관리 권한자(와 운영자)만 볼 수 있고,
+ * 컬렉션(정책 4장): 서비스 큐레이션 묶음. 개인 5개·팀 10개(공개+비공개 합산), 포함 서비스 200개(숨김 포함), 분류 50개·최상위 포함 3단계.
+ * 관리는 개인 소유자 또는 팀 소유자·관리자만 한다. 비공개·운영진 제재 컬렉션은 관리 권한자(와 운영진)만 볼 수 있고,
  * 비공개·임시 비공개 서비스는 관리 화면에서도 자리표시자로만 보여 정보가 새지 않는다.
  */
 @Service
@@ -141,7 +141,7 @@ public class CollectionService {
 		}
 		Row c = lockedRow(id);
 		if (!canManage(c, viewerId)) {
-			// 볼 수 없는 모음터는 있는지 여부를 알리지 않는다
+			// 볼 수 없는 컬렉션은 있는지 여부를 알리지 않는다
 			if (!c.publiclyVisible()) {
 				throw new BusinessException(CollectionErrorCode.NOT_FOUND);
 			}
@@ -225,7 +225,7 @@ public class CollectionService {
 		return new PageResult<>(items, page, size, total);
 	}
 
-	/** 탐색·검색: 공개이고 운영자 제재가 없는 모음터. q는 제목·소개·소유자 이름과 공개 아이디를 본다. */
+	/** 탐색·검색: 공개이고 운영진 제재가 없는 컬렉션. q는 제목·소개·소유자 이름과 공개 아이디를 본다. */
 	@Transactional(readOnly = true)
 	public PageResult<Summary> explore(String sort, String query, int page, int size, UUID viewer) {
 		boolean popular = "POPULAR".equalsIgnoreCase(sort);
@@ -316,7 +316,7 @@ public class CollectionService {
 		return new Mine(list, PERSONAL_LIMIT, personal, TEAM_LIMIT);
 	}
 
-	/** 한 회원의 공개 개인 모음터와 그 회원이 소유자·관리자인 팀의 공개 모음터. */
+	/** 한 회원의 공개 개인 컬렉션과 그 회원이 소유자·관리자인 팀의 공개 컬렉션. */
 	@Transactional(readOnly = true)
 	public PageResult<Summary> ofUser(UUID userId, int page, int size, UUID viewer) {
 		return page(PUBLIC_ONLY + """
@@ -325,7 +325,7 @@ public class CollectionService {
 				"c.created_at DESC, c.collection_id DESC", Map.of("user", userId), viewer, page, size);
 	}
 
-	/** 한 팀의 모음터. 소유자·관리자가 보면 비공개·제재 모음터도 포함한다. */
+	/** 한 팀의 컬렉션. 소유자·관리자가 보면 비공개·제재 컬렉션도 포함한다. */
 	@Transactional(readOnly = true)
 	public PageResult<Summary> ofTeam(long teamId, int page, int size, UUID viewer) {
 		if (!teams.exists(teamId)) {
@@ -336,7 +336,7 @@ public class CollectionService {
 				"c.created_at DESC, c.collection_id DESC", Map.of("team", teamId), viewer, page, size);
 	}
 
-	/** 한 공개 서비스를 담은 공개 모음터. */
+	/** 한 공개 서비스를 담은 공개 컬렉션. */
 	@Transactional(readOnly = true)
 	public PageResult<Summary> ofService(long serviceId, int page, int size, UUID viewer) {
 		boolean publicService = jdbc.sql("SELECT EXISTS (SELECT 1 FROM services WHERE service_id = :s AND visibility_status = 'PUBLIC')")
@@ -477,7 +477,7 @@ public class CollectionService {
 			}
 			ownerUser = userId;
 		}
-		// 새 모음터에는 서비스가 없으므로 처음부터 공개로 만들 수 없다(서비스를 담은 뒤 공개로 바꾼다)
+		// 새 컬렉션에는 서비스가 없으므로 처음부터 공개로 만들 수 없다(서비스를 담은 뒤 공개로 바꾼다)
 		if (request.visibility() == CollectionRequests.Visibility.PUBLIC) {
 			throw new BusinessException(CollectionErrorCode.PUBLISH_NEEDS_SERVICE);
 		}
@@ -515,7 +515,7 @@ public class CollectionService {
 		return detail(id, userId, false);
 	}
 
-	/** 공개 설정만 바꾼다. 운영자가 숨긴 모음터는 작성자가 공개로 되돌릴 수 없고, 처음 공개하려면 서비스가 1개 이상 있어야 한다. */
+	/** 공개 설정만 바꾼다. 운영진가 숨긴 컬렉션은 작성자가 공개로 되돌릴 수 없고, 처음 공개하려면 서비스가 1개 이상 있어야 한다. */
 	@Transactional
 	public Detail setVisibility(long id, UUID userId, CollectionRequests.Visibility visibility) {
 		Row c = manageable(id, userId);
@@ -593,7 +593,7 @@ public class CollectionService {
 		return new Node(String.valueOf(n.id()), n.name(), depthOf(id, n.id()), n.position(), List.of(), List.of());
 	}
 
-	/** 분류를 다른 분류(또는 모음터 바로 아래)로 옮기고 형제 사이 순서를 정한다. */
+	/** 분류를 다른 분류(또는 컬렉션 바로 아래)로 옮기고 형제 사이 순서를 정한다. */
 	@Transactional
 	public Detail moveNode(long id, long nodeId, UUID userId, CollectionRequests.NodeMove request) {
 		manageable(id, userId);
@@ -802,8 +802,8 @@ public class CollectionService {
 	// ---------- 저장(정책 Q061~073) ----------
 
 	/**
-	 * 모음터 저장·해제. 신규 저장은 공개·정상 모음터만 되고, 개인 소유자와 팀 소유자·관리자는 할 수 없다(일반 팀원은 재방문
-	 * 편의로 허용하지만 공식 저장 수·인기 점수에는 넣지 않는다). 해제는 비공개 전환된 모음터에서도 할 수 있다.
+	 * 컬렉션 저장·해제. 신규 저장은 공개·정상 컬렉션만 되고, 개인 소유자와 팀 소유자·관리자는 할 수 없다(일반 팀원은 재방문
+	 * 편의로 허용하지만 공식 저장 수·인기 점수에는 넣지 않는다). 해제는 비공개 전환된 컬렉션에서도 할 수 있다.
 	 */
 	@Transactional
 	public SaveResult save(long id, UUID userId, boolean on) {
@@ -839,7 +839,7 @@ public class CollectionService {
 		return new SaveResult(on, count);
 	}
 
-	/** 내가 저장한 모음터(저장 시각 최신순). 접근할 수 없는 모음터는 summary 없이 자리표시자로만 준다. */
+	/** 내가 저장한 컬렉션(저장 시각 최신순). 접근할 수 없는 컬렉션은 summary 없이 자리표시자로만 준다. */
 	@Transactional(readOnly = true)
 	public List<SavedCollection> savedBy(UUID userId) {
 		record Saved(long id, Instant at) {
@@ -863,14 +863,14 @@ public class CollectionService {
 			.toList();
 	}
 
-	// ---------- 폴더 복사로 만드는 모음터(정책 Q051~060) ----------
+	// ---------- 폴더 복사로 만드는 컬렉션(정책 Q051~060) ----------
 
-	/** 복사 계획의 한 분류. 선택한 폴더는 모음터 루트로, 하위 폴더는 분류로 옮긴다. */
+	/** 복사 계획의 한 분류. 선택한 폴더는 컬렉션 루트로, 하위 폴더는 분류로 옮긴다. */
 	public record CopyNode(String name, List<Long> serviceIds, List<CopyNode> children) {
 	}
 
 	/**
-	 * 폴더 구조를 담은 개인 모음터를 만든다. 서비스가 1개 이상 담기면 공개로 만들 수 있다(AUD-07: 최초 공개 조건은 서비스 1개
+	 * 폴더 구조를 담은 개인 컬렉션을 만든다. 서비스가 1개 이상 담기면 공개로 만들 수 있다(AUD-07: 최초 공개 조건은 서비스 1개
 	 * 이상이므로 구성과 공개 선택을 함께 완성하는 이 생성에서는 공개를 허용한다). 한도(개인 5개·서비스 200개·분류 50개·3단계)는
 	 * 일반 생성과 같다.
 	 */
@@ -972,7 +972,7 @@ public class CollectionService {
 		}
 	}
 
-	/** 분류의 깊이(모음터 바로 아래 분류가 2단계). */
+	/** 분류의 깊이(컬렉션 바로 아래 분류가 2단계). */
 	private int depthOf(long collectionId, long nodeId) {
 		return depthIn(nodes(collectionId), nodeId);
 	}

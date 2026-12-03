@@ -28,10 +28,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 개인 제작자 분석 대시보드·리포트(P1-4). 로그인 회원 본인의 개인 소유 서비스·모음터와 본인 프로필(scope=profile)만 대상이며 팀 소유 자산은 열람할 수 없다.
+ * 개인 성과 분석 대시보드·분석 리포트(P1-4). 로그인 회원 본인의 개인 소유 서비스·컬렉션과 본인 프로필(scope=profile)만 대상이며 팀 소유 자산은 열람할 수 없다.
  * 현재는 모두 무료이며 결제·구독에 따른 접근 제한은 없다.
  */
-@Tag(name = "제작자 분석", description = "제작자 분석 관련 API")
+@Tag(name = "성과 분석", description = "성과 분석 관련 API")
 @RestController
 @RequestMapping("/api/creator-analytics")
 @RequiredArgsConstructor
@@ -45,7 +45,7 @@ public class CreatorAnalyticsController {
 	@GetMapping("/targets")
 	@Operation(operationId = "CreatorAnalytics_targets",
 		summary = "내 분석 대상 조회",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 로그인한 제작자 본인이 분석할 수 있는 개인 서비스·모음터·본인 프로필 대상을 조회한다. 팀 분석은 제공하지 않는다.",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 로그인한 제작자 본인이 분석할 수 있는 개인 서비스·컬렉션·본인 프로필 대상을 조회한다. 팀 분석은 제공하지 않는다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CreatorDashboardService.Targets> targets(@AuthenticationPrincipal SessionPrincipal principal) {
 		return ApiResponse.ok(dashboards.targets(member(principal)));
@@ -54,8 +54,8 @@ public class CreatorAnalyticsController {
 	/** scope=services(기본, serviceIds 비우면 개인 소유 서비스 전체), scope=collection(collectionId) 또는 scope=profile(본인 프로필, profileId는 본인 것만). 기간 기본은 최근 30일. */
 	@GetMapping("/dashboard")
 	@Operation(operationId = "CreatorAnalytics_dashboard",
-		summary = "제작자 분석 대시보드 조회",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. scope=services·collection·profile로 조회한다. 서비스는 serviceIds, 모음터는 collectionId로 선택하며 기간 기본값은 최근 30일이다. 비교 대상은 직전 동일 길이 기간이며 두 기간을 직접 고르는 비교는 /api/creator-analytics/compare를 쓴다. 미수집과 실제 0건을 응답 상태로 구분한다. 서비스 범위의 sources에는 유입 경로별 rows(category 포함)와 일반 검색·AI 검색·SNS·내부 화면·직접 방문·출처 미확인 분류별 groups가 있다. Referrer와 허용 파라미터로 확인되지 않은 유입은 AI 검색으로 분류하지 않는다.",
+		summary = "성과 분석 대시보드 조회",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. scope=services·collection·profile로 조회한다. 서비스는 serviceIds, 컬렉션은 collectionId로 선택하며 기간 기본값은 최근 30일이다. 비교 대상은 직전 동일 길이 기간이며 두 기간을 직접 고르는 비교는 /api/creator-analytics/compare를 쓴다. 미수집과 실제 0건을 응답 상태로 구분한다. 서비스 범위의 sources에는 유입 경로별 rows(category 포함)와 일반 검색·AI 검색·SNS·내부 화면·직접 방문·출처 미확인 분류별 groups가 있다. Referrer와 허용 파라미터로 확인되지 않은 유입은 AI 검색으로 분류하지 않는다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CreatorDashboardService.Dashboard> dashboard(@RequestParam(defaultValue = "services") String scope,
 			@RequestParam(required = false) List<Long> serviceIds, @RequestParam(required = false) Long collectionId,
@@ -77,8 +77,8 @@ public class CreatorAnalyticsController {
 	/** 두 기간 직접 선택 비교. baseFrom·baseTo가 없으면 직전 동일 길이 기간과 비교한다. */
 	@GetMapping("/compare")
 	@Operation(operationId = "CreatorAnalytics_compare",
-		summary = "제작자 분석 기간 비교 조회",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인 개인 서비스(scope=services, serviceIds를 비우면 개인 서비스 전체)나 개인 모음터(scope=collection, collectionId)의 성과를 두 기간으로 비교한다. 개인 프로필과 팀 소유 자산에는 쓸 수 없다. "
+		summary = "성과 분석 기간 비교 조회",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인 개인 서비스(scope=services, serviceIds를 비우면 개인 서비스 전체)나 개인 컬렉션(scope=collection, collectionId)의 성과를 두 기간으로 비교한다. 개인 프로필과 팀 소유 자산에는 쓸 수 없다. "
 				+ "from·to는 현재 기간(B, 기본 최근 30일), baseFrom·baseTo는 기준 기간(A)이며 둘 다 있어야 한다(없으면 직전 동일 길이). 한 기간은 최대 366일이고 종료일이 오늘(KST) 이후이면 진행 중인 기간으로 보고 오늘까지만 집계한다. "
 				+ "equalDays=true이면 두 기간을 짧은 쪽 일수에 맞춰 시작일부터 자른다. trendMonths(1~24, 기본 12)는 월별 추이 개월 수다. 분당 호출 한도가 있다. "
 				+ "응답: dashboard는 기존 대시보드(current=기간 B, previous=기간 A)이고, compare.base·compare.current는 요청 범위(requestedFrom·requestedTo)와 실제 집계 범위(from·to·days), 진행 중 여부(inProgress), 동일 일수로 잘렸는지(trimmedForEqualDays)를 담는다. "

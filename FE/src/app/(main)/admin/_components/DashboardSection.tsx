@@ -157,7 +157,7 @@ export function DashboardSection({ go }: { go: Go }) {
                   onClick={() => go("teams")}
                 />
                 <Stat
-                  label="모음터"
+                  label="컬렉션"
                   value={d.totals.collections}
                   onClick={() => go("collections")}
                 />

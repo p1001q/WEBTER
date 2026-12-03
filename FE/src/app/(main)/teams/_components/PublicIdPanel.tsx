@@ -17,7 +17,7 @@ import { fmtChangeAt, handleCheck } from "@/domain/validation";
 import { useWt } from "@/providers/context";
 import { sectionClass, sectionTitleClass } from "../../_components/formStyles";
 
-/** 팀 공개 아이디 변경(소유자 전용). 회원 아이디와 같은 규칙: 14일 안에 2번까지 */
+/** 팀 공개 아이디 변경(팀 소유자 전용). 회원 아이디와 같은 규칙: 14일 안에 2번까지 */
 export function PublicIdPanel({
   team,
   onChanged,
@@ -67,7 +67,7 @@ export function PublicIdPanel({
         <span className={helpClass} data-component="public-id-note">
           {locked
             ? `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${change?.nextChangeAt ? ` ${fmtChangeAt(change.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
-            : `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요.${change ? ` (남은 횟수 ${change.remaining}번)` : ""} 팀 서비스·모음터와 구성원 관계는 그대로 유지돼요.`}
+            : `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요.${change ? ` (남은 횟수 ${change.remaining}번)` : ""} 팀 서비스·컬렉션과 구성원 관계는 그대로 유지돼요.`}
         </span>
       </div>
       <div>

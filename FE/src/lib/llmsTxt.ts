@@ -35,7 +35,7 @@ export function llmsTxt(): string | null {
     "## 공개 페이지 형식",
     "",
     "- 서비스 상세: /services/{id}",
-    "- 모음터 상세: /collections/{id}",
+    "- 컬렉션 상세: /collections/{id}",
     "- 개인 프로필: /users/{id}",
     "- 팀 프로필: /teams/{id}",
     "",

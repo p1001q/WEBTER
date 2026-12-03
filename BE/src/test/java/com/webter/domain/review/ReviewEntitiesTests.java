@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
-// 리뷰·제작자 답글·투표 엔티티가 V1 스키마와 맞는지, 주요 제약이 동작하는지 확인한다.
+// 리뷰·제작자 답변·투표 엔티티가 V1 스키마와 맞는지, 주요 제약이 동작하는지 확인한다.
 // DB 오류가 나면 같은 트랜잭션이 중단되므로 제약 위반 확인은 테스트마다 마지막에 한 번만 한다.
 class ReviewEntitiesTests extends DomainFixtureTest {
 

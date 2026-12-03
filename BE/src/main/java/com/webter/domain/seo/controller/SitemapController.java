@@ -27,7 +27,7 @@ public class SitemapController {
 	@GetMapping("/counts")
 	@Operation(operationId = "Sitemap_counts",
 		summary = "사이트맵 대상 수",
-		description = "로그인 없이 호출할 수 있다. 서비스·모음터·팀·회원별 공개 대상 수를 준다.")
+		description = "로그인 없이 호출할 수 있다. 서비스·컬렉션·팀·회원별 공개 대상 수를 준다.")
 	public ApiResponse<Counts> counts() {
 		return ApiResponse.ok(sitemap.counts());
 	}

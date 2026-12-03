@@ -60,7 +60,7 @@ final class ReportPdf {
 			byte[] bytes = in.readAllBytes();
 			BaseFont font = BaseFont.createFont("Pretendard-Regular.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, bytes, null);
 			PdfWriter writer = PdfWriter.getInstance(doc, out);
-			doc.addTitle("WEBTER 제작자 분석 리포트");
+			doc.addTitle("WEBTER 성과 분석 리포트");
 			doc.addCreator("WEBTER");
 			doc.open();
 			ReportPdf p = new ReportPdf(doc, writer, font);
@@ -102,7 +102,7 @@ final class ReportPdf {
 		}
 		series.add(views);
 		series.add(launches);
-		lineChart(series, labels, new Color[] { BLUE, ORANGE }, new String[] { "상세 조회", "이용하기 클릭" }, 150,
+		lineChart(series, labels, new Color[] { BLUE, ORANGE }, new String[] { "상세 조회", "이용하기 클릭 수" }, 150,
 				d.versionMarkers().stream().map(m -> daysBetween(d.period().from(), m.date())).toList());
 		if (!d.versionMarkers().isEmpty()) {
 			note("세로 점선은 WEBTER에 기록된 버전 변경 시점입니다. 외부 서비스의 실제 배포 시각이 아니며, 변화가 변경 때문이라고 단정할 수 없습니다.");
@@ -120,7 +120,7 @@ final class ReportPdf {
 				vals.add((float) r.events());
 			});
 			hBars(names, vals, BLUE);
-			note("경로별 방문자 수는 경로 안에서 중복을 제거한 값이라 경로 간 합이 전체 순방문자와 다릅니다. 모음터 경유는 유입 경로로만 표시하며 합계에 다시 더하지 않습니다.");
+			note("경로별 방문자 수는 경로 안에서 중복을 제거한 값이라 경로 간 합이 전체 순방문자와 다릅니다. 컬렉션 경유는 유입 경로로만 표시하며 합계에 다시 더하지 않습니다.");
 			section("유입 분류 (일반 검색·AI 검색·SNS 등, 상세 방문)", 110);
 			List<String> gn = new ArrayList<>();
 			List<Float> gv = new ArrayList<>();
@@ -176,7 +176,7 @@ final class ReportPdf {
 		}
 		if (d.perService().size() > 1) {
 			section("서비스별 비교 (더할 수 있는 지표만)", 40 + 16 * Math.min(d.perService().size(), 15));
-			String[] cols = { "서비스", "조회", "이용하기 클릭", "신규 반응", "상세 방문(동의 기반)" };
+			String[] cols = { "서비스", "조회", "이용하기 클릭 수", "신규 반응", "상세 방문(동의 기반)" };
 			float[] xs = { M, 260, 330, 410, 470 };
 			headerRow(cols, xs);
 			int n = 0;
@@ -236,7 +236,7 @@ final class ReportPdf {
 			labels.add(c.dailyClicks().get(i).day().toString().substring(5));
 		}
 		lineChart(List.<float[]>of(v), labels, new Color[] { BLUE }, new String[] { "상세 이동" }, 120, List.of());
-		section("포함 서비스별 이 모음터 경유 이동", 40 + 16 * Math.min(Math.max(c.items().size(), 1), 20));
+		section("포함 서비스별 이 컬렉션 경유 이동", 40 + 16 * Math.min(Math.max(c.items().size(), 1), 20));
 		float[] xs = { M, 330, 420, 490 };
 		headerRow(new String[] { "서비스", "내 서비스", "현재 기간", "직전 기간" }, xs);
 		int n = 0;
@@ -246,7 +246,7 @@ final class ReportPdf {
 			}
 			dataRow(new String[] { clip(i.name(), 280), i.mine() ? "예" : "아니오", fmt(i.viaClicks()), fmt(i.previousViaClicks()) }, xs);
 		}
-		note("타인 서비스가 포함된 모음터는 이 모음터를 경유한 이동만 표시하며 포함 서비스의 전체 성과는 제공하지 않습니다.");
+		note("타인 서비스가 포함된 컬렉션은 이 컬렉션을 경유한 이동만 표시하며 포함 서비스의 전체 성과는 제공하지 않습니다.");
 		comparisonSections();
 	}
 
@@ -321,9 +321,9 @@ final class ReportPdf {
 	}
 
 	private void meta(Dashboard d) {
-		text(M, y, "WEBTER 제작자 분석 리포트", 18, INK);
+		text(M, y, "WEBTER 성과 분석 리포트", 18, INK);
 		y -= 24;
-		String target = d.profile() != null ? "내 프로필" : d.collection() != null ? "모음터: " + d.collection().title()
+		String target = d.profile() != null ? "내 프로필" : d.collection() != null ? "컬렉션: " + d.collection().title()
 				: d.targets().stream().map(t -> t.name()).collect(java.util.stream.Collectors.joining(", "));
 		for (String l : wrap("분석 대상  " + target, 515, 10)) {
 			text(M, y, l, 10, INK);

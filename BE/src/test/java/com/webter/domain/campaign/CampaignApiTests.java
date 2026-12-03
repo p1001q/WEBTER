@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-// P1-4: 캠페인 규칙, 귀속 정책, 단축 주소·관리형 QR, 성과 읽기, 운영진 강제 비활성화, 보안(Open Redirect·IDOR·팀 차단).
+// P1-4: 캠페인 규칙, 귀속 정책, 단축 링크·관리형 QR 코드, 성과 읽기, 운영진 강제 비활성화, 보안(Open Redirect·IDOR·팀 차단).
 @TestPropertySource(properties = "app.analytics.enabled=true")
 class CampaignApiTests extends DomainFixtureTest {
 
@@ -143,7 +143,7 @@ class CampaignApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.link.path").value(org.hamcrest.Matchers.startsWith("/c/")))
 			.andExpect(jsonPath("$.data.qr.status").value("ACTIVE")).andExpect(jsonPath("$.data.qr.expiresAt").doesNotExist());
 		long first = jdbc.queryForObject("select min(campaign_id) from campaigns where service_id = ?", Long.class, svc);
-		// 링크와 QR은 서로 다른 고유 코드
+		// 링크와 QR 코드는 서로 다른 고유 코드
 		assertThat(code(first, "CAMPAIGN_LINK")).isNotEqualTo(code(first, "CAMPAIGN_QR"));
 
 		// 다른 회원의 서비스·존재하지 않는 서비스에는 만들 수 없고 존재 여부도 같은 응답
@@ -163,7 +163,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		createCampaign(owner, "SERVICE", svc, "다시", "OTHER");
 		assertThat(jdbc.queryForObject("select count(*) from campaigns where service_id = ?", Long.class, svc)).isEqualTo(21);
 		// 다른 자산은 따로 센다
-		createCampaign(owner, "COLLECTION", col, "모음터 캠페인", "OFFLINE");
+		createCampaign(owner, "COLLECTION", col, "컬렉션 캠페인", "OFFLINE");
 
 		// 이름·채널만 수정되고 연결 자산은 요청으로 바꿀 수 없다
 		long second = jdbc.queryForObject("select min(campaign_id) from campaigns where service_id = ? and ended_at is null", Long.class, svc);
@@ -211,7 +211,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		assertThat(jdbc.queryForObject("select count(*) from campaigns", Long.class)).isZero();
 	}
 
-	// Q250~255·Q257·Q259: 서버 귀속 정책(활성·종료·대상 일치·QR 경로)
+	// Q250~255·Q257·Q259: 서버 귀속 정책(활성·종료·대상 일치·QR 코드 경로)
 	@Test
 	void attributionPolicyGatesNewAttributionOnly() throws Exception {
 		var owner = createUser("cp_owner3");
@@ -221,7 +221,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		long c = createCampaign(owner, "SERVICE", svc, "봄 홍보", "SNS");
 		long cc = createCampaign(owner, "COLLECTION", col, "모음 홍보", "SNS");
 		String s = id();
-		// 활성: 링크·QR 모두 귀속
+		// 활성: 링크·QR 코드 모두 귀속
 		send(post("/api/analytics/events"), null, batch(s, shared("SERVICE", svc, "link", c, "link"), shared("SERVICE", svc, "qr", c, "qr")))
 			.andExpect(jsonPath("$.data.accepted").value(2));
 		assertThat(storedCampaignEvents(c)).isEqualTo(2);
@@ -234,12 +234,12 @@ class CampaignApiTests extends DomainFixtureTest {
 		assertThat(storedCampaignEvents(c)).isEqualTo(2);
 		assertThat(storedCampaignEvents(cc)).isEqualTo(1);
 
-		// QR만 끄면 QR 경로는 귀속하지 않고 링크 경로는 계속 귀속한다
+		// QR 코드만 끄면 QR 코드 경로는 귀속하지 않고 링크 경로는 계속 귀속한다
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":false}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.qr.status").value("INACTIVE")).andExpect(jsonPath("$.data.status").value("ACTIVE"));
 		send(post("/api/analytics/events"), null, batch(s, shared("SERVICE", svc, "qr", c, "qr"), shared("SERVICE", svc, "link", c, "link")));
 		assertThat(storedCampaignEvents(c)).isEqualTo(3);
-		// 같은 QR 주소로 재활성화하면 다시 귀속
+		// 같은 QR 코드 주소로 재활성화하면 다시 귀속
 		String qrCode = code(c, "CAMPAIGN_QR");
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":true}").andExpect(status().isOk());
 		assertThat(code(c, "CAMPAIGN_QR")).isEqualTo(qrCode);
@@ -263,12 +263,12 @@ class CampaignApiTests extends DomainFixtureTest {
 		assertThat(resolveStatus(code(timed, "CAMPAIGN_LINK"))).isEqualTo("ENDED");
 	}
 
-	// Q266~269·Q270: 관리형 QR 수명주기와 안내 상태, 단축 주소 리다이렉트 안전성
+	// Q266~269·Q270: 관리형 QR 코드 수명주기와 안내 상태, 단축 링크 리다이렉트 안전성
 	@Test
 	void managedQrLifecycleAndResolveNeverLeavesTheSite() throws Exception {
 		var owner = createUser("cp_owner4");
 		long svc = createService(owner, "https://example.com/cp4").getId();
-		long c = createCampaign(owner, "SERVICE", svc, "QR 시험", "OFFLINE");
+		long c = createCampaign(owner, "SERVICE", svc, "QR 코드 시험", "OFFLINE");
 		String link = code(c, "CAMPAIGN_LINK");
 		String qr = code(c, "CAMPAIGN_QR");
 		assertThat(JsonPath.<String>read(resolve(link), "$.data.path")).isEqualTo("/services/" + svc + "?ref=share&cid=" + c);
@@ -287,12 +287,12 @@ class CampaignApiTests extends DomainFixtureTest {
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":true}").andExpect(status().isOk());
 		assertThat(resolveStatus(qr)).isEqualTo("OK");
 
-		// QR만 비활성
+		// QR 코드만 비활성
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":false}");
 		assertThat(resolveStatus(qr)).isEqualTo("INACTIVE");
 		assertThat(resolveStatus(link)).isEqualTo("OK");
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":true}");
-		// 캠페인 비활성: 링크·QR 모두 안내, 종료: ENDED
+		// 캠페인 비활성: 링크·QR 코드 모두 안내, 종료: ENDED
 		send(put("/api/campaigns/" + c + "/active"), owner, "{\"active\":false}");
 		assertThat(resolveStatus(link)).isEqualTo("INACTIVE");
 		assertThat(resolveStatus(qr)).isEqualTo("INACTIVE");
@@ -300,7 +300,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		send(post("/api/campaigns/" + c + "/end"), owner, null);
 		assertThat(resolveStatus(link)).isEqualTo("ENDED");
 		assertThat(resolveStatus(qr)).isEqualTo("ENDED");
-		// 종료 뒤 QR 설정 변경으로 되살릴 수 없다
+		// 종료 뒤 QR 코드 설정 변경으로 되살릴 수 없다
 		send(put("/api/campaigns/" + c + "/qr"), owner, "{\"active\":true}").andExpect(status().isOk());
 		assertThat(resolveStatus(qr)).isEqualTo("ENDED");
 
@@ -371,7 +371,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		send(post("/api/admin/campaigns/" + c + "/disable"), owner, "{\"reason\":\"x\"}").andExpect(status().isForbidden());
 		send(get("/api/admin/campaigns"), owner, null).andExpect(status().isForbidden());
 
-		// QR만 강제 비활성화: 제작자가 켤 수 없고 링크는 영향 없음
+		// QR 코드만 강제 비활성화: 제작자가 켤 수 없고 링크는 영향 없음
 		send(post("/api/admin/campaigns/" + c + "/qr/disable"), admin, "{\"reason\":\"스팸\"}", true).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.qrAdminDisabled").value(true));
 		assertThat(resolveStatus(qr)).isEqualTo("UNAVAILABLE");
@@ -381,7 +381,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		send(post("/api/analytics/events"), null, batch(id(), shared("SERVICE", svc, "qr", c, "qr")));
 		assertThat(storedCampaignEvents(c)).isZero();
 
-		// 캠페인 전체 강제 비활성화: 활성화·QR 재활성화 우회 불가, 링크도 막힘, 귀속 중단. 응답에는 사유를 싣지 않는다
+		// 캠페인 전체 강제 비활성화: 활성화·QR 코드 재활성화 우회 불가, 링크도 막힘, 귀속 중단. 응답에는 사유를 싣지 않는다
 		send(post("/api/admin/campaigns/" + c + "/disable"), admin, "{\"reason\":\"악성\"}", true).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.status").value("ADMIN_DISABLED"));
 		send(put("/api/campaigns/" + c + "/active"), owner, "{\"active\":true}").andExpect(status().isForbidden());
@@ -394,7 +394,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		// 기본 공유 주소와 연결 자산은 그대로
 		assertThat(resolveStatus(def)).isEqualTo("OK");
 
-		// 운영진이 해제하면 제작자가 꺼 둔 상태가 아니므로 다시 열린다(QR은 별도로 해제)
+		// 운영진이 해제하면 제작자가 꺼 둔 상태가 아니므로 다시 열린다(QR 코드는 별도로 해제)
 		send(post("/api/admin/campaigns/" + c + "/enable"), admin, null, true).andExpect(status().isOk());
 		assertThat(resolveStatus(link)).isEqualTo("OK");
 		assertThat(resolveStatus(qr)).isEqualTo("UNAVAILABLE");
@@ -407,7 +407,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		send(post("/api/admin/campaigns/999999/disable"), admin, null, true).andExpect(status().isNotFound());
 	}
 
-	// Q256~260: 성과 읽기. 소유자만, 링크·QR 구분, 한 행동은 한 캠페인에만, 공식 성과에 더하지 않는다
+	// Q256~260: 성과 읽기. 소유자만, 링크·QR 코드 구분, 한 행동은 한 캠페인에만, 공식 성과에 더하지 않는다
 	@Test
 	void metricsAreOwnerOnlySplitByPathAndNeverInflateOfficialCounts() throws Exception {
 		var owner = createUser("cp_owner7");
@@ -418,7 +418,7 @@ class CampaignApiTests extends DomainFixtureTest {
 		long b = createCampaign(owner, "SERVICE", svc, "B", "COMMUNITY");
 		consents.grant(visitor.getId());
 		String s1 = id(), s2 = id(), s3 = id();
-		// s1: A 링크 → B QR 순으로 유입(최초 유입 A에 귀속) 뒤 이용하기·저장, s2: A QR 유입만, s3: 캠페인 없이 방문
+		// s1: A 링크 → B QR 코드 순으로 유입(최초 유입 A에 귀속) 뒤 이용하기·저장, s2: A QR 코드 유입만, s3: 캠페인 없이 방문
 		Instant t0 = Instant.now().minusSeconds(300);
 		send(post("/api/analytics/events"), visitor, batch(s1,
 				withTime(shared("SERVICE", svc, "link", a, "link"), t0), withTime(shared("SERVICE", svc, "qr", b, "qr"), t0.plusSeconds(10))));

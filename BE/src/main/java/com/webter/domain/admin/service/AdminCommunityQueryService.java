@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 소통터 관리 조회(정책 Q318~322). 게시판별 글·의견 목록, 개발자 게시판의 투표 집계와 출시 알림 발송 결과를 읽기만 한다.
+ * 소통터 관리 조회(정책 Q318~322). 게시판별 글·의견 목록, To.사용자의 투표 집계와 출시 알림 발송 결과를 읽기만 한다.
  * 득표 수를 고치거나 출시 알림을 대신 보내는 기능은 없다. 개인별 투표 선택과 알림 신청자 목록은 응답에 담지 않는다.
  */
 @Service

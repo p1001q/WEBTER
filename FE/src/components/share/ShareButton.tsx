@@ -31,7 +31,7 @@ interface ShareTarget {
   title: string;
   /** 공개 대상일 때만 외부 분석 이벤트를 보낸다 */
   isPublic?: boolean;
-  /** 개인 소유 서비스·모음터의 제작자에게만 캠페인 관리와 캠페인 QR 선택을 보여 준다(서버가 소유권을 다시 검증한다) */
+  /** 개인 소유 서비스·컬렉션의 제작자에게만 캠페인 관리와 캠페인 QR 코드 선택을 보여 준다(서버가 소유권을 다시 검증한다) */
   campaignOwner?: boolean;
   /** 서비스일 때 기본 SNS 홍보 이미지에 쓰는 등록 정보 */
   promo?: { name: string; tagline: string; thumbUrl: string | null };
@@ -39,12 +39,12 @@ interface ShareTarget {
 
 const LABEL: Record<ShareTargetType, string> = {
   service: "서비스",
-  collection: "모음터",
+  collection: "컬렉션",
   profile: "프로필",
   team: "팀",
 };
 
-/** 공유 버튼. 누르면 링크 복사·QR·기기 공유를 한곳에서 제공한다 */
+/** 공유 버튼. 누르면 링크 복사·QR 코드·기기 공유를 한곳에서 제공한다 */
 export function ShareButton({
   target,
   iconOnly = false,
@@ -106,7 +106,7 @@ function ShareDialog({
       alive = false;
     };
   }, [manage, target.type, target.id]);
-  // 켜져 있는 캠페인의 QR 만 고를 수 있다. 선택한 캠페인이 꺼지거나 종료되면 기본 QR 로 돌아간다
+  // 켜져 있는 캠페인의 QR 코드만 고를 수 있다. 선택한 캠페인이 꺼지거나 종료되면 기본 QR 코드로 돌아간다
   const qrChoices = (campaigns ?? []).filter(
     (c) => c.status === "ACTIVE" && c.qr.active,
   );
@@ -235,7 +235,7 @@ function ShareDialog({
           {manage && (
             <select
               className={`${selectClass} w-full`}
-              aria-label="QR 선택"
+              aria-label="QR 코드 선택"
               value={chosen ? chosen.id : "default"}
               onChange={(e) =>
                 setQrChoice(
@@ -245,10 +245,10 @@ function ShareDialog({
                 )
               }
             >
-              <option value="default">기본 QR(무기한)</option>
+              <option value="default">기본 QR 코드(무기한)</option>
               {qrChoices.map((c) => (
                 <option key={c.id} value={c.id}>
-                  캠페인 QR · {c.name}
+                  캠페인 QR 코드 · {c.name}
                 </option>
               ))}
             </select>
@@ -264,12 +264,12 @@ function ShareDialog({
             />
           ) : (
             <div className="grid size-[200px] place-items-center text-13 text-muted">
-              {qrFailed ? "QR을 만들지 못했어요." : "QR 만드는 중…"}
+              {qrFailed ? "QR 코드를 만들지 못했어요." : "QR 코드만드는 중…"}
             </div>
           )}
           <Button variant="ghost" size="sm" onClick={download} disabled={!qr}>
             <Icon name="upload" size={15} />
-            QR 이미지 저장
+            QR 코드 이미지 저장
           </Button>
         </div>
         {manage && target.type === "service" && target.promo && (
@@ -287,7 +287,7 @@ function ShareDialog({
               size="sm"
               onClick={() => setShowCampaigns((v) => !v)}
             >
-              {showCampaigns ? "캠페인 관리 닫기" : "캠페인 관리"}
+              {showCampaigns ? "홍보 캠페인 관리 닫기" : "홍보 캠페인 관리"}
             </Button>
             {showCampaigns && (
               <CampaignPanel

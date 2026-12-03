@@ -28,13 +28,13 @@ import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { useWt } from "@/providers/context";
 import { CollectionManagePanel } from "./CollectionManagePanel";
 
-/** 모음터 상세: 계층(모음터 → 분류 → 서비스)과 좋아요. 관리 권한자에게는 편집·정렬 도구가 더해진다 */
+/** 컬렉션 상세: 계층(컬렉션 → 분류 → 서비스)과 좋아요. 관리 권한자에게는 편집·정렬 도구가 더해진다 */
 export function CollectionDetailScreen({
   id,
   initialCollection,
 }: {
   id: string;
-  /** 서버가 로그인 없이 받은 공개 모음터(서버 HTML 용) */
+  /** 서버가 로그인 없이 받은 공개 컬렉션(서버 HTML 용) */
   initialCollection?: CollectionDetail;
 }) {
   const wt = useWt();
@@ -48,8 +48,8 @@ export function CollectionDetailScreen({
       <LoadView
         state={state}
         retry={state.retry}
-        notFoundTitle="모음터를 찾을 수 없어요"
-        notFoundDesc="삭제되었거나 비공개된 모음터예요. 주소를 다시 확인해 주세요."
+        notFoundTitle="컬렉션을 찾을 수 없어요"
+        notFoundDesc="삭제되었거나 비공개된 컬렉션이에요. 주소를 다시 확인해 주세요."
       >
         {(c) => <Detail c={c} reload={state.reload} />}
       </LoadView>
@@ -198,7 +198,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
       } finally {
         setSaveBusy(false);
       }
-    }, "모음터 저장은 로그인한 회원만 할 수 있어요.");
+    }, "컬렉션 저장은 로그인한 회원만 할 수 있어요.");
   return (
     <div className="page-wrap">
       <div className="pt-8 pb-6">
@@ -231,7 +231,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             title={
               c.canLike
                 ? undefined
-                : "내 모음터와 내 팀의 모음터에는 좋아요를 누를 수 없어요."
+                : "내 컬렉션과 내 팀의 컬렉션에는 좋아요를 누를 수 없어요."
             }
             aria-pressed={c.liked}
             onClick={toggleLike}
@@ -247,7 +247,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             title={
               c.canSave || c.saved
                 ? undefined
-                : "내 모음터와 내 팀이 관리하는 모음터는 저장할 수 없어요."
+                : "내 컬렉션과 내 팀이 관리하는 컬렉션은 저장할 수 없어요."
             }
             aria-pressed={c.saved}
             onClick={toggleSave}
@@ -282,13 +282,13 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
                 label: c.title,
               }}
             >
-              모음터 신고
+              컬렉션 신고
             </ReportButton>
           )}
         </div>
         {c.moderation !== "NORMAL" && c.manage && (
           <Note tone="wine" className="mt-3">
-            운영 검토로 숨겨진 모음터예요. 공개로 바꿀 수 없어요.
+            운영 검토로 숨겨진 컬렉션이에요. 공개로 바꿀 수 없어요.
           </Note>
         )}
       </div>
@@ -315,17 +315,17 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
       </section>
       {deleting && (
         <ConfirmDeleteModal
-          title="모음터를 삭제할까요?"
-          body="모음터와 분류, 담은 서비스 연결이 삭제돼요. 원래 서비스는 그대로 남아요. 보유 한도는 다시 비워져요."
+          title="컬렉션을 삭제할까요?"
+          body="컬렉션과 분류, 담은 서비스 연결이 삭제돼요. 원래 서비스는 그대로 남아요. 보유 한도는 다시 비워져요."
           onClose={() => setDeleting(false)}
           onConfirm={async () => {
             try {
               await collectionApi.remove(c.id);
-              wt.toast("모음터를 삭제했어요.");
+              wt.toast("컬렉션을 삭제했어요.");
               wt.go("collections");
               return true;
             } catch (e) {
-              wt.toast(failureText("모음터를 삭제하지", toApiError(e)), {
+              wt.toast(failureText("컬렉션을 삭제하지", toApiError(e)), {
                 err: true,
               });
               return false;

@@ -33,7 +33,7 @@ class TeamsMigrationTests {
 		jdbc = new JdbcTemplate(dataSource);
 		flyway(dataSource, "13").migrate();
 
-		jdbc.update("INSERT INTO users (user_id, username, nickname, role) VALUES (?, 'root_admin', '운영자', 'ADMIN')", admin);
+		jdbc.update("INSERT INTO users (user_id, username, nickname, role) VALUES (?, 'root_admin', '운영진', 'ADMIN')", admin);
 		jdbc.update("INSERT INTO users (user_id, username, nickname) VALUES (?, 'regular', '일반')", member);
 		for (UUID id : new UUID[] { admin, member }) {
 			jdbc.update("INSERT INTO oauth_identities (user_id, provider, provider_subject) VALUES (?, 'GOOGLE', ?)", id,

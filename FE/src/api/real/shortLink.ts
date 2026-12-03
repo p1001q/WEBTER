@@ -11,7 +11,7 @@ const STATUSES: readonly ResolutionStatus[] = [
 ];
 
 /**
- * 서버가 돌려준 이동 경로가 WEBTER 내부 상세 화면(서비스·모음터·프로필·팀)이고 허용된 쿼리만 가질 때만 통과시킨다.
+ * 서버가 돌려준 이동 경로가 WEBTER 내부 상세 화면(서비스·컬렉션·프로필·팀)이고 허용된 쿼리만 가질 때만 통과시킨다.
  * 서버가 이미 경로를 구성하지만 응답이 바뀌어도 외부 주소(`//host`, `https:`, 역슬래시 등)로 나가지 않도록 한 번 더 막는다.
  */
 export function safeInternalPath(path: unknown): path is string {

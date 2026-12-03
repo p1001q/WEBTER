@@ -1,4 +1,4 @@
-/* 모음터 API 계약(p0-1-api-contract.md 3장)의 값 모양. 실제 서버와 목업이 같은 모양을 쓴다. */
+/* 컬렉션 API 계약(p0-1-api-contract.md 3장)의 값 모양. 실제 서버와 목업이 같은 모양을 쓴다. */
 import type { Page, TeamRef, UserRef } from "./teamTypes";
 
 export type CollectionVisibility = "PUBLIC" | "PRIVATE";
@@ -40,12 +40,12 @@ export interface ServiceBrief extends CollectionMaker {
 export interface CollectionItem {
   itemId: string;
   position: number;
-  /** 비공개·운영자 임시 비공개 서비스. 관리자에게는 service 없이 자리표시자로 온다 */
+  /** 비공개·운영진 임시 비공개 서비스. 관리자에게는 service 없이 자리표시자로 온다 */
   hidden: boolean;
   service: ServiceBrief | null;
 }
 
-/** 모음터 바로 아래(루트, id·name 없음, 1단계)와 분류(2~3단계) */
+/** 컬렉션 바로 아래(루트, id·name 없음, 1단계)와 분류(2~3단계) */
 export interface CollectionNode {
   id: string | null;
   name: string | null;
@@ -71,7 +71,7 @@ export interface CollectionDetail extends CollectionSummary {
   canLike: boolean;
   /** 내가 저장했는지 */
   saved: boolean;
-  /** 로그인한 회원이 이 모음터를 저장할 수 있는지(개인 소유자·팀 소유자·관리자는 불가) */
+  /** 로그인한 회원이 이 컬렉션을 저장할 수 있는지(개인 소유자·팀 소유자·관리자는 불가) */
   canSave: boolean;
   manage: CollectionManage | null;
   tree: CollectionNode;
@@ -94,7 +94,7 @@ export interface MyCollections {
   teamLimit: number;
 }
 
-/** 내가 저장한 모음터. 비공개·운영 숨김이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다 */
+/** 내가 저장한 컬렉션. 비공개·운영 숨김이면 접근이 제한돼 summary 없이 저장 해제만 할 수 있다 */
 export interface SavedCollection {
   id: string;
   savedAt: string;
@@ -156,6 +156,6 @@ export interface CollectionApi {
   mine(): Promise<MyCollections>;
   ofTeam(teamId: string, page?: number): Promise<Page<CollectionSummary>>;
   ofUser(userId: string, page?: number): Promise<Page<CollectionSummary>>;
-  /** 이 서비스를 담은 공개·정상 모음터 */
+  /** 이 서비스를 담은 공개·정상 컬렉션 */
   ofService(serviceId: string, page?: number): Promise<Page<CollectionSummary>>;
 }

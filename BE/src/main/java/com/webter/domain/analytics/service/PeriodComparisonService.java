@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 기간 비교(Q357~361)·월별 추이·규칙 기반 인사이트. 기존 {@link CreatorDashboardService}의 지표 계산 경로를 두 기간에 각각 적용한다.
- * 순방문자와 전환율은 각 기간의 실제 모집단과 분자·분모로 계산하며 일별 값을 합산·평균하지 않는다. 대상은 개인 소유 서비스·모음터뿐이고
+ * 순방문자와 전환율은 각 기간의 실제 모집단과 분자·분모로 계산하며 일별 값을 합산·평균하지 않는다. 대상은 개인 소유 서비스·컬렉션뿐이고
  * 한 기간 최대 {@value CreatorDashboardService#MAX_DAYS}일, 서비스 최대 {@value CreatorDashboardService#MAX_SERVICES}개, 월별 추이 최대
  * {@value #MAX_TREND_MONTHS}개월 제한을 유지한다. 진행 중인 기간은 오늘(KST)까지만 집계한다.
  */
@@ -49,7 +49,7 @@ public class PeriodComparisonService {
 			boolean inProgress, boolean trimmedForEqualDays) {
 	}
 
-	/** 월별 한 점. values의 키: 서비스는 views·launches·reactions·save·visitors, 모음터는 serviceClicks·newLikes·detailViews. */
+	/** 월별 한 점. values의 키: 서비스는 views·launches·reactions·save·visitors, 컬렉션은 serviceClicks·newLikes·detailViews. */
 	public record MonthPoint(String month, LocalDate from, LocalDate to, int days, boolean inProgress, Coverage coverage,
 			Map<String, Figure> values) {
 	}

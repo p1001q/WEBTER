@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 const SIZE = 1024;
 
 /**
- * 주소를 담은 QR 을 PNG(1024×1024, 흰 배경)로 만들고 가운데에 WEBTER 로고를 넣는다.
+ * 주소를 담은 QR 코드를 PNG(1024×1024, 흰 배경)로 만들고 가운데에 WEBTER 로고를 넣는다.
  * 서버에 저장하지 않고 브라우저에서 즉시 만든다. 오류 정정은 H(약 30%)이고 로고는 한 변의 22% 이하다.
  */
 export async function makeQrPng(url: string): Promise<Blob> {

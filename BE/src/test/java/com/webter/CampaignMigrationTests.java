@@ -95,7 +95,7 @@ class CampaignMigrationTests {
 		assertThatThrownBy(() -> jdbc.update(
 				"INSERT INTO short_links (code, kind, campaign_id, target_type, target_id) VALUES ('cdefghjkmn', 'CAMPAIGN_LINK', ?, 'SERVICE', '1')", id))
 			.isInstanceOf(Exception.class);
-		// 만료일은 QR에만
+		// 만료일은 QR 코드에만
 		assertThatThrownBy(() -> jdbc.update(
 				"INSERT INTO short_links (code, kind, campaign_id, expires_at) VALUES ('defghjkmnp', 'CAMPAIGN_LINK', ?, now())", id))
 			.isInstanceOf(Exception.class);

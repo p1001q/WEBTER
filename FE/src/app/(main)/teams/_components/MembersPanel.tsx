@@ -23,7 +23,7 @@ import { sectionClass } from "../../_components/formStyles";
 
 type Row = TeamMemberView & { id: string };
 
-/** 구성원 목록과 역할 변경·제거. 역할 변경은 소유자만, 제거는 소유자(누구든)·관리자(일반 팀원만) */
+/** 구성원 목록과 역할 변경·제거. 역할 변경은 팀 소유자만, 제거는 팀 소유자(누구든)·팀 관리자(일반 팀원만) */
 export function MembersPanel({
   team,
   onChanged,
@@ -67,7 +67,7 @@ export function MembersPanel({
     const block =
       role !== "OWNER" ? lastOwnerBlock(list.items, m.role, "demote") : null;
     if (block) return wt.toast(block, { err: true });
-    // 내 역할을 낮추거나 다른 사람을 소유자로 지정하는 일은 확인을 받는다
+    // 내 역할을 낮추거나 다른 사람을 팀 소유자로 지정하는 일은 확인을 받는다
     if (m.user.id === wt.me?.id || role === "OWNER")
       return setPending({ kind: "role", m, role });
     void run(m.user.id, "역할을 바꾸지", async () => {
@@ -193,8 +193,8 @@ export function MembersPanel({
           title="역할을 바꿀까요?"
           body={
             pending.role === "OWNER"
-              ? `${pending.m.user.nickname} 님이 즉시 소유자가 돼요. 상대의 수락은 필요 없고 알림이 가요.`
-              : "내 역할을 낮추면 소유자 전용 기능(공개 아이디 변경·역할 변경·팀 삭제 등)을 쓸 수 없어요."
+              ? `${pending.m.user.nickname} 님이 즉시 팀 소유자가 돼요. 상대의 수락은 필요 없고 알림이 가요.`
+              : "내 역할을 낮추면 팀 소유자 전용 기능(공개 아이디 변경·역할 변경·팀 삭제 등)을 쓸 수 없어요."
           }
           confirm="역할 변경"
           onClose={() => setPending(null)}

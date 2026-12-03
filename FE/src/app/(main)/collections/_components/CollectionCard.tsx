@@ -5,12 +5,12 @@ import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { SafeImg } from "@/components/ui/SafeImg";
 
-/** 모음터를 만든 쪽의 이름(개인은 닉네임, 팀은 팀 이름·제재된 팀은 "비공개된 팀") */
+/** 컬렉션을 만든 쪽의 이름(개인은 닉네임, 팀은 팀 이름·제재된 팀은 "비공개된 팀") */
 export const collectionMakerName = (
   c: Pick<CollectionSummary, "owner" | "team">,
 ) => c.team?.name ?? c.owner?.nickname ?? "";
 
-/** 모음터 한 장. 대표 이미지(없으면 기본 면), 제목·소개, 만든 쪽, 서비스·좋아요 수 */
+/** 컬렉션 한 장. 대표 이미지(없으면 기본 면), 제목·소개, 만든 쪽, 서비스·좋아요 수 */
 export function CollectionCard({ c }: { c: CollectionSummary }) {
   return (
     <RouteLink

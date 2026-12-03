@@ -57,8 +57,8 @@ export function TeamsScreen() {
         {(data) => (
           <div className="page-wrap">
             <ListHead
-              title="내 팀"
-              desc="속한 팀을 모아 보고, 팀 서비스와 모음터를 함께 관리해요."
+              title="팀페이지"
+              desc="속한 팀을 모아 보고, 팀 서비스와 컬렉션을 함께 관리해요."
               action={
                 <div className="ml-auto flex gap-2">
                   <RouteLink

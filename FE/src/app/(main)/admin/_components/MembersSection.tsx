@@ -190,7 +190,7 @@ function MemberDetailPanel({
                 )}
               </div>
               <AssetList title="등록 서비스" items={m.services} />
-              <AssetList title="모음터" items={m.collections} />
+              <AssetList title="컬렉션" items={m.collections} />
             </div>
 
             {m.role !== "ADMIN" ? (

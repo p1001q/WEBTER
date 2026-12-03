@@ -1,5 +1,6 @@
 package com.webter.domain.community.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,10 +11,12 @@ public final class CommunityInput {
 	private CommunityInput() {
 	}
 
+	@Schema(description = "소통터 게시판: USER=To.제작자(원하는 서비스 제안), DEVELOPER=To.사용자(제작 아이디어 의견 확인), SUGGESTION=To.웹터(웹터 개선 제안)")
 	public enum Board {
 		USER, DEVELOPER, SUGGESTION
 	}
 
+	@Schema(description = "써보고 싶나요? 투표 선택: YES=사용 의향 있음, CONDITIONAL=조건부 있음, NO=없음")
 	public enum Choice {
 		YES, CONDITIONAL, NO
 	}

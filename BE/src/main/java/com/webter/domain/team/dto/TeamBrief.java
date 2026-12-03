@@ -1,7 +1,7 @@
 package com.webter.domain.team.dto;
 
 /**
- * 서비스·모음터의 제작자로 표시하는 팀. 제재된 팀(moderated)은 이름·공개 아이디·이미지를 가려서 "비공개된 팀"으로 보인다.
+ * 서비스·컬렉션의 제작자로 표시하는 팀. 제재된 팀(moderated)은 이름·공개 아이디·이미지를 가려서 "비공개된 팀"으로 보인다.
  */
 public record TeamBrief(String id, String publicId, String name, String avatarUrl, boolean moderated) {
 

@@ -89,7 +89,7 @@ class SitemapApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void 모음터는_공개이고_정상인_것만_담는다() throws Exception {
+	void 컬렉션은_공개이고_정상인_것만_담는다() throws Exception {
 		User owner = createUser("seo_col");
 		long open = collection(owner, "PUBLIC", "NORMAL");
 		long priv = collection(owner, "PRIVATE", "NORMAL");

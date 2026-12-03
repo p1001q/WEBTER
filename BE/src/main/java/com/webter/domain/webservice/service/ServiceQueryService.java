@@ -63,7 +63,7 @@ public class ServiceQueryService {
 			throw new BusinessException(ServiceErrorCode.INVALID_SORT);
 		}
 		Instant now = Instant.now();
-		// 검색어 없는 공개 목록(홈·인기·트렌딩·최신)은 정렬 결과만 5분간 캐시한다. 내용은 매번 읽고 공개 상태를 다시 확인한다
+		// 검색어 없는 공개 목록(홈·인기·급상승·최신)은 정렬 결과만 5분간 캐시한다. 내용은 매번 읽고 공개 상태를 다시 확인한다
 		if (condition.query().isEmpty() && listCache.enabled()) {
 			String key = "services:list:" + sha(condition.toString());
 			var hit = listCache.get(key);

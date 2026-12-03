@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 개발자 게시판 수동 출시 알림(정책 Q150~163 대체안). 작성자가 직접 한 번 보낸다. 자동 발송·자동 신청은 없다.
+ * To.사용자 수동 출시 알림(정책 Q150~163 대체안). 작성자가 직접 한 번 보낸다. 자동 발송·자동 신청은 없다.
  *
  * <ul>
  * <li>출시 서비스는 보내는 시점에 본인이 관리 권한(개인 소유자 또는 소유 팀 구성원)을 가진 공개·운영 중 서비스여야 한다.</li>

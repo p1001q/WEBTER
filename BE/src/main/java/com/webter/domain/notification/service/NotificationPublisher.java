@@ -49,7 +49,7 @@ public class NotificationPublisher {
 		em.persist(Notification.commentReply(parentAuthor, anonymous ? null : author, service.getId(), replyId));
 	}
 
-	/** 내 리뷰에 제작자 답글이 달림. 리뷰 작성자가 비회원·탈퇴한 회원이면 알리지 않는다. */
+	/** 내 리뷰에 제작자 답변이 달림. 리뷰 작성자가 비회원·탈퇴한 회원이면 알리지 않는다. */
 	public void reviewReply(WebService service, Long reviewId, User reviewAuthor, User replier) {
 		if (reviewAuthor == null || same(reviewAuthor, replier)) {
 			return;
@@ -68,7 +68,7 @@ public class NotificationPublisher {
 		}
 	}
 
-	/** 리뷰·제작자 답글·댓글·프로필이 임시 비공개될 때 작성자에게 알린다. 작성자가 탈퇴했으면 알리지 않는다. */
+	/** 리뷰·제작자 답변·댓글·프로필이 임시 비공개될 때 작성자에게 알린다. 작성자가 탈퇴했으면 알리지 않는다. */
 	public void contentHidden(UUID authorId, String kind, Long serviceId, Long reviewId, Long commentId) {
 		User author = authorId == null ? null : em.find(User.class, authorId);
 		if (author != null) {
@@ -89,7 +89,7 @@ public class NotificationPublisher {
 		}
 	}
 
-	/** 모음터가 운영자 조치로 숨겨지거나 해제될 때 개인 소유자 또는 팀 소유자·관리자에게 알린다. */
+	/** 컬렉션이 운영진 조치로 숨겨지거나 해제될 때 개인 소유자 또는 팀 소유자·관리자에게 알린다. */
 	public void collectionModerated(NotificationType type, long collectionId, String reason) {
 		List<?> recipients = em.createNativeQuery("""
 				select c.owner_user_id from collections c where c.collection_id = :c and c.owner_user_id is not null

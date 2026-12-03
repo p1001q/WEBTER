@@ -9,7 +9,7 @@ public final class SitemapDtos {
 	private SitemapDtos() {
 	}
 
-	/** 공개 대상 한 건. id는 서비스·모음터·팀은 숫자 번호, 회원은 UUID 문자열이다. */
+	/** 공개 대상 한 건. id는 서비스·컬렉션·팀은 숫자 번호, 회원은 UUID 문자열이다. */
 	public record Entry(String id, Instant updatedAt) {
 	}
 

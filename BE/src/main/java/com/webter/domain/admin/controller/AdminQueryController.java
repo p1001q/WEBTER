@@ -126,8 +126,8 @@ public class AdminQueryController {
 
 	@GetMapping("/collections")
 	@Operation(operationId = "AdminQuery_collections",
-		summary = "모음터 목록 검색",
-		description = "운영진 전용. 모음터 목록을 검색한다.",
+		summary = "컬렉션 목록 검색",
+		description = "운영진 전용. 컬렉션 목록을 검색한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<Page<CollectionRow>> collections(Authentication auth, @RequestParam(required = false) String q,
 			@RequestParam(required = false) String visibility, @RequestParam(required = false) String moderation,
@@ -139,8 +139,8 @@ public class AdminQueryController {
 
 	@GetMapping("/collections/{id}")
 	@Operation(operationId = "AdminQuery_collection",
-		summary = "모음터 상세 조회",
-		description = "운영진 전용. 모음터 상세를 조회한다.",
+		summary = "컬렉션 상세 조회",
+		description = "운영진 전용. 컬렉션 상세를 조회한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CollectionDetail> collection(Authentication auth, @PathVariable long id) {
 		return ApiResponse.ok(directory.collection(CurrentViewer.id(auth), id));

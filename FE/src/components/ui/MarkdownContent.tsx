@@ -9,7 +9,7 @@ const webOnly = (url: string) =>
   /^https?:\/\//i.test(url) ? defaultUrlTransform(url) : "";
 
 /**
- * HTML은 실행하지 않는다. 회고(작성·미리보기·저장)와 서비스 소개를 같은 렌더러로 표시한다.
+ * HTML은 실행하지 않는다. 개발 회고(작성·미리보기·저장)와 서비스 소개를 같은 렌더러로 표시한다.
  * images가 false면 이미지 문법을 표시하지 않고, 링크는 http(s)만 남긴다(정책서 4.1 상세 설명).
  */
 export function MarkdownContent({

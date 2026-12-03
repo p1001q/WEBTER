@@ -133,7 +133,7 @@ public class NotificationService {
 				add(replyReviewIds, n.getTargetReviewId());
 			}
 		}
-		// 제작자 답글 알림은 리뷰 본문이 아니라 제작자가 남긴 답글을 인용한다(리뷰당 답글은 하나다)
+		// 제작자 답변 알림은 리뷰 본문이 아니라 제작자가 남긴 답글을 인용한다(리뷰당 답글은 하나다)
 		Map<Long, String> replyQuotes = names("""
 				select r.id, r.reply.content from Review r
 				where r.id in :ids and r.visibilityStatus = com.webter.global.entity.VisibilityStatus.PUBLIC

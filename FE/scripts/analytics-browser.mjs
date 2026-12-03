@@ -141,7 +141,7 @@ async function context({
               member: {
                 id: "fixture-admin",
                 username: "fixture_admin",
-                nickname: "가상 운영자",
+                nickname: "가상 운영진",
                 email: null,
                 bio: "",
                 links: [],

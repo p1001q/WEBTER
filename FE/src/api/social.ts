@@ -59,11 +59,11 @@ export const OPTIONAL_NOTIFICATION_LABEL: Record<
     desc: "소통터에서 서비스가 출시되면 알려 줘요.",
   },
   REDEPLOY_REQUESTED: {
-    label: "재배포 요청",
-    desc: "내 운영 중지 서비스에 재배포 요청이 처음 들어오면 알려 줘요.",
+    label: "다시 쓰고 싶어요",
+    desc: "내 운영 중지 서비스에 다시 쓰고 싶다는 요청이 처음 들어오면 알려 줘요.",
   },
   REDEPLOY_COMPLETED: {
-    label: "재배포 완료",
+    label: "서비스 운영 재개",
     desc: "내가 요청한 서비스의 운영이 다시 시작되면 알려 줘요.",
   },
   POST_NEW_OPINION: {
@@ -71,7 +71,7 @@ export const OPTIONAL_NOTIFICATION_LABEL: Record<
     desc: "내 게시글에 새 의견이 달리면 알려 줘요.",
   },
   SUGGESTION_STATUS: {
-    label: "웹터 건의 처리 상태",
+    label: "To.웹터 처리 상태",
     desc: "내가 남긴 건의의 처리 상태가 바뀌면 알려 줘요.",
   },
   NOTICE_GENERAL: {

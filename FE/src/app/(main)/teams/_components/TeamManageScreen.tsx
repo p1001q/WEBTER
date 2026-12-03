@@ -22,7 +22,7 @@ import { PublicIdPanel } from "./PublicIdPanel";
 
 type Tab = "info" | "members" | "invite" | "code" | "danger";
 
-/** 팀 관리. 소유자·관리자만 들어올 수 있고, 소유자 전용 항목(공개 아이디·역할·삭제)은 소유자에게만 보인다 */
+/** 팀 관리. 팀 소유자·팀 관리자만 들어올 수 있고, 팀 소유자 전용 항목(공개 아이디·역할·삭제)은 팀 소유자에게만 보인다 */
 export function TeamManageScreen({ id }: { id: string }) {
   const wt = useWt();
   const state = useLoad(() => teamApi.get(id), `${id}|${wt.me?.id ?? ""}`);
@@ -40,7 +40,7 @@ export function TeamManageScreen({ id }: { id: string }) {
           ) : (
             <Restricted
               title="팀 관리 권한이 없어요"
-              desc="소유자와 관리자만 팀을 관리할 수 있어요."
+              desc="팀 소유자와 팀 관리자만 팀을 관리할 수 있어요."
             />
           )
         }

@@ -49,7 +49,7 @@ export function TeamJoinScreen() {
       <div className="page-wrap">
         <ListHead
           title="가입 코드로 팀 가입"
-          desc="팀 소유자나 관리자에게 받은 코드를 입력하세요."
+          desc="팀 소유자나 팀 관리자에게 받은 코드를 입력하세요."
         />
         <div className={`${sectionClass} mt-2 max-w-[520px]`}>
           <form

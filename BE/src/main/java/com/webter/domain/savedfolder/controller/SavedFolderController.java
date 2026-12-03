@@ -153,21 +153,21 @@ public class SavedFolderController {
 		return ApiResponse.ok(folders.assign(require(authentication), serviceId, body.folderIds()));
 	}
 
-	/** 모음터 복사 전 점검: 포함·제외 수와 한도 위반. */
+	/** 컬렉션 복사 전 점검: 포함·제외 수와 한도 위반. */
 	@GetMapping("/api/users/me/folders/{id}/copy-preview")
 	@Operation(operationId = "SavedFolder_preview",
-		summary = "모음터 복사 미리보기",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 폴더를 모음터로 복사하기 전에 포함·제외 서비스 수와 한도 위반을 확인한다.",
+		summary = "컬렉션 복사 미리보기",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 폴더를 컬렉션으로 복사하기 전에 포함·제외 서비스 수와 한도 위반을 확인한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CopyPreview> preview(@PathVariable long id, Authentication authentication) {
 		return ApiResponse.ok(folders.preview(require(authentication), id));
 	}
 
-	/** 폴더를 개인 모음터로 복사한다. */
+	/** 폴더를 개인 컬렉션으로 복사한다. */
 	@PostMapping("/api/users/me/folders/{id}/copy-to-collection")
 	@Operation(operationId = "SavedFolder_copy",
-		summary = "저장 폴더를 모음터로 복사",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인의 저장 폴더를 개인 모음터로 복사한다. 원본 폴더는 유지한다.",
+		summary = "저장 폴더를 컬렉션으로 복사",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인의 저장 폴더를 개인 컬렉션으로 복사한다. 원본 폴더는 유지한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "생성 완료", useReturnTypeSchema = true)
 	public ResponseEntity<ApiResponse<CopyResult>> copy(@PathVariable long id, @Valid @RequestBody FolderRequests.Copy body,

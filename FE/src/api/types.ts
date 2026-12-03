@@ -11,7 +11,7 @@ export type OwnerKind = "solo" | "team";
 export type Lang = "ko" | "en";
 /** 운영 상태: 제작자가 바꾼다 */
 export type UseState = "live" | "stop";
-/** 공개 상태: 운영자가 정한다. public 일 때는 화면에 표시하지 않는다 */
+/** 공개 상태: 운영진가 정한다. public 일 때는 화면에 표시하지 않는다 */
 export type PubState = "public" | "private" | "temp";
 export type LinkKind =
   "github" | "instagram" | "velog" | "notion" | "naver_blog" | "tistory";
@@ -287,7 +287,7 @@ export interface SessionState {
 }
 
 /**
- * 알림 종류: 내 서비스에 리뷰·댓글, 내 댓글에 답글, 내 리뷰에 제작자 답글, 서비스 임시 비공개,
+ * 알림 종류: 내 서비스에 리뷰·댓글, 내 댓글에 답글, 내 리뷰에 제작자 답변, 서비스 임시 비공개,
  * 팀 초대 받음·내가 보낸 초대의 수락·거절 결과
  */
 export type NotificationKind =
@@ -360,7 +360,7 @@ export interface Notification {
   team?: { id: string; name: string; publicId: string | null };
   /** 역할 변경 알림의 새 역할 */
   role?: TeamRole;
-  /** 모음터 알림이 가리키는 모음터 */
+  /** 컬렉션 알림이 가리키는 컬렉션 */
   collection?: { id: string; title: string };
 }
 

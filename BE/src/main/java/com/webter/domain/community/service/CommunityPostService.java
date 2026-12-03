@@ -39,7 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 소통터 게시글(정책 Q109~149·Q353). 사용자 게시판·개발자 게시판·웹터 공개 건의가 같은 구조를 쓴다. 비회원은 열람만 하고,
+ * 소통터 게시글(정책 Q109~149·Q353). To.제작자·To.사용자·웹터 공개 건의가 같은 구조를 쓴다. 비회원은 열람만 하고,
  * 쓰기는 가입을 마친 비정지 회원이 개인 명의로만 한다. 게시판 유형은 만든 뒤 바꿀 수 없고(DB 트리거로도 막는다), 임시저장·팀 명의는
  * 없다. 게시글은 회원당 하루(KST) 5개이며 삭제로 한도가 돌아오지 않는다(공개 건의도 합산).
  */
@@ -103,7 +103,7 @@ public class CommunityPostService {
 				rs.getBoolean("launched"), rs.getString("suggestion_status"), rs.getBoolean("answered"));
 	}
 
-	/** 목록. sort는 latest(최신순) 또는 reactions(사용자 게시판·건의는 공감순, 개발자 게시판은 출시 알림 신청순). */
+	/** 목록. sort는 latest(최신순) 또는 reactions(To.제작자·건의는 공감순, To.사용자는 출시 알림 신청순). */
 	@Transactional(readOnly = true)
 	public CursorPage<Card> list(UUID viewer, Board board, String q, String sort, String cursor, int limit) {
 		CursorPage.checkLimit(limit);
@@ -397,7 +397,7 @@ public class CommunityPostService {
 		return detail(me, postId);
 	}
 
-	// ---- 공감(사용자 게시판·건의) ----
+	// ---- 공감(To.제작자·건의) ----
 
 	@Transactional
 	public Reaction empathize(UUID me, long postId, boolean on) {
@@ -428,7 +428,7 @@ public class CommunityPostService {
 		return new Reaction(on, count);
 	}
 
-	// ---- 출시 알림 신청(개발자 게시판) ----
+	// ---- 출시 알림 신청(To.사용자) ----
 
 	/** 출시 알림 신청·취소. 발송이 끝난 글에는 새로 신청할 수 없다(발송과 같은 글 행 잠금으로 직렬화). */
 	@Transactional
@@ -463,7 +463,7 @@ public class CommunityPostService {
 		return new Reaction(on, count);
 	}
 
-	// ---- 사용 의향 투표(개발자 게시판 상세에서만) ----
+	// ---- 사용 의향 투표(To.사용자 상세에서만) ----
 
 	/** 투표하거나 선택을 바꾼다. 자기 글에는 투표할 수 없고 종료 뒤에는 바꿀 수 없다. */
 	@Transactional
@@ -593,7 +593,7 @@ public class CommunityPostService {
 		return "[" + String.join(",", quoted) + "]";
 	}
 
-	/** 외부 설문 링크는 개발자 게시판에서만, https 주소 1개까지. */
+	/** 외부 설문 링크는 To.사용자에서만, https 주소 1개까지. */
 	private static String surveyUrl(String board, String raw) {
 		if (raw == null || raw.isBlank()) {
 			return null;

@@ -98,7 +98,7 @@ test("팀 초대 알림은 초대 상태를 들고 있고 문구·이동 화면�
   );
 });
 
-test("팀·모음터 알림 종류를 화면 종류로 바꾸고 문구·이동 화면을 정한다", () => {
+test("팀·컬렉션 알림 종류를 화면 종류로 바꾸고 문구·이동 화면을 정한다", () => {
   const kinds = {
     TEAM_ROLE_CHANGED: "team-role",
     TEAM_REMOVED: "team-removed",
@@ -115,7 +115,7 @@ test("팀·모음터 알림 종류를 화면 종류로 바꾸고 문구·이동 
   );
   assert.equal(
     notificationText(role.item, "", ""),
-    "웹터 제작단 팀에서 내 역할이 관리자(으)로 바뀌었어요.",
+    "웹터 제작단 팀에서 내 역할이 팀 관리자(으)로 바뀌었어요.",
   );
   assert.deepEqual({ ...notificationTarget(role.item) }.to, "team");
   const [empty] = mapNotification(
@@ -130,7 +130,7 @@ test("팀·모음터 알림 종류를 화면 종류로 바꾸고 문구·이동 
   );
   assert.equal(
     notificationText(col.item, "", ""),
-    "모음터 여름 모음이(가) 운영 검토로 임시 비공개되었어요.",
+    "컬렉션 여름 모음이(가) 운영 검토로 임시 비공개되었어요.",
   );
   assert.deepEqual({ ...notificationTarget(col.item).params }, { id: "7" });
   const [gone] = mapNotification(backend({ type: "TEAM_DELETED", team }));
@@ -162,7 +162,7 @@ test("운영 처리 알림은 대상 종류와 사유를 문구·이동에 반�
   assert.equal(hidden.item.targetKind, "COMMENT");
   assert.equal(
     notificationText(hidden.item, "", "타이머"),
-    "내 댓글이(가) 신고가 쌓여 임시 비공개되었어요. 운영자가 검토하고 있어요.",
+    "내 댓글이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.",
   );
   assert.deepEqual(
     { ...notificationTarget(hidden.item).params },

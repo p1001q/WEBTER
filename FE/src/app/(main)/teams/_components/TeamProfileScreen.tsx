@@ -114,7 +114,7 @@ function Profile({
       })),
     `m|${team.id}`,
   );
-  // 구성원을 모두 받은 뒤에만 마지막 소유자 여부를 화면에서 알려 준다(서버도 같은 규칙으로 거절한다)
+  // 구성원을 모두 받은 뒤에만 마지막 팀 소유자 여부를 화면에서 알려 준다(서버도 같은 규칙으로 거절한다)
   const leaveBlock =
     team.role && !members.hasMore && members.status === "ready"
       ? lastOwnerBlock(members.items, team.role, "leave")
@@ -139,7 +139,7 @@ function Profile({
           </h1>
           {team.moderated && !mine && (
             <p className="m-0 text-text-2">
-              운영 검토로 비공개된 팀이에요. 팀 서비스와 모음터는 그대로 보여요.
+              운영 검토로 비공개된 팀이에요. 팀 서비스와 컬렉션은 그대로 보여요.
             </p>
           )}
           {team.bio && <p className="m-0 text-text-2">{team.bio}</p>}
@@ -152,7 +152,7 @@ function Profile({
               </b>
             </span>
             <span>
-              모음터
+              컬렉션
               <b className="ml-0.5 font-extrabold text-ink">
                 {fmtNum(team.collectionCount)}
               </b>
@@ -223,7 +223,7 @@ function Profile({
           onChange={setTab}
           items={[
             ["services", "서비스", services.total],
-            ["collections", "모음터", team.collectionCount],
+            ["collections", "컬렉션", team.collectionCount],
             ["members", "구성원", team.memberCount],
           ]}
         />
@@ -265,7 +265,7 @@ function Profile({
               </p>
             ) : collections.status === "error" ? (
               <div role="alert" className="py-8 text-center">
-                <p className="mb-3 text-text-2">모음터를 불러오지 못했어요.</p>
+                <p className="mb-3 text-text-2">컬렉션을 불러오지 못했어요.</p>
                 <Button variant="ghost" onClick={collections.retry}>
                   다시 시도
                 </Button>
@@ -283,8 +283,8 @@ function Profile({
               </>
             ) : (
               <EmptyState
-                title="공개된 모음터가 없어요"
-                desc="팀이 공개한 모음터가 생기면 이곳에 보여요."
+                title="공개된 컬렉션이 없어요"
+                desc="팀이 공개한 컬렉션이 생기면 이곳에 보여요."
                 icon="grid"
               />
             )}

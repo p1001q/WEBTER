@@ -194,7 +194,7 @@ public class AdminModerationService {
 				items.add(count("리뷰", "SELECT count(*) FROM reviews WHERE service_id = :id", id));
 				items.add(count("댓글", "SELECT count(*) FROM service_comments WHERE service_id = :id", id));
 				items.add(count("좋아요·저장", "SELECT count(*) FROM service_reactions WHERE service_id = :id", id));
-				items.add(count("모음터에 담긴 횟수", "SELECT count(*) FROM collection_items WHERE service_id = :id", id));
+				items.add(count("컬렉션에 담긴 횟수", "SELECT count(*) FROM collection_items WHERE service_id = :id", id));
 				items.add(count("캠페인", "SELECT count(*) FROM campaigns WHERE service_id = :id", id));
 				items.add(count("소통터 관련 서비스 첨부",
 						"SELECT count(*) FROM community_post_services WHERE service_id = :id", id));
@@ -205,7 +205,7 @@ public class AdminModerationService {
 				items.add(count("저장", "SELECT count(*) FROM collection_saves WHERE collection_id = :id", id));
 				items.add(count("캠페인", "SELECT count(*) FROM campaigns WHERE collection_id = :id", id));
 			}
-			case REVIEW -> items.add(count("제작자 답글 포함 여부(답글이 있으면 함께 삭제)",
+			case REVIEW -> items.add(count("제작자 답변 포함 여부(답글이 있으면 함께 삭제)",
 					"SELECT count(*) FROM reviews WHERE review_id = :id AND reply_id IS NOT NULL", id));
 			case COMMUNITY_POST -> {
 				items.add(count("의견", "SELECT count(*) FROM community_opinions WHERE post_id = :id", id));

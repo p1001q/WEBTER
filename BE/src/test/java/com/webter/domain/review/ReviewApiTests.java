@@ -135,8 +135,8 @@ class ReviewApiTests extends DomainFixtureTest {
 					.andExpect(jsonPath("$.code").value("INTERACTION_403_01"));
 			}
 			mvc.perform(put(base + "/reviews/" + readerReview + "/reply").with(as(maker)).with(csrf())
-				.contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"제작자 답글\"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.reply.text").value("제작자 답글"));
+				.contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"제작자 답변\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.reply.text").value("제작자 답변"));
 		}
 		mvc.perform(patch(base + "/reviews/" + oldReview).with(as(teammate)).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"수정 시도\"}"))

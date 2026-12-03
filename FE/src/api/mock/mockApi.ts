@@ -259,7 +259,10 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
       const s = findService(sid);
       const u = role === "guest" ? null : need();
       if (role === "maker" || isMaker(s, session.meId))
-        throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
+        throw new ApiError(
+          "rule",
+          "본인 서비스에는 제작자 답변만 남길 수 있어요.",
+        );
       const a: Review["a"] =
         role === "guest"
           ? { kind: "guest", ip: "175.22.xx.xx" }
@@ -283,7 +286,10 @@ export function createMockApi(opts: MockOptions = {}): WebterApi {
     updateReview: async (id, v) => {
       const r = findReview(id);
       if (isMaker(findService(r.sid), session.meId))
-        throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
+        throw new ApiError(
+          "rule",
+          "본인 서비스에는 제작자 답변만 남길 수 있어요.",
+        );
       r.rate = r.a.kind === "maker" ? null : v.rate;
       r.text = v.text;
       r.edited = true;

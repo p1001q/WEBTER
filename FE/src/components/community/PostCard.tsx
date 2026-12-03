@@ -16,7 +16,7 @@ import { AuthorChip } from "./AuthorChip";
 
 /**
  * 소통터 목록의 포스트잇 카드. 제목이 중심이고 본문·이미지는 상세에서 본다.
- * 공감(사용자 게시판·건의)과 출시 알림 신청(개발자 게시판)은 카드에서 바로 누르며 상세로 이동하지 않는다.
+ * 공감(To.제작자·건의)과 출시 알림 신청(To.사용자)은 카드에서 바로 누르며 상세로 이동하지 않는다.
  */
 export function PostCard({
   post,
@@ -80,6 +80,11 @@ export function PostCard({
           onClick={react}
           disabled={blocked}
           aria-pressed={post.viewerReacted}
+          aria-label={
+            post.board === "DEVELOPER" && post.viewerReacted
+              ? "출시 알림 신청 취소"
+              : undefined
+          }
           title={
             mine
               ? "내 글에는 반응할 수 없어요"

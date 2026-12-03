@@ -24,7 +24,7 @@ const visibilityPill = (value: string) => (
 );
 
 /**
- * 서비스·팀·모음터 관리의 공통 틀. 목록에서 대상을 고르면 기존 대상 상세(미리보기·신고·조치 이력·숨김/복구/삭제)를 그대로 쓴다.
+ * 서비스·팀·컬렉션 관리의 공통 틀. 목록에서 대상을 고르면 기존 대상 상세(미리보기·신고·조치 이력·숨김/복구/삭제)를 그대로 쓴다.
  * 운영진이 제작자의 서비스 일반 정보를 수정하는 기능은 없다.
  */
 function ManageFrame({
@@ -208,12 +208,12 @@ function TeamPanel({ id }: { id: number }) {
           </h3>
           <span>
             팀 프로필 {visibilityPill(team.visibility)} · 구성원{" "}
-            {team.memberCount}명 · 서비스 {team.serviceCount}개 · 모음터{" "}
+            {team.memberCount}명 · 서비스 {team.serviceCount}개 · 컬렉션{" "}
             {team.collectionCount}개
           </span>
           <p className="m-0 text-13 text-muted">
             팀 프로필 제재는 팀 소개·프로필에만 적용돼요. 팀이 소유한
-            서비스·모음터는 아래 목록에서 따로 상태를 확인하고 각각 조치해요.
+            서비스·컬렉션은 아래 목록에서 따로 상태를 확인하고 각각 조치해요.
           </p>
           <div>
             <b>구성원</b>
@@ -226,7 +226,7 @@ function TeamPanel({ id }: { id: number }) {
             </ul>
           </div>
           <AssetItems title="소유 서비스" items={services} />
-          <AssetItems title="소유 모음터" items={collections} />
+          <AssetItems title="소유 컬렉션" items={collections} />
         </div>
       )}
     </AdminQuery>
@@ -280,7 +280,7 @@ export function TeamsSection({ go }: SectionProps) {
                     "프로필 상태",
                     "구성원",
                     "서비스",
-                    "모음터",
+                    "컬렉션",
                     "생성일",
                     "미처리 신고",
                   ]}
@@ -359,7 +359,7 @@ export function CollectionsSection({ go }: SectionProps) {
               name: "q",
               label: "검색",
               type: "text",
-              placeholder: "모음터·소유자 이름",
+              placeholder: "컬렉션·소유자 이름",
             },
             {
               name: "visibility",
@@ -397,7 +397,7 @@ export function CollectionsSection({ go }: SectionProps) {
               {items.length ? (
                 <AdminTable
                   headings={[
-                    "모음터",
+                    "컬렉션",
                     "소유자",
                     "작성자 설정",
                     "운영 상태",
@@ -435,7 +435,7 @@ export function CollectionsSection({ go }: SectionProps) {
                   ))}
                 </AdminTable>
               ) : (
-                <p>조건에 맞는 모음터가 없어요.</p>
+                <p>조건에 맞는 컬렉션이 없어요.</p>
               )}
               <PageControls page={page} hasNext={hasNext} change={setPage} />
             </>

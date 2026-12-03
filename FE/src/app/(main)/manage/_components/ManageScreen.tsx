@@ -292,7 +292,7 @@ export function ManageScreen() {
           </div>
         )}
         <p className={cx(helpClass, "mt-4")}>
-          비공개·임시 비공개는 운영자가 정하며 직접 바꿀 수 없어요. 이의 제기는
+          비공개·임시 비공개는 운영진가 정하며 직접 바꿀 수 없어요. 이의 제기는
           tndus10@skuniv.ac.kr(임시)로 보내 주세요.
         </p>
       </div>

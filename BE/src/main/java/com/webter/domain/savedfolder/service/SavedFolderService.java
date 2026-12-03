@@ -420,7 +420,7 @@ public class SavedFolderService {
 		return wanted.stream().map(String::valueOf).toList();
 	}
 
-	// ---------- 모음터 복사 ----------
+	// ---------- 컬렉션 복사 ----------
 
 	private record Plan(CopyNode root, CopyPreview preview) {
 	}
@@ -431,9 +431,9 @@ public class SavedFolderService {
 	}
 
 	/**
-	 * 선택한 폴더와 하위 폴더를 개인 모음터로 복사한다. 선택 폴더는 모음터 루트가 되고 하위 폴더는 분류가 되며(폴더 3단계는
-	 * 모음터 3단계에 그대로 들어간다), 같은 서비스는 처음 위치에만 담고 공개 서비스만 포함한다. 한도를 넘으면 일부만 잘라
-	 * 성공 처리하지 않고 만들기 전에 거부한다. 복사 뒤 폴더와 모음터는 독립이고 원본은 바꾸지 않는다.
+	 * 선택한 폴더와 하위 폴더를 개인 컬렉션으로 복사한다. 선택 폴더는 컬렉션 루트가 되고 하위 폴더는 분류가 되며(폴더 3단계는
+	 * 컬렉션 3단계에 그대로 들어간다), 같은 서비스는 처음 위치에만 담고 공개 서비스만 포함한다. 한도를 넘으면 일부만 잘라
+	 * 성공 처리하지 않고 만들기 전에 거부한다. 복사 뒤 폴더와 컬렉션은 독립이고 원본은 바꾸지 않는다.
 	 */
 	@Transactional
 	public CopyResult copy(UUID userId, long folderId, FolderRequests.Copy request) {

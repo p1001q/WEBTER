@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// 모음터: 한도·공개 규칙·팀 권한·숨김 서비스·분류 계층·좋아요·운영자 제재. 각 테스트는 롤백된다.
+// 컬렉션: 한도·공개 규칙·팀 권한·숨김 서비스·분류 계층·좋아요·운영진 제재. 각 테스트는 롤백된다.
 class CollectionApiTests extends DomainFixtureTest {
 
 	@Autowired
@@ -99,7 +99,7 @@ class CollectionApiTests extends DomainFixtureTest {
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COLLECTION_400_02"));
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PUBLIC\"}")
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COLLECTION_400_02"));
-		// 비공개 모음터는 소유자만 보고 나머지는 없는 것으로 본다
+		// 비공개 컬렉션은 소유자만 보고 나머지는 없는 것으로 본다
 		mvc.perform(get("/api/collections/" + col)).andExpect(status().isNotFound());
 		mvc.perform(get("/api/collections/" + col).with(as(reader))).andExpect(status().isNotFound());
 		mvc.perform(get("/api/collections/" + col).with(as(owner))).andExpect(status().isOk())
@@ -175,7 +175,7 @@ class CollectionApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.code").value("COLLECTION_403_01"));
 		mvc.perform(delete("/api/collections/" + col).with(as(member)).with(csrf())).andExpect(status().isForbidden());
 		mvc.perform(get("/api/teams/" + team + "/collections")).andExpect(jsonPath("$.data.total").value(1));
-		// 팀 모음터가 생기면 빈 팀 정리 대상에서 빠진다
+		// 팀 컬렉션이 생기면 빈 팀 정리 대상에서 빠진다
 		assertThat(jdbc.queryForObject("SELECT empty_since FROM teams WHERE team_id = ?", Object.class, team)).isNull();
 		mvc.perform(delete("/api/collections/" + col).with(as(owner)).with(csrf())).andExpect(status().isOk());
 		assertThat(jdbc.queryForObject("SELECT empty_since IS NOT NULL FROM teams WHERE team_id = ?", Boolean.class, team)).isTrue();
@@ -374,7 +374,7 @@ class CollectionApiTests extends DomainFixtureTest {
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PUBLIC\"}").andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("COLLECTION_403_02"));
-		// 운영자가 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
+		// 운영진가 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
 		jdbc.update("UPDATE collections SET moderation_status = 'NORMAL' WHERE collection_id = ?", col);
 		flushAndClear();
 		publish(owner, col);
@@ -399,7 +399,7 @@ class CollectionApiTests extends DomainFixtureTest {
 			.isEqualTo("TEMP_HIDDEN");
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?::uuid AND notification_type = 'COLLECTION_HIDDEN'",
 				Integer.class, owner.getId().toString())).isEqualTo(1);
-		// 모음터 제재는 원 서비스에 전파하지 않는다
+		// 컬렉션 제재는 원 서비스에 전파하지 않는다
 		assertThat(jdbc.queryForObject("SELECT visibility_status FROM services WHERE service_id = ?", String.class, svc))
 			.isEqualTo("PUBLIC");
 	}

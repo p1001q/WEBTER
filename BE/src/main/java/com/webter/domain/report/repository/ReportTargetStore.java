@@ -82,7 +82,7 @@ public class ReportTargetStore {
 
 	public void changeVisibility(TargetRef ref, VisibilityStatus status, String reason) {
 		Shape shape = Shape.valueOf(ref.targetType().name());
-		// 모음터의 운영자 제재 상태는 정상을 NORMAL로 저장한다
+		// 컬렉션의 운영진 제재 상태는 정상을 NORMAL로 저장한다
 		String stored = ref.targetType() == ReportTargetType.COLLECTION && status == VisibilityStatus.PUBLIC ? "NORMAL"
 				: status.name();
 		jdbc.sql("update " + shape.table + " set " + shape.visibility + " = :status, " + shape.reason
@@ -166,7 +166,7 @@ public class ReportTargetStore {
 			"'리뷰', t.content, t.author_id, t.service_id, t.review_id, s.visibility_status = 'PUBLIC'",
 			" join services s on s.service_id = t.service_id"),
 		REVIEW_REPLY("reviews", "reply_id", "reply_visibility_status", "reply_hidden_reason", "t.reply_id is not null",
-			"'제작자 답글', t.reply_content, t.reply_author_id, t.service_id, t.review_id,"
+			"'제작자 답변', t.reply_content, t.reply_author_id, t.service_id, t.review_id,"
 				+ " s.visibility_status = 'PUBLIC' and t.visibility_status = 'PUBLIC'",
 			" join services s on s.service_id = t.service_id"),
 		COMMENT("service_comments", "comment_id", "visibility_status", "hidden_reason", "t.deleted_at is null",

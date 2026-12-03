@@ -216,7 +216,7 @@ export function CollectionManagePanel({
           {nodes.map((n) => (
             <option key={n.id ?? "root"} value={n.id ?? ""}>
               {indent(n.depth)}
-              {n.name ?? "모음터 바로 아래"}
+              {n.name ?? "컬렉션 바로 아래"}
             </option>
           ))}
         </select>
@@ -229,7 +229,7 @@ export function CollectionManagePanel({
             void run(
               "서비스를 빼지",
               () => collectionApi.removeItem(c.id, item.itemId),
-              "모음터에서 뺐어요.",
+              "컬렉션에서 뺐어요.",
             )
           }
         >
@@ -251,7 +251,7 @@ export function CollectionManagePanel({
         <h3
           className={`m-0 font-extrabold ${node.id ? "text-17" : "text-16 text-muted"}`}
         >
-          {node.name ?? "모음터 바로 아래"}
+          {node.name ?? "컬렉션 바로 아래"}
         </h3>
         {node.id && (
           <>
@@ -288,7 +288,7 @@ export function CollectionManagePanel({
                 .map((n) => (
                   <option key={n.id ?? "root"} value={n.id ?? ""}>
                     {indent(n.depth)}
-                    {n.name ?? "모음터 바로 아래"}
+                    {n.name ?? "컬렉션 바로 아래"}
                   </option>
                 ))}
             </select>
@@ -327,10 +327,10 @@ export function CollectionManagePanel({
   );
 
   return (
-    <section className="mt-6 flex flex-col gap-4" aria-label="모음터 관리">
+    <section className="mt-6 flex flex-col gap-4" aria-label="컬렉션 관리">
       <Note>
         서비스 {m.totalItemCount}/{m.itemLimit}개(숨겨진 서비스 포함) · 분류{" "}
-        {m.nodeCount}/{m.nodeLimit}개 · 분류는 모음터 아래 {m.maxDepth - 1}
+        {m.nodeCount}/{m.nodeLimit}개 · 분류는 컬렉션 아래 {m.maxDepth - 1}
         단계까지. 공개 화면에서는 비공개·운영 숨김 서비스가 보이지 않아요
         {hiddenCount > 0 ? ` (지금 ${hiddenCount}개)` : ""}.
       </Note>
@@ -373,7 +373,7 @@ export function CollectionManagePanel({
           </Button>
         )}
         <Button size="sm" variant="ghost" disabled={busy} onClick={onDelete}>
-          모음터 삭제
+          컬렉션 삭제
         </Button>
       </div>
       {adding && (

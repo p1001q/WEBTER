@@ -1,4 +1,4 @@
-/* 개인 저장 폴더·폴더→모음터 복사 API의 값 모양(정책 P1-Q036~060). 서버 응답과 같다. */
+/* 개인 저장 폴더·폴더→컬렉션 복사 API의 값 모양(정책 P1-Q036~060). 서버 응답과 같다. */
 import type { CollectionDetail, CollectionVisibility } from "./collectionTypes";
 
 export const FOLDER_LIMITS = { count: 100, depth: 3, name: 30 } as const;

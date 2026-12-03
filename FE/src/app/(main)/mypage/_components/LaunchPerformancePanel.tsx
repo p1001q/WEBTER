@@ -184,7 +184,7 @@ function LaunchCard({
                 <dd className="m-0 tabular-nums">
                   {fmtCount(a.metrics.official.views)}
                 </dd>
-                <dt className="text-muted">이용하기 클릭(공식)</dt>
+                <dt className="text-muted">이용하기 클릭 수(공식)</dt>
                 <dd className="m-0 tabular-nums">
                   {fmtCount(a.metrics.official.launches)}
                 </dd>

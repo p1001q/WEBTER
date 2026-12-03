@@ -27,7 +27,7 @@ const RATE = {
 const text =
   "m-0 text-15 leading-[1.7] whitespace-pre-line text-[#3a3a3a] [overflow-wrap:anywhere]";
 
-/** 리뷰 한 건: 작성자·평가·수정/삭제/신고·제작자 답글 */
+/** 리뷰 한 건: 작성자·평가·수정/삭제/신고·제작자 답변 */
 export function ReviewItem({ r, s }: { r: Review; s: Service }) {
   const wt = useWt();
   const revealRef = useRevealWhenFresh(r.id, r.fresh);
@@ -114,17 +114,13 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
       </div>
       <p className={text}>{r.text}</p>
       {r.votes && (
-        <div
-          className="flex gap-2"
-          role="group"
-          aria-label="리뷰 글 추천과 비추천"
-        >
+        <div className="flex gap-2" role="group" aria-label="리뷰 도움 평가">
           {(["up", "down"] as const).map((vote) => (
             <MiniButton
               key={vote}
               disabled={voting || (!!wt.me && !r.permissions?.canVote)}
               aria-pressed={r.votes?.mine === vote}
-              aria-label={vote === "up" ? "리뷰 글 추천" : "리뷰 글 비추천"}
+              aria-label={vote === "up" ? "도움돼요" : "도움 안 돼요"}
               className={cx(r.votes?.mine === vote && "bg-navy-50 text-navy")}
               onClick={() =>
                 wt.requireLogin(async () => {
@@ -134,11 +130,11 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
                   } finally {
                     setVoting(false);
                   }
-                }, "리뷰 글에 투표하려면 로그인이 필요해요.")
+                }, "리뷰가 도움이 됐는지 평가하려면 로그인이 필요해요.")
               }
             >
               <Icon name={vote === "up" ? "thumbUp" : "thumbDown"} size={14} />
-              {r.votes?.[vote]}
+              {vote === "up" ? "도움돼요" : "도움 안 돼요"} {r.votes?.[vote]}
             </MiniButton>
           ))}
         </div>
@@ -168,7 +164,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
                       }}
                     >
                       <Icon name="edit" size={13} />
-                      답글 수정
+                      제작자 답변 수정
                     </MiniButton>
                   )}
                   <MiniButton
@@ -183,7 +179,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
                     }}
                   >
                     <Icon name="trash" size={13} />
-                    답글 삭제
+                    제작자 답변 삭제
                   </MiniButton>
                 </>
               )}
@@ -205,7 +201,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
         (replying ? (
           <div className="ml-8 flex flex-col gap-1.5 rounded-md border border-border bg-card px-4 py-3.5 @max-[560px]/app:ml-4">
             <label className="sr-only" htmlFor={P + "rp"}>
-              답글
+              제작자 답변
             </label>
             <textarea
               id={P + "rp"}
@@ -214,11 +210,11 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
               maxLength={500}
               value={reply}
               onChange={(e) => setReply(e.target.value)}
-              placeholder="제작자로서 답글을 남겨 주세요."
+              placeholder="제작자 답변을 남겨 주세요."
             />
             {replyLink && (
               <FieldMessage state="err">
-                답글에도 링크를 넣을 수 없어요.
+                제작자 답변에도 링크를 넣을 수 없어요.
               </FieldMessage>
             )}
             <div className="flex justify-end gap-2">
@@ -242,7 +238,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
                   }
                 }}
               >
-                {r.reply ? "답글 저장" : "답글 등록"}
+                {r.reply ? "제작자 답변 저장" : "제작자 답변 등록"}
               </Button>
             </div>
           </div>
@@ -255,7 +251,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
             }}
           >
             <Icon name="reply" size={13} />
-            답글 달기
+            제작자 답변 달기
           </MiniButton>
         ))}
     </div>

@@ -23,7 +23,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-// P1-5 모음터 저장: 공개 대상만, 자기 자산 제한, 일반 팀원 예외(공식 0), 비공개 유지·복원, 5점 인기 반영. 각 테스트는 롤백된다.
+// P1-5 컬렉션 저장: 공개 대상만, 자기 자산 제한, 일반 팀원 예외(공식 0), 비공개 유지·복원, 5점 인기 반영. 각 테스트는 롤백된다.
 class CollectionSaveApiTests extends DomainFixtureTest {
 
 	@Autowired
@@ -112,7 +112,7 @@ class CollectionSaveApiTests extends DomainFixtureTest {
 		mvc.perform(get("/api/users/me/saved-collections").with(as(fan))).andExpect(jsonPath("$.data", hasSize(1)))
 			.andExpect(jsonPath("$.data[0].accessible").value(false)).andExpect(jsonPath("$.data[0].summary").doesNotExist());
 		mvc.perform(get("/api/collections/" + col).with(as(fan))).andExpect(status().isNotFound());
-		// 비공개 모음터는 신규 저장 불가(404)이지만 해제는 가능하다
+		// 비공개 컬렉션은 신규 저장 불가(404)이지만 해제는 가능하다
 		mvc.perform(put(save(col)).with(as(fan)).with(csrf())).andExpect(status().isNotFound());
 		mvc.perform(delete(save(col)).with(as(fan)).with(csrf())).andExpect(status().isOk());
 	}

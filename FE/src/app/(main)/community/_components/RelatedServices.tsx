@@ -18,7 +18,7 @@ import { FILTER_DEFAULT } from "@/domain/filter";
 import { useWt } from "@/providers/context";
 
 /**
- * 사용자 게시판의 관련 서비스. 기존 서비스를 검색해 승인 없이 붙인다(회원당 글마다 최대 3개, 같은 서비스는 한 번만).
+ * To.제작자의 관련 서비스. 기존 서비스를 검색해 승인 없이 붙인다(회원당 글마다 최대 3개, 같은 서비스는 한 번만).
  * 제거는 첨부자·글 작성자·운영진이 하며 연결만 지우고 서비스에는 영향을 주지 않는다. 부적절한 첨부는 신고할 수 있다.
  */
 export function RelatedServices({

@@ -48,7 +48,7 @@ const scopeKey = (s: FolderScope) =>
   s.type === "FOLDER" ? `F${s.id}` : s.type;
 
 /**
- * 저장한 서비스의 폴더 관리(정책 P1-Q036~050)와 폴더→모음터 복사. 폴더는 본인만 보며 서비스 저장과 별개로 분류만 한다.
+ * 저장한 서비스의 폴더 관리(정책 P1-Q036~050)와 폴더→컬렉션 복사. 폴더는 본인만 보며 서비스 저장과 별개로 분류만 한다.
  * 전체·미분류는 시스템 목록이다. 서버 연결이 없는 환경에서는 쓰지 않는다.
  */
 export function SavedFoldersPanel() {
@@ -217,7 +217,7 @@ export function SavedFoldersPanel() {
                 variant="ghost"
                 onClick={() => setModal({ type: "copy", folder: selected })}
               >
-                모음터로 복사
+                컬렉션으로 복사
               </Button>
               <MiniButton
                 onClick={() => setModal({ type: "rename", folder: selected })}
@@ -440,7 +440,7 @@ export function SavedFoldersPanel() {
           folder={modal.folder}
           onClose={() => setModal(null)}
           onCopied={(id) => {
-            wt.toast("폴더를 모음터로 복사했어요.");
+            wt.toast("폴더를 컬렉션으로 복사했어요.");
             wt.go("collection", { id });
           }}
         />

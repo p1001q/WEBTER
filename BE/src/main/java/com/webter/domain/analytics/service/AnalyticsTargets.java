@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * 분석 대상(서비스·모음터·개인 프로필·팀 프로필)의 공개 여부와 제작자 판단.
+ * 분석 대상(서비스·컬렉션·개인 프로필·팀 프로필)의 공개 여부와 제작자 판단.
  * 분석 기록은 공개이고 운영 제재가 없는 대상에만 남기며, 제작자와 모든 소속 팀원의 행동은 공식 성과에서 제외한다.
  */
 @Component
@@ -62,7 +62,7 @@ public class AnalyticsTargets {
 		}
 	}
 
-	/** 통계 열람 권한. 서비스는 제작자·소속 팀원 전원, 모음터·팀 프로필은 팀 소유자·관리자(개인은 본인), 개인 프로필은 본인. */
+	/** 통계 열람 권한. 서비스는 제작자·소속 팀원 전원, 컬렉션·팀 프로필은 팀 소유자·관리자(개인은 본인), 개인 프로필은 본인. */
 	public boolean canViewReport(Type type, String id, UUID viewer) {
 		if (viewer == null) {
 			return false;
@@ -85,8 +85,8 @@ public class AnalyticsTargets {
 	}
 
 	/**
-	 * 상세 분석(일별·기간 지표) 열람 권한. P1-Q202에 따라 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류하고,
-	 * 개인 소유 서비스·모음터의 소유자와 개인 회원 본인의 프로필만 허용한다.
+	 * 상세 분석(일별·기간 지표) 열람 권한. P1-Q202에 따라 팀 소유 서비스·컬렉션과 팀 프로필의 상세 분석은 보류하고,
+	 * 개인 소유 서비스·컬렉션의 소유자와 개인 회원 본인의 프로필만 허용한다.
 	 * 기존 팀 권한 기준({@link #canViewReport})은 팀 상세 분석을 도입할 때를 위해 그대로 둔다.
 	 */
 	public boolean canViewDetailedReport(Type type, String id, UUID viewer) {

@@ -75,7 +75,7 @@ export function InquiriesSection({ go }: SectionProps) {
     <div className="grid gap-4">
       <p className="m-0 text-13 text-muted">
         미답변 문의가 먼저 나와요. 공개 건의의 상태·공식 답변은 &lsquo;소통터
-        관리&rsquo;의 웹터 건의 게시판에서 다뤄요.
+        관리&rsquo;의 To.웹터 게시판에서 다뤄요.
       </p>
       <FilterBar
         fields={[

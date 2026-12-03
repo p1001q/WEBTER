@@ -1,4 +1,4 @@
-// 모음터 분류 트리 규칙(깊이·이동·삭제 영향·정렬)과 목업 저장소의 한도·권한을 확인한다.
+// 컬렉션 분류 트리 규칙(깊이·이동·삭제 영향·정렬)과 목업 저장소의 한도·권한을 확인한다.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness } from "./helpers/uiHarness.mjs";
@@ -101,7 +101,7 @@ test("서비스 이동: 분류를 건너 옮기고 위치를 다시 매기며 �
   );
 });
 
-const input = (title = "새 모음터") => ({
+const input = (title = "새 컬렉션") => ({
   title,
   summary: "소개",
   description: "",
@@ -110,14 +110,14 @@ const input = (title = "새 모음터") => ({
   ownership: { type: "PERSONAL" },
 });
 
-test("목업: 개인 모음터는 5개까지, 입력 길이와 최초 공개 조건을 검사한다", async () => {
+test("목업: 개인 컬렉션은 5개까지, 입력 길이와 최초 공개 조건을 검사한다", async () => {
   const api = createCollectionMock();
   await assert.rejects(api.create(input("")), /제목/);
   await assert.rejects(
     api.create({ ...input(), visibility: "PUBLIC" }),
     /1개 이상/,
   );
-  // 시드에 개인 모음터가 1개 있다
+  // 시드에 개인 컬렉션이 1개 있다
   for (let i = 0; i < 4; i++) await api.create(input(`m${i}`));
   await assert.rejects(api.create(input("초과")), /5개까지/);
   const mine = await api.mine();
@@ -152,7 +152,7 @@ test("목업: 서비스 추가·중복·분류·최초 공개·삭제", async ()
   await assert.rejects(api.get(c.id), /찾을 수 없어요/);
 });
 
-test("목업: 좋아요는 자기 모음터·소속 팀 모음터에는 불가, 외부 모음터는 가능하다", async () => {
+test("목업: 좋아요는 자기 컬렉션·소속 팀 컬렉션에는 불가, 외부 컬렉션은 가능하다", async () => {
   const api = createCollectionMock();
   const mine = await api.get("1");
   assert.equal(mine.canLike, false);

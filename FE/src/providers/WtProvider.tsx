@@ -125,7 +125,7 @@ export function WtProvider({
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toastState, setToastState] = useState<ToastContent | null>(null);
   const [viewPref, setView] = useState<ViewMode | null>(null);
-  /** 트렌딩·인기·최신이 함께 쓰는 필터. 탭을 옮겨도, 사이드바에서 골라도 이어진다 */
+  /** 급상승·인기·최신이 함께 쓰는 필터. 탭을 옮겨도, 사이드바에서 골라도 이어진다 */
   const [editedListFilter, setEditedListFilter] = useState<{
     viewerId: string | null;
     filter: FilterState;
@@ -951,7 +951,10 @@ export function WtProvider({
     addReview: (s, role, v) =>
       act("리뷰를 남기지", async () => {
         if (isOwner(s) || role === "maker")
-          throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
+          throw new ApiError(
+            "rule",
+            "본인 서비스에는 제작자 답변만 남길 수 있어요.",
+          );
         const r = await api.addReview(s.id, role, v);
         setReviews((l) => [r, ...l]);
         setVotes((m) => {
@@ -967,7 +970,10 @@ export function WtProvider({
         const review = reviews.find((r) => r.id === id);
         const service = services.find((s) => s.id === review?.sid);
         if (service && isOwner(service))
-          throw new ApiError("rule", "본인 서비스에는 답글만 남길 수 있어요.");
+          throw new ApiError(
+            "rule",
+            "본인 서비스에는 제작자 답변만 남길 수 있어요.",
+          );
         applyReview(await api.updateReview(id, v));
         toast("리뷰를 수정했어요.");
       }),
@@ -978,10 +984,15 @@ export function WtProvider({
         toast("리뷰를 삭제했어요.");
       }),
     setReply: (rid, text) =>
-      act(text ? "답글을 등록하지" : "답글을 삭제하지", async () => {
-        applyReview(await api.setReply(rid, text));
-        toast(text ? "답글을 등록했어요." : "답글을 삭제했어요.");
-      }),
+      act(
+        text ? "제작자 답변을 등록하지" : "제작자 답변을 삭제하지",
+        async () => {
+          applyReview(await api.setReply(rid, text));
+          toast(
+            text ? "제작자 답변을 등록했어요." : "제작자 답변을 삭제했어요.",
+          );
+        },
+      ),
 
     addComment: (s, v, parentId) =>
       act(parentId ? "답글을 남기지" : "댓글을 남기지", async () => {
