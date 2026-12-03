@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
 import { fetchPublicTeam, teamMetadata } from "@/api/real/entityMeta";
 import { fetchPublicJson } from "@/api/real/publicSeo";
@@ -30,7 +29,6 @@ export default async function TeamPage({
 }) {
   const { id } = await params;
   const found = realAuth ? await fetchPublicTeam(id) : null;
-  if (found?.state === "missing") notFound();
   if (found?.state === "error")
     throw new Error("팀 정보를 일시적으로 불러오지 못했어요.");
   const team = found?.state === "ok" ? found.data : null;

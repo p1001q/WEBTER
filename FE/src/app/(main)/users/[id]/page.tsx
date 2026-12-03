@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
 import { fetchPublicProfile, profileMetadata } from "@/api/real/profileMeta";
 import { profileToUser } from "@/api/real/profileApi";
@@ -31,7 +30,6 @@ export default async function ProfilePage({
 }) {
   const { id } = await params;
   const found = realAuth ? await fetchPublicProfile(id) : null;
-  if (found?.state === "missing") notFound();
   if (found?.state === "error")
     throw new Error("프로필을 일시적으로 불러오지 못했어요.");
   const profile = found?.state === "ok" ? found.data : null;

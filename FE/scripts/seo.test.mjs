@@ -492,3 +492,24 @@ test("useLoad·usePagedList 는 서버가 받은 초기 데이터로 첫 렌더�
   assert.deepEqual(paged.items, [{ id: "a" }]);
   for (const x of [first, second, third]) x.dispose();
 });
+
+test("서버가 뷰어를 모르는 공개 상세 4종은 missing 에서 notFound() 를 부르지 않고 noindex 로 렌더링한다", () => {
+  const files = [
+    "app/(main)/services/[id]/(detail)/layout.tsx",
+    "app/(main)/services/[id]/(detail)/page.tsx",
+    "app/(main)/users/[id]/layout.tsx",
+    "app/(main)/users/[id]/page.tsx",
+    "app/(main)/teams/[id]/page.tsx",
+    "app/(main)/collections/[id]/page.tsx",
+  ];
+  for (const f of files) assert.doesNotMatch(read(f), /notFound\(/, f);
+  // 메타데이터는 공개 정상이 아니면 noindex 기본값이고, 서버 HTML 의 JSON-LD·초기 데이터는 ok 일 때만 만든다
+  for (const f of files.filter((f) => f.endsWith("page.tsx"))) {
+    const code = read(f);
+    assert.match(code, /noindexMetadata\(/, f);
+    assert.match(code, /state === "ok"|profile &&|team &&|c &&/, f);
+  }
+  // 일시 장애는 스트리밍 전에 오류(5xx)로 응답한다
+  assert.match(read(files[0]), /state === "error"/);
+  assert.match(read(files[2]), /state === "error"/);
+});
