@@ -132,9 +132,10 @@ class CreatorDashboardTests extends DomainFixtureTest {
 		// 개인 자산이 없으면 빈 대시보드
 		dash(stranger, "").andExpect(status().isOk()).andExpect(jsonPath("$.data.targets.length()").value(0))
 			.andExpect(jsonPath("$.data.current").value(nullValue()));
-		// 잘못된 기간
-		dash(owner, "from=" + LocalDate.now().plusDays(1) + "&to=" + LocalDate.now().plusDays(2)).andExpect(status().isBadRequest());
-		dash(owner, "from=" + LocalDate.now().minusDays(400) + "&to=" + LocalDate.now()).andExpect(status().isBadRequest());
+		// 잘못된 기간도 통계와 같은 한국 날짜를 기준으로 계산한다
+		LocalDate today = LocalDate.now(KST);
+		dash(owner, "from=" + today.plusDays(1) + "&to=" + today.plusDays(2)).andExpect(status().isBadRequest());
+		dash(owner, "from=" + today.minusDays(400) + "&to=" + today).andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -242,6 +243,8 @@ class CreatorDashboardTests extends DomainFixtureTest {
 
 	@Test
 	void collectionScopeShowsOnlyViaCollectionTransitionsNotOthersServiceTotals() throws Exception {
+		LocalDate today = LocalDate.now(KST);
+		Timestamp clickAt = Timestamp.from(at(today, 10));
 		var owner = createUser("cd_owner4");
 		var other = createUser("cd_other4");
 		long mine = createService(owner, "https://example.com/cd4a").getId();
@@ -255,15 +258,15 @@ class CreatorDashboardTests extends DomainFixtureTest {
 			jdbc.update("insert into collection_items (collection_id, service_id, position) values (?, ?, 1)", col, sid);
 		}
 		for (int i = 0; i < 3; i++) {
-			jdbc.update("insert into collection_service_clicks (collection_id, service_id, actor_key, counted) values (?, ?, ?, true)", col,
-					theirs, "ip:" + i);
+			jdbc.update("insert into collection_service_clicks (collection_id, service_id, actor_key, counted, created_at) values (?, ?, ?, true, ?)", col,
+					theirs, "ip:" + i, clickAt);
 		}
-		jdbc.update("insert into collection_service_clicks (collection_id, service_id, actor_key, counted) values (?, ?, 'ip:x', false)", col,
-				theirs);
-		jdbc.update("insert into collection_likes (collection_id, user_id) values (?, ?)", col, other.getId());
+		jdbc.update("insert into collection_service_clicks (collection_id, service_id, actor_key, counted, created_at) values (?, ?, 'ip:x', false, ?)", col,
+				theirs, clickAt);
+		jdbc.update("insert into collection_likes (collection_id, user_id, created_at) values (?, ?, ?)", col, other.getId(), clickAt);
 		// 타인 서비스의 전체 조회·방문 성과(이 모음터를 경유하지 않은 것)는 응답에 나타나지 않는다
-		officialRow(theirs, "VIEW", at(LocalDate.now(KST).minusDays(1), 10), true);
-		String body = dash(owner, "scope=collection&collectionId=" + col + "&" + range(LocalDate.now().minusDays(6), LocalDate.now()))
+		officialRow(theirs, "VIEW", at(today.minusDays(1), 10), true);
+		String body = dash(owner, "scope=collection&collectionId=" + col + "&" + range(today.minusDays(6), today))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.scope").value("COLLECTION"))
 			.andExpect(jsonPath("$.data.current").value(nullValue()))
