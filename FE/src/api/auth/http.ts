@@ -99,6 +99,27 @@ async function send<T>(
 export const getJson = <T>(path: string, cancel?: AbortSignal) =>
   send<T>(path, {}, cancel);
 
+/**
+ * 선택 동의한 브라우저의 분석 세션 연결 정보. 반응(저장·추천·리뷰) 요청에는 헤더로, 이용하기·조회 기록에는 본문으로 보낸다.
+ * 동의 전이거나 분석이 꺼져 있으면 null이라 아무것도 보내지 않는다.
+ */
+export interface AnalyticsLink {
+  sessionId: string;
+  visitorKey: string;
+}
+let linkProvider: (() => AnalyticsLink | null) | null = null;
+let linkReset: ((res: unknown) => void) | null = null;
+export const setAnalyticsLink = (
+  provider: (() => AnalyticsLink | null) | null,
+  reset: ((res: unknown) => void) | null = null,
+) => {
+  linkProvider = provider;
+  linkReset = reset;
+};
+export const analyticsLink = () => linkProvider?.() ?? null;
+export const analyticsLinkRejected = (res: unknown) => linkReset?.(res);
+const REACTION_PATH = /\/(reactions\/|rating$|reviews(\/|$))/;
+
 /** 상태를 바꾸는 요청. 요청마다 CSRF 토큰을 새로 받아 헤더에 싣는다 */
 async function mutate<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
@@ -108,11 +129,13 @@ async function mutate<T>(
   const csrf = await send<{ headerName: string; token: string }>(
     "/api/auth/csrf",
   );
+  const link = REACTION_PATH.test(path) ? analyticsLink() : null;
   return send<T>(path, {
     method,
     headers: {
       "Content-Type": "application/json",
       [csrf.headerName]: csrf.token,
+      ...(link ? { "X-Analytics-Session": link.sessionId } : {}),
     },
     body: json === undefined ? undefined : JSON.stringify(json),
   });

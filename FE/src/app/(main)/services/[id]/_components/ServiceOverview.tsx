@@ -126,7 +126,7 @@ export function ServiceOverview({
         <Button
           className="h-[52px]! w-full rounded-md! text-16!"
           disabled={down}
-          onClick={() => wt.launch(s)}
+          onClick={() => wt.launch(s, "detail")}
           aria-label={`${s.name} 이용하기 (새 탭에서 열림)`}
         >
           이용하기 <Icon name="external" size={17} stroke={2} />

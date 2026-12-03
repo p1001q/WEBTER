@@ -77,7 +77,7 @@ export function ServiceRow({
             className="@max-[560px]/app:hidden [@media(hover:none)]:hidden"
             disabled={down}
             aria-label={`${s.name} 이용하기 (새 탭)`}
-            onClick={() => wt.launch(s)}
+            onClick={() => wt.launch(s, "card")}
           >
             이용하기 <Icon name="external" size={13} stroke={2} />
           </Button>

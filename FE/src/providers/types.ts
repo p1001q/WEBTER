@@ -161,7 +161,11 @@ export interface WtStore {
   /** 프로필 수정은 입력칸을 서버 응답과 맞출 수 있도록 저장된 회원을 돌려준다. */
   updateMe: (patch: Partial<User>) => Promise<User | false>;
 
-  launch: (s: Service) => Promise<void>;
+  /** placement: 클릭한 위치(서비스 카드·목록 줄은 card, 상세 화면은 detail). 분석 이용 경로 구분에만 쓴다. */
+  launch: (
+    s: Service,
+    placement?: "card" | "detail" | "other",
+  ) => Promise<void>;
   openSource: (s: Service) => void;
   copyLink: (s: Service) => Promise<void>;
   toggleLike: (id: string) => Promise<boolean>;

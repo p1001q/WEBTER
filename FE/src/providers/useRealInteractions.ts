@@ -489,8 +489,16 @@ export function useRealInteractions({
       refreshCounts(sid);
     });
 
-  const record = (sid: string, type: "VIEW" | "LAUNCH") => {
-    void interactionApi.record(sid, type).then(
+  const record = (
+    sid: string,
+    type: "VIEW" | "LAUNCH",
+    placement?: "card" | "detail" | "other",
+  ) => {
+    void (
+      placement
+        ? interactionApi.record(sid, type, placement)
+        : interactionApi.record(sid, type)
+    ).then(
       () => refreshCounts(sid, true),
       () => {},
     );
@@ -766,7 +774,7 @@ export function useRealInteractions({
         refreshCounts(sid);
       });
     },
-    launch: async (s) => {
+    launch: async (s, placement) => {
       if (s.use !== "live") return;
       window.open(
         `${API_BASE}/api/services/${encodeURIComponent(s.id)}/launch`,
@@ -775,7 +783,7 @@ export function useRealInteractions({
       );
       if (s.pub === "public")
         trackAnalyticsEvent("service_launched", { target_type: "service" });
-      record(s.id, "LAUNCH");
+      record(s.id, "LAUNCH", placement);
     },
     countView: (s) => record(s.id, "VIEW"),
   };
