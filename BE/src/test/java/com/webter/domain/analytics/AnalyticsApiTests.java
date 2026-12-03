@@ -205,9 +205,9 @@ class AnalyticsApiTests extends DomainFixtureTest {
 		long personalCol = collection(owner, null, "PUBLIC", "NORMAL");
 		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(owner))).andExpect(status().isOk());
 		mvc.perform(get("/api/analytics/COLLECTION/" + personalCol + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
-		// 개인 프로필은 본인만
+		// 개인 프로필 자체 상세 분석은 후속이라 본인도 막는다
 		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(member))).andExpect(status().isNotFound());
-		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(owner))).andExpect(status().isOk());
+		mvc.perform(get("/api/analytics/PROFILE/" + owner.getId() + "/daily" + q).with(as(owner))).andExpect(status().isNotFound());
 	}
 
 	@Test

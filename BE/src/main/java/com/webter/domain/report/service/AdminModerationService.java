@@ -349,11 +349,12 @@ public class AdminModerationService {
 		Action recorded = record(new TargetRef(ReportTargetType.PROFILE, memberId.toString()), admin, null,
 				input.action().name(), reason, AdminAudit.json(AdminAudit.state("accountStatus", beforeStatus.name())),
 				AdminAudit.json(AdminAudit.state("accountStatus", member.getAccountStatus().name())));
-		// 제재 사유는 필수이고 사용자에게 알린다(정책 Q295). 등록 제한은 기존 전용 알림이 맡고, 경고는 기존 P0 동작대로 이력만
-		// 남긴다(경고 알림 여부는 정책 확인이 필요해 바꾸지 않았다).
+		// 제재 사유는 필수이고 사용자에게 알린다(정책 Q295, 경고 포함). 필수 운영 안내라 알림 설정과 무관하게 보낸다.
+		// 등록 제한은 기존 전용 알림이 맡는다.
 		String notice = switch (input.action()) {
+			case WARNING -> "운영진에게 경고를 받았어요. 사유를 확인해 주세요.";
 			case SUSPENDED -> "계정 이용이 제한되었어요. 내 제재 내역에서 이의 제기할 수 있어요.";
-			case WARNING, REGISTRATION_RESTRICTED -> null;
+			case REGISTRATION_RESTRICTED -> null;
 		};
 		if (notice != null) {
 			dispatcher.dispatch(Event.of(NotificationType.OPERATION_NOTICE, "sanction:" + recorded.id())
