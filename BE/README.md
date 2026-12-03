@@ -335,7 +335,7 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 소통터·비공개 문의 API (V26~V29)
 
-게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 쓰기가 모두 거절되고 제재 이의 제기 경로만 쓴다.
+게시글·의견·투표·첨부·출시 알림은 `/api/community`, 비공개 문의는 `/api/inquiries`, 제재 이의 제기는 `/api/me/sanction`, 운영 처리는 `/api/admin/community`·`/api/admin/inquiries`다. 목록·상세·의견 열람(`GET /api/community/posts/**`)은 비회원도 되고, 그 밖의 요청은 가입을 완료한 회원만 보낸다. 정지 계정은 개인 식별 정보를 만드는 쓰기가 거절되고, 이의 제기 경로와 조회·이용하기·반응 같은 비식별 동작만 쓴다.
 
 | 메서드 | 경로 | 용도·접근 |
 |---|---|---|
@@ -405,7 +405,7 @@ Q001~356 제품 정책은 종료됐고, 아래 API는 develop 대상 PR #103~#11
 - V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며, 전체 신규/취소 이력은 V25 `reaction_events`가 따로 보관한다.
 - 비공개 문의 첨부는 공개 이미지 경로(`uploads/`)와 분리된 `private/inquiries/`에 저장하고 권한 있는 API로만 내려 준다(AUD-06).
 - 관리자 API는 세션 ADMIN 검사 외 DB 현재 역할·상태를 검사한다. 조치 이력은 전후 상태를 함께 남기며 수정·삭제할 수 없다.
-- 계정 정지(SUSPENDED) 회원의 쓰기는 `SuspendedWriteInterceptor`가 요청마다 DB의 현재 상태로 판정해 모두 403으로 막는다(읽기는 허용, 오류 코드는 기능별 기존 정지 코드가 있으면 그 코드, 없으면 `COMMON_403_01`). 예외는 `/api/me/sanction/**`, 로그아웃, `DELETE /api/users/me`, `PUT·DELETE /api/inquiries/{id}`(일반 문의는 서비스가 거절), `POST /api/analytics/events`, `POST /api/collections/{id}/service-clicks`, 본인 알림 읽음 처리(`PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`, 다른 회원 알림은 404)뿐이다. 알림 삭제와 수신 설정은 막는다.
+- 계정 정지(SUSPENDED) 회원의 쓰기는 `SuspendedWriteInterceptor`가 요청마다 DB의 현재 상태로 판정해 모두 403으로 막는다(읽기는 허용, 오류 코드는 기능별 기존 정지 코드가 있으면 그 코드, 없으면 `COMMON_403_01`). 예외는 `/api/me/sanction/**`, 로그아웃, `DELETE /api/users/me`, `PUT·DELETE /api/inquiries/{id}`(일반 문의는 서비스가 거절), `POST /api/analytics/events`, `POST /api/collections/{id}/service-clicks`, 본인 알림 읽음 처리(`PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`, 다른 회원 알림은 404)에 더해 개인 식별 정보를 만들지 않는 동작(`POST /api/services/{id}/events/VIEW|LAUNCH`, `PUT·DELETE /api/services/{id}/reactions/{type}`, `PUT·DELETE /api/collections/{id}/like|save`, `/api/users/me/folders/**`(모음터로 복사 제외), `/api/users/me/reflections/**`, `PUT /api/users/me/analytics-consent`, 알림 삭제·`PUT /api/notifications/settings/{type}`)도 허용한다.
 - Q353 공개 건의 의견 기본 ON, Q354 첨부 제거는 관계만, Q355 선택형 7종/필수 알림, Q356 제재 이용자의 본인 인증 기반 제한적 이의 제기를 반영했다.
 
 공식 정책은 [정책서](../PM/docs/정책서.md) 18~25절, 기술 AUD·동시성·권한·원본 전달은 [개발 인계](../PM/docs/P1_개발인계.md). 현재 P1 전부 무료·결제 제외·팀 상세/팀 캠페인 보류·별도 상위 조직 없음. 이 문서는 API 호출 계약의 요약이며 병합·운영 DB 적용·분석 수집 활성화를 뜻하지 않는다.

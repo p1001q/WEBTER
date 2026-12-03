@@ -33,7 +33,7 @@ public class ServiceEventService {
 	@Transactional
 	public String record(long serviceId, UUID viewerId, EventType type, String remoteAddress,
 			OfficialEventContextService.Context context) {
-		var member = viewerId == null ? null : access.write(serviceId, viewerId);
+		var member = viewerId == null ? null : access.writeAllowingSuspended(serviceId, viewerId);
 		var service = member == null ? access.lockPublic(serviceId) : member.service();
 		Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 		String ipKey = ipHmac.hash(remoteAddress);

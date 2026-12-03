@@ -63,11 +63,11 @@ class SuspendedNotificationReadTests extends DomainFixtureTest {
 		mvc.perform(put("/api/notifications/read-all").with(csrf()).with(as(suspended))).andExpect(status().isOk());
 		assertThat(unread(suspended)).isZero();
 		assertThat(unread(other)).isEqualTo(1);
-		// 삭제·수신 설정은 계속 막힌다
-		mvc.perform(delete("/api/notifications/" + mine2).with(csrf()).with(as(suspended))).andExpect(status().isForbidden());
-		mvc.perform(delete("/api/notifications").with(csrf()).with(as(suspended))).andExpect(status().isForbidden());
-		mvc.perform(put("/api/notifications/settings/FOLLOW").with(csrf()).with(as(suspended)).contentType("application/json")
-			.content("{\"enabled\":false}")).andExpect(status().isForbidden());
+		// 삭제·수신 설정도 본인만 보는 동작이라 허용된다
+		mvc.perform(delete("/api/notifications/" + mine2).with(csrf()).with(as(suspended))).andExpect(status().is2xxSuccessful());
+		mvc.perform(delete("/api/notifications").with(csrf()).with(as(suspended))).andExpect(status().is2xxSuccessful());
+		mvc.perform(put("/api/notifications/settings/FOLLOWED_MAKER_SERVICE").with(csrf()).with(as(suspended)).contentType("application/json")
+			.content("{\"enabled\":false}")).andExpect(status().is2xxSuccessful());
 	}
 
 }

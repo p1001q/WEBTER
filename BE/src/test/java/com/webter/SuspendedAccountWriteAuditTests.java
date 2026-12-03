@@ -134,8 +134,6 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		probe("단축 주소 생성", s, post("/api/short-links"),
 				"{\"targetType\":\"SERVICE\",\"targetId\":\"" + service.getId() + "\"}");
 		// 개인 기록·프로필·업로드·임시저장·서비스
-		probe("개인 기록 작성", s, post("/api/users/me/reflections"),
-				"{\"serviceId\":" + service.getId() + ",\"title\":\"기록\",\"body\":\"본문\"}");
 		probe("프로필 수정", s, put("/api/users/me"),
 				"{\"username\":\"sus_owner\",\"nickname\":\"새 닉네임\",\"bio\":\"소개\",\"links\":[],\"interests\":[]}");
 		probe("이미지 업로드 발급", s, post("/api/uploads/images"), "{\"contentType\":\"image/png\",\"size\":1024}");
@@ -143,10 +141,9 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		probe("서비스 운영 상태 변경", s, put("/api/services/" + service.getId() + "/availability"),
 				"{\"status\":\"UNAVAILABLE\",\"reason\":\"점검\"}");
 		// 그 밖의 쓰기
-		probe("저장 폴더 생성", s, post("/api/users/me/folders"), "{\"name\":\"폴더\"}");
+		probe("저장 폴더 모음터 복사", s, post("/api/users/me/folders/1/copy-to-collection"), "{\"title\":\"복사\",\"visibility\":\"PRIVATE\"}");
 		probe("회원 팔로우", s, post("/api/users/" + other.getId() + "/follow"), null);
 		probe("소통터 글 작성", s, post("/api/community/posts"), "{\"board\":\"USER\",\"title\":\"제목\",\"body\":\"본문\"}");
-		probe("분석 동의 변경", s, put("/api/users/me/analytics-consent"), "{\"granted\":true}");
 		probe("다른 팀 가입 코드 입력", s, post("/api/teams/join"), "{\"code\":\"" + joinCode + "\"}");
 
 		StringBuilder table = new StringBuilder("\n[정지 계정 쓰기 감사]\n");
@@ -154,8 +151,21 @@ class SuspendedAccountWriteAuditTests extends DomainFixtureTest {
 		System.out.println(table);
 		java.nio.file.Files.writeString(java.nio.file.Path.of("build", "suspended-write-audit.txt"), table.toString());
 
-		// 이용 제한 계정의 상태 변경 요청은 모두 403이다(이미지 업로드는 저장소 검사보다 앞서 막힌다)
+		// 개인 식별 정보를 만드는 쓰기는 모두 403이다(이미지 업로드는 저장소 검사보다 앞서 막힌다)
 		results.forEach((label, status) -> assertThat(status).as(label).isEqualTo(403));
+		// 개인 식별 정보를 만들지 않는 동작은 이용 제한 중에도 허용된다
+		var otherService = createService(other, "https://sus-other.example.test");
+		em.flush();
+		jdbc.update("update services set visibility_status = 'PUBLIC' where service_id = ?", otherService.getId());
+		em.clear();
+		String os = "/api/services/" + otherService.getId();
+		assertThat(call(s, post(os + "/events/VIEW"), null)).as("서비스 조회 집계").isEqualTo(200);
+		assertThat(call(s, post(os + "/events/LAUNCH"), null)).as("이용하기 집계").isEqualTo(200);
+		assertThat(call(s, put(os + "/reactions/SAVE"), null)).as("서비스 저장").isIn(200, 204);
+		assertThat(call(s, post("/api/users/me/folders"), "{\"name\":\"폴더\"}")).as("저장 폴더 생성").isIn(200, 201);
+		assertThat(call(s, post("/api/users/me/reflections"),
+				"{\"serviceId\":" + service.getId() + ",\"title\":\"기록\",\"body\":\"본문\"}")).as("개인 기록").isIn(200, 201);
+		assertThat(call(s, put("/api/users/me/analytics-consent"), "{\"granted\":true}")).as("분석 동의 변경").isEqualTo(200);
 		// 읽기는 막지 않는다
 		assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me/sanction")
 				.with(authentication(UsernamePasswordAuthenticationToken.authenticated(new SessionPrincipal.Member(s.getId()), null,

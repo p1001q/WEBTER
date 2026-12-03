@@ -179,7 +179,7 @@ public class SavedFolderService {
 
 	@Transactional
 	public Folder create(UUID userId, FolderRequests.Create request) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		String name = name(request.name());
 		List<Row> rows = rows(userId);
 		if (rows.size() >= FOLDER_LIMIT) {
@@ -219,7 +219,7 @@ public class SavedFolderService {
 
 	@Transactional
 	public Folder rename(UUID userId, long id, String rawName) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		String name = name(rawName);
 		List<Row> rows = rows(userId);
 		Row row = find(rows, id);
@@ -243,7 +243,7 @@ public class SavedFolderService {
 	/** 폴더를 다른 폴더(또는 최상위)로 옮기고 형제 사이 순서를 정한다. 자기·하위로 옮기기와 3단계 초과는 거부한다. */
 	@Transactional
 	public Overview move(UUID userId, long id, FolderRequests.Move request) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		List<Row> rows = rows(userId);
 		Row node = find(rows, id);
 		Long newParent = request.parentId();
@@ -325,7 +325,7 @@ public class SavedFolderService {
 	/** 폴더와 하위 폴더, 그 안의 분류 관계를 지운다. 서비스 저장은 그대로 남는다. */
 	@Transactional
 	public void delete(UUID userId, long id) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		find(rows(userId), id);
 		jdbc.sql("DELETE FROM saved_folders WHERE folder_id = :f AND user_id = :u").param("f", id).param("u", userId).update();
 	}
@@ -342,7 +342,7 @@ public class SavedFolderService {
 
 	@Transactional
 	public void addItem(UUID userId, long folderId, long serviceId) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		find(rows(userId), folderId);
 		if (!saved(userId, serviceId)) {
 			throw new BusinessException(FolderErrorCode.NOT_SAVED);
@@ -366,7 +366,7 @@ public class SavedFolderService {
 
 	@Transactional
 	public void removeItem(UUID userId, long folderId, long serviceId) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		find(rows(userId), folderId);
 		jdbc.sql("DELETE FROM saved_folder_items WHERE folder_id = :f AND service_id = :s AND user_id = :u")
 			.param("f", folderId)
@@ -378,7 +378,7 @@ public class SavedFolderService {
 	/** 폴더 안에서 서비스의 직접 순서를 바꾼다. */
 	@Transactional
 	public void moveItem(UUID userId, long folderId, long serviceId, int index) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		find(rows(userId), folderId);
 		List<Long> ordered = new ArrayList<>(jdbc.sql("SELECT service_id FROM saved_folder_items WHERE folder_id = :f ORDER BY position, service_id")
 			.param("f", folderId)
@@ -400,7 +400,7 @@ public class SavedFolderService {
 	/** 한 저장 서비스가 속할 폴더를 한 번에 정한다. 빈 목록이면 모든 폴더에서 빼 미분류가 된다. */
 	@Transactional
 	public List<String> assign(UUID userId, long serviceId, List<Long> folderIds) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		if (!saved(userId, serviceId)) {
 			throw new BusinessException(FolderErrorCode.NOT_SAVED);
 		}
@@ -437,7 +437,7 @@ public class SavedFolderService {
 	 */
 	@Transactional
 	public CopyResult copy(UUID userId, long folderId, FolderRequests.Copy request) {
-		teams.lockActiveUser(userId);
+		teams.lockUser(userId);
 		Plan plan = plan(userId, folderId);
 		if (!plan.preview().canCopy()) {
 			throw new BusinessException(FolderErrorCode.COPY_LIMIT, FolderErrorCode.COPY_LIMIT.getMessage(), plan.preview());

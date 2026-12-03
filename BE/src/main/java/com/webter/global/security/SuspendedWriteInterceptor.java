@@ -23,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * 이용 제한(SUSPENDED) 계정의 상태 변경 요청(POST·PUT·PATCH·DELETE)을 컨트롤러에 닿기 전에 DB의 현재 상태로 막는다.
  * 세션에는 상태가 없으므로 요청마다 확인하고, 제한이 걸리거나 풀린 직후 요청부터 바로 반영된다. 읽기(GET)는 막지 않는다.
  * 새 쓰기 API를 만들어도 개별 검사를 빠뜨려 열리지 않도록 경로가 아니라 요청 방식으로 판정한다.
- * 허용은 아래 예외뿐이며, 오류 응답은 기존 개별 검사와 같은 403(COMMON_403_01)이다.
+ * 허용은 아래 예외뿐이며(이의 제기, 탈퇴, 공개 수집과 개인 식별 정보를 만들지 않는 동작), 오류 응답은 기존 개별 검사와 같은 403(COMMON_403_01)이다.
  */
 @Component
 @RequiredArgsConstructor
@@ -45,6 +45,16 @@ public class SuspendedWriteInterceptor implements HandlerInterceptor, WebMvcConf
 
 	// 본인 알림 읽음 처리(개별·전체). 알림 삭제·수신 설정은 막는다. 다른 회원 알림은 서비스가 소유자를 확인해 거절한다.
 	private static final Pattern NOTIFICATION_READ = Pattern.compile("/api/notifications/([0-9]+/read|read-all)");
+
+	// 개인 식별 정보를 만들지 않는 동작: 서비스 조회·이용하기 집계, 반응(저장·추천 등), 모음터 좋아요·저장,
+	// 본인만 보는 저장 폴더(모음터로 복사 제외)·개인 기록, 알림 설정·삭제, 분석 동의. 사용자 결정으로 정지 회원도 허용한다.
+	private static final Pattern EVENTS = Pattern.compile("/api/services/[0-9]+/events/(VIEW|LAUNCH)");
+	private static final Pattern REACTIONS = Pattern.compile("/api/services/[0-9]+/reactions/[A-Za-z_]+");
+	private static final Pattern COLLECTION_REACTIONS = Pattern.compile("/api/collections/[0-9]+/(like|save)");
+	private static final Pattern PRIVATE_SPACE = Pattern
+		.compile("/api/users/me/(folders(/(?!.*copy-to-collection).*)?|reflections(/.*)?)");
+	private static final Pattern PREFERENCES = Pattern
+		.compile("/api/(users/me/analytics-consent|notifications/settings/[A-Za-z_]+|notifications(/[0-9]+)?)");
 
 	private final JdbcClient jdbc;
 
@@ -106,6 +116,19 @@ public class SuspendedWriteInterceptor implements HandlerInterceptor, WebMvcConf
 			return true;
 		}
 		if (method.equals("DELETE") && path.equals(WITHDRAW)) {
+			return true;
+		}
+		if (method.equals("POST") && EVENTS.matcher(path).matches()) {
+			return true;
+		}
+		if ((method.equals("PUT") || method.equals("DELETE"))
+				&& (REACTIONS.matcher(path).matches() || COLLECTION_REACTIONS.matcher(path).matches())) {
+			return true;
+		}
+		if (PRIVATE_SPACE.matcher(path).matches()) {
+			return true;
+		}
+		if (PREFERENCES.matcher(path).matches() && !method.equals("POST")) {
 			return true;
 		}
 		return method.equals("POST") && COLLECT.matcher(path).matches();
