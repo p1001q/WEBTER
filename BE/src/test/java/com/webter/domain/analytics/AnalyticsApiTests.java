@@ -316,4 +316,49 @@ class AnalyticsApiTests extends DomainFixtureTest {
 			.isEqualTo(20);
 	}
 
+	@Test
+	void acceptsVerifiedSearchAndAiSourcesAndRejectsUnlistedValuesWithoutStoringUrlsOrQueries() throws Exception {
+		var owner = createUser("an_src_owner");
+		long col = collection(owner, null, "PUBLIC", "NORMAL");
+		int n = 0;
+		for (String source : List.of("google", "naver", "bing", "daum", "duckduckgo", "chatgpt", "perplexity", "gemini", "claude", "copilot",
+				"instagram", "external", "direct")) {
+			String e = event("collection_viewed", "COLLECTION", "" + col, "").replace("\"entrySource\":\"instagram\"",
+					"\"entrySource\":\"" + source + "\"");
+			send(post("/api/analytics/events"), null, batchIn(UUID.randomUUID().toString(), true, e), "203.0.113." + (100 + n++))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.accepted").value(1));
+		}
+		assertThat(count("entry_source in ('chatgpt','perplexity','gemini','claude','copilot')")).isEqualTo(5);
+		assertThat(count("entry_source in ('google','naver','bing','daum','duckduckgo')")).isEqualTo(5);
+		// 목록에 없는 값(전체 URL·검색어 형태 포함)은 저장하지 않고 거절한다
+		for (String bad : List.of("https://chatgpt.com/c/abc?q=secret", "chatgpt.com", "ai", "GOOGLE", "google?q=x", "")) {
+			String e = event("collection_viewed", "COLLECTION", "" + col, "").replace("\"entrySource\":\"instagram\"",
+					"\"entrySource\":\"" + bad + "\"");
+			send(post("/api/analytics/events"), null, batchIn(UUID.randomUUID().toString(), true, e), "203.0.113." + (100 + n++))
+				.andExpect(status().isBadRequest());
+		}
+		assertThat(jdbc.queryForObject("select count(*) from analytics_events where entry_source like '%/%' or entry_source like '%?%'",
+				Long.class)).isZero();
+		// 이전 출처(직전 유입)도 같은 목록만 허용한다
+		String e = event("collection_viewed", "COLLECTION", "" + col, "").replace("\"previousSource\":\"search\"", "\"previousSource\":\"chatgpt\"");
+		send(post("/api/analytics/events"), null, batchIn(UUID.randomUUID().toString(), true, e), "203.0.113.200").andExpect(status().isOk());
+		String bad = event("collection_viewed", "COLLECTION", "" + col, "").replace("\"previousSource\":\"search\"", "\"previousSource\":\"nope\"");
+		send(post("/api/analytics/events"), null, batchIn(UUID.randomUUID().toString(), true, bad), "203.0.113.201").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void sourceCatalogMatchesTheClassificationContractAndNeverGuessesAi() {
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("chatgpt")).isEqualTo("AI_SEARCH");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("perplexity")).isEqualTo("AI_SEARCH");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("google")).isEqualTo("GENERAL_SEARCH");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("bing")).isEqualTo("GENERAL_SEARCH");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("instagram")).isEqualTo("SNS");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("direct")).isEqualTo("DIRECT");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("search")).isEqualTo("INTERNAL");
+		// 알 수 없거나 과거 값은 AI가 아니라 출처 미확인
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("unknown")).isEqualTo("UNVERIFIED");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category("external")).isEqualTo("UNVERIFIED");
+		assertThat(com.webter.domain.analytics.service.SourceCatalog.category(null)).isEqualTo("UNVERIFIED");
+	}
+
 }

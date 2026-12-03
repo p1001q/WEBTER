@@ -49,25 +49,100 @@ const FLUSH_MS = 5000;
 
 export type OwnChoice = "granted" | "denied" | null;
 
-/** 리퍼러 호스트를 유입 채널로 분류한다. 알 수 없으면 external, 없으면 direct. 전체 URL은 남기지 않는다. */
-export function classifyReferrer(referrer: string, ownHost: string): string {
-  if (!referrer) return "direct";
+/**
+ * 유입 출처로 허용하는 값. BE SourceCatalog(AnalyticsIngestService.SOURCES)와 같은 목록이어야 하며 한쪽만 바꾸면 수집이 거절된다.
+ * 분류: 일반 검색(google·naver·bing·daum·duckduckgo), AI 검색(chatgpt·perplexity·gemini·claude·copilot), SNS(instagram·youtube·x·messenger).
+ */
+export const GENERAL_SEARCH_SOURCES = [
+  "google",
+  "naver",
+  "bing",
+  "daum",
+  "duckduckgo",
+] as const;
+export const AI_SEARCH_SOURCES = [
+  "chatgpt",
+  "perplexity",
+  "gemini",
+  "claude",
+  "copilot",
+] as const;
+export const SNS_SOURCES = ["instagram", "youtube", "x", "messenger"] as const;
+
+/** 확인 가능한 검색 서비스의 호스트(정확히 일치하는 것만). AI 검색은 전용 호스트가 있을 때만 AI로 본다. */
+const HOST_SOURCE: Record<string, string> = {
+  "google.com": "google",
+  "www.google.com": "google",
+  "google.co.kr": "google",
+  "www.google.co.kr": "google",
+  "naver.com": "naver",
+  "www.naver.com": "naver",
+  "m.naver.com": "naver",
+  "search.naver.com": "naver",
+  "m.search.naver.com": "naver",
+  "bing.com": "bing",
+  "www.bing.com": "bing",
+  "daum.net": "daum",
+  "www.daum.net": "daum",
+  "m.daum.net": "daum",
+  "search.daum.net": "daum",
+  "duckduckgo.com": "duckduckgo",
+  "www.duckduckgo.com": "duckduckgo",
+  "chatgpt.com": "chatgpt",
+  "www.chatgpt.com": "chatgpt",
+  "chat.openai.com": "chatgpt",
+  "perplexity.ai": "perplexity",
+  "www.perplexity.ai": "perplexity",
+  "gemini.google.com": "gemini",
+  "claude.ai": "claude",
+  "copilot.microsoft.com": "copilot",
+};
+
+/** 리퍼러가 없을 때만 보는 허용 파라미터(utm_source)의 값. 이 목록의 값만 쓰고 원문은 저장하지 않는다. */
+const UTM_AI_SOURCE: Record<string, string> = {
+  "chatgpt.com": "chatgpt",
+  chatgpt: "chatgpt",
+  perplexity: "perplexity",
+  "perplexity.ai": "perplexity",
+  gemini: "gemini",
+  copilot: "copilot",
+};
+
+/**
+ * 리퍼러 호스트를 유입 채널로 분류한다. 알 수 없으면 external(출처 미확인), 없으면 direct. 전체 URL·검색어는 남기지 않는다.
+ * 리퍼러가 검색 서비스로 확인되지 않을 때만 허용된 utm_source 값(AI 검색)을 쓴다. 리퍼러도 허용 파라미터도 없으면 AI 검색으로 추정하지 않는다.
+ * Google 일반 검색 결과(AI Overview 포함)는 구분할 근거가 없어 google로 둔다.
+ */
+export function classifyReferrer(
+  referrer: string,
+  ownHost: string,
+  search = "",
+): string {
+  const fromParam = () => {
+    try {
+      const v = new URLSearchParams(search).get("utm_source");
+      return v ? (UTM_AI_SOURCE[v.trim().toLowerCase()] ?? null) : null;
+    } catch {
+      return null;
+    }
+  };
+  if (!referrer) return fromParam() ?? "direct";
   let host: string;
   try {
     host = new URL(referrer).hostname.toLowerCase();
   } catch {
-    return "direct";
+    return fromParam() ?? "direct";
   }
-  if (host === ownHost.toLowerCase()) return "direct";
+  if (host === ownHost.toLowerCase()) return fromParam() ?? "direct";
+  const known = HOST_SOURCE[host];
+  if (known) return known;
   const is = (d: string) => host === d || host.endsWith(`.${d}`);
-  if (is("google.com") || is("google.co.kr")) return "google";
-  if (is("naver.com")) return "naver";
   if (is("instagram.com")) return "instagram";
   if (is("youtube.com") || is("youtu.be")) return "youtube";
   if (is("x.com") || is("twitter.com") || is("t.co")) return "x";
   if (is("kakao.com") || is("kakaocorp.com") || is("line.me"))
     return "messenger";
-  return "external";
+  return fromParam() ?? "external";
 }
 
 /** 현재 경로를 내부 화면 종류(직전 유입 후보)로 분류한다. */

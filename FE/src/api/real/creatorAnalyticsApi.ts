@@ -1,5 +1,8 @@
 import type {
+  Comparison,
+  CompareQueryInput,
   Dashboard,
+  LaunchPerformance,
   Targets,
   VersionCompare,
 } from "@/domain/creatorAnalytics";
@@ -7,7 +10,7 @@ import { ApiError } from "../errors";
 import { API_BASE } from "../auth/config";
 import { getJson, withTimeout } from "../auth/http";
 
-export interface DashboardQuery {
+export interface DashboardQuery extends CompareQueryInput {
   scope: "services" | "collection" | "profile";
   /** 비우면 개인 소유 서비스 전체 */
   serviceIds?: number[];
@@ -16,6 +19,10 @@ export interface DashboardQuery {
   to: string;
 }
 
+/**
+ * 대시보드·리포트·비교가 같은 대상·기간 조건을 쓰도록 만든 쿼리. 기준 기간(baseFrom·baseTo)이 있을 때만 두 기간 비교 조건을 싣고
+ * 프로필에는 싣지 않는다. 리포트는 화면과 같은 조건을 그대로 서버에 보낸다.
+ */
 export function dashboardQuery(q: DashboardQuery): string {
   const p = new URLSearchParams({ scope: q.scope, from: q.from, to: q.to });
   if (q.scope === "collection" && q.collectionId != null)
@@ -25,12 +32,33 @@ export function dashboardQuery(q: DashboardQuery): string {
   return p.toString();
 }
 
+export function compareQuery(q: DashboardQuery): string {
+  const p = new URLSearchParams(dashboardQuery(q));
+  if (q.baseFrom && q.baseTo) {
+    p.set("baseFrom", q.baseFrom);
+    p.set("baseTo", q.baseTo);
+  }
+  if (q.equalDays) p.set("equalDays", "true");
+  if (q.trendMonths != null) p.set("trendMonths", String(q.trendMonths));
+  return p.toString();
+}
+
 export const creatorAnalyticsApi = {
   targets: (cancel?: AbortSignal) =>
     getJson<Targets>("/api/creator-analytics/targets", cancel),
   dashboard: (q: DashboardQuery, cancel?: AbortSignal) =>
     getJson<Dashboard>(
       `/api/creator-analytics/dashboard?${dashboardQuery(q)}`,
+      cancel,
+    ),
+  compare: (q: DashboardQuery, cancel?: AbortSignal) =>
+    getJson<Comparison>(
+      `/api/creator-analytics/compare?${compareQuery(q)}`,
+      cancel,
+    ),
+  launchPerformance: (days: number, cancel?: AbortSignal) =>
+    getJson<LaunchPerformance>(
+      `/api/creator-analytics/launch-performance?days=${days}`,
       cancel,
     ),
   versions: (serviceId: number, window: number, cancel?: AbortSignal) =>
@@ -52,7 +80,7 @@ export async function downloadReport(
   let res: Response;
   try {
     res = await fetch(
-      `${API_BASE}/api/creator-analytics/report?format=${format}&${dashboardQuery(q)}`,
+      `${API_BASE}/api/creator-analytics/report?format=${format}&${compareQuery({ ...q, trendMonths: undefined })}`,
       { credentials: "include", signal: guard.signal },
     );
   } catch {

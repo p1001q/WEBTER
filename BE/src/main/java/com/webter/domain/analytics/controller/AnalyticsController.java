@@ -79,6 +79,9 @@ public class AnalyticsController {
 		if (!allow("click:" + ipHmac.hash(request.getRemoteAddr()))) {
 			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
 		}
+		if (AnalyticsIngestService.isBot(request.getHeader("User-Agent"))) {
+			return ApiResponse.ok();
+		}
 		clicks.record(id, body.serviceId(), principal instanceof SessionPrincipal.Member member ? member.userId() : null,
 				request.getRemoteAddr());
 		return ApiResponse.ok();

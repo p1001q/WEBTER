@@ -8,6 +8,7 @@ import com.lowagie.text.pdf.PdfContentByte;
 import com.lowagie.text.pdf.PdfWriter;
 import com.webter.domain.analytics.service.CreatorDashboardService.Dashboard;
 import com.webter.domain.analytics.service.CreatorReportService.SumRow;
+import com.webter.domain.analytics.service.PeriodComparisonService.Extras;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -40,6 +41,7 @@ final class ReportPdf {
 	private final BaseFont font;
 	private float y;
 	private int page;
+	private Extras x;
 
 	private ReportPdf(Document doc, PdfWriter writer, BaseFont font) {
 		this.doc = doc;
@@ -48,7 +50,7 @@ final class ReportPdf {
 		this.font = font;
 	}
 
-	static byte[] render(Dashboard d, List<SumRow> summary, List<String> definitions) {
+	static byte[] render(Dashboard d, List<SumRow> summary, List<String> definitions, Extras extras) {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		Document doc = new Document(new Rectangle(W, H), M, M, M, M);
 		try (InputStream in = ReportPdf.class.getResourceAsStream("/fonts/Pretendard-Regular.ttf")) {
@@ -62,6 +64,7 @@ final class ReportPdf {
 			doc.addCreator("WEBTER");
 			doc.open();
 			ReportPdf p = new ReportPdf(doc, writer, font);
+			p.x = extras;
 			p.newPage();
 			if (d.profile() != null) {
 				p.profile(d, summary);
@@ -113,11 +116,20 @@ final class ReportPdf {
 			List<String> names = new ArrayList<>();
 			List<Float> vals = new ArrayList<>();
 			src.rows().stream().limit(8).forEach(r -> {
-				names.add(r.source());
+				names.add(CreatorReportService.sourceLabel(r.source()));
 				vals.add((float) r.events());
 			});
 			hBars(names, vals, BLUE);
 			note("경로별 방문자 수는 경로 안에서 중복을 제거한 값이라 경로 간 합이 전체 순방문자와 다릅니다. 모음터 경유는 유입 경로로만 표시하며 합계에 다시 더하지 않습니다.");
+			section("유입 분류 (일반 검색·AI 검색·SNS 등, 상세 방문)", 110);
+			List<String> gn = new ArrayList<>();
+			List<Float> gv = new ArrayList<>();
+			src.groups().forEach(g -> {
+				gn.add(CreatorReportService.categoryLabel(g.category()));
+				gv.add((float) g.events());
+			});
+			hBars(gn, gv, ORANGE);
+			note("Referrer와 허용된 파라미터로 확인된 출처만 분류합니다. 확인할 수 없는 유입은 직접 방문 또는 출처 미확인이며 AI 검색으로 추정하지 않습니다. Google 검색 결과의 AI 요약 유입은 일반 검색과 구분되지 않습니다.");
 		}
 		section("카드 직접 이용 vs 상세 경유 (최초 유효 이용, 동의 기반)", 110);
 		var paths = d.current().metrics().detail().firstValidLaunchPairsByPath();
@@ -176,6 +188,7 @@ final class ReportPdf {
 						r.detailVisits() == null ? "미수집" : fmt(r.detailVisits()) }, xs);
 			}
 		}
+		comparisonSections();
 	}
 
 	private void profile(Dashboard d, List<SumRow> summary) {
@@ -203,7 +216,7 @@ final class ReportPdf {
 			List<String> names = new ArrayList<>();
 			List<Float> vals = new ArrayList<>();
 			src.rows().stream().limit(8).forEach(r -> {
-				names.add(r.source());
+				names.add(CreatorReportService.sourceLabel(r.source()));
 				vals.add((float) r.events());
 			});
 			hBars(names, vals, BLUE);
@@ -234,6 +247,77 @@ final class ReportPdf {
 			dataRow(new String[] { clip(i.name(), 280), i.mine() ? "예" : "아니오", fmt(i.viaClicks()), fmt(i.previousViaClicks()) }, xs);
 		}
 		note("타인 서비스가 포함된 모음터는 이 모음터를 경유한 이동만 표시하며 포함 서비스의 전체 성과는 제공하지 않습니다.");
+		comparisonSections();
+	}
+
+	/** 월별 전체 성과 추이와 규칙 기반 인사이트(기간 비교 확장). */
+	private void comparisonSections() {
+		if (x == null) {
+			return;
+		}
+		boolean services = !x.monthly().isEmpty() && x.monthly().get(0).values().containsKey("views");
+		section("월별 전체 성과 추이 (KST, 진행 중인 달은 오늘까지)", 190);
+		if (x.monthly().isEmpty()) {
+			note("표시할 월별 데이터가 없습니다.");
+		}
+		else {
+			List<float[]> series = new ArrayList<>();
+			int n = x.monthly().size();
+			float[] a = new float[n];
+			float[] b = new float[n];
+			List<String> labels = new ArrayList<>();
+			for (int i = 0; i < n; i++) {
+				var v = x.monthly().get(i).values();
+				a[i] = value(v.get(services ? "views" : "serviceClicks"));
+				b[i] = value(v.get(services ? "launches" : "newLikes"));
+				labels.add(x.monthly().get(i).month().substring(2));
+			}
+			series.add(a);
+			series.add(b);
+			lineChart(series, labels, new Color[] { BLUE, ORANGE },
+					services ? new String[] { "공식 조회", "공식 이용하기 클릭" } : new String[] { "상세 이동", "신규 좋아요" }, 130, List.of());
+			note("값이 없는 달(미수집·보관 범위 밖)은 0건이 아니며 그래프에는 0으로 그려집니다. 정확한 값과 상태는 CSV의 월별 표를 확인하세요. 순방문자는 월 전체에서 중복을 제거한 값입니다.");
+		}
+		var ins = x.insights();
+		section("성과 인사이트 (규칙 기반)", 80);
+		note("관측 사실과 개선 제안을 구분해 보여 줍니다. 원인이나 인과관계를 단정하지 않으며 표본이 최소 기준(" + ins.thresholds().minSample()
+				+ "건) 미만이면 제공하지 않습니다.");
+		if (ins.items().isEmpty()) {
+			note("표본·변화 기준을 충족한 인사이트가 없습니다.");
+		}
+		for (var i : ins.items()) {
+			ensure(30);
+			text(M, y, clip("· " + i.title(), 515), 9, INK);
+			y -= 13;
+			for (String l : wrap("관측: " + i.observation(), 500, 9)) {
+				ensure(13);
+				text(M + 10, y, l, 9, INK);
+				y -= 12;
+			}
+			if (i.suggestion() != null) {
+				for (String l : wrap("제안: " + i.suggestion(), 500, 9)) {
+					ensure(13);
+					text(M + 10, y, l, 9, BLUE);
+					y -= 12;
+				}
+			}
+			y -= 3;
+		}
+		if (!ins.limited().isEmpty()) {
+			section("인사이트 제공 제한 (표본 부족·미수집 등)", 40);
+			for (var l : ins.limited()) {
+				String need = l.need() == null ? "" : " (" + (l.have() == null ? 0 : l.have()) + " / 필요 " + l.need() + ")";
+				for (String line : wrap("· " + l.title() + ": " + CreatorReportService.limitedReasonLabel(l.reason()) + need, 515, 9)) {
+					ensure(13);
+					text(M, y, line, 9, MUTE);
+					y -= 12;
+				}
+			}
+		}
+	}
+
+	private static float value(com.webter.domain.analytics.service.AnalyticsMetricsService.Figure f) {
+		return f == null || f.value() == null ? 0f : (float) f.value();
 	}
 
 	private void meta(Dashboard d) {
@@ -245,10 +329,31 @@ final class ReportPdf {
 			text(M, y, l, 10, INK);
 			y -= 14;
 		}
-		text(M, y, "분석 기간(KST)  " + d.period().from() + " ~ " + d.period().to() + " (" + d.period().days() + "일)", 10, INK);
-		y -= 14;
-		text(M, y, "비교 기간(직전 동일 길이)  " + d.previousPeriod().from() + " ~ " + d.previousPeriod().to(), 10, INK);
-		y -= 14;
+		if (CreatorReportService.custom(x)) {
+			for (String l : wrap("기간 B(현재) 집계 범위(KST)  " + CreatorReportService.periodText(x.current()), 515, 10)) {
+				text(M, y, l, 10, INK);
+				y -= 14;
+			}
+			for (String l : wrap("기간 A(기준) 집계 범위(KST)  " + CreatorReportService.periodText(x.base())
+					+ (x.equalDays() ? " · 동일 일수 비교" : ""), 515, 10)) {
+				text(M, y, l, 10, INK);
+				y -= 14;
+			}
+			if (x.overlapping()) {
+				text(M, y, "두 기간이 겹칩니다. 겹친 날짜는 양쪽에 모두 포함됩니다.", 10, ORANGE);
+				y -= 14;
+			}
+		}
+		else {
+			text(M, y, "분석 기간(KST)  " + d.period().from() + " ~ " + d.period().to() + " (" + d.period().days() + "일)", 10, INK);
+			y -= 14;
+			text(M, y, "비교 기간(직전 동일 길이)  " + d.previousPeriod().from() + " ~ " + d.previousPeriod().to(), 10, INK);
+			y -= 14;
+			if (x != null && x.current().inProgress()) {
+				text(M, y, "진행 중인 기간은 오늘까지만 집계합니다(요청 " + x.current().requestedFrom() + " ~ " + x.current().requestedTo() + ").", 10, INK);
+				y -= 14;
+			}
+		}
 		text(M, y, "생성 시각  " + CreatorReportService.stamp(d.generatedAt()) + "    마지막 집계 시각  "
 				+ (d.lastAggregatedAt() == null ? "집계 기록 없음" : CreatorReportService.stamp(d.lastAggregatedAt())), 10, INK);
 		y -= 14;
@@ -265,15 +370,30 @@ final class ReportPdf {
 	}
 
 	private void summaryTable(List<SumRow> rows) {
-		section("요약 지표와 직전 기간 비교", 40 + 15 * Math.min(rows.size(), 8));
-		float[] xs = { M, 270, 340, 410, 470 };
-		headerRow(new String[] { "지표", "현재 기간", "직전 기간", "변화율", "상태" }, xs);
+		boolean custom = CreatorReportService.custom(x);
+		section(custom ? "요약 지표와 두 기간 비교" : "요약 지표와 직전 기간 비교", 40 + 15 * Math.min(rows.size(), 8));
+		float[] xs = { M, 235, 285, 335, 395, 480 };
+		headerRow(new String[] { "지표", custom ? "기간 B" : "현재 기간", custom ? "기간 A" : "직전 기간", "변화", "일평균(현재/비교)", "상태" }, xs);
 		for (SumRow r : rows) {
 			ensure(16);
-			dataRow(new String[] { clip(r.name(), 225), show(r.cur()), show(r.prev()),
-					r.changePct() == null ? "-" : (r.changePct() > 0 ? "+" : "") + r.changePct() + "%", clip(r.status(), 70) }, xs);
+			dataRow(new String[] { clip(r.name(), 190), show(r.cur()), show(r.prev()), change(r),
+					r.curAvg() == null && r.prevAvg() == null ? "-" : avgText(r.curAvg()) + " / " + avgText(r.prevAvg()), clip(r.status(), 70) }, xs);
 		}
-		note("변화율은 직전 기간 값이 0이거나 숫자가 아니면 계산하지 않습니다. 관찰된 차이이며 원인을 단정하지 않습니다.");
+		note("변화율은 기준값이 0이거나 값이 없으면 계산하지 않고(기준 0·비교 불가로 표시) 비율 지표는 %p 차이로 표시합니다. 미수집·보관 범위 밖·계산 불가·분모 0은 실제 0건과 다른 상태이며 해당 칸에 문구로 표시합니다. 관찰된 차이이며 원인을 단정하지 않습니다.");
+	}
+
+	private static String avgText(Double v) {
+		return v == null ? "-" : String.valueOf(v);
+	}
+
+	private static String change(SumRow r) {
+		return switch (r.changeKind() == null ? "" : r.changeKind()) {
+			case "COMPUTED" -> (r.changePct() > 0 ? "+" : "") + r.changePct() + "%";
+			case "POINTS" -> (r.changePoints() > 0 ? "+" : "") + r.changePoints() + "%p";
+			case "BASE_ZERO" -> "기준 0";
+			case "BOTH_ZERO" -> "변화 없음";
+			default -> "비교 불가";
+		};
 	}
 
 	private void definitions(List<String> definitions) {

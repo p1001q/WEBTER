@@ -203,6 +203,12 @@ public class AnalyticsMetricsService {
 	private record Uv(Figure figure, String method) {
 	}
 
+	/** 기간 전체의 실제 모집단에서 중복 제거한 순방문자(월별 추이용). 일별 값을 합산하지 않는다. */
+	Figure uniqueVisitorsFigure(List<Long> ids, LocalDate from, LocalDate to, String status) {
+		return uniqueVisitors(ids, from, to, from.atStartOfDay(AnalyticsJobs.KST).toInstant(),
+				to.plusDays(1).atStartOfDay(AnalyticsJobs.KST).toInstant(), status).figure();
+	}
+
 	/**
 	 * 중복 제거 순방문자. 원본 보관 범위 안이면 원본에서 직접 센다(여러 서비스도 중복 제거). 범위를 벗어나면 단일 서비스가
 	 * 고정 기간(일·주·월·년) 하나와 정확히 일치할 때만 닫힌 고정 기간 집계를 쓰고, 그 밖에는 계산하지 않는다. 일별 값을 더하지 않는다.
@@ -259,11 +265,21 @@ public class AnalyticsMetricsService {
 	public record Visitors(Figure total, Figure newVisitors, Figure returningVisitors) {
 	}
 
-	public record SourceRow(String source, long events, long visitors) {
+	public record SourceRow(String source, String category, long events, long visitors) {
+		SourceRow(String source, long events, long visitors) {
+			this(source, SourceCatalog.category(source), events, visitors);
+		}
+	}
+
+	/** 유입 분류(일반 검색·AI 검색·SNS 등)별 합계. 방문자 수는 분류 안에서 중복을 제거한 값이라 분류 간 합이 전체 순방문자와 같지 않다. */
+	public record GroupRow(String category, long events, long visitors) {
 	}
 
 	/** 유입 경로별 상세 방문. 방문자 수는 경로 안에서 중복 제거한 값이라 경로 간 합이 전체 순방문자와 같지 않다. */
-	public record Sources(String status, List<SourceRow> rows) {
+	public record Sources(String status, List<SourceRow> rows, List<GroupRow> groups) {
+		public Sources(String status, List<SourceRow> rows) {
+			this(status, rows, List.of());
+		}
 	}
 
 	public record BucketRow(int key, long views, long launches) {
@@ -438,9 +454,9 @@ public class AnalyticsMetricsService {
 	public Sources sources(List<Long> ids, LocalDate from, LocalDate to, Coverage coverage) {
 		String status = coverage.status();
 		if (status.equals("NOT_COLLECTED")) {
-			return new Sources(status, List.of());
+			return new Sources(status, List.of(), List.of());
 		}
-		return new Sources(status, jdbc.sql("""
+		var rows = jdbc.sql("""
 				SELECT entry_source, count(*), count(DISTINCT actor) FROM analytics_facts
 				WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)
 				  AND occurred_at >= :s AND occurred_at < :e GROUP BY entry_source ORDER BY 2 DESC, 1""")
@@ -448,7 +464,16 @@ public class AnalyticsMetricsService {
 			.param("s", startOf(from))
 			.param("e", endOf(to))
 			.query((rs, i) -> new SourceRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
-			.list());
+			.list();
+		var groups = jdbc.sql("SELECT " + SourceCatalog.categorySql("entry_source") + " AS cat, count(*), count(DISTINCT actor)"
+				+ " FROM analytics_facts WHERE metric = 'service_detail_visit' AND target_type = 'SERVICE' AND target_id IN (:idsText)"
+				+ " AND occurred_at >= :s AND occurred_at < :e GROUP BY 1 ORDER BY 2 DESC, 1")
+			.param("idsText", text(ids))
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new GroupRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
+			.list();
+		return new Sources(status, rows, groups);
 	}
 
 	/** 일별 상태: 수집 기록이 없는 지난 날은 NOT_COLLECTED, 오늘이거나 아직 집계되지 않은 날은 AGGREGATING, 집계가 끝난 날은 READY. */
@@ -590,7 +615,15 @@ public class AnalyticsMetricsService {
 			.param("e", endOf(to))
 			.query((rs, i) -> new SourceRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
 			.list();
-		return new ProfileSnapshot(coverage, Figure.of(status, v[0]), visitors, new Sources(status, rows));
+		List<GroupRow> groups = jdbc.sql("SELECT " + SourceCatalog.categorySql("entry_source") + " AS cat, count(*), count(DISTINCT actor)"
+				+ " FROM analytics_facts WHERE metric = 'profile_viewed' AND target_type = 'PROFILE' AND target_id = :id"
+				+ " AND occurred_at >= :s AND occurred_at < :e GROUP BY 1 ORDER BY 2 DESC, 1")
+			.param("id", profileId)
+			.param("s", startOf(from))
+			.param("e", endOf(to))
+			.query((rs, i) -> new GroupRow(rs.getString(1), rs.getLong(2), rs.getLong(3)))
+			.list();
+		return new ProfileSnapshot(coverage, Figure.of(status, v[0]), visitors, new Sources(status, rows, groups));
 	}
 
 	/** 일별 프로필 조회 수와 그날의 중복 제거 방문자 수. 수집 기록이 없는 날은 값이 null(미수집)이며 날짜 사이 합산하지 않는다. */

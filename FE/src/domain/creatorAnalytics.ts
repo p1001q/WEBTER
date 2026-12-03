@@ -55,7 +55,13 @@ export interface Snapshot {
   visitors: { total: Figure; newVisitors: Figure; returningVisitors: Figure };
   sources: {
     status: Status;
-    rows: { source: string; events: number; visitors: number }[];
+    rows: {
+      source: string;
+      category: string;
+      events: number;
+      visitors: number;
+    }[];
+    groups: { category: string; events: number; visitors: number }[];
   };
 }
 export interface DayRow {
@@ -138,7 +144,13 @@ export interface ProfileSnapshot {
   visitors: Figure;
   sources: {
     status: Status;
-    rows: { source: string; events: number; visitors: number }[];
+    rows: {
+      source: string;
+      category: string;
+      events: number;
+      visitors: number;
+    }[];
+    groups: { category: string; events: number; visitors: number }[];
   };
 }
 export interface ProfileDay {
@@ -351,11 +363,28 @@ export const SOURCE_LABEL: Record<string, string> = {
   saved: "저장한 서비스",
   google: "구글",
   naver: "네이버",
+  bing: "빙",
+  daum: "다음",
+  duckduckgo: "덕덕고",
+  chatgpt: "ChatGPT",
+  perplexity: "Perplexity",
+  gemini: "Gemini",
+  claude: "Claude",
+  copilot: "Copilot",
   instagram: "인스타그램",
   youtube: "유튜브",
   x: "X",
   messenger: "메신저",
-  external: "기타 외부",
+  external: "기타 외부(출처 미확인)",
+};
+
+export const SOURCE_CATEGORY_LABEL: Record<string, string> = {
+  INTERNAL: "WEBTER 내부 화면",
+  GENERAL_SEARCH: "일반 검색",
+  AI_SEARCH: "AI 검색",
+  SNS: "SNS·메신저",
+  DIRECT: "직접 방문",
+  UNVERIFIED: "출처 미확인",
 };
 
 /** 이용 경로 비중(최초 유효 이용 쌍). 분모는 네 경로 합이며 전환율 분모와 다르다. 값이 없으면 null. */
@@ -496,3 +525,300 @@ export const VERSION_METRIC_LABEL: Record<string, string> = {
   save: "신규 저장",
   review: "신규 리뷰",
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// 기간 비교·월별 추이·규칙 기반 인사이트·출시 성과(P1-7). 값 계산은 서버가 하고 화면은 같은 값을 보여 준다.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** 값의 종류: VALUE는 실제 값(0 포함), 나머지는 값이 없는 이유다. 0과 섞어 보이지 않는다. */
+export type ValueKind =
+  | "VALUE"
+  | "NOT_COLLECTED"
+  | "OUT_OF_RETENTION"
+  | "UNAVAILABLE"
+  | "ZERO_DENOMINATOR"
+  | "AGGREGATING"
+  | "PARTIAL"
+  | "NOT_APPLICABLE";
+
+export type ChangeKind =
+  "COMPUTED" | "BASE_ZERO" | "BOTH_ZERO" | "POINTS" | "NOT_COMPARABLE";
+
+export const KIND_LABEL: Record<string, string> = {
+  VALUE: "값",
+  NOT_COLLECTED: "미수집",
+  OUT_OF_RETENTION: "보관 범위 밖",
+  UNAVAILABLE: "계산 불가",
+  ZERO_DENOMINATOR: "분모 0",
+  AGGREGATING: "집계 중",
+  PARTIAL: "일부 기간만 수집",
+  NOT_APPLICABLE: "해당 없음",
+};
+
+/** cur는 기간 B(현재), prev는 기간 A(기준). 값이 숫자가 아니면 상태 문구다. */
+export interface CompareRow {
+  name: string;
+  cur: number | string | null;
+  prev: number | string | null;
+  changePct: number | null;
+  status: string;
+  basis: string;
+  definition: string;
+  curKind: ValueKind;
+  prevKind: ValueKind;
+  curAvg: number | null;
+  prevAvg: number | null;
+  changeKind: ChangeKind;
+  changePoints: number | null;
+}
+
+export interface ComparePeriodInfo {
+  requestedFrom: string;
+  requestedTo: string;
+  from: string;
+  to: string;
+  days: number;
+  requestedDays: number;
+  inProgress: boolean;
+  trimmedForEqualDays: boolean;
+}
+
+export interface MonthPoint {
+  month: string;
+  from: string;
+  to: string;
+  days: number;
+  inProgress: boolean;
+  coverage: Coverage;
+  values: Record<string, Figure>;
+}
+
+export interface InsightItem {
+  rule: string;
+  title: string;
+  observation: string;
+  suggestion: string | null;
+  basis: string;
+}
+
+export interface InsightLimited {
+  rule: string;
+  title: string;
+  reason: string;
+  have: number | null;
+  need: number | null;
+}
+
+export interface Insights {
+  items: InsightItem[];
+  limited: InsightLimited[];
+  thresholds: {
+    minSample: number;
+    changeThreshold: number;
+    minViewsForSave: number;
+    minSearchVisits: number;
+    searchChangeThreshold: number;
+  };
+}
+
+export interface Comparison {
+  dashboard: Dashboard;
+  compare: {
+    mode: "PREVIOUS" | "CUSTOM";
+    equalDays: boolean;
+    overlapping: boolean;
+    base: ComparePeriodInfo;
+    current: ComparePeriodInfo;
+    monthly: MonthPoint[];
+    insights: Insights;
+  };
+  rows: CompareRow[];
+}
+
+export const LIMITED_REASON: Record<string, string> = {
+  INSUFFICIENT_SAMPLE: "표본 부족",
+  NOT_COLLECTED: "미수집",
+  OUT_OF_RETENTION: "보관 범위 밖",
+  RETENTION_PARTIAL: "원본 보관 범위 일부만 남음",
+  BEFORE_SERVICE_CREATED: "서비스 등록 전 기간 포함",
+  AFTER_PERIOD_NOT_COMPLETE: "비교 기간이 아직 끝나지 않음",
+  UNAVAILABLE: "계산 불가",
+  NOT_COMPARABLE: "비교 불가",
+};
+
+export const CATEGORY_ORDER = [
+  "GENERAL_SEARCH",
+  "AI_SEARCH",
+  "SNS",
+  "INTERNAL",
+  "DIRECT",
+  "UNVERIFIED",
+] as const;
+
+/** yyyy-mm 월의 첫날·마지막 날(진행 중인 달의 종료일은 서버가 오늘로 줄여 집계한다) */
+export function monthRange(month: string): { from: string; to: string } | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return null;
+  const first = `${month}-01`;
+  const next = new Date(Date.parse(`${first}T00:00:00Z`));
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return { from: first, to: shiftDate(next.toISOString().slice(0, 10), -1) };
+}
+
+export const kstMonth = (now?: number) => kstToday(now).slice(0, 7);
+
+export function previousMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 2, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** 두 달 선택 검증: 오늘이 속한 달까지만 고를 수 있다. */
+export function monthError(month: string, now?: number): string | null {
+  if (!monthRange(month)) return "월을 선택해 주세요.";
+  if (month > kstMonth(now)) return "이번 달까지만 선택할 수 있어요.";
+  return null;
+}
+
+/** 두 기간 직접 지정 검증. 종료일은 오늘 이후여도 서버가 오늘까지만 집계하지만 시작일은 오늘 이후일 수 없다. */
+export function compareRangeError(
+  from: string,
+  to: string,
+  now?: number,
+): string | null {
+  if (!isDate(from) || !isDate(to))
+    return "시작일과 종료일을 모두 입력해 주세요.";
+  if (to < from) return "종료일이 시작일보다 앞설 수 없어요.";
+  if (from > kstToday(now)) return "시작일은 오늘(KST) 이후일 수 없어요.";
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
+  if (days > MAX_RANGE_DAYS)
+    return `기간은 최대 ${MAX_RANGE_DAYS}일까지 선택할 수 있어요.`;
+  return null;
+}
+
+/** 지표 칸 문구. 숫자는 그대로, 비율은 %, 값이 없으면 서버가 준 상태 문구(미수집·보관 범위 밖 등)다. */
+export function compareCellText(
+  value: number | string | null,
+  kind: ValueKind,
+  isRate: boolean,
+): string {
+  if (kind !== "VALUE")
+    return typeof value === "string" && value
+      ? value
+      : (KIND_LABEL[kind] ?? "-");
+  if (value === null || value === undefined) return "-";
+  if (typeof value === "number")
+    return isRate ? `${value.toFixed(1)}%` : fmtCount(value);
+  return value;
+}
+
+/** 변화 칸 문구. 기준값 0이나 값이 없으면 변화율을 만들지 않고 이유를 보인다. */
+export function compareChangeText(row: {
+  changeKind: ChangeKind;
+  changePct: number | null;
+  changePoints: number | null;
+}): string {
+  switch (row.changeKind) {
+    case "COMPUTED":
+      return row.changePct === null
+        ? "-"
+        : `${row.changePct > 0 ? "+" : ""}${row.changePct}%`;
+    case "POINTS":
+      return row.changePoints === null
+        ? "-"
+        : `${row.changePoints > 0 ? "+" : ""}${row.changePoints}%p`;
+    case "BASE_ZERO":
+      return "기준 0 (변화율 없음)";
+    case "BOTH_ZERO":
+      return "변화 없음";
+    default:
+      return "비교 불가";
+  }
+}
+
+export const isRateRow = (name: string) => name.includes("(%)");
+
+export const avgText = (v: number | null) => (v === null ? "-" : String(v));
+
+/** 기간 정보 한 줄: 실제 집계 범위와 요청 범위가 다르면 이유를 함께 보인다. */
+export function periodSummary(p: ComparePeriodInfo): string {
+  let t = `${p.from} ~ ${p.to} (${p.days}일)`;
+  if (p.inProgress)
+    t += ` · 진행 중이라 오늘까지만 집계(요청 ${p.requestedFrom} ~ ${p.requestedTo})`;
+  if (p.trimmedForEqualDays)
+    t += ` · 동일 일수 비교로 요청 ${p.requestedDays}일 중 앞 ${p.days}일만 사용`;
+  return t;
+}
+
+export interface CompareQueryInput {
+  baseFrom?: string;
+  baseTo?: string;
+  equalDays?: boolean;
+  trendMonths?: number;
+}
+
+/** 월별 추이 한 점의 값 문구(값이 없으면 상태 문구) */
+export function trendValueText(f: Figure | undefined): string {
+  if (!f) return "-";
+  if (f.value !== null) return fmtCount(f.value);
+  if (f.reason === "RETENTION_EXPIRED") return KIND_LABEL.OUT_OF_RETENTION;
+  if (f.reason?.startsWith("RAW_EXPIRED")) return KIND_LABEL.OUT_OF_RETENTION;
+  return STATUS_LABEL[f.status] ?? "-";
+}
+
+export interface LaunchBefore {
+  state: "RECORDED" | "NOT_RECORDED";
+  capturedAt: string | null;
+  voters: number | null;
+  yes: number | null;
+  conditional: number | null;
+  no: number | null;
+  yesRate: number | null;
+  conditionalRate: number | null;
+  noRate: number | null;
+  subscribers: number | null;
+  opinions: number | null;
+  notifiedRecipients: number;
+}
+
+export interface LaunchRow {
+  postId: number;
+  postTitle: string;
+  serviceId: number | null;
+  serviceName: string | null;
+  sentAt: string;
+  sentDate: string;
+  state: "READY" | "NOT_STARTED" | "SERVICE_REMOVED" | "TEAM_SERVICE_HELD";
+  before: LaunchBefore;
+  afterPeriod: Period;
+  afterComplete: boolean;
+  after: Snapshot | null;
+}
+
+export interface LaunchPerformance {
+  windowDays: number;
+  launches: LaunchRow[];
+}
+
+export const LAUNCH_WINDOWS = [7, 14, 30] as const;
+
+export const LAUNCH_STATE_TEXT: Record<string, string> = {
+  NOT_STARTED: "출시 후 구간이 아직 시작되지 않았어요(발송 다음 날부터 집계).",
+  SERVICE_REMOVED: "연결한 서비스가 삭제돼 출시 후 성과를 보여 줄 수 없어요.",
+  TEAM_SERVICE_HELD: "팀 소유 서비스의 상세 분석은 제공하지 않아요(보류).",
+};
+
+export const pctText = (r: number | null) =>
+  r === null ? "-" : `${(Math.round(r * 1000) / 10).toFixed(1)}%`;
+
+export const COMPARE_NOTICES = [
+  "두 기간은 각각 집계해 비교합니다. 순방문자는 각 기간의 실제 모집단에서 중복을 제거하고, 전환율은 각 기간의 분자·분모로 계산하며 일별 값을 더하거나 평균하지 않습니다.",
+  "진행 중인 기간은 오늘(KST)까지만 집계하고 실제 집계 범위를 표시합니다. 일평균은 집계한 일수로 나눈 값(상세 지표는 수집한 날만)이고, 동일 일수 비교를 켜면 짧은 쪽 일수에 맞춰 앞에서부터 자릅니다.",
+  "기준값이 0이거나 값이 없으면 변화율을 계산하지 않습니다. 실제 0건, 미수집, 보관 범위 밖(원본 13개월 경과), 계산 불가, 분모 0은 서로 다른 상태입니다.",
+  "인사이트는 규칙으로 계산한 관측 사실과 점검 제안이며 원인을 단정하지 않습니다. 표본이 부족하면 제공하지 않습니다.",
+];
+
+export const LAUNCH_NOTICES = [
+  "출시 전 값은 출시 알림을 보낸 시점에 보존한 집계이며, 이후 바뀐 현재 집계와 다릅니다. 보존 이전에 보낸 알림은 당시 값을 복원할 수 없어 '미기록'으로 표시합니다.",
+  "알림 발송 시각은 WEBTER에 기록된 시각이며 외부 서비스의 실제 배포 시각이 아닙니다.",
+  "출시 후 값은 발송 다음 날부터 WEBTER 안에서 측정한 기존 지표입니다. 투표한 개인과 실제 이용을 연결하거나 외부 서비스 이용 여부를 추적하지 않습니다.",
+];

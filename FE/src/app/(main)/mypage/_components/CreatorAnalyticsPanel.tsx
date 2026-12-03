@@ -43,6 +43,8 @@ import {
 } from "@/domain/creatorAnalytics";
 import { cx } from "@/lib/cx";
 import { CampaignMetricsPanel } from "./CampaignMetricsPanel";
+import { LaunchPerformancePanel } from "./LaunchPerformancePanel";
+import { PeriodComparePanel } from "./PeriodComparePanel";
 import {
   CHART_COLORS,
   ColumnBars,
@@ -53,6 +55,7 @@ import {
 
 type Scope = "services" | "collection" | "profile";
 type Preset = "7" | "30" | "90" | "custom";
+type View = "overview" | "compare" | "launch";
 
 const card = "rounded-lg border border-border bg-card p-4";
 const h3 = "m-0 mb-3 text-16 font-bold";
@@ -104,6 +107,7 @@ export function CreatorAnalyticsPanel() {
   const [versionError, setVersionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "csv" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("overview");
 
   useEffect(() => {
     if (!realAuth) return;
@@ -267,7 +271,20 @@ export function CreatorAnalyticsPanel() {
         )}
       </div>
 
-      {!hasTargets ? (
+      <SegmentedControl<View>
+        label="분석 보기"
+        value={view}
+        onChange={setView}
+        options={[
+          ["overview", "기본 성과"],
+          ["compare", "기간 비교"],
+          ["launch", "출시 성과"],
+        ]}
+      />
+
+      {view === "launch" ? (
+        <LaunchPerformancePanel />
+      ) : !hasTargets ? (
         <EmptyState
           title="분석할 개인 서비스·모음터가 없어요"
           desc="서비스를 등록하거나 모음터를 만들면 성과를 볼 수 있어요."
@@ -290,19 +307,21 @@ export function CreatorAnalyticsPanel() {
                   ["profile", "내 프로필"],
                 ]}
               />
-              <SegmentedControl<Preset>
-                label="분석 기간"
-                value={preset}
-                onChange={pickPreset}
-                options={[
-                  ...PRESETS.map(
-                    (d) => [String(d) as Preset, `최근 ${d}일`] as const,
-                  ),
-                  ["custom", "직접 지정"],
-                ]}
-              />
+              {view === "overview" && (
+                <SegmentedControl<Preset>
+                  label="분석 기간"
+                  value={preset}
+                  onChange={pickPreset}
+                  options={[
+                    ...PRESETS.map(
+                      (d) => [String(d) as Preset, `최근 ${d}일`] as const,
+                    ),
+                    ["custom", "직접 지정"],
+                  ]}
+                />
+              )}
             </div>
-            {preset === "custom" && (
+            {view === "overview" && preset === "custom" && (
               <div className="flex flex-wrap items-end gap-2 text-13">
                 <label className="flex flex-col gap-1">
                   시작일
@@ -409,15 +428,16 @@ export function CreatorAnalyticsPanel() {
             )}
           </section>
 
-          {error && (
+          {view === "compare" && <PeriodComparePanel target={applied} />}
+          {view === "overview" && error && (
             <Note role="alert" tone="wine">
               {error}
             </Note>
           )}
-          {loading && !data && (
+          {view === "overview" && loading && !data && (
             <p className="m-0 py-10 text-center text-muted">불러오는 중…</p>
           )}
-          {data && (
+          {view === "overview" && data && (
             <div
               className={cx("flex flex-col gap-4", loading && "opacity-60")}
               aria-busy={loading}
