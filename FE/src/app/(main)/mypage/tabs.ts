@@ -1,6 +1,7 @@
 export const MYPAGE_TABS = [
   "services",
   "saved",
+  "collections",
   "reflections",
   "reviews",
   "comments",

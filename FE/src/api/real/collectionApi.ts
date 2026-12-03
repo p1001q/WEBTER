@@ -33,6 +33,9 @@ export const realCollectionApi: CollectionApi = {
   },
   like: (id) => putJson(`${base(id)}/like`),
   unlike: (id) => deleteJson(`${base(id)}/like`),
+  save: (id) => putJson(`${base(id)}/save`),
+  unsave: (id) => deleteJson(`${base(id)}/save`),
+  savedCollections: () => getJson("/api/users/me/saved-collections"),
   mine: () => getJson("/api/users/me/collections"),
   ofTeam: (teamId, page = 0) =>
     getJson(`/api/teams/${e(teamId)}/collections?page=${page}&size=20`),
