@@ -6,3 +6,6 @@ coverage/
 pnpm-lock.yaml
 next-env.d.ts
 .env*
+
+# Search Console 소유권 확인 파일은 내용을 바꾸면 안 된다
+public/google*.html
