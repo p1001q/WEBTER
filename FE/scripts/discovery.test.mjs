@@ -240,8 +240,10 @@ test("최근 발견 기록은 세션 저장소에 두며 저장소를 쓸 수 �
       throw new Error("blocked");
     },
   };
-  assert.deepEqual(loadRecent(broken), []);
-  assert.doesNotThrow(() => saveRecent(["1"], broken));
+  assert.doesNotThrow(() => saveRecent(["7", "8"], broken));
+  // 저장소를 쓸 수 없으면 메모리 기록으로 최근 선택을 유지한다
+  assert.deepEqual(loadRecent(broken), ["7", "8"]);
+  assert.deepEqual(loadRecent(null), ["7", "8"]);
 });
 
 test("등록 추천은 2개 서비스 이상 실제 태그를 먼저, 고정 추천으로 10개까지 보완하고 추가한 태그는 뺀다", () => {
@@ -283,4 +285,21 @@ test("검색 주소의 tag 값은 정규화하고 비었거나 30자를 넘으�
   assert.equal(searchTagParam("  # "), null);
   assert.equal(searchTagParam("a".repeat(31)), null);
   assert.equal(searchTagParam("a".repeat(30)), "a".repeat(30));
+});
+
+test("등록 추천은 추가한 태그를 뺀 뒤에도 실제 후보 10개를 채우고 고정 추천은 그 뒤다", () => {
+  const real = Array.from({ length: 12 }, (_, i) => ({
+    name: `T${String(i + 1).padStart(2, "0")}`,
+    services: 20 - i,
+  }));
+  const r = registrationTags(real, ["고정"], ["T01"]);
+  assert.equal(r.length, 10);
+  assert.ok(r.every((t) => t.services !== null));
+  assert.ok(r.some((t) => t.name === "T11"));
+  assert.ok(!r.some((t) => t.name === "T01"));
+  const few = registrationTags(real.slice(0, 3), ["고정"], ["T01"]);
+  assert.deepEqual(
+    few.map((t) => t.name),
+    ["T02", "T03", "고정"],
+  );
 });
