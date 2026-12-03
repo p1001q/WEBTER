@@ -23,7 +23,7 @@ public class ServiceDiscoveryController {
 
 	/**
 	 * 카테고리별 태그 상위 목록(서로 다른 서비스 수 기준). category는 쉼표로 여러 개이며 없으면 전체다.
-	 * minServices는 태그를 쓰는 서비스 수의 하한(탐색 1, 등록 추천 2), limit은 최대 10이다.
+	 * minServices는 태그를 쓰는 서비스 수의 하한(탐색 1, 등록 추천 2), limit은 최대 20이다(화면 표시는 10개).
 	 */
 	@GetMapping("/tags/popular")
 	public ApiResponse<List<TagCount>> popularTags(@RequestParam(required = false) List<String> category,
