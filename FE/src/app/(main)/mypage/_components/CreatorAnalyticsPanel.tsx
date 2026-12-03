@@ -40,6 +40,7 @@ import {
   type VersionCompare,
 } from "@/domain/creatorAnalytics";
 import { cx } from "@/lib/cx";
+import { CampaignMetricsPanel } from "./CampaignMetricsPanel";
 import {
   CHART_COLORS,
   ColumnBars,
@@ -428,6 +429,7 @@ export function CreatorAnalyticsPanel() {
                   desc="개인으로 등록한 서비스가 있으면 여기에 성과가 표시돼요."
                 />
               )}
+              <CampaignMetricsPanel data={data} />
               <section className={card} aria-label="리포트 내려받기">
                 <h3 className={h3}>리포트 내려받기</h3>
                 <p className="m-0 mb-3 text-13 text-muted">

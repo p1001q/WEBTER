@@ -84,6 +84,31 @@ public class AnalyticsTargets {
 		}
 	}
 
+	/**
+	 * 상세 분석(일별·기간 지표) 열람 권한. P1-Q202에 따라 팀 소유 서비스·모음터와 팀 프로필의 상세 분석은 보류하므로
+	 * 개인 소유 서비스·모음터의 소유자와 본인 프로필만 허용한다. 팀 소속원의 역할과 무관하게 거부한다.
+	 * 기존 팀 권한 기준({@link #canViewReport})은 팀 상세 분석을 도입할 때를 위해 그대로 둔다.
+	 */
+	public boolean canViewDetailedReport(Type type, String id, UUID viewer) {
+		if (viewer == null) {
+			return false;
+		}
+		try {
+			return switch (type) {
+				case SERVICE -> exists("SELECT 1 FROM services WHERE service_id = :id AND owner_id = :v AND team_id IS NULL",
+						Long.parseLong(id), viewer);
+				case COLLECTION -> exists(
+						"SELECT 1 FROM collections WHERE collection_id = :id AND owner_user_id = :v AND owner_team_id IS NULL",
+						Long.parseLong(id), viewer);
+				case PROFILE -> id.equalsIgnoreCase(viewer.toString());
+				case TEAM -> false;
+			};
+		}
+		catch (IllegalArgumentException e) {
+			return false;
+		}
+	}
+
 	/** 대상 ID를 표준 형태(숫자는 앞자리 0·부호 없는 십진수, UUID는 소문자 8-4-4-4-12)로 바꾼다. 형식이 틀리면 비어 있다. */
 	public Optional<String> canonicalId(Type type, String id) {
 		try {

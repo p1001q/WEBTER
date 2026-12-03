@@ -75,6 +75,7 @@ app:
   abuse:
     url-per-minute: ${URL_CHECKS_PER_MINUTE:10}
     search-per-minute: ${SEARCHES_PER_MINUTE:60}
+    discovery-per-minute: ${DISCOVERY_PER_MINUTE:120}
     guest-reviews-per-hour: ${GUEST_REVIEWS_PER_HOUR:3}
     web-risk-per-day: ${WEB_RISK_LOOKUPS_PER_DAY:1000}
     writes-per-minute: ${WRITES_PER_MINUTE:60}

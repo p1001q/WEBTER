@@ -1,6 +1,10 @@
 /** Only these existing public surfaces are eligible. Profiles/collections need Claude's gate. */
 export function analyticsPage(pathname: string): string | null {
-  if (["/", "/trending", "/popular", "/latest", "/search"].includes(pathname))
+  if (
+    ["/", "/trending", "/popular", "/latest", "/search", "/random"].includes(
+      pathname,
+    )
+  )
     return pathname;
   // Public state MUST additionally be confirmed by the provider. No asset ID goes outside.
   if (/^\/services\/\d{1,18}$/.test(pathname)) return "/services/detail";
