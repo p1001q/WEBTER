@@ -64,7 +64,7 @@ public class CommunityController {
 	@GetMapping("/posts")
 	@Operation(operationId = "Community_list",
 		summary = "소통터 글 목록 조회",
-		description = "로그인 없이 호출할 수 있다. 게시판 board·검색어 q·정렬 sort로 글을 조회한다. 다음 목록은 응답의 cursor를 사용한다.")
+		description = "로그인 없이 호출할 수 있다. 게시판 board·검색어 q·정렬 sort로 글을 조회한다. 다음 목록은 응답의 nextCursor를 요청 파라미터 cursor로 전달한다.")
 	public ApiResponse<CursorPage<Card>> list(Authentication auth, @RequestParam(required = false) Board board,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit) {

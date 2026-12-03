@@ -127,6 +127,13 @@ class OpenApiDocsTests extends IntegrationTest {
 			.containsKey("Location");
 		assertThat(api.getPaths().get("/api/creator-analytics/report").getGet().getResponses().get("200").getContent())
 			.containsOnlyKeys("application/pdf", "text/csv");
+		assertThat(api.getPaths().get("/api/creator-analytics/report").getGet().getResponses().get("200")
+			.getHeaders().get("Content-Disposition").getDescription()).contains("attachment");
+		for (String path : new String[] { "/api/inquiries/{id}/attachments/{attachmentId}",
+				"/api/admin/inquiries/{id}/attachments/{attachmentId}" }) {
+			assertThat(api.getPaths().get(path).getGet().getResponses().get("200")
+				.getHeaders().get("Content-Disposition").getDescription()).contains("inline");
+		}
 		assertThat(api.getPaths().get("/api/inquiries/attachments").getPost().getRequestBody().getContent())
 			.containsKey("multipart/form-data");
 		var example = (java.util.Map<?, ?>) api.getPaths().get("/api/auth/logout").getPost()

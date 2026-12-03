@@ -32,10 +32,11 @@ public class OpenApiConfig {
 			- 현재 구현된 API를 기능별로 묶었다. 각 항목에서 요청 파라미터·본문과 응답 Schema를 확인할 수 있다.
 			- 인증은 JWT가 아닌 `WEBTER_SESSION` 세션 쿠키다. Swagger와 같은 백엔드에서 브라우저로 로그인하면 쿠키가 자동 전송된다. 쿠키를 Authorize에 직접 입력하지 않는다.
 			- 구글 로그인은 새 탭에서 `/api/auth/login/google`로 이동한다. OAuth 리다이렉트는 Try it out으로 완료할 수 없다. 구글 로그인 환경 설정이 필요하다.
-			- `GET /api/auth/session`으로 로그인 상태를 확인한다. 가입 대기이면 회원가입 완료 API를 먼저 호출한다.
+			- `GET /api/auth/session`으로 로그인 상태를 확인한다.
 			- `GET /api/auth/csrf`를 실행하고 응답의 `data.token`을 상단 **Authorize → csrfToken**에 입력한다. 변경 요청에는 `X-CSRF-TOKEN`이 전송된다. 비회원 변경 요청에도 필요하며 로그인·로그아웃 후에는 새로 발급한다.
+			- 가입 대기(SIGNUP_PENDING)이면 CSRF 설정 후 회원가입 완료 API를 호출한다. 가입 완료 후에도 새 CSRF 토큰을 발급해 설정한다.
 			- 일반 JSON 응답은 `{success, code, message, data}`다. 입력 오류의 data에는 필드별 오류가 들어갈 수 있다. 리다이렉트·첨부 다운로드·리포트는 개별 API 설명을 따른다.
-			- 권한이 없는 비공개 대상은 404로 응답할 수 있다. 목록의 page는 0부터 시작하고 커서 목록은 응답의 다음 커서를 사용한다.
+			- 권한이 없는 비공개 대상은 404로 응답할 수 있다. 목록의 page는 0부터 시작하고 커서 목록은 응답의 `nextCursor`를 요청의 `cursor`로 전달한다.
 			- 이용 제한 계정은 일반 쓰기가 차단된다. 본인 알림 읽음 처리와 이의 제기 등 구현된 예외는 허용된다.
 			- 기본 설정에서 문서는 비활성이고 local 프로파일에서 활성화된다. 이 화면의 개수는 HTTP 메서드와 경로 조합 기준이다.
 			""";
@@ -76,11 +77,11 @@ public class OpenApiConfig {
 				.addApiResponse("default", new ApiResponse().description("이동 불가 시 오류 HTTP 상태와 안내 HTML")
 					.content(new Content().addMediaType("text/html", new MediaType().schema(new StringSchema())))));
 			api.getPaths().get("/api/creator-analytics/report").getGet().getResponses()
-				.put("200", download("PDF 또는 CSV 리포트", "application/pdf", "text/csv"));
+				.put("200", download("PDF 또는 CSV 리포트", "attachment", "application/pdf", "text/csv"));
 			for (String path : new String[] { "/api/inquiries/{id}/attachments/{attachmentId}",
 					"/api/admin/inquiries/{id}/attachments/{attachmentId}" }) {
 				api.getPaths().get(path).getGet().getResponses()
-					.put("200", download("권한 확인 후 비공개 첨부 다운로드", "image/jpeg", "image/png", "image/webp"));
+					.put("200", download("권한 확인 후 비공개 첨부 다운로드", "inline", "image/jpeg", "image/png", "image/webp"));
 			}
 			api.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, operation) -> {
 				if (method != PathItem.HttpMethod.GET && method != PathItem.HttpMethod.HEAD
@@ -141,13 +142,13 @@ public class OpenApiConfig {
 			new Header().description("이동할 URL").schema(new StringSchema()));
 	}
 
-	private static ApiResponse download(String description, String... mediaTypes) {
+	private static ApiResponse download(String description, String disposition, String... mediaTypes) {
 		Content content = new Content();
 		for (String type : mediaTypes) {
 			content.addMediaType(type, new MediaType().schema(new StringSchema().format("binary")));
 		}
 		return new ApiResponse().description(description).content(content).addHeaderObject("Content-Disposition",
-			new Header().description("attachment와 파일 이름").schema(new StringSchema()));
+			new Header().description(disposition + "과 파일 이름").schema(new StringSchema()));
 	}
 
 }
