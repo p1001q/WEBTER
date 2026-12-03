@@ -54,6 +54,8 @@ public class TeamManagementService {
 
 	private final JsonMapper json;
 
+	private final TeamReactionCleanup reactionCleanup;
+
 	/** 팀 행의 조회용 값 */
 	private record Row(long id, String publicId, String name, String bio, String avatarUrl, String contactEmail,
 			String visibility, Instant createdAt, Instant emptySince, Instant emptyWarnedAt) {
@@ -442,6 +444,8 @@ public class TeamManagementService {
 			.param("t", teamId)
 			.param("u", targetUserId)
 			.update();
+		// 소유자·관리자가 되면 자기 팀 모음터 저장은 금지된다(정책 P1-Q068 표)
+		reactionCleanup.collectionSaves(teamId, targetUserId);
 		if (!targetUserId.equals(actorId)) {
 			notifier.roleChanged(targetUserId, actorId, teamId, row(teamId).name(), newRole);
 		}

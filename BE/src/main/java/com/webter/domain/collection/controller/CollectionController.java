@@ -9,6 +9,8 @@ import com.webter.domain.collection.dto.CollectionDtos.Item;
 import com.webter.domain.collection.dto.CollectionDtos.LikeResult;
 import com.webter.domain.collection.dto.CollectionDtos.Mine;
 import com.webter.domain.collection.dto.CollectionDtos.Node;
+import com.webter.domain.collection.dto.CollectionDtos.SaveResult;
+import com.webter.domain.collection.dto.CollectionDtos.SavedCollection;
 import com.webter.domain.collection.dto.CollectionDtos.NodeImpact;
 import com.webter.domain.collection.dto.CollectionDtos.Summary;
 import com.webter.domain.collection.dto.CollectionRequests;
@@ -16,6 +18,7 @@ import com.webter.domain.collection.service.CollectionService;
 import com.webter.global.response.ApiResponse;
 import com.webter.global.response.PageResult;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -134,6 +137,24 @@ public class CollectionController {
 	@DeleteMapping("/api/collections/{id}/like")
 	public ApiResponse<LikeResult> unlike(@PathVariable long id, Authentication authentication) {
 		return ApiResponse.ok(collections.like(id, require(authentication), false));
+	}
+
+	// ---------- 저장 ----------
+
+	@PutMapping("/api/collections/{id}/save")
+	public ApiResponse<SaveResult> save(@PathVariable long id, Authentication authentication) {
+		return ApiResponse.ok(collections.save(id, require(authentication), true));
+	}
+
+	@DeleteMapping("/api/collections/{id}/save")
+	public ApiResponse<SaveResult> unsave(@PathVariable long id, Authentication authentication) {
+		return ApiResponse.ok(collections.save(id, require(authentication), false));
+	}
+
+	/** 내가 저장한 모음터(서비스 저장 목록과 별개). */
+	@GetMapping("/api/users/me/saved-collections")
+	public ApiResponse<List<SavedCollection>> savedCollections(Authentication authentication) {
+		return ApiResponse.ok(collections.savedBy(require(authentication)));
 	}
 
 	// ---------- 목록 ----------

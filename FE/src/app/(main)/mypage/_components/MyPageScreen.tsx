@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { realAuth } from "@/api/auth/config";
+import { folderApi } from "@/api/folders";
 import { Footer } from "@/components/layout/Footer";
 import { CommentListSkeleton } from "@/components/comment/CommentListSkeleton";
 import { ReviewListSkeleton } from "@/components/review/ReviewListSkeleton";
@@ -23,6 +24,8 @@ import { isMaker } from "@/domain/maker";
 import { MyServiceList } from "./MyServiceList";
 import { SettingsPanel } from "./SettingsPanel";
 import { ReflectionsPanel } from "./ReflectionsPanel";
+import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
+import { SavedFoldersPanel } from "./SavedFoldersPanel";
 
 const reviewText =
   "m-0 mt-1.5 text-14 leading-[1.7] whitespace-pre-line text-[#3a3a3a] [overflow-wrap:anywhere]";
@@ -112,6 +115,7 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
           items={[
             ["services", "내 서비스", mine.length],
             ["saved", "저장한 서비스", saved.length],
+            ["collections", "저장한 모음터"],
             ["reflections", "회고"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
             ["settings", "프로필 수정"],
@@ -145,7 +149,9 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
           key={tab}
           hidden={tab === "reflections"}
           className={cx(
-            tab === "services" || tab === "saved" ? "pt-2" : "pt-6",
+            tab === "services" || tab === "saved" || tab === "collections"
+              ? "pt-2"
+              : "pt-6",
             slide === "r" ? "animate-slide-in-r" : "animate-slide-in-l",
           )}
         >
@@ -163,7 +169,9 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
                 icon="plus"
               />
             ))}
+          {tab === "saved" && folderApi && loaded && <SavedFoldersPanel />}
           {tab === "saved" &&
+            !folderApi &&
             (!loaded ? (
               <ServiceListSkeleton view="card" />
             ) : saved.length ? (
@@ -177,6 +185,10 @@ export function MyPageScreen({ tab: tabParam }: { tab: Tab }) {
                 icon="bookmark"
               />
             ))}
+          {tab === "saved" && folderApi && !loaded && (
+            <ServiceListSkeleton view="card" />
+          )}
+          {tab === "collections" && <SavedCollectionsPanel />}
           {tab === "reviews" &&
             (!loaded ? (
               <ReviewListSkeleton />

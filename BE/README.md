@@ -255,9 +255,12 @@ JSON 응답은 `ApiResponse`를 따릅니다. 로그인 시작·콜백은 리디
 
 ## 모음터 API
 
-- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
+- **모음터**: `POST /api/collections`(개인 5개·팀 10개, 비공개로 만든 뒤 서비스를 담아 공개), `GET /api/collections?sort=LATEST|POPULAR&q=`(공개·정상만, 인기순은 `포함 서비스 상세 이동 수 + 좋아요 수×3 + 공식 저장 수×5`↓ 동점 최신↓), `GET/PUT/DELETE /api/collections/{id}`, `PUT .../visibility`(처음 공개는 서비스 1개 이상, 운영자가 숨긴 모음터는 작성자가 공개로 못 바꿈). 관리는 개인 소유자 또는 팀 소유자·관리자만 합니다.
 - **분류·서비스**: `POST .../nodes`, `PUT .../nodes/{id}`, `POST .../nodes/{id}/move`, `GET .../nodes/{id}/impact`, `DELETE .../nodes/{id}`, `POST .../items`, `POST .../items/{id}/move`, `DELETE .../items/{id}`. 분류는 모음터 포함 3단계·50개, 서비스는 200개(숨김 포함)이고 같은 모음터에 중복할 수 없습니다. 비공개·임시 비공개 서비스는 공개 응답에서 빠지고 관리 응답에는 `hidden: true` 자리표시자만 옵니다.
 - **좋아요**: `PUT/DELETE .../like`. 개인 소유자·소속 팀원은 자기 모음터에 좋아요할 수 없고 비회원도 불가합니다.
+- **모음터 저장**: `PUT/DELETE /api/collections/{id}/save`(공개·정상 모음터만 신규 저장, 개인 소유자와 팀 소유자·관리자는 거부, 일반 팀원은 저장 가능하나 공식 저장 수·인기 점수 0, 해제는 비공개 뒤에도 가능), `GET /api/users/me/saved-collections`(비공개·제재 중이면 `accessible=false`로 저장 해제만 가능, 재공개하면 복원). 팀 소유자·관리자로 역할이 바뀌면 자기 팀 모음터 저장은 삭제되고 자동 복원하지 않습니다. 서비스 저장·좋아요와 별개 관계입니다.
+- **개인 저장 폴더**: 본인 전용 `GET/POST /api/users/me/folders`(트리·전체·미분류 수), `PUT /api/users/me/folders/{id}`(이름), `POST .../{id}/move`, `GET .../{id}/impact`, `DELETE .../{id}`, `GET .../items?scope=ALL|UNCLASSIFIED|FOLDER&folderId=&sort=LATEST|OLDEST|MANUAL`, `POST/DELETE .../{id}/items`, `POST .../{id}/items/{serviceId}/move`, `PUT .../services/{serviceId}`(소속 폴더 일괄 지정). 회원당 100개·3단계·이름 30자·같은 상위 이름 중복 불가는 회원 행 잠금과 DB UNIQUE·CHECK로 보장하고, 저장 해제·서비스 삭제·탈퇴 때 폴더 연결은 FK로 함께 지웁니다.
+- **폴더→모음터 복사**: `GET /api/users/me/folders/{id}/copy-preview`, `POST .../{id}/copy-to-collection`(개인 모음터만). 선택 폴더가 모음터 루트, 하위 폴더가 분류가 되며 중복 서비스는 처음 위치에만 담고 비공개 서비스는 제외합니다. 한도 초과는 생성 전에 `FOLDER_409_05`로 거부하고 응답 data에 점검 결과를 담습니다. 서비스가 1개 이상 담기면 공개로 만들 수 있습니다(AUD-07).
 - **목록**: `GET /api/users/me/collections`, `GET /api/users/{id}/collections`, `GET /api/teams/{id}/collections`, `GET /api/services/{id}/collections`.
 - **신고·제재**: `POST /api/reports`의 `targetType`에 `TEAM`·`COLLECTION`이 있습니다. 서로 다른 회원 4명이면 자동 임시 비공개이고 모음터 제재는 원 서비스에 전파하지 않습니다.
 
@@ -344,7 +347,7 @@ Q001~356 제품 정책 종료, Q109~198은 후속 수정/폐기 이력 포함. �
 
 ### 현재 API와 확정 정책의 차이
 
-- 모음터 `POST /api/collections`는 현재 PRIVATE 시작이고 PUBLIC 생성은 거부한다. 확정 정책의 공개/비공개 선택을 AUD-07로 해결할 예정이며 위 실제 API 설명은 현행 구현을 기술한 것이다.
+- 모음터 `POST /api/collections`는 서비스 없이 만들므로 PUBLIC 생성을 거부한다(최초 공개는 서비스 1개 이상). 구성과 공개 선택을 함께 완성하는 생성은 폴더 복사(`copy-to-collection`)가 제공하며 서비스가 담기면 공개로 만들 수 있다(AUD-07).
 - `GET /api/analytics/.../daily`는 일별 집계, 현재 최대 366일 간격 검사다. 일별 visitors를 합쳐 기간/다서비스 UV로 표시하면 안 된다. 장기 제공 기간과 원본 파기 이후 고정 UV는 새 집계 계약이 필요하다.
 - 공식 VIEW/LAUNCH에는 분석 세션·클릭 위치가 없다. `/api/analytics/events` 허용 종류에도 일반 서비스 VIEW/LAUNCH는 없다. 공식 카운트·인기 보존과 선택 동의 상세 분석 연결을 AUD-01~05로 보완한다.
 - V16 최초 반응 시각은 취소·재등록으로 순위를 올리지 않기 위한 것이며 전체 신규/취소 이력이나 폴더 정렬 시각을 대신하는 계약이 아니다.

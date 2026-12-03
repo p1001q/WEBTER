@@ -15,6 +15,7 @@ public enum CollectionErrorCode implements ErrorCode {
 	FORBIDDEN_ACTION(HttpStatus.FORBIDDEN, "COLLECTION_403_01", "이 모음터를 관리할 권한이 없습니다."),
 	MODERATED(HttpStatus.FORBIDDEN, "COLLECTION_403_02", "운영자가 숨긴 모음터는 공개로 바꿀 수 없습니다."),
 	CANNOT_LIKE(HttpStatus.FORBIDDEN, "COLLECTION_403_03", "자기 모음터나 소속 팀의 모음터에는 좋아요할 수 없습니다."),
+	CANNOT_SAVE(HttpStatus.FORBIDDEN, "COLLECTION_403_04", "자기 모음터나 소속 팀의 관리 모음터는 저장할 수 없습니다."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "COLLECTION_404_01", "모음터를 찾을 수 없습니다."),
 	NODE_OR_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "COLLECTION_404_02", "분류 또는 포함 서비스를 찾을 수 없습니다."),
 	COLLECTION_LIMIT(HttpStatus.CONFLICT, "COLLECTION_409_01", "보유할 수 있는 모음터 수를 넘었습니다. 개인 5개, 팀 10개입니다."),
