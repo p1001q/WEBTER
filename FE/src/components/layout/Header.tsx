@@ -185,6 +185,8 @@ export function Header() {
                     () => wt.go("mypage", { tab: "saved" }),
                     wt.saves.size,
                   )}
+                  {item("info", "1:1 문의", () => wt.go("support"))}
+                  {item("alert", "제재·이의 제기", () => wt.go("sanction"))}
                   <div className={popSep} />
                   {item("logout", "로그아웃", () => {
                     wt.logout();

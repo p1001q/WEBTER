@@ -1,0 +1,118 @@
+"use client";
+
+import { communityApi, type PostCardData } from "@/api/community";
+import { failureText, toApiError } from "@/api/errors";
+import { Icon } from "@/components/ui/Icon";
+import { RouteLink } from "@/components/ui/RouteLink";
+import { fmtDate } from "@/domain/format";
+import {
+  noteColor,
+  reactionLabel,
+  SUGGESTION_STATUS_LABEL,
+} from "@/domain/community";
+import { cx } from "@/lib/cx";
+import { useWt } from "@/providers/context";
+import { AuthorChip } from "./AuthorChip";
+
+/**
+ * 소통터 목록의 포스트잇 카드. 제목이 중심이고 본문·이미지는 상세에서 본다.
+ * 공감(사용자 게시판·건의)과 출시 알림 신청(개발자 게시판)은 카드에서 바로 누르며 상세로 이동하지 않는다.
+ */
+export function PostCard({
+  post,
+  onChange,
+}: {
+  post: PostCardData;
+  onChange: (next: PostCardData) => void;
+}) {
+  const wt = useWt();
+  const mine = wt.me?.id === post.author.id;
+  // 출시 알림이 발송된 글에는 새로 신청할 수 없다(이미 신청한 회원의 취소는 가능)
+  const closed = post.board === "DEVELOPER" && post.launched;
+  const blocked = mine || (closed && !post.viewerReacted);
+  const react = () =>
+    wt.requireLogin(async () => {
+      try {
+        const r = await communityApi.react(post, !post.viewerReacted);
+        onChange({ ...post, viewerReacted: r.active, reactionCount: r.count });
+      } catch (e) {
+        wt.toast(failureText("반응을 남기지", toApiError(e)));
+      }
+    }, "로그인하면 반응을 남길 수 있어요.");
+  return (
+    <li
+      className={cx(
+        "relative flex min-h-[176px] flex-col rounded-md border p-4 shadow-card",
+        noteColor(post.id),
+      )}
+    >
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        {post.suggestionStatus && (
+          <span className="rounded-pill bg-card px-2 py-0.5 text-12 font-semibold">
+            {SUGGESTION_STATUS_LABEL[post.suggestionStatus]}
+          </span>
+        )}
+        {post.launched && (
+          <span className="rounded-pill bg-ink px-2 py-0.5 text-12 font-semibold text-white">
+            출시됨
+          </span>
+        )}
+        {post.answered && (
+          <span className="rounded-pill bg-card px-2 py-0.5 text-12 font-semibold">
+            공식 답변
+          </span>
+        )}
+      </div>
+      <RouteLink
+        to="communityPost"
+        params={{ id: post.id }}
+        className="line-clamp-3 flex-1 text-[17px] leading-[1.45] font-bold break-words hover:underline"
+      >
+        {post.title}
+      </RouteLink>
+      <div className="mt-3 flex items-center gap-2 text-12 text-muted">
+        <AuthorChip author={post.author} size={20} />
+        <span className="shrink-0">{fmtDate(post.createdAt)}</span>
+      </div>
+      <div className="mt-3 flex items-center gap-3 text-13 text-text-2">
+        <button
+          type="button"
+          onClick={react}
+          disabled={blocked}
+          aria-pressed={post.viewerReacted}
+          title={
+            mine
+              ? "내 글에는 반응할 수 없어요"
+              : closed && !post.viewerReacted
+                ? "출시 알림이 발송되어 새로 신청할 수 없어요"
+                : undefined
+          }
+          className={cx(
+            "inline-flex h-8 items-center gap-1.5 rounded-pill border px-3 text-13 font-semibold",
+            post.viewerReacted
+              ? "border-navy bg-navy text-white"
+              : "border-border-strong bg-card hover:border-navy",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+          )}
+        >
+          <Icon
+            name={post.board === "DEVELOPER" ? "bell" : "heart"}
+            size={14}
+          />
+          {reactionLabel(post.board, post.viewerReacted)}
+          <span className="font-mono text-12">{post.reactionCount}</span>
+        </button>
+        <span className="inline-flex items-center gap-1" title="의견">
+          <Icon name="edit" size={14} />
+          {post.opinionCount}
+        </span>
+        {post.board === "USER" && (
+          <span className="inline-flex items-center gap-1" title="관련 서비스">
+            <Icon name="link" size={14} />
+            {post.serviceCount}
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
