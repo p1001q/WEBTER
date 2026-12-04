@@ -52,7 +52,6 @@ export function ServiceCard({
   const impressionRef = useOwnImpressionRef(s.id, previewOnly);
   const agg = wt.agg(s);
   const down = s.use === "stop";
-  const c = CAT[s.cats[0]];
   // 1~3위는 숫자 배지 대신 카드 테두리로 보이고, 화면 읽기 프로그램에는 순위를 읽어 준다
   const top = rank != null && rank >= 1 && rank <= 3;
   return (
@@ -75,9 +74,9 @@ export function ServiceCard({
         >
           <div className="flex flex-1 flex-col gap-1.5 px-4 pt-4 pb-3.5">
             <div className="flex min-w-0 items-center gap-2 text-12 text-muted">
-              <span>
-                {c.label}
-                {s.cats.length > 1 && ` 외 ${s.cats.length - 1}`}
+              {/* 용도는 몇 개든 모두 #용도로 보여 준다 */}
+              <span className="min-w-0 truncate">
+                {s.cats.map((id) => `#${CAT[id].label}`).join(" ")}
               </span>
               {down && <StatusBadge kind="stop" />}
               <span

@@ -5,6 +5,7 @@ import type { Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { NoServices } from "@/components/service/NoServices";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ServiceList } from "@/components/service/ServiceList";
 import { HomeCollections } from "./HomeCollections";
 import { HomeHero } from "./HomeHero";
@@ -24,7 +25,12 @@ interface Section {
 /** 홈: 소개, 급상승, 관심 카테고리 안내, 인기·최신 미리보기 */
 export function HomeScreen() {
   const wt = useWt();
-  const live = wt.publicServices.filter((s) => s.use === "live");
+  // 사이드바에서 고른 용도(공유 필터)로 홈의 카드 탐색과 아래 목록을 모두 거른다
+  const cats = wt.listFilter.cats;
+  const allLive = wt.publicServices.filter((s) => s.use === "live");
+  const live = allLive.filter(
+    (s) => !cats.length || s.cats.some((c) => cats.includes(c)),
+  );
   const interests = wt.me?.interests ?? [];
   const prio = (list: Service[]) =>
     interests.length
@@ -75,7 +81,18 @@ export function HomeScreen() {
           </p>
         </section>
         {live.length > 0 && <HomeHero />}
-        {live.length === 0 ? (
+        {allLive.length > 0 && live.length === 0 ? (
+          <section className="mt-10">
+            <EmptyState
+              title="이 용도의 서비스가 아직 없어요"
+              desc="다른 용도를 고르거나 전체를 눌러 보세요."
+              action="전체 보기"
+              onAction={() =>
+                wt.setListFilter((prev) => ({ ...prev, cats: [] }))
+              }
+            />
+          </section>
+        ) : live.length === 0 ? (
           <section className="mt-10">
             <NoServices />
           </section>

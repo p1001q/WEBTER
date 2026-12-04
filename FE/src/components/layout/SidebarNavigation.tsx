@@ -23,7 +23,9 @@ const itemClass = (on: boolean) =>
 export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const wt = useWt();
   const route = useRoute();
+  // 홈과 급상승·인기·최신은 같은 용도 필터를 공유한다. 홈에서 고르면 이동하지 않고 홈의 카드·목록이 걸러진다
   const onList =
+    route.name === "home" ||
     route.name === "trending" ||
     route.name === "popular" ||
     route.name === "latest";
