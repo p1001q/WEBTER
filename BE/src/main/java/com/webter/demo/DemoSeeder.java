@@ -27,6 +27,7 @@ import com.webter.demo.DemoPlan.Moderation;
 import com.webter.demo.DemoPlan.Rev;
 import com.webter.demo.DemoPlan.Svc;
 import com.webter.demo.DemoPlan.TargetType;
+import com.webter.domain.notification.service.NotificationDispatcher;
 import com.webter.domain.user.service.AccountService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -45,17 +46,23 @@ import tools.jackson.databind.json.JsonMapper;
 class DemoSeeder {
 
 	private static final String AUTO_HIDE_REASON = "신고가 누적되어 검토 중이에요.";
-	private static final String URL_PREFIX = "https://example.com/webter-demo/";
+	/**
+	 * 시연 서비스의 이용하기 주소. 실제로 열리는 공개 주소를 쓰고, 서비스마다 주소가 달라야 하므로 쿼리로 구분한다.
+	 * (가상 서비스의 실제 호스팅이 준비되면 서비스별 주소로 바꾼다)
+	 */
+	private static final String DEMO_URL = "https://webapps.directory/directory/category/Food%20%26%20Drink";
 
 	private final JdbcClient jdbc;
 	private final NamedParameterJdbcTemplate batch;
 	private final TransactionTemplate tx;
 	private final DemoImages images;
 	private final AccountService accounts;
+	private final NotificationDispatcher dispatcher;
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	DemoSeeder(JdbcClient jdbc, NamedParameterJdbcTemplate batch, TransactionTemplate tx, DemoImages images,
-			AccountService accounts) {
+			AccountService accounts, NotificationDispatcher dispatcher) {
+		this.dispatcher = dispatcher;
 		this.jdbc = jdbc;
 		this.batch = batch;
 		this.tx = tx;
@@ -111,6 +118,7 @@ class DemoSeeder {
 		/** 서비스별로 이미 리뷰·평가를 남긴 회원 */
 		private final Map<String, Set<String>> reviewed = new HashMap<>();
 		private final List<MapSqlParameterSource> notifications = new ArrayList<>();
+		private Map<String, Object> extraSummary = Map.of();
 
 		Writer(DemoPlan plan, UUID me, Map<String, DemoImages.Uploaded> uploaded) {
 			this.plan = plan;
@@ -119,7 +127,34 @@ class DemoSeeder {
 			users.put(DemoPlan.ME, me);
 		}
 
+		/** 본계정 프로필의 외부 링크(github·instagram·velog 등). 시연 회원·서비스의 링크는 이 값을 빌려 쓴다. */
+		private Map<String, String> ownerLinks = Map.of();
+
+		private void loadOwnerLinks() {
+			String raw = jdbc.sql("SELECT profile_links::text FROM users WHERE user_id = :me").param("me", me)
+				.query(String.class).optional().orElse("{}");
+			Map<String, String> found = new LinkedHashMap<>();
+			json.readTree(raw).propertyNames().forEach(k -> {
+				var v = json.readTree(raw).path(k);
+				String url = v.isString() ? v.asString() : v.path("url").asString();
+				if (url != null && !url.isBlank()) {
+					found.put(k, url);
+				}
+			});
+			ownerLinks = found;
+		}
+
+		private static final Set<String> LINKED_MEMBERS = Set.of("a", "b", "c", "d", "e", "f", "j", "k", "hana", "mo", "studio", "jun",
+				"sena", "n");
+
 		Map<String, Object> write() {
+			loadOwnerLinks();
+			plan.members.forEach(m -> {
+				if (LINKED_MEMBERS.contains(m.key) && !ownerLinks.isEmpty()) {
+					m.links.putAll(ownerLinks);
+				}
+			});
+			plan.services.forEach(s -> s.github = s.github == null ? null : ownerLinks.get("github"));
 			wipe();
 			trackImages();
 			plan.members.forEach(this::insertMember);
@@ -141,6 +176,7 @@ class DemoSeeder {
 			plan.moderations.forEach(this::moderate);
 			plan.sanctions.forEach(this::sanction);
 			flushNotifications();
+			extraSummary = new DemoExtras(jdbc, dispatcher, plan, me, users, services, teamIds, this::at).apply();
 			for (Member m : plan.members) {
 				if (m.withdraw) {
 					promoteSuccessorOwners(users.get(m.key));
@@ -228,7 +264,7 @@ class DemoSeeder {
 
 		private void insertService(Svc s) {
 			specs.put(s.key, s);
-			String url = URL_PREFIX + s.slug;
+			String url = DEMO_URL + "?demo=" + s.slug;
 			Timestamp created = ts(s.createdDays);
 			Long id = jdbc.sql("""
 					INSERT INTO services(owner_id, name, tagline, description_markdown, service_url, canonical_url,
@@ -246,7 +282,7 @@ class DemoSeeder {
 					RETURNING service_id
 					""")
 				.param("owner", user(s.owner)).param("name", s.name).param("tagline", s.tagline)
-				.param("description", s.description).param("url", url).param("canonical", url.toLowerCase())
+				.param("description", s.description).param("url", url).param("canonical", url)
 				.param("github", s.github).param("project", s.project).param("price", s.price)
 				.param("teamId", s.team == null ? null : teamIds.get(s.team))
 				.param("availability", s.unavailable == null ? "AVAILABLE" : "UNAVAILABLE")
@@ -929,6 +965,7 @@ class DemoSeeder {
 			result.put("본계정 알림(안 읽음)", jdbc.sql(
 					"SELECT count(*) FILTER (WHERE read_at IS NULL) || ' / ' || count(*) FROM notifications WHERE recipient_id = :me")
 				.param("me", me).query(String.class).single());
+			result.putAll(extraSummary);
 			result.put("공개 서비스", jdbc.sql("SELECT count(*) FROM services WHERE visibility_status = 'PUBLIC'")
 				.query(Long.class).single());
 			return result;
