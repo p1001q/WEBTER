@@ -45,7 +45,7 @@ class DemoSeedRunner implements ApplicationRunner {
 			if (ownerEmail == null || ownerEmail.isBlank()) {
 				throw new IllegalStateException("DEMO_OWNER_EMAIL이 없어 실행하지 않습니다.");
 			}
-			var summary = seeder.run(ownerEmail.trim(), DemoContent.plan());
+			var summary = seeder.run(ownerEmail.trim(), DemoPlanJson.bundled());
 			summary.forEach((name, value) -> log.info("시연 데이터 {}: {}", name, value));
 			log.info("시연 데이터 시드를 마쳤습니다.");
 		}

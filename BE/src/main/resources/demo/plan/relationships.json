@@ -1,0 +1,319 @@
+{
+  "teams": [
+    {
+      "key": "kong",
+      "name": "콩팀",
+      "username": "kong_team",
+      "createdDays": 76,
+      "members": [
+        [
+          "me",
+          "OWNER",
+          76
+        ],
+        [
+          "a",
+          "ADMIN",
+          71
+        ],
+        [
+          "b",
+          "MEMBER",
+          60
+        ],
+        [
+          "c",
+          "MEMBER",
+          59
+        ],
+        [
+          "d",
+          "MEMBER",
+          55
+        ],
+        [
+          "f",
+          "MEMBER",
+          54
+        ]
+      ]
+    },
+    {
+      "key": "walkers",
+      "name": "산책클럽",
+      "username": "walk_club",
+      "createdDays": 56,
+      "members": [
+        [
+          "b",
+          "OWNER",
+          56
+        ],
+        [
+          "me",
+          "MEMBER",
+          49
+        ],
+        [
+          "n",
+          "MEMBER",
+          45
+        ],
+        [
+          "l",
+          "MEMBER",
+          44
+        ],
+        [
+          "e",
+          "ADMIN",
+          43
+        ]
+      ]
+    },
+    {
+      "key": "cozy",
+      "name": "코지랩",
+      "username": "cozy_lab",
+      "createdDays": 53,
+      "members": [
+        [
+          "j",
+          "OWNER",
+          53
+        ],
+        [
+          "k",
+          "MEMBER",
+          37
+        ]
+      ]
+    },
+    {
+      "key": "attendance",
+      "name": "출석팀",
+      "username": "attendance_team",
+      "createdDays": 66,
+      "members": [
+        [
+          "w2",
+          "OWNER",
+          66
+        ],
+        [
+          "k",
+          "OWNER",
+          59
+        ],
+        [
+          "g",
+          "MEMBER",
+          57
+        ]
+      ],
+      "withdrawal": {
+        "member": "w2",
+        "days": 1,
+        "owner_transfer_days": 2
+      }
+    },
+    {
+      "key": "solo",
+      "name": "밤샘공방",
+      "username": "night_workshop",
+      "createdDays": 94,
+      "members": [
+        [
+          "h",
+          "OWNER",
+          94
+        ]
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "key": "owner-picks",
+      "owner": "me",
+      "team": null,
+      "title": "작은 도구로 정리하는 하루",
+      "visibility": "PUBLIC",
+      "createdDays": 30,
+      "nodes": [
+        "기록",
+        "기록/생산성",
+        "생활"
+      ],
+      "items": [
+        "memo",
+        "planner",
+        "recipe",
+        "json"
+      ],
+      "description": "기록할 일과 반복 작업을 줄여 주는 서비스를 모았습니다."
+    },
+    {
+      "key": "maker-desk",
+      "owner": "a",
+      "team": null,
+      "title": "개발자 책상 한 칸",
+      "visibility": "PUBLIC",
+      "createdDays": 28,
+      "nodes": [
+        "문서",
+        "데이터"
+      ],
+      "items": [
+        "json",
+        "shadow",
+        "x06",
+        "x26"
+      ],
+      "description": "데이터 정리와 문서 작성에 자주 쓰는 도구입니다."
+    },
+    {
+      "key": "maker-private",
+      "owner": "a",
+      "team": null,
+      "title": "다음 작업 후보",
+      "visibility": "PRIVATE",
+      "createdDays": 8,
+      "nodes": [],
+      "items": [
+        "x18",
+        "x22"
+      ],
+      "description": "직접 써 본 뒤 소개할 도구들을 정리하고 있습니다."
+    },
+    {
+      "key": "cozy-picks",
+      "owner": "j",
+      "team": "코지랩",
+      "title": "함께 일하는 코지랩의 도구함",
+      "visibility": "PUBLIC",
+      "createdDays": 12,
+      "nodes": [
+        "회의",
+        "기록"
+      ],
+      "items": [
+        "planner",
+        "meeting",
+        "x08",
+        "x24"
+      ],
+      "description": "팀 회의와 주간 기록에 도움이 된 도구를 모았어요."
+    },
+    {
+      "key": "cozy-private",
+      "owner": "j",
+      "team": "코지랩",
+      "title": "다음 달 팀 작업 준비",
+      "visibility": "PRIVATE",
+      "createdDays": 3,
+      "nodes": [],
+      "items": [
+        "x15"
+      ],
+      "description": "팀 안에서 검토하는 도구 목록입니다."
+    }
+  ],
+  "folders": [
+    {
+      "key": "later",
+      "owner": "me",
+      "name": "주말에 써 보기",
+      "services": [
+        "json",
+        "recipe",
+        "words"
+      ]
+    },
+    {
+      "key": "desk",
+      "owner": "a",
+      "name": "책상 위 도구",
+      "services": [
+        "memo",
+        "x15",
+        "x26"
+      ]
+    },
+    {
+      "key": "empty",
+      "owner": "a",
+      "name": "다음 여행",
+      "services": []
+    }
+  ],
+  "joinCodes": [
+    {
+      "team": "콩팀",
+      "state": "ACTIVE",
+      "rawCode": "GENERATE_AT_APPLY_ONLY"
+    },
+    {
+      "team": "코지랩",
+      "state": "REVOKED",
+      "rawCode": "GENERATE_AT_APPLY_ONLY"
+    }
+  ],
+  "testLoginAllowlist": [
+    "a",
+    "fresh",
+    "b",
+    "d",
+    "f",
+    "j",
+    "sr",
+    "ss"
+  ],
+  "loginPolicy": {
+    "localDefault": false,
+    "productionLocalRouteAvailable": false,
+    "productionAccess": "PENDING_SEPARATE_APPROVAL",
+    "allowArbitraryIds": false,
+    "fakeOAuth": false
+  },
+  "additionalInvites": [
+    {
+      "key": "expired-cozy",
+      "team": "코지랩",
+      "inviter": "j",
+      "invitee": "n",
+      "status": "EXPIRED",
+      "createdDays": 9,
+      "expiresDays": 2
+    },
+    {
+      "key": "cancelled-cozy",
+      "team": "코지랩",
+      "inviter": "j",
+      "invitee": "e",
+      "status": "CANCELED",
+      "createdDays": 6,
+      "respondedDays": 5
+    }
+  ],
+  "roleHistory": [
+    {
+      "team": "콩팀",
+      "member": "a",
+      "before": "MEMBER",
+      "after": "ADMIN",
+      "days": 65
+    },
+    {
+      "team": "출석팀",
+      "member": "k",
+      "before": "MEMBER",
+      "after": "OWNER",
+      "days": 2
+    }
+  ],
+  "withdrawAtDays": {
+    "w": 1,
+    "w2": 1
+  },
+  "normalizations": []
+}
