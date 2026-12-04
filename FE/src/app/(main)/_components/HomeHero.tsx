@@ -40,8 +40,15 @@ export function HomeHero() {
   const [kind, setKind] = useState<Kind>("trending");
   const interests = wt.me?.interests ?? [];
   const interestKey = interests.join(",");
+  // 사이드바에서 고른 용도(공유 필터). 비면 전체
+  const cats = wt.listFilter.cats;
+  const catsKey = cats.join(",");
   const deck = useMemo(() => {
-    const live = wt.publicServices.filter((s) => s.use === "live");
+    const live = wt.publicServices.filter(
+      (s) =>
+        s.use === "live" &&
+        (!cats.length || s.cats.some((c) => cats.includes(c))),
+    );
     const prio = (list: Service[]) =>
       interests.length
         ? [...list].sort(
@@ -63,7 +70,7 @@ export function HomeHero() {
     return sorted.slice(0, DECK_SIZE);
     // interests 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, kind, interestKey]);
+  }, [wt.publicServices, kind, interestKey, catsKey]);
   if (deck.length === 0) return null;
   return (
     <section
@@ -91,7 +98,7 @@ export function HomeHero() {
 }
 
 /** 카드 사이 각도(도). 원통 둘레에 카드를 세운 것처럼 놓이고, 위치는 연속 값이라 스크롤·드래그 양만큼 돌아간다 */
-const STEP = 40;
+
 /** 드래그·가로 스크롤 한 장에 해당하는 거리(px) */
 const SPACING = 300;
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
@@ -104,7 +111,8 @@ function HeroDeck({ deck }: { deck: Service[] }) {
   const posRef = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [radius, setRadius] = useState(600);
+  /** 카드 사이 간격(px). 무대 너비에 맞춘다 */
+  const [radius, setRadius] = useState(380);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const idle = useRef(0);
@@ -190,7 +198,7 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     const el = stage.current;
     if (!el) return;
     const measure = () =>
-      setRadius(Math.max(300, Math.min(760, el.clientWidth * 0.8)));
+      setRadius(Math.max(200, Math.min(420, el.clientWidth * 0.39)));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -244,16 +252,19 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     snap(cancelled || still ? 0 : Math.max(-2, Math.min(2, d.v * 220)));
   };
 
-  const half = Math.min(3, Math.floor((n - 1) / 2));
-  const size = Math.min(n, 2 * half + 3);
+  // 정면 한 장과 좌우 한 장씩, 항상 같은 규격으로 세 장이 보인다. 그 바깥 카드는 돌아 나오는 동안에만 흐리게 보인다.
+  // 서비스가 적으면 있는 만큼만 그리며, 같은 서비스를 좌우에 두 번 그리지 않는다.
   const c = Math.round(pos);
+  const reach = Math.min(2, n - 1);
+  const seen = new Set<string>();
   const cards: { j: number; rel: number; s: Service }[] = [];
-  for (
-    let j = c - Math.floor((size - 1) / 2);
-    j <= c + Math.ceil((size - 1) / 2);
-    j++
-  )
+  for (let j = c - reach; j <= c + reach; j++) {
     cards.push({ j, rel: j - pos, s: deck[wrap(j)] });
+  }
+  cards.sort((x, y) => Math.abs(x.rel) - Math.abs(y.rel) || y.j - x.j);
+  const visible = cards
+    .filter(({ s }) => (seen.has(s.id) ? false : (seen.add(s.id), true)))
+    .sort((x, y) => x.j - y.j);
   return (
     <div
       className="hero-rise relative"
@@ -295,12 +306,14 @@ function HeroDeck({ deck }: { deck: Service[] }) {
         }}
       >
         <div className="absolute inset-0 [transform-style:preserve-3d]">
-          {cards.map(({ j, rel, s }) => {
+          {visible.map(({ j, rel, s }) => {
             const a = Math.abs(rel);
-            const fade = Math.max(0, Math.min(1, half + 0.6 - a));
+            // 정면 ±1 장은 선명하게(불투명도 1), 그 바깥은 1→2 사이에서 사라진다
+            const fade = a <= 1 ? 1 : Math.max(0, 2 - a);
             const k = j - c;
             const style: CSSProperties = {
-              transform: `translateX(-50%) translateZ(${-radius}px) rotateY(${rel * STEP}deg) translateZ(${radius}px)`,
+              // 좌우 카드는 정면 카드와 같은 크기로 옆에 서고, 뒤로 물러나며 살짝 돌아서 있다. rel 이 연속 값이라 돌아가는 동안 부드럽게 이어진다
+              transform: `translateX(-50%) translateX(${rel * radius}px) translateZ(${-Math.min(Math.abs(rel), 2) * 120}px) rotateY(${rel * 26}deg)`,
               zIndex: 20 - Math.round(a),
               opacity: fade,
               filter:
