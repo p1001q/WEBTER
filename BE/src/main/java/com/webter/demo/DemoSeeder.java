@@ -27,6 +27,7 @@ import com.webter.demo.DemoPlan.Moderation;
 import com.webter.demo.DemoPlan.Rev;
 import com.webter.demo.DemoPlan.Svc;
 import com.webter.demo.DemoPlan.TargetType;
+import com.webter.domain.analytics.service.AnalyticsJobs;
 import com.webter.domain.notification.service.NotificationDispatcher;
 import com.webter.domain.user.service.AccountService;
 
@@ -58,11 +59,13 @@ class DemoSeeder {
 	private final DemoImages images;
 	private final AccountService accounts;
 	private final NotificationDispatcher dispatcher;
+	private final AnalyticsJobs jobs;
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	DemoSeeder(JdbcClient jdbc, NamedParameterJdbcTemplate batch, TransactionTemplate tx, DemoImages images,
-			AccountService accounts, NotificationDispatcher dispatcher) {
+			AccountService accounts, NotificationDispatcher dispatcher, AnalyticsJobs jobs) {
 		this.dispatcher = dispatcher;
+		this.jobs = jobs;
 		this.jdbc = jdbc;
 		this.batch = batch;
 		this.tx = tx;
@@ -176,7 +179,7 @@ class DemoSeeder {
 			plan.moderations.forEach(this::moderate);
 			plan.sanctions.forEach(this::sanction);
 			flushNotifications();
-			extraSummary = new DemoExtras(jdbc, dispatcher, plan, me, users, services, teamIds, this::at).apply();
+			extraSummary = new DemoExtras(jdbc, dispatcher, jobs, plan, me, users, services, teamIds, this::at).apply();
 			for (Member m : plan.members) {
 				if (m.withdraw) {
 					promoteSuccessorOwners(users.get(m.key));
@@ -194,6 +197,14 @@ class DemoSeeder {
 			jdbc.sql("SELECT set_config('webter.audit_maintenance', 'on', true)").query().listOfRows();
 			for (String sql : List.of(
 					"DELETE FROM notifications",
+					"DELETE FROM analytics_events",
+					"DELETE FROM analytics_daily",
+					"DELETE FROM analytics_period_uv",
+					"DELETE FROM analytics_period_closed",
+					"DELETE FROM service_event_daily",
+					"DELETE FROM service_event_archive",
+					"DELETE FROM short_links",
+					"DELETE FROM campaigns",
 					"DELETE FROM moderation_actions",
 					"DELETE FROM reports",
 					"DELETE FROM review_votes",

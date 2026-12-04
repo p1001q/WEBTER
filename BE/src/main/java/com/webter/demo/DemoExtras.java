@@ -1,5 +1,6 @@
 package com.webter.demo;
 
+import com.webter.domain.analytics.service.AnalyticsJobs;
 import com.webter.domain.notification.entity.NotificationType;
 import com.webter.domain.notification.service.NotificationDispatcher;
 import com.webter.domain.notification.service.NotificationDispatcher.Event;
@@ -24,6 +25,7 @@ final class DemoExtras {
 
 	private final JdbcClient jdbc;
 	private final NotificationDispatcher dispatcher;
+	private final AnalyticsJobs jobs;
 	private final DemoPlan plan;
 	private final UUID me;
 	private final Map<String, UUID> users;
@@ -36,10 +38,11 @@ final class DemoExtras {
 	private final Map<String, Long> inquiries = new LinkedHashMap<>();
 	private final SecureRandom random = new SecureRandom();
 
-	DemoExtras(JdbcClient jdbc, NotificationDispatcher dispatcher, DemoPlan plan, UUID me, Map<String, UUID> users,
+	DemoExtras(JdbcClient jdbc, NotificationDispatcher dispatcher, AnalyticsJobs jobs, DemoPlan plan, UUID me, Map<String, UUID> users,
 			Map<String, Long> services, Map<String, Long> teamIds, Function<Double, Instant> at) {
 		this.jdbc = jdbc;
 		this.dispatcher = dispatcher;
+		this.jobs = jobs;
 		this.plan = plan;
 		this.me = me;
 		this.users = users;
@@ -66,6 +69,7 @@ final class DemoExtras {
 			out.put("공지", notices(ops));
 			out.put("회고", reflections(ops));
 		}
+		out.putAll(analytics());
 		out.put("본계정 알림 종류", ownerNotifications());
 		return out;
 	}
@@ -546,6 +550,288 @@ final class DemoExtras {
 			return;
 		}
 		dispatch(e, me, days, readAfter);
+	}
+
+	// ---------- 분석 ----------
+
+	private static final java.time.ZoneId KST = java.time.ZoneId.of("Asia/Seoul");
+	private static final String[] SOURCES = { "search", "home", "trending", "popular", "latest", "collection", "profile", "similar",
+			"saved", "direct" };
+
+	private final Map<String, Boolean> viewedSession = new java.util.HashMap<>();
+	private final java.util.Set<String> launchedSession = new java.util.HashSet<>();
+	private final Map<String, Long> campaignIds = new LinkedHashMap<>();
+	private final java.util.Set<UUID> consenting = new java.util.LinkedHashSet<>();
+	private int analyticsRows;
+
+	/**
+	 * 본계정의 서비스·컬렉션·프로필 분석을 채운다. 준비본 분석 원본(공식 이벤트와 동의 기반 상세 이벤트, 컬렉션 이동, 캠페인,
+	 * 수집 커버리지)을 먼저 넣고, 본계정의 나머지 개인 서비스에는 같은 규칙으로 최근 한 달 넘는 기간의 증가 추세 데이터를 더한다.
+	 * 집계는 실제 집계기({@link AnalyticsJobs})로 원본에서 다시 계산한다.
+	 */
+	private Map<String, Object> analytics() {
+		Map<String, Object> out = new LinkedHashMap<>();
+		JsonNode ledger = plan.ledger;
+		if (ledger == null) {
+			return out;
+		}
+		// 원본을 새로 만드는 대상은 기존 조회·이용하기 분포를 지우고 다시 만든다(이중 생성 방지)
+		List<String> replaced = new ArrayList<>();
+		ledger.path("replaceLegacyEventTargets").forEach(k -> replaced.add(k.asString()));
+		List<Long> synth = new ArrayList<>();
+		for (var key : services.keySet()) {
+			if (!replaced.contains(key) && key.startsWith("me-") || List.of("weather", "lunch", "diary").contains(key)) {
+				synth.add(services.get(key));
+				replaced.add(key);
+			}
+		}
+		for (String key : replaced) {
+			if (services.containsKey(key)) {
+				jdbc.sql("DELETE FROM service_events WHERE service_id = :s").param("s", services.get(key)).update();
+			}
+		}
+		// 동의 이력
+		for (JsonNode c : ledger.path("consentLog")) {
+			UUID u = users.get(c.path("user").asString());
+			if (u == null) {
+				continue;
+			}
+			jdbc.sql("INSERT INTO analytics_consent_log(user_id, action, created_at) VALUES (:u, :a, :at)").param("u", u)
+				.param("a", c.path("action").asString())
+				.param("at", Timestamp.from(java.time.OffsetDateTime.parse(c.path("occurredAt").asString()).toInstant())).update();
+			if ("GRANT".equals(c.path("action").asString())) {
+				consenting.add(u);
+			}
+			else {
+				consenting.remove(u);
+			}
+		}
+		for (String extra : List.of("r06", "r07", "r08", "r09", "r10", "r11", "r13", "r14", "r15", "r16", "r17", "r18")) {
+			UUID u = users.get(extra);
+			if (u != null && consenting.add(u)) {
+				jdbc.sql("INSERT INTO analytics_consent_log(user_id, action, created_at) VALUES (:u, 'GRANT', :at)").param("u", u)
+					.param("at", ts(60.0)).update();
+			}
+		}
+		// 캠페인과 단축 링크·QR
+		for (JsonNode c : ledger.path("campaigns")) {
+			boolean serviceTarget = "SERVICE".equals(c.path("targetType").asString());
+			Long target = serviceTarget ? services.get(c.path("target").asString()) : collections.get(c.path("target").asString());
+			UUID owner = users.get(c.path("owner").asString());
+			if (target == null || owner == null) {
+				continue;
+			}
+			boolean active = "ACTIVE".equals(c.path("status").asString());
+			Double ends = c.hasNonNull("endsDays") ? c.path("endsDays").asDouble() : null;
+			long id = jdbc.sql("""
+					INSERT INTO campaigns(owner_user_id, service_id, collection_id, name, channel, status, ends_at, ended_at, created_at, updated_at)
+					VALUES (:owner, :service, :collection, :name, :channel, :status, :ends, :ended, :at, :at) RETURNING campaign_id
+					""").param("owner", owner).param("service", serviceTarget ? target : null)
+				.param("collection", serviceTarget ? null : target).param("name", c.path("name").asString())
+				.param("channel", c.path("channel").asString()).param("status", active ? "ACTIVE" : "INACTIVE")
+				.param("ends", ends == null ? null : ts(ends)).param("ended", active ? null : ts(ends == null ? 1.0 : ends))
+				.param("at", ts(c.path("createdDays").asDouble())).query(Long.class).single();
+			campaignIds.put(c.path("key").asString(), id);
+			for (String kind : List.of("CAMPAIGN_LINK", "CAMPAIGN_QR")) {
+				jdbc.sql("""
+						INSERT INTO short_links(code, kind, campaign_id, status, created_at, updated_at)
+						VALUES (:code, :kind, :c, :status, :at, :at)
+						""").param("code", newCode().toLowerCase()).param("kind", kind).param("c", id)
+					.param("status", active ? "ACTIVE" : "INACTIVE").param("at", ts(c.path("createdDays").asDouble())).update();
+			}
+		}
+		// 준비본 분석 원본
+		List<JsonNode> events = new ArrayList<>();
+		ledger.path("events").forEach(events::add);
+		events.sort(java.util.Comparator.comparing(e -> e.path("occurredAt").asString()));
+		int official = 0;
+		int detail = 0;
+		int clicks = 0;
+		for (JsonNode e : events) {
+			switch (e.path("stream").asString()) {
+				case "official" -> {
+					official += ledgerOfficial(e);
+				}
+				case "analytics" -> {
+					detail += ledgerDetail(e);
+				}
+				case "collection-click" -> {
+					clicks += ledgerClick(e);
+				}
+				default -> {
+				}
+			}
+		}
+		// 본계정의 나머지 개인 서비스: 합성 분석
+		int synthRows = 0;
+		for (long service : synth) {
+			synthRows += synthetic(service);
+		}
+		// 수집 커버리지: 준비본 날짜별 상태를 따르고, 집계가 끝난 날짜는 실제 집계기로 원본에서 다시 계산한다
+		int covered = 0;
+		int aggregated = 0;
+		for (JsonNode d : ledger.path("coverage")) {
+			if (!d.path("coverageRow").asBoolean(false)) {
+				continue;
+			}
+			java.time.LocalDate day = java.time.LocalDate.parse(d.path("day").asString());
+			jdbc.sql("INSERT INTO analytics_coverage_days(day, first_ingest_at) VALUES (:d, :at) ON CONFLICT DO NOTHING")
+				.param("d", java.sql.Date.valueOf(day)).param("at", Timestamp.from(day.atStartOfDay(KST).toInstant())).update();
+			covered++;
+			if (d.path("aggregated").asBoolean(false)) {
+				jobs.aggregateDay(day);
+				aggregated++;
+			}
+		}
+		out.put("분석 공식 이벤트(원본)", official);
+		out.put("분석 상세 이벤트(원본)", detail);
+		out.put("컬렉션 이동(원본)", clicks);
+		out.put("분석 합성 행(본계정 서비스)", synthRows);
+		out.put("수집 커버리지 날짜", covered);
+		out.put("집계 완료 날짜", aggregated);
+		return out;
+	}
+
+	private Instant instant(JsonNode e) {
+		return java.time.OffsetDateTime.parse(e.path("occurredAt").asString()).toInstant();
+	}
+
+	private UUID actorOf(JsonNode e) {
+		String a = e.hasNonNull("actor") ? e.path("actor").asString() : null;
+		return a == null ? null : users.get(a);
+	}
+
+	private String visitor(String seed) {
+		return UUID.nameUUIDFromBytes(("visitor:" + seed).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+	}
+
+	/** 공식 VIEW·LAUNCH를 service_events에 한 번 기록하고, 동의한 유효 이벤트만 상세 연결(contexts)을 만든다. */
+	private int ledgerOfficial(JsonNode e) {
+		Long service = services.get(e.path("target").asString());
+		if (service == null) {
+			return 0;
+		}
+		UUID actor = actorOf(e);
+		boolean excluded = e.path("excluded").asBoolean(false);
+		return officialEvent(service, e.path("metric").asString(), instant(e), actor, e.path("session").asString(),
+			e.path("source").asString("search"), e.path("consent").asBoolean(false) && !excluded && actor != null, excluded,
+			excluded ? e.path("exclusionReason").asString("SELF") : null);
+	}
+
+	private int officialEvent(long service, String type, Instant at, UUID actor, String session, String source, boolean withContext,
+			boolean excluded, String reason) {
+		String actorKey = actor == null ? "ip:demo-" + Math.abs((session + at).hashCode()) : "user:" + actor;
+		long eventId = jdbc.sql("""
+				INSERT INTO service_events(service_id, user_id, actor_key, ip_key, event_type, is_counted, excluded_reason, occurred_at)
+				VALUES (:s, :u, :a, :ip, :t, :counted, :reason, :at) RETURNING service_event_id
+				""").param("s", service).param("u", actor).param("a", actorKey).param("ip", "demo-" + Math.abs(actorKey.hashCode()))
+			.param("t", type).param("counted", !excluded).param("reason", excluded ? (reason == null ? "SELF" : reason) : null)
+			.param("at", Timestamp.from(at)).query(Long.class).single();
+		analyticsRows++;
+		if (!withContext) {
+			return 1;
+		}
+		boolean launch = "LAUNCH".equals(type);
+		boolean prior = viewedSession.containsKey(session + ":" + service);
+		boolean first = launch && launchedSession.add(session + ":" + service);
+		if (!launch) {
+			viewedSession.put(session + ":" + service, true);
+		}
+		jdbc.sql("""
+				INSERT INTO service_event_contexts(service_event_id, service_id, event_type, occurred_at, session_id, visitor_key, user_id,
+				  entry_source, click_placement, prior_detail_visit, usage_path, first_valid_in_session)
+				VALUES (:id, :s, :t, :at, :session, :visitor, :u, :source, :placement, :prior, :path, :first)
+				""").param("id", eventId).param("s", service).param("t", type).param("at", Timestamp.from(at))
+			.param("session", session).param("visitor", visitor(actor.toString())).param("u", actor).param("source", source)
+			.param("placement", launch ? (prior ? "detail" : "card") : null).param("prior", launch ? prior : null)
+			.param("path", launch ? (prior ? "VIA_DETAIL" : "CARD_DIRECT") : null).param("first", first).update();
+		return 1;
+	}
+
+	private int ledgerDetail(JsonNode e) {
+		String type = e.path("targetType").asString();
+		String target = e.path("target").asString();
+		String targetId = switch (type) {
+			case "SERVICE" -> services.get(target) == null ? null : String.valueOf(services.get(target));
+			case "COLLECTION" -> collections.get(target) == null ? null : String.valueOf(collections.get(target));
+			default -> "me".equals(target) ? me.toString() : users.get(target) == null ? null : users.get(target).toString();
+		};
+		if (targetId == null) {
+			return 0;
+		}
+		UUID actor = actorOf(e);
+		Long campaign = e.hasNonNull("campaign") ? campaignIds.get(e.path("campaign").asString()) : null;
+		return detailEvent(UUID.fromString(e.path("key").asString()), e.path("metric").asString(), type, targetId, instant(e), actor,
+			e.path("session").asString(), e.path("source").asString("search"), e.path("previousSource").asString("search"),
+			e.hasNonNull("durationMs") ? e.path("durationMs").asInt() : null, campaign,
+			campaign == null ? null : e.path("campaignPath").asString("link"), e.path("excluded").asBoolean(false),
+			e.hasNonNull("exclusionReason") ? e.path("exclusionReason").asString() : null);
+	}
+
+	private int detailEvent(UUID id, String metric, String type, String targetId, Instant at, UUID actor, String session, String source,
+			String previous, Integer duration, Long campaign, String campaignPath, boolean excluded, String reason) {
+		jdbc.sql("""
+				INSERT INTO analytics_events(event_id, event_type, target_type, target_id, occurred_at, visitor_key, user_id, session_id,
+				  entry_source, previous_source, share_method, duration_ms, excluded, exclusion_reason, campaign_id, campaign_path)
+				VALUES (:id, :metric, :type, :target, :at, :visitor, :u, :session, :source, :prev, :share, :duration, :excluded, :reason,
+				  :campaign, :path)
+				""").param("id", id).param("metric", metric).param("type", type).param("target", targetId)
+			.param("at", Timestamp.from(at)).param("visitor", actor == null ? null : visitor(actor.toString())).param("u", actor)
+			.param("session", session).param("source", source).param("prev", previous)
+			.param("share", "shared_content_viewed".equals(metric) ? (campaignPath == null ? "link" : campaignPath) : null)
+			.param("duration", duration).param("excluded", excluded).param("reason", reason).param("campaign", campaign)
+			.param("path", campaignPath).update();
+		analyticsRows++;
+		return 1;
+	}
+
+	private int ledgerClick(JsonNode e) {
+		Long collection = collections.get(e.path("target").asString());
+		Long service = services.get(e.path("service").asString());
+		if (collection == null || service == null) {
+			return 0;
+		}
+		UUID actor = actorOf(e);
+		boolean excluded = e.path("excluded").asBoolean(false);
+		jdbc.sql("""
+				INSERT INTO collection_service_clicks(collection_id, service_id, actor_key, counted, exclusion_reason, created_at)
+				VALUES (:c, :s, :a, :counted, :reason, :at)
+				""").param("c", collection).param("s", service).param("a", actor == null ? "ip:demo" : "user:" + actor)
+			.param("counted", !excluded).param("reason", excluded ? "SELF" : null).param("at", Timestamp.from(instant(e))).update();
+		return 1;
+	}
+
+	/** 본계정 개인 서비스의 합성 분석: 최근 44일, 뒤로 갈수록 조회가 늘고 일부는 이용하기로 이어진다. */
+	private int synthetic(long service) {
+		var created = jdbc.sql("SELECT created_at FROM services WHERE service_id = :s").param("s", service)
+			.query((rs, i) -> rs.getTimestamp(1).toInstant()).single();
+		List<UUID> fans = new ArrayList<>(consenting);
+		int rows = 0;
+		java.util.Random r = new java.util.Random(service * 31);
+		for (int day = 44; day >= 1; day--) {
+			int n = 3 + (44 - day) / 5 + r.nextInt(6);
+			for (int i = 0; i < n; i++) {
+				Instant t = at.apply(day + r.nextDouble() * 0.9);
+				if (t.isBefore(created.plusSeconds(3600))) {
+					continue;
+				}
+				boolean known = r.nextInt(100) < 55 && !fans.isEmpty();
+				UUID actor = known ? fans.get(r.nextInt(fans.size())) : null;
+				String session = UUID.randomUUID().toString();
+				String source = SOURCES[r.nextInt(SOURCES.length)];
+				rows += officialEvent(service, "VIEW", t, actor, session, source, actor != null, false, null);
+				if (actor != null) {
+					rows += detailEvent(UUID.randomUUID(), "service_impression", "SERVICE", String.valueOf(service), t.minusSeconds(5),
+						actor, session, source, source, null, null, null, false, null);
+					rows += detailEvent(UUID.randomUUID(), "active_display_time_recorded", "SERVICE", String.valueOf(service),
+						t.plusSeconds(30), actor, session, source, source, 8_000 + r.nextInt(80_000), null, null, false, null);
+				}
+				if (r.nextInt(100) < 28) {
+					rows += officialEvent(service, "LAUNCH", t.plusSeconds(40), actor, session, source, actor != null, false, null);
+				}
+			}
+		}
+		return rows;
 	}
 
 	// ---------- 도우미 ----------
