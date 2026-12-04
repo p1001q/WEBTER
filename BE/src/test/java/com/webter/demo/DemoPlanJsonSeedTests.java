@@ -63,7 +63,7 @@ class DemoPlanJsonSeedTests extends IntegrationTest {
 		stats.put("summary", summary);
 		for (String t : List.of("users", "services", "reviews", "comments", "teams", "team_members", "reports", "moderation_actions",
 				"notifications", "service_events", "service_versions", "community_posts", "community_opinions", "community_votes",
-				"inquiries", "notices", "collections", "user_follows", "redeploy_requests", "team_join_codes", "user_reflections")) {
+				"inquiries", "notices", "collections", "user_follows", "redeploy_requests", "team_join_codes", "user_reflections", "analytics_events", "service_event_contexts", "analytics_consent_log", "campaigns", "short_links", "analytics_daily", "collection_service_clicks", "analytics_coverage_days")) {
 			try {
 				stats.put(t, count("SELECT count(*) FROM " + t));
 			}
@@ -81,7 +81,7 @@ class DemoPlanJsonSeedTests extends IntegrationTest {
 		}
 		System.out.println("DEMO-MISSING-OWNER-TYPES " + missing);
 		assertThat(missing).isEmpty();
-		assertThat(count("SELECT count(*) FROM services")).isEqualTo(80);
+		assertThat(count("SELECT count(*) FROM services")).isEqualTo(85);
 		assertThat(count("SELECT count(*) FROM teams t WHERE NOT EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = t.team_id AND m.role = 'OWNER')")).isZero();
 		int services = count("SELECT count(*) FROM services");
 		seeder.run("seed-owner@example.test", plan);
