@@ -24,10 +24,36 @@ final class DemoPlanJson {
 		try (var plan = new org.springframework.core.io.ClassPathResource("demo/plan/demo-plan.json").getInputStream();
 				var rel = new org.springframework.core.io.ClassPathResource("demo/plan/relationships.json").getInputStream();
 				var ops = new org.springframework.core.io.ClassPathResource("demo/plan/operations-content.json").getInputStream()) {
-			return load(plan, rel, ops);
+			DemoPlan result = load(plan, rel, ops);
+			try (var ledger = new org.springframework.core.io.ClassPathResource("demo/plan/analytics-ledger.json").getInputStream()) {
+				result.ledger = JsonMapper.builder().build().readTree(ledger);
+			}
+			addOwnerServices(result);
+			return result;
 		}
 		catch (java.io.IOException ex) {
 			throw new java.io.UncheckedIOException("시연 계획 파일을 읽지 못했습니다.", ex);
+		}
+	}
+
+	/** 본계정이 만든 개인 서비스를 더해 성과 분석에 보여 줄 서비스를 충분히 둔다. */
+	private static void addOwnerServices(DemoPlan plan) {
+		Object[][] defs = {
+			{ "me-worklog", "작업 로그 한 장", "하루 작업을 한 장으로 남기는 기록 도구", "TOOLS", "PC", 58.0, "icon-weather" },
+			{ "me-bookmark", "책갈피 모아보기", "읽다 만 글을 한곳에 모아 이어 읽어요", "LIFE", "PC,MOBILE", 52.0, "icon-diary" },
+			{ "me-goal", "오늘의 한 줄 목표", "아침에 한 줄 적고 저녁에 체크하는 목표 기록", "LIFE", "MOBILE", 47.0, "icon-lunch" },
+			{ "me-receipt", "영수증 정리 도우미", "찍어 둔 영수증을 월별로 묶어 보여 줘요", "TOOLS", "PC,MOBILE", 41.0, "icon-weather" },
+			{ "me-routine", "아침 루틴 타이머", "아침 준비 순서를 타이머와 함께 따라가요", "LIFE", "PC,MOBILE", 36.0, "icon-diary" } };
+		for (Object[] d : defs) {
+			DemoPlan.Svc s = plan.service((String) d[0], DemoPlan.ME, (String) d[1], (String) d[2]);
+			s.description = "## " + d[1] + "\n" + d[2] + ".\n\n- 가입 없이 바로 써 볼 수 있어요\n- 작은 화면에서도 편하게 쓸 수 있어요\n\n> 시연용으로 준비한 서비스예요.";
+			s.cats = List.of((String) d[3]);
+			s.devices = List.of(((String) d[4]).split(","));
+			s.createdDays = (Double) d[5];
+			s.icon = (String) d[6];
+			s.tags = List.of("기록", "일상");
+			s.version("1.0.0", "첫 공개", "처음 공개했어요.", (Double) d[5] - 1);
+			s.ratings(9, 1, 3.0, (Double) d[5] - 2);
 		}
 	}
 
