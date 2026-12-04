@@ -40,8 +40,15 @@ export function HomeHero() {
   const [kind, setKind] = useState<Kind>("trending");
   const interests = wt.me?.interests ?? [];
   const interestKey = interests.join(",");
+  // 사이드바에서 고른 용도(공유 필터). 비면 전체
+  const cats = wt.listFilter.cats;
+  const catsKey = cats.join(",");
   const deck = useMemo(() => {
-    const live = wt.publicServices.filter((s) => s.use === "live");
+    const live = wt.publicServices.filter(
+      (s) =>
+        s.use === "live" &&
+        (!cats.length || s.cats.some((c) => cats.includes(c))),
+    );
     const prio = (list: Service[]) =>
       interests.length
         ? [...list].sort(
@@ -63,7 +70,7 @@ export function HomeHero() {
     return sorted.slice(0, DECK_SIZE);
     // interests 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, kind, interestKey]);
+  }, [wt.publicServices, kind, interestKey, catsKey]);
   if (deck.length === 0) return null;
   return (
     <section
