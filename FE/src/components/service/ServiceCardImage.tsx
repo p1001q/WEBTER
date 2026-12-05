@@ -95,6 +95,7 @@ export function ServiceCardImage({
             </span>
           </button>
           <span
+            data-nosnippet=""
             className={cx(
               "pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-12 font-semibold text-[#8a8a8a] [text-shadow:0_0_3px_#fff,0_0_6px_#fff]",
               onHover,

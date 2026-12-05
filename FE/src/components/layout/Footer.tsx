@@ -9,7 +9,10 @@ const link = "font-semibold text-ink hover:underline";
 
 export function Footer() {
   return (
-    <footer className="mt-24 border-t border-border pt-8 pb-12 text-13 text-muted">
+    <footer
+      data-nosnippet=""
+      className="mt-24 border-t border-border pt-8 pb-12 text-13 text-muted"
+    >
       <div className="page-wrap flex flex-wrap items-start gap-6">
         <div className="flex-[1_1_260px]">
           <Wordmark size={18} />

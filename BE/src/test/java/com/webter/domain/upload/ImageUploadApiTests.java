@@ -88,7 +88,9 @@ class ImageUploadApiTests extends IntegrationTest {
 		String url = upload("image/png", PNG);
 		assertThat(http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(404);
 		verifier.verify(url);
-		assertThat(http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+		var published = http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.discarding());
+		assertThat(published.statusCode()).isEqualTo(200);
+		assertThat(published.headers().firstValue("Cache-Control")).contains("public, max-age=86400");
 	}
 
 	@Test

@@ -1,4 +1,4 @@
-import { SEO_BRAND } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/shareMetadata";
 import { siteHref } from "@/lib/site";
 
 /**
@@ -34,7 +34,7 @@ export function homeLd(description: string): JsonLd[] {
     compact({
       "@context": CONTEXT,
       "@type": "WebSite",
-      name: SEO_BRAND,
+      name: SITE_NAME,
       url,
       description,
       inLanguage: "ko",
@@ -42,8 +42,9 @@ export function homeLd(description: string): JsonLd[] {
     compact({
       "@context": CONTEXT,
       "@type": "Organization",
-      name: SEO_BRAND,
+      name: SITE_NAME,
       url,
+      logo: withUrl("/brand/webter-mini-background.png"),
     }),
   ];
 }
@@ -80,7 +81,7 @@ export function listPageLd(input: {
     name: input.name,
     description: input.description,
     url: withUrl(input.path),
-    isPartOf: { "@type": "WebSite", name: SEO_BRAND },
+    isPartOf: { "@type": "WebSite", name: SITE_NAME },
     inLanguage: "ko",
   });
 }

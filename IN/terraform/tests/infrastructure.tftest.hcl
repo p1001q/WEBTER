@@ -38,6 +38,9 @@ mock_provider "aws" {
       domain_name = "d111111abcdef8.cloudfront.net"
     }
   }
+  mock_resource "aws_cloudfront_function" {
+    defaults = { arn = "arn:aws:cloudfront::123456789012:function/webter-prod-image-cache" }
+  }
   mock_resource "aws_iam_user" {
     defaults = { arn = "arn:aws:iam::123456789012:user/webter-prod-app-images" }
   }
@@ -131,7 +134,9 @@ run "image_bucket_is_private_and_served_through_cloudfront" {
     condition = (
       aws_cloudfront_distribution.images.default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https" &&
       toset(aws_cloudfront_distribution.images.default_cache_behavior[0].allowed_methods) == toset(["GET", "HEAD"]) &&
-      aws_cloudfront_origin_access_control.images.signing_behavior == "always"
+      aws_cloudfront_origin_access_control.images.signing_behavior == "always" &&
+      one(aws_cloudfront_distribution.images.default_cache_behavior[0].function_association).event_type == "viewer-response" &&
+      one(aws_cloudfront_distribution.images.default_cache_behavior[0].function_association).function_arn == aws_cloudfront_function.image_cache.arn
     )
     error_message = "이미지는 HTTPS CloudFront에서 읽기 전용으로, 버킷에는 원본 접근 제어(OAC)로만 접근한다."
   }

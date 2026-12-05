@@ -74,7 +74,11 @@ export function Lightbox({
               : { width: "min(100%, calc((100dvh - 200px) * 16 / 9))" }
           }
         >
-          <PreviewInner s={s} i={i} />
+          <PreviewInner
+            s={s}
+            i={i}
+            sizes={port ? "360px" : "(max-width: 1100px) 100vw, 1100px"}
+          />
         </div>
       </div>
       <div className="flex items-center gap-4 font-mono text-12 text-white">

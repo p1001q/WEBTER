@@ -68,10 +68,12 @@ export function PreviewInner({
   s,
   i,
   fit,
+  sizes,
 }: {
   s: Service;
   i: number;
   fit?: "cover" | "contain";
+  sizes?: string;
 }) {
   const p = s.previews!;
   const f = fit || p.fit;
@@ -79,6 +81,7 @@ export function PreviewInner({
     return (
       <ImgFrame
         src={p.imgs[i]}
+        sizes={sizes}
         frameClassName={inner}
         imgStyle={{
           width: "100%",

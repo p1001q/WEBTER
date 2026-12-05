@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "./site";
 
+export const SITE_NAME = "WEBTER.";
+
 export const SITE_TITLE = "WEBTER | 웹이 모이는 터, 웹터";
 export const SITE_DESCRIPTION =
-  "개발자가 만든 웹 서비스를 발견하고, 설치 없이 이용하며 리뷰와 반응을 나누는 웹 서비스 스토어.";
+  "찾던 웹도, 몰랐던 웹도 이곳에서! 설치 없이 버튼 하나로 만나봐요";
 
 /** http(s) 절대 주소만 남긴다. 미리보기 이미지는 메신저가 직접 받아 가므로 상대 주소를 쓰지 않는다 */
 export const absoluteUrl = (url: string | null | undefined) =>
@@ -38,7 +40,7 @@ export function shareMetadata({
     ...(SITE_URL && path ? { alternates: { canonical: path } } : {}),
     openGraph: {
       type: "website",
-      siteName: "WEBTER",
+      siteName: SITE_NAME,
       locale: "ko_KR",
       title,
       description,

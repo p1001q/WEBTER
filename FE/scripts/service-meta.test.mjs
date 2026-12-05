@@ -40,13 +40,14 @@ const pub = {
   availability: "AVAILABLE",
 };
 
-test("공개 서비스를 로그인 없이 읽고 서버 데이터 캐시 60초를 쓴다", async () => {
+test("공개 서비스를 로그인 없이 읽고 요청 간 데이터 캐시를 쓰지 않는다", async () => {
   const calls = serve(200, pub);
   const r = await fetchPublicService("12");
   assert.equal(r.state, "ok");
   assert.equal(r.data.name, "타이머");
   assert.equal(calls[0].url, "http://be.test/api/services/12");
-  assert.equal(calls[0].init.next.revalidate, 60);
+  assert.equal(calls[0].init.cache, "no-store");
+  assert.equal(calls[0].init.next, undefined);
   assert.equal(calls[0].init.credentials, undefined);
   assert.equal(calls[0].init.headers, undefined);
 });
@@ -69,25 +70,26 @@ test("비공개·제재·삭제(404)와 숫자가 아닌 id 는 missing, 일시 
   assert.equal((await fetchPublicService("12")).state, "error");
 });
 
-test("운영 중지 서비스도 공개 상태면 정상(ok)이고 설명에 상태를 밝힌다", async () => {
+test("운영 중지 서비스도 공개 상태면 정상이고 등록된 한 줄 소개를 유지한다", async () => {
   serve(200, { ...pub, availability: "UNAVAILABLE" });
   const r = await fetchPublicService("12");
   assert.equal(r.state, "ok");
   const m = serviceMetadata(r.data);
-  assert.match(m.description, /운영이 중지/);
+  assert.equal(m.description, pub.tagline);
   assert.equal(m.robots.index, true);
 });
 
 test("제목·canonical·OG·트위터 카드에 이름·소개·이미지를 담고 브랜드 접미사가 겹치지 않는다", () => {
   const m = serviceMetadata(pub);
-  assert.equal(m.title, "타이머");
+  assert.deepEqual(m.title, { absolute: "타이머 | 웹터" });
   assert.equal(m.description, "집중 시간을 재요");
   assert.equal(m.alternates.canonical, "/services/12");
-  assert.equal(m.openGraph.title, "타이머");
+  assert.equal(m.openGraph.title, "타이머 | 웹터");
+  assert.equal(m.twitter.title, "타이머 | 웹터");
   assert.deepEqual(m.openGraph.images, [{ url: "https://cdn.test/t.png" }]);
   assert.equal(m.twitter.card, "summary_large_image");
   assert.deepEqual(serviceMetadata({ ...pub, name: "My WEBTER 도구" }).title, {
-    absolute: "My WEBTER 도구",
+    absolute: "My WEBTER 도구 | 웹터",
   });
 });
 

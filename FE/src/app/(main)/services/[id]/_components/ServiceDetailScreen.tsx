@@ -191,6 +191,7 @@ export function ServiceDetailScreen({
         <ServiceOverview s={s} isOwner={isOwner} />
         <div
           className="mt-8 grid grid-cols-5 border-y border-border @max-[860px]/app:grid-cols-6"
+          data-nosnippet=""
           data-component="detail-stats"
         >
           {cells.map((c, i) => (

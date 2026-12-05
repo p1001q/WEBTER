@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl, shareMetadata } from "@/lib/shareMetadata";
-import { robotsMeta, seoDescription, seoTitle } from "@/lib/seo";
+import { robotsMeta, seoDescription } from "@/lib/seo";
 import { fetchPublicJson, type Fetched } from "./publicSeo";
 import type { BackendService } from "./serviceApi";
 
@@ -25,19 +25,16 @@ export async function fetchPublicService(
 export const serviceImage = (s: BackendService) =>
   absoluteUrl(s.thumbnailUrl) ?? absoluteUrl(s.iconUrl);
 
-/** 서비스 상세의 제목·설명·canonical·OG·트위터 카드. 운영 중지 서비스는 설명에 상태를 밝힌다 */
+/** 서비스 상세 메타는 등록한 서비스명·한 줄 소개를 사용한다. 운영 상태는 본문에서 안내한다. */
 export function serviceMetadata(s: BackendService): Metadata {
-  const stopped = s.availability === "UNAVAILABLE";
-  const description = seoDescription(
-    stopped ? `${s.tagline} (현재 운영이 중지된 서비스예요.)` : s.tagline,
-    s.name,
-  );
+  const description = seoDescription(s.tagline, s.name);
+  const title = `${s.name.replace(/\s+/g, " ").trim()} | 웹터`;
   return {
-    title: seoTitle(s.name),
+    title: { absolute: title },
     description,
     robots: robotsMeta(true),
     ...shareMetadata({
-      title: s.name,
+      title,
       description,
       path: `/services/${s.id}`,
       image: serviceImage(s),

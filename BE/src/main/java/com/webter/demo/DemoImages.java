@@ -50,6 +50,7 @@ class DemoImages {
 				.key(key)
 				.contentType("image/jpeg")
 				.contentDisposition("inline")
+				.cacheControl("public, max-age=86400")
 				.build(), RequestBody.fromBytes(bytes));
 			result.put(name, new Uploaded(key, storage.baseUrl() + "/" + key, bytes.length));
 		}
