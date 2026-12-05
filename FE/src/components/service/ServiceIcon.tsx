@@ -37,6 +37,7 @@ export function ServiceIcon({
     return (
       <ImgFrame
         src={s.iconImg}
+        sizes={`${size}px`}
         frameClassName={box}
         frameStyle={frame}
         imgClassName="size-full object-cover"
