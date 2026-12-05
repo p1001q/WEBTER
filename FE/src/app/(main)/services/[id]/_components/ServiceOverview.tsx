@@ -122,7 +122,11 @@ export function ServiceOverview({
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2" data-component="detail-cta">
+      <div
+        className="flex flex-col gap-2"
+        data-nosnippet=""
+        data-component="detail-cta"
+      >
         <Button
           className="h-[52px]! w-full rounded-md! text-16!"
           disabled={down}
