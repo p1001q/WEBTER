@@ -14,12 +14,24 @@ const TONE: Record<Grade, string> = {
   few: "bg-grade-few-bg text-grade-few-fg",
 };
 
+/** lg(서비스 카드)는 배경 없이 글자 색으로만 단계를 나타낸다 */
+const INK: Record<Grade, string> = {
+  vpos: "text-grade-vpos-ink",
+  pos: "text-grade-pos-ink",
+  mpos: "text-grade-mpos-ink",
+  mixed: "text-grade-mixed-ink",
+  mneg: "text-grade-mneg-ink",
+  neg: "text-grade-neg-ink",
+  vneg: "text-grade-vneg-ink",
+  few: "text-grade-few-ink",
+};
+
 interface GradeBadgeProps {
   grade: Grade;
   count?: number | null;
   ratio?: number | null;
   showRatio?: boolean;
-  /** lg: 서비스 카드 위에 얹는 큰 크기(26px) */
+  /** lg: 서비스 카드 하단의 평가. 배경 없이 글자 색만 쓴다 */
   size?: "md" | "lg";
   className?: string;
 }
@@ -37,10 +49,8 @@ export function GradeBadge({
     <span
       className={cx(
         "inline-flex items-center gap-[5px] rounded-sm font-bold tracking-[-0.01em] whitespace-nowrap",
-        size === "lg"
-          ? "h-[26px] px-[9px] text-12"
-          : "h-[22px] px-2 text-[11.5px]",
-        TONE[grade],
+        size === "lg" ? "h-[26px] text-[13px]" : "h-[22px] px-2 text-[11.5px]",
+        size === "lg" ? INK[grade] : TONE[grade],
         className,
       )}
     >
