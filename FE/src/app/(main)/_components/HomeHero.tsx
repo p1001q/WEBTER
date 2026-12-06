@@ -32,60 +32,121 @@ const reducedMotion = () =>
 /**
  * 홈 상단 카드 탐색. 서비스 하나가 가운데에서 크게 보이고 좌우 뒤편에 다음·이전 후보가 겹쳐 보인다.
  * 드래그하거나 뒤편 카드를 눌러 가운데로 가져오고, 랜덤 버튼은 카드가 룰렛처럼 돌다 한 서비스에 멈춘다.
- * 종류(최신·급상승·인기)를 바꾸면 새 카드 더미가 아래에서 올라온다.
+ * 종류(최신·급상승·인기)는 세로로 이어진 세 묶음이라, 바꾸면 현재 묶음이 밀려 나가고 고른 묶음이 그 방향에서 가운데로 들어온다.
  * 카드를 돌리거나 넘기는 동작은 조회 수·이용하기 수를 세지 않는다(가운데 카드를 열거나 이용하기를 눌렀을 때만 기존대로 센다).
  */
+/** 세 묶음이 세로로 이어진 순서. 위에서 아래로 최신 · 급상승 · 인기 */
+const KIND_ORDER: Kind[] = ["latest", "trending", "popular"];
+/** 묶음이 밀려 나가고 들어오는 시간(ms). CSS 의 wtHeroSlide* 와 맞춘다 */
+const SLIDE_MS = 600;
+
+function buildDeck(
+  services: Service[],
+  kind: Kind,
+  cats: readonly string[],
+  interests: readonly string[],
+): Service[] {
+  const live = services.filter(
+    (s) =>
+      s.use === "live" &&
+      (!cats.length || s.cats.some((c) => cats.includes(c))),
+  );
+  const prio = (list: Service[]) =>
+    interests.length
+      ? [...list].sort(
+          (a, b) =>
+            (b.cats.some((c) => interests.includes(c)) ? 1 : 0) -
+            (a.cats.some((c) => interests.includes(c)) ? 1 : 0),
+        )
+      : list;
+  const sorted =
+    kind === "latest"
+      ? [...live].sort((a, b) => b.created.localeCompare(a.created))
+      : prio(
+          [...live].sort(
+            (a, b) =>
+              scoreOf(b, kind === "trending" ? "d3" : "m") -
+              scoreOf(a, kind === "trending" ? "d3" : "m"),
+          ),
+        );
+  return sorted.slice(0, DECK_SIZE);
+}
+
 export function HomeHero() {
   const wt = useWt();
   const [kind, setKind] = useState<Kind>("trending");
+  /** 밀려 나가는 중인 이전 묶음과 움직이는 방향(up: 위로 밀려 나가고 새 묶음은 아래에서 들어옴) */
+  const [leaving, setLeaving] = useState<{
+    kind: Kind;
+    dir: "up" | "down";
+  } | null>(null);
   const interests = wt.me?.interests ?? [];
   const interestKey = interests.join(",");
   // 사이드바에서 고른 용도(공유 필터). 비면 전체
   const cats = wt.listFilter.cats;
   const catsKey = cats.join(",");
-  const deck = useMemo(() => {
-    const live = wt.publicServices.filter(
-      (s) =>
-        s.use === "live" &&
-        (!cats.length || s.cats.some((c) => cats.includes(c))),
-    );
-    const prio = (list: Service[]) =>
-      interests.length
-        ? [...list].sort(
-            (a, b) =>
-              (b.cats.some((c) => interests.includes(c)) ? 1 : 0) -
-              (a.cats.some((c) => interests.includes(c)) ? 1 : 0),
-          )
-        : list;
-    const sorted =
-      kind === "latest"
-        ? [...live].sort((a, b) => b.created.localeCompare(a.created))
-        : prio(
-            [...live].sort(
-              (a, b) =>
-                scoreOf(b, kind === "trending" ? "d3" : "m") -
-                scoreOf(a, kind === "trending" ? "d3" : "m"),
-            ),
-          );
-    return sorted.slice(0, DECK_SIZE);
-    // interests 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
+  const decks = useMemo(() => {
+    const make = (k: Kind) => buildDeck(wt.publicServices, k, cats, interests);
+    return {
+      current: make(kind),
+      leaving: leaving ? make(leaving.kind) : null,
+    };
+    // interests·cats 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, kind, interestKey, catsKey]);
-  if (deck.length === 0) return null;
+  }, [wt.publicServices, kind, leaving, interestKey, catsKey]);
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setLeaving(null), SLIDE_MS);
+    return () => window.clearTimeout(t);
+  }, [leaving, kind]);
+  const change = (next: Kind) => {
+    if (next === kind) return;
+    const dir =
+      KIND_ORDER.indexOf(next) > KIND_ORDER.indexOf(kind) ? "up" : "down";
+    setLeaving({ kind, dir });
+    setKind(next);
+  };
+  if (decks.current.length === 0) return null;
   return (
     <section
       className="mt-6"
       aria-label="서비스 카드 탐색"
       data-component="home-hero"
     >
-      {/* 종류가 바뀌면 key 가 달라져 새 더미가 아래에서 올라온다. 이전 더미의 타이머·상태는 함께 사라진다 */}
-      <HeroDeck key={kind} deck={deck} />
+      {/* 묶음은 종류별로 따로 마운트되어 서로의 회전 위치·타이머를 건드리지 않는다. 밀려 나가는 묶음은 전환이 끝나면 사라진다 */}
+      <div
+        className={cx("relative", leaving && "overflow-hidden")}
+        data-sliding={leaving ? leaving.dir : undefined}
+      >
+        {leaving && decks.leaving && decks.leaving.length > 0 && (
+          <div
+            key={leaving.kind}
+            className={cx(
+              "absolute inset-0 z-0",
+              leaving.dir === "up" ? "hero-out-up" : "hero-out-down",
+            )}
+            aria-hidden="true"
+            inert
+          >
+            <HeroDeck deck={decks.leaving} />
+          </div>
+        )}
+        <div
+          key={kind}
+          className={cx(
+            "relative z-10",
+            leaving && (leaving.dir === "up" ? "hero-in-up" : "hero-in-down"),
+          )}
+        >
+          <HeroDeck deck={decks.current} />
+        </div>
+      </div>
       <div className="mt-4 flex flex-col items-center gap-3">
         <InterestLine />
         <SegmentedControl
           label="카드 종류"
           value={kind}
-          onChange={setKind}
+          onChange={change}
           options={[
             ["latest", "최신"],
             ["trending", "급상승"],
@@ -267,7 +328,7 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     .sort((x, y) => x.j - y.j);
   return (
     <div
-      className="hero-rise relative"
+      className="relative"
       role="group"
       aria-roledescription="카드 목록"
       aria-label="서비스 카드. 좌우로 끌거나 가로로 스크롤하거나 뒤편 카드를 눌러 돌려요"
@@ -299,6 +360,24 @@ function HeroDeck({ deck }: { deck: Service[] }) {
           suppress.current = false;
           e.stopPropagation();
           e.preventDefault();
+        }}
+        onClick={(e) => {
+          // 3D 로 돌아선 카드는 브라우저가 클릭 대상을 카드 안의 버튼으로 잡지 못하는 경우가 있어, 누른 자리에 놓인 옆 카드를 직접 찾아 가운데로 가져온다
+          if ((e.target as HTMLElement).closest("[data-hero-side]")) return;
+          const hit = Array.from(
+            stage.current?.querySelectorAll<HTMLElement>("[data-slot]") ?? [],
+          ).find((el) => {
+            if (el.dataset.slot === "0") return false;
+            if (Number(getComputedStyle(el).opacity) < 0.2) return false;
+            const r = el.getBoundingClientRect();
+            return (
+              e.clientX >= r.left &&
+              e.clientX <= r.right &&
+              e.clientY >= r.top &&
+              e.clientY <= r.bottom
+            );
+          });
+          if (hit) go(Number(hit.dataset.slot));
         }}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") go(-1);
@@ -336,6 +415,7 @@ function HeroDeck({ deck }: { deck: Service[] }) {
                 {k !== 0 && fade >= 0.2 && (
                   <button
                     type="button"
+                    data-hero-side=""
                     className="absolute inset-0 z-10 cursor-pointer rounded-sm"
                     aria-label={`${s.name} 카드를 가운데로`}
                     onClick={() => go(k)}
