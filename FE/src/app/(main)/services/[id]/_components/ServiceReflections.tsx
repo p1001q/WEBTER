@@ -13,8 +13,8 @@ import { toApiError } from "@/api/errors";
 import type { Service } from "@/api/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
+import { emptyPanelClass, listScrollClass } from "@/components/ui/listPanel";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { markdownPlainText } from "@/domain/markdownText";
 import { reflectionServices } from "@/domain/maker";
@@ -124,23 +124,21 @@ export function ServiceReflections({ s }: { s: Service }) {
         </div>
       ) : state.data.total === 0 ? (
         state.data.canWrite ? (
-          <div className="flex flex-col items-center gap-1.5 px-5 py-14 text-center text-muted">
-            <b className="text-[17px] text-ink">아직 남긴 회고가 없어요</b>
-            <span>
-              이 서비스를 만들며 배운 점과 다음 계획을 회고로 남겨 보세요.
-            </span>
-            <span className="mt-3">{write}</span>
+          <div className={emptyPanelClass}>
+            <span>아직 남긴 회고가 없어요. 첫 회고를 남겨 보세요.</span>
+            <span>{write}</span>
           </div>
         ) : (
-          <EmptyState
-            icon="edit"
-            title="공개된 제작 회고가 아직 없어요"
-            desc="제작자가 회고를 공개하면 이곳에 보여요."
-          />
+          <p className={emptyPanelClass}>
+            공개된 제작 회고가 아직 없어요. 제작자가 공개하면 이곳에 보여요.
+          </p>
         )
       ) : (
         <>
-          <ul className="m-0 list-none divide-y divide-border p-0">
+          <ul
+            className={`${listScrollClass} m-0 list-none divide-y divide-border p-0`}
+            data-component="reflection-list"
+          >
             {state.data.items.map((r) => (
               <li key={r.id}>
                 <button
@@ -148,14 +146,13 @@ export function ServiceReflections({ s }: { s: Service }) {
                   className="w-full rounded-md px-3 py-5 text-left hover:bg-light"
                   onClick={() => setOpenId(r.id)}
                 >
-                  <h3 className="m-0 text-17 font-bold">{r.title}</h3>
+                  <span className="block text-12 text-muted">
+                    {dateText(r.updatedAt)}
+                  </span>
+                  <h3 className="mt-1 mb-0 text-17 font-bold">{r.title}</h3>
                   <p className="mt-2 mb-0 line-clamp-2 text-14 whitespace-pre-line text-text-2">
                     {markdownPlainText(r.excerpt)}
                   </p>
-                  <span className="mt-3 flex items-center gap-2 text-12 text-muted">
-                    <Avatar user={authorUser(r.author)} size={20} />
-                    {r.author.nickname} · {dateText(r.updatedAt)}
-                  </span>
                 </button>
               </li>
             ))}

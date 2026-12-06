@@ -15,7 +15,7 @@ const TONE: Record<Grade, string> = {
 };
 
 /** lg(서비스 카드)는 배경 없이 글자 색으로만 단계를 나타낸다 */
-const INK: Record<Grade, string> = {
+export const GRADE_INK: Record<Grade, string> = {
   vpos: "text-grade-vpos-ink",
   pos: "text-grade-pos-ink",
   mpos: "text-grade-mpos-ink",
@@ -50,7 +50,7 @@ export function GradeBadge({
       className={cx(
         "inline-flex items-center gap-[5px] rounded-sm font-bold tracking-[-0.01em] whitespace-nowrap",
         size === "lg" ? "h-[26px] text-[13px]" : "h-[22px] px-2 text-[11.5px]",
-        size === "lg" ? INK[grade] : TONE[grade],
+        size === "lg" ? GRADE_INK[grade] : TONE[grade],
         className,
       )}
     >

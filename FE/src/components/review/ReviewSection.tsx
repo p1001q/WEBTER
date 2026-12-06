@@ -6,11 +6,12 @@ import type { ReviewSort } from "@/api/real/interactionApi";
 import { CursorListControls } from "@/components/ui/CursorListControls";
 import { useCursorList } from "@/lib/useCursorList";
 import { includeFresh } from "@/lib/revealFresh";
-import type { Grade, Service } from "@/api/types";
+import type { Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
 import { helpClass, labelClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
+import { emptyPanelClass, listScrollClass } from "@/components/ui/listPanel";
 import { Note } from "@/components/ui/Note";
 import { GRADE_LABEL } from "@/domain/review";
 import { POLICY } from "@/domain/policy";
@@ -18,23 +19,12 @@ import { cx } from "@/lib/cx";
 import { useTween } from "@/lib/useTween";
 import { isMaker } from "@/domain/maker";
 import { useWt } from "@/providers/context";
+import { GRADE_INK } from "./GradeBadge";
 import { RatingVote, RetryMyReview } from "./RatingVote";
 import { ReviewListSkeleton } from "./ReviewListSkeleton";
 import { RatioBar } from "./RatioBar";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
-
-/** 평가 문구 색: 긍정은 파랑, 애매하면 노랑, 부정은 빨강 */
-const GRADE_TEXT: Record<Grade, string> = {
-  vpos: "text-navy",
-  pos: "text-navy",
-  mpos: "text-navy",
-  mixed: "text-butter-ink",
-  mneg: "text-wine",
-  neg: "text-wine",
-  vneg: "text-wine",
-  few: "text-ink",
-};
 
 const linkClass = "font-bold text-navy underline underline-offset-[3px]";
 
@@ -202,7 +192,7 @@ export function ReviewSection({
             key={agg.grade}
             className={cx(
               "animate-fade text-28 font-extrabold tracking-[-0.02em] transition-colors duration-300",
-              GRADE_TEXT[agg.grade],
+              GRADE_INK[agg.grade],
             )}
           >
             {GRADE_LABEL[agg.grade]}
@@ -267,14 +257,14 @@ export function ReviewSection({
               ? `리뷰 ${list.length}개를 표시하고 있어요.`
               : `전체 리뷰 ${agg.total}개 중 최근 ${list.length}개를 표시하고 있어요.`}
           </div>
-          <div>
+          <div className={listScrollClass} data-component="review-list">
             {list.map((r) => (
               <ReviewItem key={r.id} r={r} s={s} />
             ))}
           </div>
         </>
       ) : !page.error ? (
-        <p className="m-0 py-10 text-center text-14 text-muted">
+        <p className={emptyPanelClass}>
           {isOwner
             ? "아직 리뷰가 없어요. 리뷰가 등록되면 답글을 남길 수 있어요."
             : "아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요."}

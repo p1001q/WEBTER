@@ -289,21 +289,37 @@ test("서비스를 등록할 때 소유 주체를 요청에 싣는다", () => {
   );
 });
 
-test("새로운 소식을 열면 버전 기록으로 바뀌고 닫으면 진입 문구로 돌아간다", () => {
+test("새로운 소식은 최신 기록 1개를 처음부터 보여 주고 이전 기록만 펼치고 접는다", () => {
   const h = harness();
   const { ServiceVersions } = h.load(
     "app/(main)/services/[id]/_components/ServiceVersions.tsx",
   );
-  const render = () => h.render(ServiceVersions, { s: { versions: [] } });
+  const versions = [3, 2, 1].map((n) => ({
+    id: `v${n}`,
+    ver: `v${n}.0`,
+    title: `제목${n}`,
+    body: `본문${n}`,
+    date: "2026-12-01",
+  }));
+  const render = (v = versions) =>
+    h.render(ServiceVersions, { s: { versions: v } });
   const find = (tree, predicate) => nodes(tree, predicate)[0];
   const trigger = (tree) => find(tree, (node) => node.type === "button");
-  let button = trigger(render());
-  assert.match(text(button), /새로운 소식/);
-  assert.equal(button.props["aria-expanded"], false);
-  button.props.onClick();
   let tree = render();
+  // 최신 기록은 본문까지 바로 보인다
+  assert.match(text(tree), /제목3/);
+  assert.match(text(tree), /본문3/);
+  let button = trigger(tree);
+  assert.match(text(button), /이전 기록 2개 보기/);
+  assert.equal(button.props["aria-expanded"], false);
+  assert.equal(
+    find(tree, (node) => node.props?.id === "version-list").props.inert,
+    true,
+  );
+  button.props.onClick();
+  tree = render();
   button = trigger(tree);
-  assert.match(text(button), /버전 기록/);
+  assert.match(text(button), /이전 기록 접기/);
   assert.equal(button.props["aria-expanded"], true);
   assert.equal(
     find(tree, (node) => node.props?.id === "version-list").props.inert,
@@ -311,9 +327,8 @@ test("새로운 소식을 열면 버전 기록으로 바뀌고 닫으면 진입 
   );
   button.props.onClick();
   tree = render();
-  assert.match(text(trigger(tree)), /새로운 소식/);
-  assert.equal(
-    find(tree, (node) => node.props?.id === "version-list").props.inert,
-    true,
-  );
+  assert.match(text(trigger(tree)), /이전 기록 2개 보기/);
+  // 기록이 1개면 펼치기 버튼이 없고, 0개면 안내만 보인다
+  assert.equal(trigger(render(versions.slice(0, 1))), undefined);
+  assert.match(text(render([])), /아직 버전 기록이 없어요/);
 });

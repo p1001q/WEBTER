@@ -7,7 +7,14 @@ import { RouteLink } from "@/components/ui/RouteLink";
 import { tagClass } from "@/components/ui/Tag";
 import { cx } from "@/lib/cx";
 
-/** 소개는 마크다운으로 꾸며 보여 주고, 실제 화면에서 7줄 높이를 넘는 설명만 접는다. */
+/** 소개 전체를 보여 주는 최대 줄 수. 이를 넘으면(11줄 이상) 처음 5줄만 보이고 펼치기·접기를 쓴다 */
+const FULL_LINES = 10;
+const PREVIEW_LINES = 5;
+
+/**
+ * 소개는 마크다운으로 꾸며 보여 준다. 실제 화면에서 10줄 높이까지는 전부 보여 주고,
+ * 11줄 이상일 때만 처음 5줄을 보이고 펼치면 나머지가 부드럽게 나타난다.
+ */
 export function ServiceIntroduction({
   description,
   tags,
@@ -19,6 +26,8 @@ export function ServiceIntroduction({
   const content = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [overflow, setOverflow] = useState(false);
+  const [fullHeight, setFullHeight] = useState(0);
+  const [previewHeight, setPreviewHeight] = useState(0);
   useEffect(() => {
     const element = content.current;
     if (!element) return;
@@ -29,7 +38,9 @@ export function ServiceIntroduction({
         getComputedStyle(element).lineHeight,
       );
       // 문단·목록이 섞여도 같은 기준으로 접도록 줄 수가 아니라 높이로 잰다
-      setOverflow(element.scrollHeight > lineHeight * 7 + 1);
+      setOverflow(element.scrollHeight > lineHeight * FULL_LINES + 1);
+      setFullHeight(element.scrollHeight);
+      setPreviewHeight(lineHeight * PREVIEW_LINES);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -50,8 +61,14 @@ export function ServiceIntroduction({
         id={contentId}
         className={cx(
           "text-[15.5px] leading-[1.75]",
-          !expanded && "max-h-[12.25em] overflow-hidden",
+          overflow &&
+            "overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
         )}
+        style={
+          overflow && previewHeight
+            ? { height: expanded ? fullHeight : previewHeight }
+            : undefined
+        }
       >
         {description ? (
           <MarkdownContent

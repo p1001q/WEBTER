@@ -1,5 +1,6 @@
 "use client";
 
+import { emptyPanelClass, listScrollClass } from "@/components/ui/listPanel";
 import { useCallback } from "react";
 import { realAuth } from "@/api/auth/config";
 import { CursorListControls } from "@/components/ui/CursorListControls";
@@ -88,11 +89,13 @@ export function CommentSection({
       (realAuth && (!wt.sessionReady || page.loading) && !tops.length) ? (
         <CommentListSkeleton />
       ) : tops.length ? (
-        tops.map((c) => (
-          <CommentItem key={c.id} c={c} s={s} replies={repliesOf.get(c.id)} />
-        ))
+        <div className={listScrollClass} data-component="comment-list">
+          {tops.map((c) => (
+            <CommentItem key={c.id} c={c} s={s} replies={repliesOf.get(c.id)} />
+          ))}
+        </div>
       ) : !page.error ? (
-        <p className="m-0 py-10 text-center text-14 text-muted">
+        <p className={emptyPanelClass}>
           아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
         </p>
       ) : null}
