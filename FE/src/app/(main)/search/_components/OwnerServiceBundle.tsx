@@ -44,21 +44,39 @@ export function OwnerServiceBundle({ q }: { q: string }) {
       aria-label={`${user.nick}님의 서비스`}
       data-component="owner-service-bundle"
     >
+      <p className="m-0 mb-2.5 text-13 font-semibold text-text-2">
+        해당 회원의 서비스예요
+      </p>
       <div className="mb-3 flex items-center gap-3">
         <RouteLink
           to="profile"
           params={{ id: user.id }}
-          className="flex min-w-0 items-center gap-2.5 hover:underline"
+          aria-label={`${user.nick} 프로필`}
+          className="shrink-0"
         >
-          <Avatar user={user} size={36} />
-          <span className="min-w-0">
-            <b className="block truncate text-15">{user.nick}</b>
-            <span className="font-mono text-12 text-muted">@{user.handle}</span>
-          </span>
+          <Avatar user={user} size={40} />
         </RouteLink>
-        <span className="text-13 text-muted">
-          님의 서비스 {total.toLocaleString()}개
-        </span>
+        <div className="min-w-0">
+          <RouteLink
+            to="profile"
+            params={{ id: user.id }}
+            className="block truncate font-mono text-11 leading-none text-muted hover:underline"
+          >
+            @{user.handle}
+          </RouteLink>
+          <p className="m-0 mt-1 flex min-w-0 items-baseline gap-1 text-15 leading-[1.4]">
+            <RouteLink
+              to="profile"
+              params={{ id: user.id }}
+              className="truncate font-bold hover:underline"
+            >
+              {user.nick}
+            </RouteLink>
+            <span className="shrink-0 text-muted">
+              님의 서비스 {total.toLocaleString()}개
+            </span>
+          </p>
+        </div>
         {total > services.length && (
           <RouteLink
             to="profile"
@@ -76,6 +94,9 @@ export function OwnerServiceBundle({ q }: { q: string }) {
           </li>
         ))}
       </ul>
+      <p className="m-0 mt-5 border-t border-light pt-5 text-13 font-semibold text-text-2">
+        검색어와 일치하는 서비스예요
+      </p>
     </section>
   );
 }
