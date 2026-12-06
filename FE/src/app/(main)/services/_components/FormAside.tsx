@@ -3,9 +3,9 @@ import type { Service } from "@/api/types";
 import { ServiceCard } from "@/components/service/ServiceCard";
 import { Icon } from "@/components/ui/Icon";
 import { boxClass } from "@/components/ui/box";
-import { helpClass } from "@/components/ui/field";
 import { cx } from "@/lib/cx";
 import { stickyAsideClass } from "../../_components/formStyles";
+import { DetailPreviewButton } from "./DetailPreviewButton";
 import { FloatAside } from "./FloatAside";
 
 /** 서비스 폼 오른쪽: 카드 미리보기와 필수 항목 진행 */
@@ -25,13 +25,13 @@ export function FormAside({
   return (
     <aside className="self-stretch">
       <FloatAside className={stickyAsideClass}>
-        <div className={cx(helpClass, "font-bold")}>카드 미리보기</div>
         <ServiceCard
           s={preview}
           previewOnly
           hideRating
           footerStart={draftSave}
         />
+        <DetailPreviewButton preview={preview} />
         {draftError && (
           <p className="text-12 text-wine" role="alert">
             임시 저장하지 못했어요. {draftError}
