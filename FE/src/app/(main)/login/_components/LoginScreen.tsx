@@ -6,7 +6,7 @@ import { Wordmark } from "@/components/layout/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
 import { helpClass } from "@/components/ui/field";
-import { safeBackPath } from "@/lib/routes";
+import { loginBackPath } from "@/lib/routes";
 import { useWt } from "@/providers/context";
 import { AuthCard, authSubClass } from "../../_components/AuthCard";
 
@@ -92,7 +92,7 @@ export function LoginScreen({
           </div>
         </div>
       )}
-      {safeBackPath(back) && (
+      {loginBackPath(back) && (
         <p className={`${helpClass} mt-1.5 text-center`}>
           로그인 후 보던 페이지로 돌아가요.
         </p>

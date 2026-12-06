@@ -16,9 +16,9 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
     <RouteLink
       to="collection"
       params={{ id: c.id }}
-      className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card hover:border-border-strong"
+      className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card hover:border-border-strong"
     >
-      <div className="aspect-[16/7] w-full bg-navy-50">
+      <div className="aspect-[16/7] w-full shrink-0 bg-navy-50">
         {c.coverImageUrl && (
           <SafeImg
             src={c.coverImageUrl}
@@ -27,10 +27,12 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
           />
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-1 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
         <b className="truncate text-16">{c.title}</b>
-        <span className="line-clamp-2 text-13 text-text-2">{c.summary}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-3 text-12 text-muted">
+        <span className="line-clamp-2 min-h-[2lh] text-13 text-text-2">
+          {c.summary}
+        </span>
+        <span className="mt-auto flex flex-wrap pt-1 items-center gap-x-3 text-12 text-muted">
           <span className="truncate">{collectionMakerName(c)}</span>
           <span>서비스 {c.serviceCount}</span>
           <span className="inline-flex items-center gap-1">

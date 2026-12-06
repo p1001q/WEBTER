@@ -203,7 +203,7 @@ export function CollectionManagePanel({
           ↓
         </Button>
         <select
-          className={`${selectClass} h-8! w-[150px] text-13`}
+          className={`${selectClass} h-8! w-[150px]! text-13`}
           aria-label={`${name} 분류 이동`}
           value={nodeIdOfItem(c.tree, item.itemId) ?? ""}
           disabled={busy}
@@ -264,7 +264,7 @@ export function CollectionManagePanel({
               이름 변경
             </Button>
             <select
-              className={`${selectClass} h-8! w-[170px] text-13`}
+              className={`${selectClass} h-8! w-[170px]! text-13`}
               aria-label={`${node.name} 분류 이동`}
               value={
                 nodes.find((n) => n.children.some((x) => x.id === node.id))

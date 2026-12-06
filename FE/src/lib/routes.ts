@@ -151,3 +151,13 @@ export function safeBackPath(back: string | undefined): string | null {
     return null;
   }
 }
+
+/**
+ * 로그인 뒤 돌아갈 주소. 로그인·가입 화면 자신을 가리키면 그 화면에 남게 되므로 없는 것으로 보고 홈으로 보낸다.
+ */
+export function loginBackPath(back: string | undefined): string | null {
+  const safe = safeBackPath(back);
+  if (!safe) return null;
+  const name = routeNameOf(safe.split(/[?#]/)[0]);
+  return name === "login" || name === "onboarding" ? null : safe;
+}

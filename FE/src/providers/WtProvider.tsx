@@ -61,6 +61,7 @@ import {
 import { gradeOf, reviewAgg } from "@/domain/review";
 import { githubCheck } from "@/domain/validation";
 import {
+  loginBackPath,
   pathFor,
   safeBackPath,
   type RouteName,
@@ -526,7 +527,7 @@ export function WtProvider({
       const r = await api.login();
       setUsers(r.users);
       applySession(r.session);
-      const to = safeBackPath(backPath);
+      const to = loginBackPath(backPath);
       if (to) goPath(to);
       else go("home");
       toast(to ? "로그인했어요. 보던 페이지로 돌아왔어요." : "로그인했어요.");
@@ -675,7 +676,7 @@ export function WtProvider({
         } catch {
           // 표시를 못 남기면 login 이벤트만 생략한다
         }
-        window.location.assign(googleLoginUrl(safeBackPath(backPath) ?? "/"));
+        window.location.assign(googleLoginUrl(loginBackPath(backPath) ?? "/"));
         return Promise.resolve(true);
       }
       return loginMock(backPath);
