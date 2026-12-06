@@ -510,17 +510,17 @@
   inherits: false;
   initial-value: 0deg;
 }
-.rank-frame[data-rank="1"] {
+[data-rank="1"] {
   --rank-color: #d4af37;
   --rank-dark: #9c7414;
   --rank-light: #fff3b8;
 }
-.rank-frame[data-rank="2"] {
+[data-rank="2"] {
   --rank-color: #a9b0b8;
   --rank-dark: #737b85;
   --rank-light: #ffffff;
 }
-.rank-frame[data-rank="3"] {
+[data-rank="3"] {
   --rank-color: #b8793a;
   --rank-dark: #8a5424;
   --rank-light: #ffd9b0;
@@ -546,7 +546,8 @@
     var(--rank-dark) 100%
   );
   background-size: 260% 100%;
-  animation: wtRankGloss 3.6s ease-in-out infinite;
+  /* 왕복(alternate)이라 반복 경계에서 빛이 끊겨 뛰지 않는다 */
+  animation: wtRankGloss 3.6s ease-in-out infinite alternate;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -592,9 +593,40 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-.rank-frame:hover::before,
-.rank-frame[data-hover]::before {
+[data-rank]:hover .rank-frame::before,
+[data-rank][data-hover] .rank-frame::before {
   animation: wtRankShine 0.9s ease-out 1 both;
+}
+/* 이용하기 버튼도 순위 색을 쓰고, 카드에 올리면 빛이 한 번 지나간다 */
+.rank-launch {
+  position: relative;
+  overflow: hidden;
+  background: var(--rank-dark);
+}
+.rank-launch:hover {
+  background: var(--rank-color);
+}
+.rank-launch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+[data-rank]:hover .rank-launch::after,
+[data-rank][data-hover] .rank-launch::after {
+  animation: wtRankLaunchShine 0.9s ease-out 1 both;
+}
+@keyframes wtRankLaunchShine {
+  to {
+    transform: translateX(120%);
+  }
 }
 @keyframes wtRankShine {
   0% {
@@ -611,8 +643,10 @@
     animation: none;
     background-position: 50% 0;
   }
-  .rank-frame:hover::before,
-  .rank-frame[data-hover]::before {
+  [data-rank]:hover .rank-frame::before,
+  [data-rank][data-hover] .rank-frame::before,
+  [data-rank]:hover .rank-launch::after,
+  [data-rank][data-hover] .rank-launch::after {
     animation: none;
   }
 }
@@ -630,38 +664,42 @@
 }
 /*
  * 최신(위)·급상승(가운데)·인기(아래) 묶음이 세로로 이어져 있다고 보고, 종류를 바꾸면 현재 묶음이 밀려 나가고
- * 고른 묶음이 그 방향에서 가운데로 들어온다. 움직임은 위/아래 방향에 따라 대칭이다.
+ * 고른 묶음이 그 방향에서 가운데로 들어온다. 움직임은 위/아래 방향에 따라 대칭이고,
+ * 인접한 묶음은 한 칸(--hero-steps: 1), 최신↔인기는 두 칸(2) 거리를 움직인다.
  */
 .hero-in-up {
-  animation: wtHeroInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: wtHeroInUp var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .hero-in-down {
-  animation: wtHeroInDown 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: wtHeroInDown var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
 }
 .hero-out-up {
-  animation: wtHeroOutUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: wtHeroOutUp var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
 }
 .hero-out-down {
-  animation: wtHeroOutDown 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: wtHeroOutDown var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
 }
 @keyframes wtHeroInUp {
   from {
-    transform: translateY(105%);
+    transform: translateY(calc(var(--hero-steps, 1) * 105%));
   }
 }
 @keyframes wtHeroInDown {
   from {
-    transform: translateY(-105%);
+    transform: translateY(calc(var(--hero-steps, 1) * -105%));
   }
 }
 @keyframes wtHeroOutUp {
   to {
-    transform: translateY(-105%);
+    transform: translateY(calc(var(--hero-steps, 1) * -105%));
   }
 }
 @keyframes wtHeroOutDown {
   to {
-    transform: translateY(105%);
+    transform: translateY(calc(var(--hero-steps, 1) * 105%));
   }
 }
 @media (prefers-reduced-motion: reduce) {

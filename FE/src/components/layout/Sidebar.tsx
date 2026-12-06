@@ -79,7 +79,7 @@ export function Sidebar() {
     <>
       <aside
         aria-label="고정 사이드 메뉴"
-        className="sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border @min-[1180px]/shell:flex"
+        className="sticky top-header z-20 hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border bg-ivory @min-[1180px]/shell:flex"
         inert={wt.modal !== null}
       >
         <SidebarNavigation />

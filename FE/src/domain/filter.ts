@@ -24,6 +24,9 @@ export const FILTER_DEFAULT: FilterState = {
   use: ["live"],
 };
 
+/** 항목별로 최대 1개만 고르는 필터. 고르지 않으면 전체다 */
+export const SINGLE_FILTER_KEYS: readonly FilterKey[] = ["owner", "use"];
+
 /** 필터 — 그룹 안은 OR, 그룹 간은 AND (제안) */
 export function applyFilter(
   list: Service[],
@@ -42,7 +45,8 @@ export function applyFilter(
       return false;
     if (f.tag && !s.tags.some((t) => normalizeTag(t) === normalizeTag(f.tag!)))
       return false;
-    if (!f.use.includes(s.use)) return false;
+    // 운영 상태를 고르지 않으면 전체다
+    if (f.use.length && !f.use.includes(s.use)) return false;
     if (mobileOnly && !s.devices.includes("mobile")) return false;
     return true;
   });

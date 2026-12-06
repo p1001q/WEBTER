@@ -81,7 +81,7 @@ export function Header() {
   return (
     <header className="border-b border-border bg-ivory">
       <div className="shell-header grid min-h-[calc(var(--spacing-header)-1px)] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 @max-[860px]/app:grid-cols-[auto_1fr_auto] @max-[860px]/app:gap-x-2 @max-[860px]/app:pt-3 @max-[860px]/app:pb-4 @min-[1180px]/shell:grid-cols-[minmax(240px,1fr)_minmax(0,640px)_minmax(240px,1fr)]">
-        <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12">
+        <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12 @min-[1180px]/shell:-ml-8 @min-[1180px]/shell:w-56 @min-[1180px]/shell:justify-center">
           <IconButton
             className="-ml-2 @max-[385px]/app:size-9 @min-[1180px]/shell:hidden"
             onClick={() => wt.setSide(true)}
@@ -91,7 +91,7 @@ export function Header() {
           >
             <Icon name="menu" size={22} />
           </IconButton>
-          <Wordmark />
+          <Wordmark className="@min-[1180px]/shell:text-[32px]" />
         </div>
         <div className="w-full max-w-[640px] justify-self-center @max-[860px]/app:order-last @max-[860px]/app:col-span-3 @max-[860px]/app:max-w-none">
           <Suspense fallback={<SearchBar size="sm" />}>

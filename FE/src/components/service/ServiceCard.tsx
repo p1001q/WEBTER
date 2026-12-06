@@ -59,7 +59,6 @@ export function ServiceCard({
       ref={impressionRef}
       className={cx(
         "group/card relative flex min-w-0 flex-col overflow-hidden rounded-sm bg-card shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-1.5 hover:shadow-hover data-[hover]:shadow-hover",
-        top && "rank-frame",
       )}
       data-hover={hover ? "" : undefined}
       data-rank={top ? rank : undefined}
@@ -102,7 +101,10 @@ export function ServiceCard({
         <div className="flex justify-end px-4 pb-3.5" inert={previewOnly}>
           <button
             type="button"
-            className="inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 bg-launch-bg px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 hover:bg-navy disabled:cursor-not-allowed disabled:bg-[#8d8d8d]"
+            className={cx(
+              "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
+              top ? "rank-launch" : "bg-launch-bg hover:bg-navy",
+            )}
             disabled={down}
             aria-label={`${s.name} 이용하기 (새 탭)`}
             title={down ? "지금은 이용할 수 없어요" : undefined}
@@ -115,7 +117,7 @@ export function ServiceCard({
           </button>
         </div>
       </div>
-      <ServiceCardImage s={s} down={down} inert={previewOnly} />
+      <ServiceCardImage s={s} down={down} inert={previewOnly} ranked={top} />
       <div className="order-3 flex min-h-11 items-center gap-1 border-t border-light px-4 py-2 text-[12.5px]">
         {/* 미리보기 카드에서도 footerStart(임시 저장 버튼 등)는 눌러야 하므로 inert 로 막지 않는다 */}
         {footerStart}
