@@ -82,18 +82,13 @@ export function FilterPanel({
       {row("langs", "지원 언어", OPT.langs)}
       {row("use", "운영 상태", OPT.use)}
       <div className="col-span-full flex flex-wrap items-center gap-3 border-t border-light pt-3 text-13 text-muted">
-        <p className="m-0 flex-[1_1_240px]">
-          같은 항목 안에서는 하나라도 맞으면, 다른 항목끼리는 모두 맞는 서비스를
-          보여 줘요. 등록 주체와 운영 상태는 하나만 고를 수 있고, 고르지 않으면
-          전체예요.
-        </p>
         <Button
           variant="text"
           size="sm"
-          className="ml-auto @max-[560px]/app:min-h-11"
+          className="-ml-2 @max-[560px]/app:min-h-11"
           onClick={() => setF((prev) => ({ ...base, cats: prev.cats }))}
         >
-          용도 제외 초기화
+          선택 초기화
         </Button>
       </div>
     </div>

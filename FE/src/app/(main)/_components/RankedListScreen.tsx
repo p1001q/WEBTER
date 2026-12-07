@@ -9,30 +9,75 @@ import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FILTER_DEFAULT, applyFilter } from "@/domain/filter";
+import { Icon } from "@/components/ui/Icon";
 import { POLICY } from "@/domain/policy";
 import { scoreOf } from "@/domain/score";
+import { cx } from "@/lib/cx";
 import { inListTransition } from "@/lib/listTransition";
 import { useWt } from "@/providers/context";
 import { ListHead } from "./ListHead";
 import { ListToolbar } from "./ListToolbar";
-import { TagFilter } from "./TagFilter";
+import { TagFilter, TagFilterLoading } from "./TagFilter";
 import { useListState } from "./useListState";
 
 type Period = "d" | "w" | "m" | "all";
 type Kind = "trending" | "popular" | "latest";
 
 /** 화면마다 고정된 제목·설명. 로딩 중에도 자리 표시 없이 그대로 보여 준다 */
-const COPY: Record<Kind, { title: string; desc: string }> = {
+const COPY: Record<
+  Kind,
+  { title: string; desc: string; reversedDesc: string }
+> = {
   trending: {
     title: "급상승",
-    desc: `최근 ${POLICY.trendingDays}일 동안 반응(이용하기·추천·저장)이 많이 늘어난 순서예요.`,
+    desc: `최근 ${POLICY.trendingDays}일 동안 반응(이용하기·좋아요·저장)이 많이 늘어난 순서예요.`,
+    reversedDesc: `최근 ${POLICY.trendingDays}일 동안 반응(이용하기·좋아요·저장)이 많이 늘어나지 않은 순서예요.`,
   },
   popular: {
     title: "인기",
-    desc: "선택한 기간 동안 받은 반응(이용하기·추천·저장)이 많은 순서예요.",
+    desc: "선택한 기간 동안 받은 반응(이용하기·좋아요·저장)이 많은 순서예요.",
+    reversedDesc:
+      "선택한 기간 동안 받은 반응(이용하기·좋아요·저장)이 적은 순서예요.",
   },
-  latest: { title: "최신", desc: "최근에 등록된 순서예요." },
+  latest: {
+    title: "최신",
+    desc: "최근에 등록된 순서예요.",
+    reversedDesc: "과거에 등록된 순서예요.",
+  },
 };
+
+/** 제목 앞에 정렬 방향 화살표가 붙은 제목. 누르면 순서가 뒤집히고 화살표가 위·아래로 바뀐다 */
+function FlipTitle({
+  title,
+  reversed,
+  onToggle,
+}: {
+  title: string;
+  reversed: boolean;
+  onToggle?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="inline-flex items-center gap-2 border-0 bg-transparent p-0 text-inherit [font:inherit] [letter-spacing:inherit] hover:opacity-80 disabled:cursor-default disabled:hover:opacity-100"
+      aria-label={`${title} 정렬 방향 바꾸기`}
+      aria-pressed={reversed}
+      disabled={!onToggle}
+      onClick={onToggle}
+    >
+      <Icon
+        name="chevDown"
+        size={22}
+        stroke={2.4}
+        className={cx(
+          "transition-transform duration-300",
+          !reversed && "rotate-180",
+        )}
+      />
+      {title}
+    </button>
+  );
+}
 
 function PeriodControl({
   value,
@@ -43,7 +88,6 @@ function PeriodControl({
 }) {
   return (
     <div className="ml-auto flex items-center gap-2">
-      <span className="text-13 font-semibold text-muted">집계 기간</span>
       <SegmentedControl
         className="@max-[560px]/app:[&_button]:min-h-11"
         label="인기 기간"
@@ -70,7 +114,7 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
     <>
       <div className="page-wrap">
         <ListHead
-          title={COPY[kind].title}
+          title={<FlipTitle title={COPY[kind].title} reversed={false} />}
           desc={COPY[kind].desc}
           titleAction={
             kind === "popular" ? (
@@ -82,6 +126,7 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
           }
         />
         <ListToolbar st={st} count={0} showCount={false} sidebarCategories />
+        <TagFilterLoading />
         <div role="status" aria-label="서비스 목록을 불러오는 중">
           <ServiceListSkeleton view={st.view} />
         </div>
@@ -110,7 +155,10 @@ export function RankedListScreen({
     st.f,
     wt.isMobile && st.mobileOnly,
   );
-  const { title, desc } = COPY[kind];
+  // 정렬 방향: 기본은 내림차순(많은·최근 순), 제목을 누르면 반대로 뒤집는다
+  const [reversed, setReversed] = useState(false);
+  const { title, desc: baseDesc, reversedDesc } = COPY[kind];
+  const desc = reversed ? reversedDesc : baseDesc;
   let items,
     right: ReactNode = null,
     ranked = true;
@@ -137,10 +185,24 @@ export function RankedListScreen({
         Number(a.cats.some((c) => interests.includes(c))),
     );
   }
+  if (reversed) {
+    items.reverse();
+    ranked = false;
+  }
   return (
     <>
       <div className="page-wrap">
-        <ListHead title={title} desc={desc} titleAction={right ?? undefined} />
+        <ListHead
+          title={
+            <FlipTitle
+              title={title}
+              reversed={reversed}
+              onToggle={() => inListTransition(() => setReversed((v) => !v))}
+            />
+          }
+          desc={desc}
+          titleAction={right ?? undefined}
+        />
         <ListToolbar st={st} count={items.length} sidebarCategories />
         <TagFilter
           cats={st.f.cats as CategoryId[]}

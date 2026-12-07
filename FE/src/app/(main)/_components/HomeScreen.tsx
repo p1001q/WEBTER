@@ -5,6 +5,7 @@ import type { Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { NoServices } from "@/components/service/NoServices";
+import type { IconName } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ServiceList } from "@/components/service/ServiceList";
 import { HomeCollections } from "./HomeCollections";
@@ -16,6 +17,8 @@ import { useWt } from "@/providers/context";
 
 interface Section {
   title: string;
+  icon: IconName;
+  iconClass: string;
   sub: string;
   to: RouteName;
   items: Service[];
@@ -44,6 +47,8 @@ export function HomeScreen() {
   const sections: Record<(typeof DISPLAY.homeSections)[number], Section> = {
     trending: {
       title: "지금 뜨는 서비스",
+      icon: "chevronsUp",
+      iconClass: "text-[#e5283a]",
       sub: `최근 ${POLICY.trendingDays}일 동안 반응이 빠르게 늘고 있어요`,
       to: "trending",
       items: prio(
@@ -53,6 +58,8 @@ export function HomeScreen() {
     },
     popular: {
       title: "이번 달 인기 서비스",
+      icon: "trophy",
+      iconClass: "text-[#e0a000]",
       sub: "이번 달 가장 많은 반응을 받았어요",
       to: "popular",
       items: prio(
@@ -62,6 +69,8 @@ export function HomeScreen() {
     },
     latest: {
       title: "새로 등록된 서비스",
+      icon: "spark",
+      iconClass: "text-[#2fa3e6]",
       sub: "방금 올라온 서비스",
       to: "latest",
       items: [...live]
@@ -72,11 +81,11 @@ export function HomeScreen() {
   return (
     <>
       <div className="page-wrap">
-        <section className="pt-8 pb-0 text-left">
-          <h1 className="m-0 text-[32px] leading-[1.2] font-extrabold tracking-[-0.035em] text-balance @max-[560px]/app:text-[25px]">
-            오늘은 어떤 웹을 만나볼까요?
+        <section className="pt-10 pb-0 text-left">
+          <h1 className="m-0 text-[36px] leading-[1.2] font-extrabold text-navy tracking-[-0.035em] text-balance @max-[560px]/app:text-[27px]">
+            오늘은 어떤 <span className="text-gold">웹</span>을 만나볼까요?
           </h1>
-          <p className="mt-2 text-16 text-pretty text-muted @max-[560px]/app:text-15">
+          <p className="mt-2.5 text-[18px] text-pretty text-muted @max-[560px]/app:text-16">
             찾던 웹도, 몰랐던 웹도 이곳에서! 설치 없이 버튼 하나로 만나봐요
           </p>
         </section>
@@ -101,9 +110,11 @@ export function HomeScreen() {
             const sec = sections[k];
             return (
               <Fragment key={k}>
-                <section className="mt-8">
+                <section className="mt-12">
                   <SectionHead
                     title={sec.title}
+                    icon={sec.icon}
+                    iconClass={sec.iconClass}
                     sub={sec.sub}
                     onMore={() => wt.go(sec.to)}
                   />

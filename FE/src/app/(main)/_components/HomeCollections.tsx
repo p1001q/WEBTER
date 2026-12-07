@@ -12,12 +12,14 @@ const HOME_COUNT = 3;
 function Row({ sort, title }: { sort: CollectionSort; title: string }) {
   const wt = useWt();
   const state = useLoad(() => collectionApi.list(sort, "", 0), sort);
-  // 받지 못했거나 아직 없으면 홈에서는 조용히 건너뛴다(모음터 탭에서 다시 시도할 수 있다)
+  // 받지 못했거나 아직 없으면 홈에서는 조용히 건너뛴다(모음터에서 다시 시도할 수 있다)
   if (state.status !== "ready" || state.data.items.length === 0) return null;
   return (
-    <section className="mt-8" data-component={`home-collections-${sort}`}>
+    <section className="mt-12" data-component={`home-collections-${sort}`}>
       <SectionHead
         title={title}
+        icon={sort === "POPULAR" ? "layers" : "folder"}
+        iconClass={sort === "POPULAR" ? "text-[#e0a000]" : "text-[#2fa3e6]"}
         sub="서비스를 묶어 소개해요"
         onMore={() => wt.go("collections")}
       />
@@ -36,8 +38,8 @@ function Row({ sort, title }: { sort: CollectionSort; title: string }) {
 export function HomeCollections() {
   return (
     <>
-      <Row sort="POPULAR" title="인기 모음터" />
-      <Row sort="LATEST" title="새로 올라온 모음터" />
+      <Row sort="POPULAR" title="인기 컬렉션" />
+      <Row sort="LATEST" title="새로 올라온 컬렉션" />
     </>
   );
 }

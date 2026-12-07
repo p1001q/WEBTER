@@ -86,7 +86,7 @@ export function HomeHero() {
     /** 두 칸을 움직일 때 그 사이를 지나가는 가운데 묶음(급상승) */
     mid: Kind | null;
   } | null>(null);
-  /** 카드 위 선택 줄의 랜덤 버튼이 가운데 묶음의 룰렛을 돌린다 */
+  /** 카드 아래 선택 줄의 랜덤 버튼이 가운데 묶음의 룰렛을 돌린다 */
   const spinRef = useRef<(() => void) | null>(null);
   const [spinning, setSpinning] = useState(false);
   const interests = wt.me?.interests ?? [];
@@ -128,11 +128,11 @@ export function HomeHero() {
   return (
     <section
       // 3D 로 돌아 나오는 옆 카드가 화면 폭을 넘어도 페이지 전체가 좌우로 밀리지 않게 이 영역 안에서 자른다
-      className="mt-6 overflow-x-clip"
+      className="mt-2 overflow-x-clip"
       aria-label="서비스 카드 탐색"
       data-component="home-hero"
     >
-      <div className="mb-4 flex items-center justify-center gap-3">
+      <div className="mt-3 mb-1 flex items-center justify-center gap-3">
         <SegmentedControl
           label="카드 종류"
           value={kind}
@@ -207,7 +207,7 @@ export function HomeHero() {
           />
         </div>
       </div>
-      <div className="mt-4 flex flex-col items-center gap-3">
+      <div className="mt-4 flex justify-center">
         <InterestLine />
       </div>
     </section>
@@ -311,6 +311,17 @@ function HeroDeck({
       if (spinRef) setRef(spinRef, null);
     };
   });
+  // 5초마다 오른쪽으로 한 칸씩 저절로 돈다. 마우스를 올렸거나 잡고 있거나 도는 중이거나 탭이 가려졌으면 건너뛴다
+  const hovering = useRef(false);
+  useEffect(() => {
+    if (!spinRef || n < 2 || reducedMotion()) return;
+    const t = window.setInterval(() => {
+      if (document.hidden || hovering.current) return;
+      if (drag.current || frame.current) return;
+      animateTo(Math.round(posRef.current) + 1, 520);
+    }, 5000);
+    return () => window.clearInterval(t);
+  }, [spinRef, n, animateTo]);
   useEffect(() => {
     onSpinning?.(spinning);
   }, [spinning, onSpinning]);
@@ -411,6 +422,10 @@ function HeroDeck({
       role="group"
       aria-roledescription="카드 목록"
       aria-label="서비스 카드. 좌우로 끌거나 가로로 스크롤하거나 뒤편 카드를 눌러 돌려요"
+      onPointerEnter={() => setRef(hovering, true)}
+      onPointerLeave={() => setRef(hovering, false)}
+      onFocus={() => setRef(hovering, true)}
+      onBlur={() => setRef(hovering, false)}
     >
       <div
         ref={stage}
@@ -503,6 +518,32 @@ function InterestLine() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  // 닫을 때는 위로 접히는 모션이 끝난 뒤에 화면에서 뺀다(프로필 메뉴와 같은 열고 닫기). 모션 줄이기에서는 바로 뺀다
+  const [leaving, setLeaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setLeaving(!open && !reducedMotion());
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setLeaving(false), 190);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
+  // 열렸는데 창이 화면 아래에 가려지면 보이는 곳까지 부드럽게 스크롤한다
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(
+      () =>
+        pop.current?.scrollIntoView({
+          block: "center",
+          behavior: reducedMotion() ? "auto" : "smooth",
+        }),
+      60,
+    );
+    return () => window.clearTimeout(t);
+  }, [open]);
   const interests = me?.interests ?? [];
   useEffect(() => {
     if (!open) return;
@@ -558,11 +599,16 @@ function InterestLine() {
           {interests.length > 0 ? "변경" : "고르기"}
         </button>
       </div>
-      {open && (
+      {(open || leaving) && (
         <div
+          ref={pop}
           role="dialog"
           aria-label="관심 카테고리 변경"
-          className="animate-pop absolute top-[calc(100%+10px)] left-1/2 z-40 w-[min(320px,86vw)] -translate-x-1/2 rounded-lg border border-border bg-card p-4 shadow-pop"
+          inert={leaving}
+          className={cx(
+            "absolute top-[calc(100%+10px)] left-1/2 z-40 w-[min(320px,86vw)] -translate-x-1/2 rounded-lg border border-border bg-card p-4 shadow-pop",
+            leaving ? "pointer-events-none animate-fold" : "animate-unfold",
+          )}
         >
           <span
             aria-hidden="true"

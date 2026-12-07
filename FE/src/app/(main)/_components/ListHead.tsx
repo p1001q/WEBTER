@@ -23,7 +23,7 @@ export function ListHead({
   const result = variant === "result";
   const heading = (
     <h1
-      className={`m-0 flex items-center gap-2.5 font-extrabold tracking-[-0.025em] ${result ? "text-[24px]" : "text-28 @max-[560px]/app:text-[23px]"}`}
+      className={`m-0 flex items-center gap-2.5 font-extrabold tracking-[-0.025em] text-navy ${result ? "text-[24px]" : "text-28 @max-[560px]/app:text-[23px]"}`}
     >
       {title}
     </h1>
@@ -35,16 +35,16 @@ export function ListHead({
       {result ? (
         heading
       ) : (
-        <div className={titleAction ? "w-full" : undefined}>
-          <div className="flex flex-wrap items-center gap-3">
-            {heading}
-            {titleAction}
-          </div>
+        <div
+          className={`flex min-h-11 flex-wrap items-baseline gap-x-3 gap-y-1 ${titleAction ? "w-full" : ""}`}
+        >
+          {heading}
           {desc && (
-            <p className="mt-1.5 text-15 text-muted @max-[560px]/app:text-14">
+            <p className="m-0 text-15 text-muted @max-[560px]/app:text-14">
               {desc}
             </p>
           )}
+          {titleAction}
         </div>
       )}
       {action}
