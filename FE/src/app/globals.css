@@ -23,6 +23,15 @@
   --color-butter: #f2db94;
   --color-butter-50: #fbf3d9;
   --color-butter-ink: #8a6a12;
+  /* 로고의 노랑: 활성 표시·아이콘 포인트 */
+  --color-gold: #e9ab2d;
+  --color-gold-deep: #b97d0b;
+  --color-gold-50: #fdf2d8;
+  /* 좋아요(빨강)·아쉬워요(파랑) */
+  --color-like: #f0283c;
+  --color-like-50: #fde6e9;
+  --color-sorry: #1f6fe5;
+  --color-sorry-50: #e4eeff;
   --color-wine: #823f43;
   --color-wine-700: #6e3437;
   --color-wine-100: #ebd3d2;
@@ -37,7 +46,7 @@
   --color-text-3: #6b6b6b;
   --color-placeholder: #77736b;
   --color-scrim: rgb(36 36 36 / 0.36);
-  --color-launch-bg: #242424;
+  --color-launch-bg: #35445c;
   --color-focus: rgb(53 68 92 / 0.28);
 
   /* color — 평가 등급 배지 8종 */
@@ -79,7 +88,7 @@
 
   /* color — 반응 */
   --color-like: #8b363b;
-  --color-save: #2e4363;
+  --color-save: #a96f05;
 
   /* color — 카드 가격 글자 */
   --color-price-free: #3e6b4f;
@@ -510,20 +519,27 @@
   inherits: false;
   initial-value: 0deg;
 }
+/* 테두리(frame)는 밝게, 흰 글자가 올라가는 이용하기 버튼(btn)은 대비를 위해 한 단계 진하게 쓴다 */
 [data-rank="1"] {
-  --rank-color: #d4af37;
-  --rank-dark: #9c7414;
-  --rank-light: #fff3b8;
+  --rank-color: #f5cd4a;
+  --rank-dark: #dfa91d;
+  --rank-light: #fff8cf;
+  --rank-btn: #bb8a14;
+  --rank-btn-hover: #d4a21f;
 }
 [data-rank="2"] {
-  --rank-color: #a9b0b8;
-  --rank-dark: #737b85;
+  --rank-color: #cdd3da;
+  --rank-dark: #a3abb5;
   --rank-light: #ffffff;
+  --rank-btn: #8d959f;
+  --rank-btn-hover: #a3abb5;
 }
 [data-rank="3"] {
-  --rank-color: #b8793a;
-  --rank-dark: #8a5424;
-  --rank-light: #ffd9b0;
+  --rank-color: #e09a58;
+  --rank-dark: #c27d3a;
+  --rank-light: #ffe5c6;
+  --rank-btn: #b06a2e;
+  --rank-btn-hover: #c9803f;
 }
 .rank-frame::after,
 .rank-frame::before {
@@ -601,10 +617,10 @@
 .rank-launch {
   position: relative;
   overflow: hidden;
-  background: var(--rank-dark);
+  background: var(--rank-btn);
 }
 .rank-launch:hover {
-  background: var(--rank-color);
+  background: var(--rank-btn-hover);
 }
 .rank-launch::after {
   content: "";
@@ -663,8 +679,8 @@
   }
 }
 /*
- * 최신(위)·급상승(가운데)·인기(아래) 묶음이 세로로 이어져 있다고 보고, 종류를 바꾸면 현재 묶음이 밀려 나가고
- * 고른 묶음이 그 방향에서 가운데로 들어온다. 움직임은 위/아래 방향에 따라 대칭이고,
+ * 최신·급상승·인기 묶음이 가로로 이어져 있다고 보고, 종류를 바꾸면 현재 묶음이 옆으로 밀려 나가고
+ * 고른 묶음이 그 방향에서 가운데로 들어온다(뒤쪽 종류를 고르면 왼쪽으로 이동). 움직임은 좌우 방향에 따라 대칭이고,
  * 인접한 묶음은 한 칸(--hero-steps: 1), 최신↔인기는 두 칸(2) 거리를 움직인다.
  */
 .hero-in-up {
@@ -693,38 +709,38 @@
 }
 @keyframes wtHeroMidUp {
   from {
-    transform: translateY(105%);
+    transform: translateX(105%);
   }
   to {
-    transform: translateY(-105%);
+    transform: translateX(-105%);
   }
 }
 @keyframes wtHeroMidDown {
   from {
-    transform: translateY(-105%);
+    transform: translateX(-105%);
   }
   to {
-    transform: translateY(105%);
+    transform: translateX(105%);
   }
 }
 @keyframes wtHeroInUp {
   from {
-    transform: translateY(calc(var(--hero-steps, 1) * 105%));
+    transform: translateX(calc(var(--hero-steps, 1) * 105%));
   }
 }
 @keyframes wtHeroInDown {
   from {
-    transform: translateY(calc(var(--hero-steps, 1) * -105%));
+    transform: translateX(calc(var(--hero-steps, 1) * -105%));
   }
 }
 @keyframes wtHeroOutUp {
   to {
-    transform: translateY(calc(var(--hero-steps, 1) * -105%));
+    transform: translateX(calc(var(--hero-steps, 1) * -105%));
   }
 }
 @keyframes wtHeroOutDown {
   to {
-    transform: translateY(calc(var(--hero-steps, 1) * 105%));
+    transform: translateX(calc(var(--hero-steps, 1) * 105%));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -749,4 +765,79 @@
   to {
     opacity: 0;
   }
+}
+
+/* 검색 시트: 위 종이는 위에서 아래로 펼쳐지고, 푸터 종이는 아래에서 위로 올라와 맞붙는다 */
+@keyframes wtPaperIn {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wtPaperOut {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes wtFooterIn {
+  from {
+    transform: translateY(var(--footer-from, 100%));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wtFooterOut {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(var(--footer-from, 100%));
+  }
+}
+.search-paper-in {
+  animation: wtPaperIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.search-paper-out {
+  animation: wtPaperOut 0.3s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+.search-footer-in {
+  animation: wtFooterIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.search-footer-out {
+  animation: wtFooterOut 0.3s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-paper-in,
+  .search-paper-out,
+  .search-footer-in,
+  .search-footer-out {
+    animation: none;
+  }
+}
+.search-band-in {
+  animation: wtPaperIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.search-band-out {
+  animation: wtPaperOut 0.2s cubic-bezier(0.4, 0, 0.6, 1) 0.1s both;
+}
+.search-paper-in {
+  animation-delay: 0.08s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-band-in,
+  .search-band-out {
+    animation: none;
+  }
+}
+
+/* 마크다운 편집기 안내 문구의 줄바꿈을 그대로 보인다 */
+.milkdown .crepe-placeholder::before {
+  white-space: pre-wrap;
+  line-height: 1.7;
 }

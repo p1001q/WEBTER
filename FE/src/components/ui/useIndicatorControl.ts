@@ -29,6 +29,8 @@ interface Options<T> {
   cycle?: boolean;
   /** true 이면 드래그를 시작하지 않는다(가로 스크롤 중인 탭 등) */
   dragDisabled?: () => boolean;
+  /** 선택 표시자가 움직이는 방향. 기본 x(가로), 세로 목록은 y */
+  axis?: "x" | "y";
 }
 
 /*
@@ -36,8 +38,8 @@ interface Options<T> {
  */
 type DragState = {
   pointerId: number;
-  startX: number;
-  startLeft: number;
+  start: number;
+  startPos: number;
   moved: boolean;
 };
 const setRef = <V>(ref: { current: V }, value: V) => {
@@ -51,8 +53,8 @@ function beginDrag(r: HTMLElement, p: HTMLElement, pointerId: number) {
   p.style.transition = "none";
   r.dataset.dragging = "";
 }
-function moveIndicator(p: HTMLElement, x: number) {
-  p.style.transform = `translateX(${x}px)`;
+function moveIndicator(p: HTMLElement, x: number, y: boolean) {
+  p.style.transform = y ? `translateY(${x}px)` : `translateX(${x}px)`;
 }
 function endDrag(r: HTMLElement, p: HTMLElement, pointerId: number) {
   delete r.dataset.dragging;
@@ -60,12 +62,14 @@ function endDrag(r: HTMLElement, p: HTMLElement, pointerId: number) {
   p.style.transition = "";
 }
 /** 놓은 위치(표시자 중심)에서 가장 가까운 칸의 번호 */
-function nearestIndex(list: HTMLElement[], p: HTMLElement): number {
-  const m = /translateX\((-?[\d.]+)px\)/.exec(p.style.transform);
-  const mid = (m ? Number(m[1]) : p.offsetLeft) + p.offsetWidth / 2;
+function nearestIndex(list: HTMLElement[], p: HTMLElement, y: boolean): number {
+  const m = /translate[XY]\((-?[\d.]+)px\)/.exec(p.style.transform);
+  const pos = (el: HTMLElement) => (y ? el.offsetTop : el.offsetLeft);
+  const size = (el: HTMLElement) => (y ? el.offsetHeight : el.offsetWidth);
+  const mid = (m ? Number(m[1]) : pos(p)) + size(p) / 2;
   return list.reduce(
     (best, el, i) => {
-      const gap = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
+      const gap = Math.abs(pos(el) + size(el) / 2 - mid);
       return gap < best.gap ? { gap, i } : best;
     },
     { gap: Infinity, i: 0 },
@@ -77,7 +81,9 @@ function playWrap(
   r: HTMLElement,
   p: HTMLElement,
   place: (animate: boolean) => void,
+  y: boolean,
 ) {
+  const T = y ? "translateY" : "translateX";
   const oldTransform = p.style.transform;
   const ghost = p.cloneNode(true) as HTMLElement;
   ghost.style.transition = "none";
@@ -88,7 +94,7 @@ function playWrap(
     .animate(
       [
         { transform: oldTransform },
-        { transform: `translateX(${r.clientWidth}px)` },
+        { transform: `${T}(${y ? r.clientHeight : r.clientWidth}px)` },
       ],
       { duration: MOVE_MS, easing: "ease-in", fill: "forwards" },
     )
@@ -97,7 +103,10 @@ function playWrap(
   place(false);
   const target = p.style.transform;
   p.animate(
-    [{ transform: `translateX(${-p.offsetWidth}px)` }, { transform: target }],
+    [
+      { transform: `${T}(${-(y ? p.offsetHeight : p.offsetWidth)}px)` },
+      { transform: target },
+    ],
     { duration: MOVE_MS, easing: "ease-out" },
   );
 }
@@ -144,7 +153,9 @@ export function useIndicatorControl<T>({
   place,
   cycle,
   dragDisabled,
+  axis = "x",
 }: Options<T>) {
+  const vertical = axis === "y";
   const lastClicked = useRef<T | null>(null);
   const wrapping = useRef(false);
   const drag = useRef<DragState | null>(null);
@@ -169,9 +180,9 @@ export function useIndicatorControl<T>({
         place(animate);
         return;
       }
-      playWrap(r, p, place);
+      playWrap(r, p, place, vertical);
     },
-    [root, indicator, place],
+    [root, indicator, place, vertical],
   );
 
   const onItemClick = useCallback(
@@ -194,18 +205,20 @@ export function useIndicatorControl<T>({
     (e: PointerEvent<HTMLElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (dragDisabled?.()) return;
+      // 세로 목록은 터치 스크롤과 겹치므로 마우스·펜으로만 끌 수 있다
+      if (vertical && e.pointerType === "touch") return;
       const hit = (e.target as HTMLElement).closest(itemSelector);
       const selected =
         root.current?.querySelector<HTMLElement>(selectedSelector);
       if (!hit || !selected || hit !== selected) return;
       drag.current = {
         pointerId: e.pointerId,
-        startX: e.clientX,
-        startLeft: selected.offsetLeft,
+        start: vertical ? e.clientY : e.clientX,
+        startPos: vertical ? selected.offsetTop : selected.offsetLeft,
         moved: false,
       };
     },
-    [dragDisabled, itemSelector, root, selectedSelector],
+    [dragDisabled, itemSelector, root, selectedSelector, vertical],
   );
 
   const onPointerMove = useCallback(
@@ -214,7 +227,7 @@ export function useIndicatorControl<T>({
       const r = root.current;
       const p = indicator.current;
       if (!d || e.pointerId !== d.pointerId || !r || !p) return;
-      const dx = e.clientX - d.startX;
+      const dx = (vertical ? e.clientY : e.clientX) - d.start;
       if (!d.moved) {
         if (Math.abs(dx) < DRAG_START_PX) return;
         markMoved(d);
@@ -222,13 +235,15 @@ export function useIndicatorControl<T>({
       }
       const list = items();
       if (!list.length) return;
-      const min = list[0].offsetLeft;
       const last = list[list.length - 1];
-      const max = last.offsetLeft + last.offsetWidth - p.offsetWidth;
-      const x = Math.min(Math.max(d.startLeft + dx, min), max);
-      moveIndicator(p, x);
+      const min = vertical ? list[0].offsetTop : list[0].offsetLeft;
+      const max = vertical
+        ? last.offsetTop + last.offsetHeight - p.offsetHeight
+        : last.offsetLeft + last.offsetWidth - p.offsetWidth;
+      const x = Math.min(Math.max(d.startPos + dx, min), max);
+      moveIndicator(p, x, vertical);
     },
-    [indicator, items, root],
+    [indicator, items, root, vertical],
   );
 
   const finishDrag = useCallback(
@@ -248,11 +263,11 @@ export function useIndicatorControl<T>({
         place(true);
         return;
       }
-      const next = values[nearestIndex(items(), p)];
+      const next = values[nearestIndex(items(), p, vertical)];
       if (next !== value) onChange(next);
       else place(true);
     },
-    [indicator, items, onChange, place, root, value, values],
+    [indicator, items, onChange, place, root, value, values, vertical],
   );
 
   const rootProps = {
@@ -267,7 +282,7 @@ export function useIndicatorControl<T>({
       e.preventDefault();
     },
     // 가로 드래그는 컨트롤이, 세로 스크롤은 페이지가 맡는다
-    style: { touchAction: "pan-y" } as CSSProperties,
+    style: { touchAction: vertical ? "auto" : "pan-y" } as CSSProperties,
   };
 
   return { settle, onItemClick, rootProps };

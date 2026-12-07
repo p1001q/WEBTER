@@ -30,7 +30,11 @@ export function Switch({ on, onChange, label, disabled, desc }: SwitchProps) {
       </span>
       <span>
         <span className="font-semibold">{label}</span>
-        {desc && <span className="block text-[12.5px] text-muted">{desc}</span>}
+        {desc && (
+          <span className="block text-[12.5px] whitespace-pre-line text-muted">
+            {desc}
+          </span>
+        )}
       </span>
     </button>
   );

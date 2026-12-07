@@ -9,10 +9,15 @@ export function useScrollLock(active = true) {
   useEffect(() => {
     if (!active) return;
     locks++;
+    // 스크롤바가 사라지면서 화면 폭이 달라져 뒤 화면이 밀리지 않게 스크롤바 자리는 남긴다
+    document.documentElement.style.scrollbarGutter = "stable";
     document.documentElement.style.overflow = "hidden";
     return () => {
       locks--;
-      if (locks === 0) document.documentElement.style.overflow = "";
+      if (locks === 0) {
+        document.documentElement.style.overflow = "";
+        document.documentElement.style.scrollbarGutter = "";
+      }
     };
   }, [active]);
 }

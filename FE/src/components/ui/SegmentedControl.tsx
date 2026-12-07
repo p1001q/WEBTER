@@ -128,7 +128,7 @@ export function SegmentedControl<T extends string>({
     <div
       ref={wrap}
       className={cx(
-        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink [&:not([data-ready])_[aria-pressed=true]]:text-white",
+        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-navy [&:not([data-ready])_[aria-pressed=true]]:text-white",
         flip && "cursor-pointer",
         className,
       )}
@@ -148,7 +148,7 @@ export function SegmentedControl<T extends string>({
       <span
         ref={pill}
         aria-hidden="true"
-        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-ink transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
+        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-navy transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
         style={{ width: 0 }}
       />
       {options.map(([v, text, icon]) => (

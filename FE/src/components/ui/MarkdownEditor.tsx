@@ -30,12 +30,20 @@ export function MarkdownEditor({
   onChange,
   disabled = false,
   resetKey,
+  label = "개발 일지 내용",
+  max = MAX,
+  placeholder = "배운 점과 다음 계획을 적어 보세요. / 를 입력하면 제목·목록·표 등을 고를 수 있어요.",
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   /** 바뀌면 편집기를 새로 만들어 value 로 다시 채운다(임시저장 불러오기 등) */
   resetKey?: string | number;
+  /** 편집기 위의 이름(개발 일지·서비스 상세 설명 등이 같이 쓴다) */
+  label?: string;
+  /** 최대 글자 수 */
+  max?: number;
+  placeholder?: string;
 }) {
   const id = useId();
   const [mode, setMode] = useState<Mode>("preview");
@@ -45,12 +53,12 @@ export function MarkdownEditor({
     setMounts((n) => n + 1);
     setMode(next);
   };
-  const over = value.length > MAX;
+  const over = value.length > max;
   return (
     <div className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className={labelClass} id={id}>
-          개발 일지 내용
+          {label}
         </span>
         <SegmentedControl
           label="편집 방식"
@@ -70,7 +78,7 @@ export function MarkdownEditor({
             onChange={onChange}
             readOnly={disabled}
             labelledBy={id}
-            placeholder="배운 점과 다음 계획을 적어 보세요. / 를 입력하면 제목·목록·표 등을 고를 수 있어요."
+            placeholder={placeholder}
           />
         ) : (
           <textarea
@@ -80,7 +88,7 @@ export function MarkdownEditor({
             disabled={disabled}
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
-            placeholder={"## 배운 점\n\n- 마크다운으로 직접 적어도 돼요"}
+            placeholder={placeholder}
           />
         )}
       </div>
@@ -91,12 +99,12 @@ export function MarkdownEditor({
             : "마크다운 원문이에요. 미리보기로 바꾸면 서식이 적용된 모습을 볼 수 있어요"}
         </span>
         <span className={over ? "font-semibold text-wine" : undefined}>
-          {value.length.toLocaleString()} / {MAX.toLocaleString()}
+          {value.length.toLocaleString()} / {max.toLocaleString()}
         </span>
       </div>
       {over && (
         <p role="alert" className="mt-1 text-12 text-wine">
-          {MAX.toLocaleString()}자를 넘으면 저장할 수 없어요.
+          {max.toLocaleString()}자를 넘으면 저장할 수 없어요.
         </p>
       )}
     </div>
