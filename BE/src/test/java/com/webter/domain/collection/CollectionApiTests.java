@@ -374,7 +374,7 @@ class CollectionApiTests extends DomainFixtureTest {
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PUBLIC\"}").andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("COLLECTION_403_02"));
-		// 운영진가 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
+		// 운영진이 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
 		jdbc.update("UPDATE collections SET moderation_status = 'NORMAL' WHERE collection_id = ?", col);
 		flushAndClear();
 		publish(owner, col);

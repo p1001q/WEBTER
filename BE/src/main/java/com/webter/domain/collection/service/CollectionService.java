@@ -164,7 +164,14 @@ public class CollectionService {
 			            SELECT 1 FROM team_members tm WHERE tm.team_id = c.owner_team_id AND tm.user_id = sv.user_id)) AS saves,
 			       (c.owner_user_id = :viewer OR EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = c.owner_team_id
 			          AND m.user_id = :viewer AND m.role IN ('OWNER', 'ADMIN'))) AS manager,
-			       u.user_id AS u_id, u.username, u.nickname, u.visibility_status AS u_vis,
+			       EXISTS (SELECT 1 FROM collection_likes lk WHERE lk.collection_id = c.collection_id
+			          AND lk.user_id = :viewer) AS liked,
+			       EXISTS (SELECT 1 FROM collection_saves sk WHERE sk.collection_id = c.collection_id
+			          AND sk.user_id = :viewer) AS saved,
+			       (CAST(:viewer AS uuid) IS NOT NULL) AS signed_in,
+			       (c.owner_user_id = :viewer OR EXISTS (SELECT 1 FROM team_members tw WHERE tw.team_id = c.owner_team_id
+			          AND tw.user_id = :viewer)) AS owner_side,
+			       u.user_id AS u_id, u.username, u.nickname, u.visibility_status AS u_vis, u.avatar_url AS u_avatar,
 			       t.team_id, t.public_id, t.name AS t_name, t.avatar_url, t.visibility_status AS t_vis
 			FROM collections c LEFT JOIN users u ON u.user_id = c.owner_user_id
 			LEFT JOIN teams t ON t.team_id = c.owner_team_id
@@ -180,10 +187,15 @@ public class CollectionService {
 
 	private static Summary summary(ResultSet rs, int i) throws SQLException {
 		boolean manager = rs.getBoolean("manager");
+		boolean signedIn = rs.getBoolean("signed_in");
+		boolean open = "PUBLIC".equals(rs.getString("visibility")) && "NORMAL".equals(rs.getString("moderation_status"));
+		boolean userPublic = "PUBLIC".equals(rs.getString("u_vis"));
 		return new Summary(String.valueOf(rs.getLong("collection_id")), rs.getString("title"), rs.getString("summary"),
 				rs.getString("cover_image_url"), rs.getString("visibility"), rs.getString("moderation_status"),
 				owner(rs), team(rs), rs.getLong("visible_count"), manager ? rs.getLong("total_count") : null,
-				rs.getLong("likes"), rs.getLong("saves"), instant(rs, 7), instant(rs, 8));
+				rs.getLong("likes"), rs.getLong("saves"), instant(rs, 7), instant(rs, 8),
+				userPublic ? rs.getString("u_avatar") : null, rs.getBoolean("liked"), rs.getBoolean("saved"),
+				signedIn && open && !rs.getBoolean("owner_side"), signedIn && open && !manager);
 	}
 
 	private static ServiceResponse.Owner owner(ResultSet rs) throws SQLException {
@@ -227,9 +239,16 @@ public class CollectionService {
 
 	/** 탐색·검색: 공개이고 운영진 제재가 없는 컬렉션. q는 제목·소개·소유자 이름과 공개 아이디를 본다. */
 	@Transactional(readOnly = true)
-	public PageResult<Summary> explore(String sort, String query, int page, int size, UUID viewer) {
+	public PageResult<Summary> explore(String sort, String query, String owner, int page, int size, UUID viewer) {
 		boolean popular = "POPULAR".equalsIgnoreCase(sort);
-		if (sort != null && !sort.isBlank() && !popular && !"LATEST".equalsIgnoreCase(sort)) {
+		boolean oldest = "OLDEST".equalsIgnoreCase(sort);
+		if (sort != null && !sort.isBlank() && !popular && !oldest && !"LATEST".equalsIgnoreCase(sort)) {
+			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+		}
+		// owner: USER(개인이 만든 컬렉션)·TEAM(팀이 만든 컬렉션). 비우면 모두
+		boolean userOnly = "USER".equalsIgnoreCase(owner);
+		boolean teamOnly = "TEAM".equalsIgnoreCase(owner);
+		if (owner != null && !owner.isBlank() && !userOnly && !teamOnly) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
 		String q = query == null ? "" : query.strip();
@@ -240,7 +259,7 @@ public class CollectionService {
 			q = q.substring(1).strip();
 		}
 		Map<String, Object> params = new HashMap<>();
-		String where = PUBLIC_ONLY;
+		String where = PUBLIC_ONLY + (userOnly ? " AND c.owner_team_id IS NULL" : teamOnly ? " AND c.owner_team_id IS NOT NULL" : "");
 		if (!q.isEmpty()) {
 			where += """
 					 AND (position(lower(:q) in lower(c.title)) > 0 OR position(lower(:q) in lower(c.summary)) > 0
@@ -252,9 +271,9 @@ public class CollectionService {
 		String order = popular
 				? "(c.service_click_count + 3 * (SELECT count(*) FROM collection_likes l WHERE l.collection_id = c.collection_id)"
 						+ " + 5 * " + OFFICIAL_SAVES + ") DESC, c.created_at DESC, c.collection_id DESC"
-				: "c.created_at DESC, c.collection_id DESC";
+				: oldest ? "c.created_at ASC, c.collection_id ASC" : "c.created_at DESC, c.collection_id DESC";
 		if (q.isEmpty() && listCache.enabled()) {
-			return cachedPage("collections:explore:" + (popular ? "pop" : "new") + ":" + page + ":" + size, where, order, params,
+			return cachedPage("collections:explore:" + (popular ? "pop" : oldest ? "old" : "new") + ":" + (userOnly ? "u" : teamOnly ? "t" : "a") + ":" + page + ":" + size, where, order, params,
 					viewer, page, size);
 		}
 		return page(where, order, params, viewer, page, size);
@@ -318,11 +337,22 @@ public class CollectionService {
 
 	/** 한 회원의 공개 개인 컬렉션과 그 회원이 소유자·관리자인 팀의 공개 컬렉션. */
 	@Transactional(readOnly = true)
-	public PageResult<Summary> ofUser(UUID userId, int page, int size, UUID viewer) {
-		return page(PUBLIC_ONLY + """
-				 AND (c.owner_user_id = :user OR c.owner_team_id IN
-				   (SELECT m.team_id FROM team_members m WHERE m.user_id = :user AND m.role IN ('OWNER', 'ADMIN')))""",
-				"c.created_at DESC, c.collection_id DESC", Map.of("user", userId), viewer, page, size);
+	public PageResult<Summary> ofUser(UUID userId, String relation, int page, int size, UUID viewer) {
+		boolean included = "included".equalsIgnoreCase(relation);
+		if (relation != null && !relation.isBlank() && !included && !"made".equalsIgnoreCase(relation)) {
+			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+		}
+		String made = """
+				(c.owner_user_id = :user OR c.owner_team_id IN
+				   (SELECT m.team_id FROM team_members m WHERE m.user_id = :user AND m.role IN ('OWNER', 'ADMIN')))""";
+		// included: 그 회원의 공개 서비스가 담겼지만 그 회원(또는 회원이 관리하는 팀)이 만들지 않은 공개 컬렉션
+		String where = included
+				? PUBLIC_ONLY + " AND NOT " + made + """
+						 AND c.collection_id IN (SELECT i.collection_id FROM collection_items i
+						   JOIN services s ON s.service_id = i.service_id
+						  WHERE s.owner_id = :user AND s.visibility_status = 'PUBLIC')"""
+				: PUBLIC_ONLY + " AND " + made;
+		return page(where, "c.created_at DESC, c.collection_id DESC", Map.of("user", userId), viewer, page, size);
 	}
 
 	/** 한 팀의 컬렉션. 소유자·관리자가 보면 비공개·제재 컬렉션도 포함한다. */
@@ -515,7 +545,7 @@ public class CollectionService {
 		return detail(id, userId, false);
 	}
 
-	/** 공개 설정만 바꾼다. 운영진가 숨긴 컬렉션은 작성자가 공개로 되돌릴 수 없고, 처음 공개하려면 서비스가 1개 이상 있어야 한다. */
+	/** 공개 설정만 바꾼다. 운영진이 숨긴 컬렉션은 작성자가 공개로 되돌릴 수 없고, 처음 공개하려면 서비스가 1개 이상 있어야 한다. */
 	@Transactional
 	public Detail setVisibility(long id, UUID userId, CollectionRequests.Visibility visibility) {
 		Row c = manageable(id, userId);
