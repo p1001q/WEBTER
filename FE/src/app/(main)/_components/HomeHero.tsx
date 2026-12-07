@@ -127,7 +127,8 @@ export function HomeHero() {
   if (decks.current.length === 0) return null;
   return (
     <section
-      className="mt-6"
+      // 3D 로 돌아 나오는 옆 카드가 화면 폭을 넘어도 페이지 전체가 좌우로 밀리지 않게 이 영역 안에서 자른다
+      className="mt-6 overflow-x-clip"
       aria-label="서비스 카드 탐색"
       data-component="home-hero"
     >
