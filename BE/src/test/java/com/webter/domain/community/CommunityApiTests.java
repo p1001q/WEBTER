@@ -156,19 +156,10 @@ class CommunityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void dailyLimitCountsAllPublicPostsAndDeletionDoesNotRestoreIt() throws Exception {
-		long first = newPost(author, "USER", "1");
-		newPost(author, "DEVELOPER", "2");
-		newPost(author, "SUGGESTION", "3");
-		newPost(author, "USER", "4");
-		newPost(author, "USER", "5");
-		mvc.perform(post("/api/community/posts").with(as(author)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-			.content(body("USER", "6"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COMMUNITY_409_02"));
-		send(delete("/api/community/posts/" + first), author).andExpect(status().isOk());
-		mvc.perform(post("/api/community/posts").with(as(author)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-			.content(body("USER", "6 again"))).andExpect(status().isConflict());
-		// 다른 회원의 한도에는 영향이 없다
-		newPost(fan, "USER", "fan");
+	void manyPostsInOneDayAreAllowed() throws Exception {
+		for (int i = 1; i <= 7; i++) {
+			newPost(author, i % 2 == 0 ? "USER" : "DEVELOPER", "글" + i);
+		}
 	}
 
 	@Test

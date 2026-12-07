@@ -90,16 +90,6 @@ class CommunityConcurrencyTests extends IntegrationTest {
 	}
 
 	@Test
-	void concurrentPostsNeverExceedDailyLimit() throws Exception {
-		UUID me = user("cc_poster");
-		List<Object> results = parallel(12, () -> posts.create(me, new CreatePost(Board.USER, "동시 글", "본문", List.of(), true, null)));
-		long ok = results.stream().filter(r -> !(r instanceof String)).count();
-		assertThat(ok).isEqualTo(CommunityPostService.DAILY_LIMIT);
-		assertThat(results.stream().filter(r -> "COMMUNITY_409_02".equals(r)).count()).isEqualTo(12 - ok);
-		assertThat(jdbc.queryForObject("select count(*) from community_posts where author_id = ?", Long.class, me)).isEqualTo(5L);
-	}
-
-	@Test
 	void concurrentAttachmentsRespectPerMemberLimitAndDuplicates() throws Exception {
 		UUID author = user("cc_author");
 		UUID attacher = user("cc_attacher");
