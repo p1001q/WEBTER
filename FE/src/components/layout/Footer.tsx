@@ -22,7 +22,10 @@ export function Footer() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-4">
-            <RouteLink to="notices" className={link}>
+            <RouteLink
+              to="notices"
+              className="font-semibold text-[#c2332f] hover:underline"
+            >
               공지사항
             </RouteLink>
             <RouteLink to="terms" className={link}>

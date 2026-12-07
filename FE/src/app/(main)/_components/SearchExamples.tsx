@@ -1,34 +1,40 @@
 "use client";
 
 import { SEARCH_EXAMPLES } from "@/domain/options";
-import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
-/** 검색 예시 문구. 누르면 그 문구로 검색한다 */
+/** 추천 검색어 한 줄. 누르면 그 문구로 검색한다. 입력칸의 포커스가 먼저 빠지지 않게 마우스 누름 기본 동작을 막는다 */
 export function SearchExamples({
-  align = "center",
+  onPick,
 }: {
-  align?: "center" | "start";
+  /** 검색을 실행하기 전에 알린다(최근 검색어 저장) */
+  onPick?: (keyword: string) => void;
 }) {
   const wt = useWt();
   return (
-    <div
-      className={cx(
-        "mt-4 flex flex-wrap gap-2 @max-[560px]/app:flex-nowrap @max-[560px]/app:justify-start @max-[560px]/app:overflow-x-auto @max-[560px]/app:[scrollbar-width:none]",
-        align === "center" ? "justify-center" : "justify-start",
-      )}
-      aria-label="검색 예시"
-    >
-      {SEARCH_EXAMPLES.map((ex) => (
-        <button
-          key={ex}
-          type="button"
-          className="rounded-pill border border-border bg-card px-3 py-[5px] text-[13.5px] whitespace-nowrap text-text-3 hover:border-border-strong hover:text-ink"
-          onClick={() => wt.go("search", { q: ex })}
-        >
-          {ex}
-        </button>
-      ))}
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="shrink-0 text-13 font-semibold text-muted">
+        추천 검색어
+      </span>
+      <div
+        className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="추천 검색어"
+      >
+        {SEARCH_EXAMPLES.map((ex) => (
+          <button
+            key={ex}
+            type="button"
+            className="shrink-0 rounded-pill border border-border bg-card px-3 py-[5px] text-[13.5px] whitespace-nowrap text-text-3 hover:border-gold hover:text-ink"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onPick?.(ex);
+              wt.go("search", { q: ex });
+            }}
+          >
+            {ex}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

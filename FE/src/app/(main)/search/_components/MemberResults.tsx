@@ -8,11 +8,11 @@ import {
 } from "@/api/real/memberSearchApi";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Nubi } from "@/components/ui/Nubi";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { memberKeywordSearch } from "@/domain/memberSearch";
 import { useWt } from "@/providers/context";
+import { useReportEmpty, useSearchingInfo } from "./searchEmpty";
 
 export function MemberResults({ q }: { q: string }) {
   const [page, setPage] = useState(0);
@@ -68,6 +68,20 @@ export function MemberPage({
         total: mock.length,
       };
 
+  const empty = !!data && !data.total && page === 0;
+  const searching = useSearchingInfo(!data && !failed);
+  useReportEmpty(
+    failed
+      ? null
+      : !data
+        ? searching
+        : empty
+          ? {
+              title: "어라...?",
+              desc: "검색된 회원이 없네요.\n아이디나 닉네임으로 다시 검색해 보세요. @는 생략해도 돼요.",
+            }
+          : null,
+  );
   if (failed)
     return (
       <div className="py-10 text-center" role="alert">
@@ -78,29 +92,7 @@ export function MemberPage({
         </Button>
       </div>
     );
-  if (!data)
-    return (
-      <div className="max-w-[760px] py-6" aria-busy="true" role="status">
-        <p className="mb-5 text-14 text-muted">회원을 검색하고 있어요…</p>
-        <div className="flex flex-col gap-6" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex animate-pulse items-center gap-4">
-              <span className="size-12 shrink-0 rounded-full bg-light" />
-              <span className="h-10 w-48 rounded-md bg-light" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  if (!data.total && page === 0)
-    return (
-      <EmptyState
-        nubi
-        title="검색된 회원이 없어요"
-        desc="아이디나 닉네임으로 다시 검색해 보세요. @는 생략해도 돼요."
-        icon="user"
-      />
-    );
+  if (!data || empty) return null;
   return (
     <div className="max-w-[760px] pt-5" aria-label="회원 검색 결과">
       <p className="mb-3 text-13 text-muted" role="status">

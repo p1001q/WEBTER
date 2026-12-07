@@ -13,7 +13,7 @@ export function FooterContact({ email }: { email: string }) {
   const admin = wt.sessionReady && wt.me?.role === "ADMIN";
   return (
     <div>
-      문의{" "}
+      비즈니스 문의{" "}
       <span
         className="font-mono"
         onDoubleClick={admin ? () => router.push("/admin") : undefined}

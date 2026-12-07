@@ -1,23 +1,46 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/ui/Icon";
+
 export function SectionHead({
   title,
   sub,
+  icon,
+  iconClass,
   onMore,
 }: {
   title: string;
+  icon?: IconName;
+  /** 아이콘 색 클래스 */
+  iconClass?: string;
   sub?: string;
   onMore?: () => void;
 }) {
   return (
-    <div className="mb-5 flex items-baseline gap-3 px-1.5">
-      <h2 className="m-0 text-22 font-extrabold tracking-[-0.02em] @max-[560px]/app:text-[19px]">
+    <div className="mb-5 flex items-center gap-3 px-1.5">
+      <h2 className="m-0 inline-flex items-center gap-2.5 text-22 font-extrabold text-navy tracking-[-0.02em] @max-[560px]/app:text-[19px]">
+        {icon && (
+          <Icon
+            name={icon}
+            size={28}
+            stroke={2.2}
+            className={iconClass ?? "text-gold-deep"}
+          />
+        )}
         {title}
       </h2>
       {sub && (
-        <span className="text-14 text-muted @max-[560px]/app:hidden">
-          {sub}
-        </span>
+        <>
+          <span
+            aria-hidden="true"
+            className="-mx-1 text-14 text-border-strong @max-[560px]/app:hidden"
+          >
+            -
+          </span>
+          <span className="text-14 text-muted @max-[560px]/app:hidden">
+            {sub}
+          </span>
+        </>
       )}
       {onMore && (
         <button

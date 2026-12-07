@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { cx } from "@/lib/cx";
 import { usePressHold } from "@/lib/usePressHold";
+import { useStartRegistration } from "@/lib/useStartRegistration";
 import { useWt } from "@/providers/context";
 import { NotificationMenu } from "@/components/notification/NotificationMenu";
 import { Wordmark } from "./Wordmark";
@@ -52,11 +53,7 @@ export function Header() {
   }, [leaving]);
   const press = usePressHold(340);
   const me = wt.me;
-  const register = () =>
-    wt.requireLogin(
-      () => wt.go("register"),
-      "서비스를 등록하려면 로그인이 필요해요.",
-    );
+  const register = useStartRegistration();
   const item = (
     icon: IconName,
     label: string,
@@ -79,7 +76,7 @@ export function Header() {
     </button>
   );
   return (
-    <header className="border-b border-border bg-ivory">
+    <header className="border-b border-border bg-ivory/75 backdrop-blur-md backdrop-saturate-150">
       <div className="shell-header grid min-h-[calc(var(--spacing-header)-1px)] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 @max-[860px]/app:grid-cols-[auto_1fr_auto] @max-[860px]/app:gap-x-2 @max-[860px]/app:pt-3 @max-[860px]/app:pb-4 @min-[1180px]/shell:grid-cols-[minmax(240px,1fr)_minmax(0,640px)_minmax(240px,1fr)]">
         <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12 @min-[1180px]/shell:-ml-8 @min-[1180px]/shell:w-56 @min-[1180px]/shell:justify-center">
           <IconButton
@@ -101,10 +98,10 @@ export function Header() {
         <div className="flex items-center justify-self-end gap-2 @max-[399px]/app:gap-1">
           {me && <NotificationMenu />}
           <Button
-            variant="outline"
+            variant="ink"
             className={cx(
               "transition-[color,background-color,scale]! duration-[380ms]! ease-[cubic-bezier(0.22,1,0.36,1)]! @max-[560px]/app:hidden",
-              press.pressed && "scale-[.88]! bg-black! text-white!",
+              press.pressed && "scale-[.88]! bg-navy-700! text-white!",
             )}
             {...press.bind}
             onClick={register}
@@ -171,20 +168,16 @@ export function Header() {
                     () => wt.go("teams"),
                     wt.myTeams.length || undefined,
                   )}
+                  <div className={popSep} />
                   {item("eye", "프로필 보기", () =>
                     wt.go("profile", { id: me.id }),
                   )}
                   {item("settings", "프로필 설정", () =>
                     wt.go("mypage", { tab: "settings" }),
                   )}
+                  <div className={popSep} />
                   {item("grid", "서비스 관리", () => wt.go("manage"))}
-                  {item("grid", "내 컬렉션", () => wt.go("collectionsMine"))}
-                  {item(
-                    "bookmark",
-                    "저장한 서비스",
-                    () => wt.go("mypage", { tab: "saved" }),
-                    wt.saves.size,
-                  )}
+                  {item("grid", "컬렉션 관리", () => wt.go("collectionsMine"))}
                   {item("info", "1:1 문의", () => wt.go("support"))}
                   <div className={popSep} />
                   {item("logout", "로그아웃", () => {
@@ -195,7 +188,7 @@ export function Header() {
             </div>
           ) : (
             <Button
-              variant="ink"
+              variant="outline"
               className="@max-[385px]/app:px-2.5"
               onClick={() => wt.go("login", { back: wt.currentPath() })}
             >

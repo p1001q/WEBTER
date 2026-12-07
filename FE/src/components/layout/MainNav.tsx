@@ -18,7 +18,7 @@ const NAV: [RouteName, string][] = [
   ["trending", "급상승"],
   ["popular", "인기"],
   ["latest", "최신"],
-  ["collections", "컬렉션"],
+  ["collections", "모음터"],
   ["community", "소통터"],
 ];
 const NAV_IDS = NAV.map(([id]) => id);
@@ -40,6 +40,8 @@ export function MainNav() {
     id: RouteName;
     from: RouteName | null;
   } | null>(null);
+  // 이동이 끝나 주소가 바뀌면 누른 표시를 버린다. 남겨 두면 나중에 같은 화면으로 돌아왔을 때 예전 메뉴가 다시 선택으로 보인다
+  if (pending && pending.from !== cur) setPending(null);
   const active = pending && pending.from === cur ? pending.id : cur;
   const press = useCallback(
     (id: RouteName) => setPending({ id, from: cur }),
@@ -126,7 +128,7 @@ export function MainNav() {
             >
               {label}
               {on && (
-                <span className="absolute inset-x-0 -bottom-px h-0.5 bg-ink group-data-[ready]/mainnav:hidden" />
+                <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gold group-data-[ready]/mainnav:hidden" />
               )}
             </RouteLink>
           );
@@ -134,7 +136,7 @@ export function MainNav() {
         <span
           ref={bar}
           aria-hidden="true"
-          className="absolute -bottom-px left-0 h-0.5 bg-ink transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+          className="absolute -bottom-px left-0 h-0.5 bg-gold transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
           style={{ width: 0 }}
         />
       </nav>
