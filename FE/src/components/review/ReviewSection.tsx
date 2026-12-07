@@ -9,9 +9,12 @@ import { includeFresh } from "@/lib/revealFresh";
 import type { Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
-import { helpClass, labelClass } from "@/components/ui/field";
+import { helpClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
-import { emptyPanelClass, listScrollClass } from "@/components/ui/listPanel";
+import { ScrollPanel } from "@/components/ui/ScrollPanel";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { listScrollClass } from "@/components/ui/listPanel";
+import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { Note } from "@/components/ui/Note";
 import { GRADE_LABEL } from "@/domain/review";
 import { POLICY } from "@/domain/policy";
@@ -25,8 +28,6 @@ import { ReviewListSkeleton } from "./ReviewListSkeleton";
 import { RatioBar } from "./RatioBar";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
-
-const linkClass = "font-bold text-navy underline underline-offset-[3px]";
 
 /** 서비스 상세의 리뷰 탭: 평가 요약, 작성 폼(권한별), 리뷰 목록 */
 export function ReviewSection({
@@ -59,12 +60,21 @@ export function ReviewSection({
     wt.reviews.filter((r) => r.sid === s.id).map((r) => [r.id, r]),
   );
   const list = realAuth ? includeFresh(byId, page.ids) : [...byId.values()];
+  // 목업은 화면에 있는 리뷰를 직접 정렬한다(서버 연동은 서버가 정렬해 준 순서를 그대로 쓴다)
+  const shown =
+    realAuth || sort === "RECOMMENDED"
+      ? list
+      : [...list].sort((a, b) =>
+          sort === "OLDEST"
+            ? a.date.localeCompare(b.date)
+            : b.date.localeCompare(a.date),
+        );
   const isOwner = isMaker(s, wt.me?.id, wt.myTeamIds);
   const myReview = realAuth
     ? wt.myReview(s.id)
     : wt.me && list.find((r) => r.a.uid === wt.me!.id && r.a.kind !== "guest");
   const guestDone = !wt.me && wt.guestReviewed.has(s.id);
-  const formBox = `${boxClass} my-6 flex flex-col gap-3 p-6`;
+  const formBox = "my-6 flex flex-col gap-3";
   let form;
   const myReviewStatus = realAuth ? wt.myReviewStatus(s.id) : "ready";
   if (isOwner)
@@ -118,7 +128,6 @@ export function ReviewSection({
   else if (wt.me)
     form = (
       <div className={formBox} data-component="review-form" data-role="member">
-        <div className={labelClass}>리뷰 남기기</div>
         <ReviewForm
           s={s}
           role="member"
@@ -135,19 +144,6 @@ export function ReviewSection({
   else if (s.allowGuest && !guestDone)
     form = (
       <div className={formBox} data-component="review-form" data-role="guest">
-        <div className={labelClass}>비회원으로 리뷰 남기기</div>
-        <p className={helpClass}>
-          이 서비스는 비회원 리뷰를 허용해요. 같은 IP에서 서비스당 1개, 작성 후
-          수정할 수 없어요. 추천·비추천은{" "}
-          <button
-            type="button"
-            className={linkClass}
-            onClick={() => wt.go("login", { back: wt.currentPath() })}
-          >
-            로그인
-          </button>{" "}
-          후 남길 수 있어요.
-        </p>
         <ReviewForm
           s={s}
           role="guest"
@@ -170,7 +166,7 @@ export function ReviewSection({
       >
         <Icon name="lock" size={18} />
         <p className="m-0 min-w-[200px] flex-1 text-14 text-text-2">
-          이 서비스는 회원만 리뷰를 남길 수 있어요. 로그인하고 추천·비추천을
+          이 서비스는 회원만 리뷰를 남길 수 있어요. 로그인하고 좋아요·아쉬워요를
           남겨 주세요.
         </p>
         <Button
@@ -185,7 +181,7 @@ export function ReviewSection({
     );
   return (
     <div data-component="review-section">
-      <div className="grid grid-cols-[240px_minmax(0,300px)_1fr] items-center gap-8 border-b border-border py-6 @max-[860px]/app:grid-cols-1 @max-[860px]/app:gap-4">
+      <div className="grid grid-cols-[240px_minmax(0,300px)_1fr] items-start gap-8 border-b border-border py-6 @max-[860px]/app:grid-cols-1 @max-[860px]/app:gap-4">
         <div className="flex flex-col gap-2">
           <span className={helpClass}>평가</span>
           <span
@@ -198,7 +194,7 @@ export function ReviewSection({
             {GRADE_LABEL[agg.grade]}
           </span>
           <span className={helpClass}>
-            추천+비추천 {agg.n}개 기준
+            좋아요+아쉬워요 {agg.n}개 기준
             {agg.grade === "few" &&
               ` · ${POLICY.reviewMinForGrade}개부터 등급 표시`}
           </span>
@@ -206,18 +202,19 @@ export function ReviewSection({
         <div className="flex flex-col gap-1.5">
           <div className="text-13">
             <b>
-              추천 비율 {agg.ratio == null ? "–" : `${Math.round(ratioShown)}%`}
+              좋아요 비율{" "}
+              {agg.ratio == null ? "–" : `${Math.round(ratioShown)}%`}
             </b>
           </div>
           <RatioBar up={agg.up} down={agg.down} />
           <div className="flex flex-wrap gap-4 text-13 text-text-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1">
             <span>
-              <Icon name="thumbUp" size={14} />
-              추천 {Math.round(upShown)}
+              <Icon name="heart" size={14} />
+              좋아요 {Math.round(upShown)}
             </span>
             <span>
-              <Icon name="thumbDown" size={14} />
-              비추천 {Math.round(downShown)}
+              <Icon name="heartBroken" size={14} />
+              아쉬워요 {Math.round(downShown)}
             </span>
             <span>
               <Icon name="minus" size={14} />
@@ -229,57 +226,45 @@ export function ReviewSection({
         <RatingVote s={s} />
       </div>
       {form}
-      {realAuth && (
-        <div className="flex justify-end">
-          <label className="text-14 text-text-2">
-            리뷰 정렬{" "}
-            <select
-              value={sort}
-              onChange={(event) =>
-                setSort(
-                  event.target.value === "LATEST" ? "LATEST" : "RECOMMENDED",
-                )
-              }
-            >
-              <option value="RECOMMENDED">추천순</option>
-              <option value="LATEST">최신순</option>
-            </select>
-          </label>
-        </div>
-      )}
+      <div className="flex justify-start pb-2">
+        <SegmentedControl<ReviewSort>
+          label="리뷰 정렬"
+          value={sort}
+          onChange={setSort}
+          options={[
+            ["RECOMMENDED", "추천순"],
+            ["LATEST", "최신순"],
+            ["OLDEST", "과거순"],
+          ]}
+        />
+      </div>
       {loading ||
       (realAuth && (!wt.sessionReady || page.loading) && !list.length) ? (
         <ReviewListSkeleton />
       ) : list.length || (!realAuth && agg.total) ? (
-        <>
-          <div className={`${helpClass} py-2`}>
-            {realAuth
-              ? `리뷰 ${list.length}개를 표시하고 있어요.`
-              : `전체 리뷰 ${agg.total}개 중 최근 ${list.length}개를 표시하고 있어요.`}
-          </div>
-          <div className={listScrollClass} data-component="review-list">
-            {list.map((r) => (
-              <ReviewItem key={r.id} r={r} s={s} />
-            ))}
-          </div>
-        </>
+        <ScrollPanel className={listScrollClass} data-component="review-list">
+          {shown.map((r) => (
+            <ReviewItem key={r.id} r={r} s={s} />
+          ))}
+          {realAuth && (
+            <CursorListControls
+              auto
+              label="리뷰 더 보기"
+              error={page.error}
+              hasMore={page.hasMore}
+              pending={page.loading || page.morePending}
+              loadMore={page.loadMore}
+              retry={page.retry}
+            />
+          )}
+        </ScrollPanel>
       ) : !page.error ? (
-        <p className={emptyPanelClass}>
+        <PanelEmpty>
           {isOwner
             ? "아직 리뷰가 없어요. 리뷰가 등록되면 답글을 남길 수 있어요."
             : "아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요."}
-        </p>
+        </PanelEmpty>
       ) : null}
-      {realAuth && (
-        <CursorListControls
-          label="리뷰 더 보기"
-          error={page.error}
-          hasMore={page.hasMore}
-          pending={page.loading || page.morePending}
-          loadMore={page.loadMore}
-          retry={page.retry}
-        />
-      )}
     </div>
   );
 }

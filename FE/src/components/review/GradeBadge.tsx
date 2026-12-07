@@ -57,7 +57,7 @@ export function GradeBadge({
       {GRADE_LABEL[grade]}
       {count != null && <span className="font-medium">({fmtNum(count)})</span>}
       {showRatio && ratio != null && grade !== "few" && (
-        <span className="font-medium">· 추천 {ratioText(ratio)}</span>
+        <span className="font-medium">· 좋아요 {ratioText(ratio)}</span>
       )}
     </span>
   );

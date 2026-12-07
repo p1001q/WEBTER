@@ -33,7 +33,6 @@ import {
   optionalClass,
   requiredMarkClass,
   selectClass,
-  textareaClass,
 } from "@/components/ui/field";
 import {
   CATEGORIES,
@@ -62,6 +61,7 @@ import {
   twoColumnClass,
 } from "../../_components/formStyles";
 import { FormAside } from "./FormAside";
+import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { ImageFields } from "./ImageFields";
 import {
   RegistrationDraftGate,
@@ -234,22 +234,45 @@ export function ServiceFormEditor({
         newTeamHandleCheck.state === "ok" &&
         takenHandle !== f.newTeamHandle
       : !!f.teamChoice;
-  const required: [string, boolean][] = [
-    ["서비스 이름", !!f.name.trim()],
-    ["한 줄 소개", !!f.tagline.trim()],
-    ["서비스 주소 접속 확인", urlSt.state === "ok"],
-    ["서비스 용도", f.cats.length > 0],
-    ["프로젝트 유형", !!f.type],
-    ["기기 지원", f.devices.length > 0],
-    ["가격", !!f.price],
+  const required: [string, boolean, string][] = [
+    ["서비스 이름", !!f.name.trim(), "f-name"],
+    ["한 줄 소개", !!f.tagline.trim(), "f-tl"],
+    ["서비스 주소 접속 확인", urlSt.state === "ok", "f-url"],
+    ["서비스 용도", f.cats.length > 0, "f-cats"],
+    ["프로젝트 유형", !!f.type, "f-type"],
+    ["기기 지원", f.devices.length > 0, "f-devices"],
+    ["가격", !!f.price, "f-price"],
     [
       "등록 주체",
       editing || f.owner === "solo" || (f.owner === "team" && ownerTeamReady),
+      f.owner === "team"
+        ? f.teamChoice === "new"
+          ? "f-nt-name"
+          : "f-team"
+        : "f-owner",
     ],
-    ["등록 확인 동의", f.agree],
+    ["등록 확인 동의", f.agree, "f-agree"],
   ];
+  // 필수 항목을 누르면 그 입력으로 부드럽게 이동하고 포커스를 준다(선택지 묶음은 첫 버튼에)
+  const jumpTo = (field: string) => {
+    const el = document.getElementById(P + field);
+    if (!el) return;
+    const target = el.matches("input, textarea, select, button")
+      ? el
+      : el.parentElement?.querySelector<HTMLElement>(
+          "input, textarea, select, button",
+        );
+    el.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "center",
+    });
+    target?.focus({ preventScroll: true });
+  };
   const done = required.filter((r) => r[1]).length;
-  const canSubmit = done === required.length && !ghErr && !limitHit;
+  const canSubmit =
+    done === required.length && !ghErr && !limitHit && f.desc.length <= 2000;
   const addTag = (input: string) => {
     const next = withTag(f.tags, input, POLICY.maxTags);
     if (next !== f.tags) set("tags", [...next]);
@@ -376,6 +399,31 @@ export function ServiceFormEditor({
     cats: f.cats.length ? f.cats : ["etc"],
     thumbImg: f.thumbImg,
     hasThumb: !!f.thumbImg || (src ? !src.thumbImg && src.hasThumb : false),
+    // 등록 화면에서 고른 값을 서버를 거치지 않고 그대로 미리보기에 쓴다(이미지는 브라우저에 있는 파일)
+    desc: f.desc,
+    tags: f.tags,
+    type: f.type || base.type,
+    devices: f.devices,
+    price: f.price || base.price,
+    langs: f.langs,
+    github: f.github.trim() || null,
+    iconImg: f.iconImg,
+    hasIcon: !!f.iconImg || (src ? !src.iconImg && src.hasIcon : false),
+    previews: f.pv.length
+      ? { ratio: f.pvRatio, fit: f.pvFit, count: f.pv.length, imgs: f.pv }
+      : null,
+    team:
+      f.owner !== "team"
+        ? null
+        : f.teamChoice === "new"
+          ? {
+              id: "preview-team",
+              publicId: f.newTeamHandle || null,
+              name: f.newTeamName || "새 팀",
+              avatarUrl: null,
+              moderated: false,
+            }
+          : (wt.myTeams.find((t) => t.id === f.teamChoice) ?? null),
     rv: { up: 0, down: 0, none: 0 },
     sc: [0, 0, 0, 0],
   };
@@ -619,7 +667,7 @@ export function ServiceFormEditor({
               </div>
               <div className={twoColumnClass}>
                 <div className={fieldClass}>
-                  <span className={labelClass}>
+                  <span className={labelClass} id={P + "f-devices"}>
                     기기 지원 <span className={requiredMarkClass}>*</span>
                     <span className={optionalClass}>복수 선택</span>
                   </span>
@@ -762,18 +810,13 @@ export function ServiceFormEditor({
               <h2 className={sectionTitleClass} id={P + "fs-more"}>
                 추가 정보 <small>선택</small>
               </h2>
-              <div className={fieldClass}>
-                <label className={labelClass} htmlFor={P + "f-desc"}>
-                  상세 설명
-                  <span className={counterClass}>{f.desc.length}/2000</span>
-                </label>
-                <textarea
-                  id={P + "f-desc"}
-                  className={textareaClass}
-                  maxLength={2000}
+              <div className={fieldClass} id={P + "f-desc"}>
+                <MarkdownEditor
+                  label="상세 설명"
+                  max={2000}
                   value={f.desc}
-                  onChange={(e) => set("desc", e.target.value)}
-                  placeholder="어떤 서비스인지, 어떻게 쓰는지 알려 주세요."
+                  onChange={(v) => set("desc", v)}
+                  placeholder="어떤 서비스인지, 어떻게 쓰는지 알려 주세요. / 를 입력하면 제목·목록·표 등을 고를 수 있어요."
                 />
               </div>
               <ImageFields f={f} setF={setF} />
@@ -979,6 +1022,7 @@ export function ServiceFormEditor({
               )}
             >
               <input
+                id={P + "f-agree"}
                 type="checkbox"
                 checked={f.agree}
                 onChange={(e) => set("agree", e.target.checked)}
@@ -1030,6 +1074,7 @@ export function ServiceFormEditor({
           <FormAside
             preview={preview}
             required={required}
+            onJump={jumpTo}
             draftError={draftSave.error}
             draftSave={
               draft && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { CursorListControls } from "@/components/ui/CursorListControls";
@@ -10,11 +11,13 @@ import { ReportButton } from "@/components/modals/ReportButton";
 import { Icon } from "@/components/ui/Icon";
 import { MakerBadge } from "@/components/ui/MakerBadge";
 import { MiniButton } from "@/components/ui/MiniButton";
+import { RowActionIcon } from "@/components/ui/RowActionIcon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { commentAuthorName } from "@/domain/comment";
 import { fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 import { includeFresh, useRevealWhenFresh } from "@/lib/revealFresh";
+import { useFocusTarget } from "@/lib/useFocusTarget";
 import { useWt } from "@/providers/context";
 import { CommentForm } from "./CommentForm";
 
@@ -42,7 +45,12 @@ export function CommentItem({
   const canDelete = c.permissions?.canDelete ?? mine;
   const canReply =
     !isReply && !c.deleted && (!wt.me || (c.permissions?.canReply ?? true));
-  const [showReplies, setShowReplies] = useState(false);
+  const focused = useFocusTarget("comment-" + c.id);
+  // 알림으로 넘어온 경우 답글에 포커스할 수 있게 댓글의 답글을 미리 펼친다
+  const focusParam = useSearchParams().get("focus");
+  const [showReplies, setShowReplies] = useState(
+    !!focusParam && !c.parent && (c.replyCount ?? 0) > 0,
+  );
   const loadComments = wt.loadComments;
   const load = useCallback(
     (cursor?: string) => loadComments(s.id, c.id, cursor),
@@ -78,7 +86,7 @@ export function CommentItem({
         isReply
           ? "ml-8 border-l-2 border-light pl-4 @max-[560px]/app:ml-3"
           : "border-b border-border py-5",
-        c.fresh && "animate-fresh",
+        (c.fresh || focused) && "animate-fresh",
       )}
       data-comment={isReply ? "reply" : "comment"}
     >
@@ -94,6 +102,7 @@ export function CommentItem({
                 className="inline-flex items-center gap-2"
               >
                 <Avatar user={u} size={isReply ? 26 : 30} />
+                {isMaker && <MakerBadge />}
                 <span className="font-bold">{u!.nick}</span>
               </RouteLink>
             ) : (
@@ -109,38 +118,35 @@ export function CommentItem({
                 </span>
               </span>
             )}
-            {isMaker && <MakerBadge />}
             <span className="text-12 text-muted">
               {fmtDate(c.date)}
               {c.edited && " (수정됨)"}
             </span>
-            <span className="ml-auto flex gap-0.5">
-              {canEdit && (
-                <MiniButton
-                  onClick={() =>
-                    wt.setModal({ type: "comment", sid: s.id, comment: c })
-                  }
-                >
-                  <Icon name="edit" size={13} />
-                  수정
-                </MiniButton>
-              )}
-              {canDelete && (
-                <MiniButton
-                  onClick={() =>
-                    wt.setModal({ type: "delete-comment", cid: c.id })
-                  }
-                >
-                  <Icon name="trash" size={13} />
-                  삭제
-                </MiniButton>
-              )}
-              {!mine && (
+            {canEdit && (
+              <RowActionIcon
+                kind="edit"
+                label="댓글 수정"
+                onClick={() =>
+                  wt.setModal({ type: "comment", sid: s.id, comment: c })
+                }
+              />
+            )}
+            {canDelete && (
+              <RowActionIcon
+                kind="delete"
+                label="댓글 삭제"
+                onClick={() =>
+                  wt.setModal({ type: "delete-comment", cid: c.id })
+                }
+              />
+            )}
+            {!mine && (
+              <span className="ml-auto">
                 <ReportButton
                   target={{ targetType: "COMMENT", targetId: c.id }}
                 />
-              )}
-            </span>
+              </span>
+            )}
           </div>
           <p className={text}>{c.text}</p>
         </>
@@ -156,7 +162,7 @@ export function CommentItem({
             )
           }
         >
-          <Icon name="reply" size={13} />
+          <Icon name="cornerDownRight" size={13} />
           답글
         </MiniButton>
       )}

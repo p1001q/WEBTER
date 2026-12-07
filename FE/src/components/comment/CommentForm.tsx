@@ -5,12 +5,10 @@ import type { Comment, CommentInput, Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import {
   checkClass,
-  counterClass,
-  fieldClass,
-  textareaClass,
+  composerClass,
+  composerTextareaClass,
 } from "@/components/ui/field";
 import { FieldMessage } from "@/components/ui/FieldMessage";
-import { helpClass } from "@/components/ui/field";
 import { COMMENT_MAX } from "@/domain/comment";
 import { hasLink } from "@/domain/review";
 import { cx } from "@/lib/cx";
@@ -33,7 +31,7 @@ export function CommentForm({
   s,
   initial,
   label,
-  placeholder = "서비스에 대한 이야기를 남겨 주세요.",
+  placeholder = "서비스에 대한 이야기를 자유롭게 남겨 주세요.",
   submitLabel = "댓글 남기기",
   minHeight = 80,
   onSubmit,
@@ -57,36 +55,22 @@ export function CommentForm({
     setBusy(false);
   };
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className={fieldClass}>
-        <label className="sr-only" htmlFor={id}>
-          {label}
-        </label>
-        <textarea
-          id={id}
-          className={cx(textareaClass, link && "border-wine!")}
-          style={{ minHeight }}
-          maxLength={COMMENT_MAX}
-          value={text}
-          placeholder={placeholder}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="flex items-center gap-2">
-          {link ? (
-            <FieldMessage state="err">
-              댓글에는 링크를 넣을 수 없어요. 주소를 지워 주세요.
-            </FieldMessage>
-          ) : (
-            <span className={helpClass}>링크는 넣을 수 없어요.</span>
-          )}
-          <span className={counterClass}>
-            {text.length}/{COMMENT_MAX}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {canAnon && !initial ? (
-          <label className={checkClass}>
+    <div className={composerClass}>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className={cx(composerTextareaClass, link && "text-wine")}
+        style={{ minHeight }}
+        maxLength={COMMENT_MAX}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-1 pb-3">
+        {canAnon && !initial && (
+          <label className={cx(checkClass, "items-center text-13")}>
             <input
               type="checkbox"
               checked={anon}
@@ -94,9 +78,15 @@ export function CommentForm({
             />
             익명으로 남기기
           </label>
-        ) : (
-          <span />
         )}
+        {link ? (
+          <FieldMessage state="err">
+            링크는 넣을 수 없어요. 주소를 지워 주세요.
+          </FieldMessage>
+        ) : null}
+        <span className="ml-auto font-mono text-11 text-muted">
+          {text.length}/{COMMENT_MAX}
+        </span>
         <div className="flex gap-2">
           {onCancel && (
             <Button variant="ghost" size="sm" onClick={onCancel}>

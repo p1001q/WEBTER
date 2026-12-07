@@ -8,7 +8,6 @@ import {
 } from "@/components/review/RatingVote";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { ownServiceLabel } from "@/domain/maker";
 import { MakerLink } from "@/components/service/MakerLink";
@@ -24,9 +23,11 @@ import { useWt } from "@/providers/context";
 
 const meta =
   "mr-3 inline-flex items-center gap-1 border-r border-border pr-3 last:border-r-0";
-const ctaButton = "h-10! rounded-md! px-2.5!";
+/** 상세 버튼 줄의 아이콘 버튼: 테두리·배경 없이 아이콘만 둔다 */
+const iconAction =
+  "grid h-11 w-full place-items-center rounded-md border-0 bg-transparent p-0 transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-40 hover:bg-ink/5";
 
-/** 상세 상단: 아이콘·이름·분류·메타·제작자와 이용하기·추천·저장 */
+/** 상세 상단: 아이콘·이름·분류·메타·제작자와 이용하기·좋아요·저장 */
 export function ServiceOverview({
   s,
   isOwner,
@@ -61,24 +62,21 @@ export function ServiceOverview({
             <h1 className="m-0 text-34 leading-[1.2] font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere] @max-[560px]/app:text-[25px]">
               {s.name}
             </h1>
-            <p className="m-0 text-[16.5px] text-pretty text-text-2 @max-[560px]/app:text-15">
-              {s.tagline}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {s.cats.map((c, i) => (
+            <div className="flex flex-wrap gap-x-2 text-14 text-text-3">
+              {s.cats.map((c) => (
                 <RouteLink
                   key={c}
                   to="latest"
                   params={{ cat: c }}
-                  className={cx(
-                    "inline-flex h-6 items-center rounded-sm border bg-card px-2.5 text-12 font-semibold whitespace-nowrap text-ink",
-                    i === 0 ? "border-ink" : "border-border",
-                  )}
+                  className="hover:text-ink hover:underline"
                 >
-                  {CAT[c].label}
+                  #{CAT[c].label}
                 </RouteLink>
               ))}
             </div>
+            <p className="m-0 text-[16.5px] text-pretty text-text-2 @max-[560px]/app:text-15">
+              {s.tagline}
+            </p>
           </div>
         </div>
         <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-6 @max-[560px]/app:gap-x-4">
@@ -135,48 +133,64 @@ export function ServiceOverview({
         >
           이용하기 <Icon name="external" size={17} stroke={2} />
         </Button>
-        <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2">
-          <Button
-            variant="ghost"
+        <div
+          className="grid grid-flow-col auto-cols-fr gap-1"
+          data-component="detail-icons"
+        >
+          <button
+            type="button"
             className={cx(
-              ctaButton,
-              recommended && "border-navy! bg-navy-50! text-navy!",
+              iconAction,
+              recommended ? "text-like" : "text-text-3 hover:text-ink",
             )}
-            aria-label={`추천 ${fmt(count)}개`}
             aria-pressed={recommended}
-            disabled={!!rating.disabledReason}
-            title={rating.disabledReason}
-            onClick={() => rating.select("up")}
+            aria-disabled={!!rating.disabledReason}
+            aria-label={`좋아요 ${fmt(count)}개`}
+            title={rating.disabledReason ?? `좋아요 ${fmt(count)}`}
+            onClick={() =>
+              rating.disabledReason
+                ? wt.toast(rating.disabledReason)
+                : rating.select("up")
+            }
           >
-            <Icon name="thumbUp" size={16} />
-            추천 {fmt(count)}
-          </Button>
-          <Button
-            variant="ghost"
+            <Icon name="heart" size={24} fill={recommended} />
+          </button>
+          <button
+            type="button"
             className={cx(
-              ctaButton,
-              saved && "border-save! bg-navy-50! text-save!",
+              iconAction,
+              saved ? "text-save" : "text-text-3 hover:text-ink",
             )}
             aria-pressed={saved}
-            disabled={isOwner}
+            aria-label={saved ? "저장됨" : "저장"}
+            aria-disabled={isOwner}
             title={
-              isOwner ? `${ownServiceLabel(s)}는 저장할 수 없어요` : undefined
+              isOwner
+                ? `${ownServiceLabel(s)}는 저장할 수 없어요`
+                : saved
+                  ? "저장 해제"
+                  : "저장"
             }
-            onClick={save}
+            onClick={() =>
+              isOwner
+                ? wt.toast(`${ownServiceLabel(s)}는 저장할 수 없어요`)
+                : save()
+            }
           >
-            <Icon name="bookmark" size={16} fill={saved} />
-            {saved ? "저장됨" : "저장"}
-          </Button>
-          <IconButton
-            shape="square"
+            <Icon name="bookmark" size={24} fill={saved} />
+          </button>
+          <button
+            type="button"
+            className={cx(iconAction, "text-text-3 hover:text-ink")}
             aria-label="링크 복사"
             title="링크 복사"
             onClick={() => wt.copyLink(s)}
           >
-            <Icon name="copy" size={17} />
-          </IconButton>
+            <Icon name="copy" size={22} />
+          </button>
           <ShareButton
             iconOnly
+            className="h-11! w-full! rounded-md! border-0! bg-transparent! p-0! text-text-3! hover:bg-ink/5! hover:text-ink!"
             target={{
               type: "service",
               id: s.id,
@@ -192,14 +206,15 @@ export function ServiceOverview({
             }}
           />
           {s.github ? (
-            <IconButton
-              shape="square"
+            <button
+              type="button"
+              className={cx(iconAction, "text-text-3 hover:text-ink")}
               aria-label="소스 보기"
               title="소스 보기"
               onClick={() => wt.openSource(s)}
             >
-              <Icon name="code" size={17} />
-            </IconButton>
+              <Icon name="code" size={22} />
+            </button>
           ) : null}
         </div>
         {wt.me && wt.myReviewStatus(s.id) === "error" && (

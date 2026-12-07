@@ -48,9 +48,11 @@ const LABEL: Record<ShareTargetType, string> = {
 export function ShareButton({
   target,
   iconOnly = false,
+  className,
 }: {
   target: ShareTarget;
   iconOnly?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -60,9 +62,10 @@ export function ShareButton({
         size="sm"
         aria-label={`${LABEL[target.type]} 공유`}
         title="공유"
+        className={className}
         onClick={() => setOpen(true)}
       >
-        <Icon name="link" size={15} />
+        <Icon name="external" size={15} />
         {iconOnly ? null : "공유"}
       </Button>
       {open && <ShareDialog target={target} onClose={() => setOpen(false)} />}
@@ -207,9 +210,13 @@ function ShareDialog({
     <Modal onClose={onClose} width={400} labelledBy="share-title">
       <div className="flex flex-col gap-4 p-5">
         <h2 id="share-title" className="m-0 text-18 font-bold">
-          {LABEL[target.type]} 공유
+          {target.type === "profile"
+            ? `${target.title}의 프로필 공유`
+            : `${LABEL[target.type]} 공유`}
         </h2>
-        <p className="m-0 line-clamp-2 text-14 text-muted">{target.title}</p>
+        {target.type !== "profile" && (
+          <p className="m-0 line-clamp-2 text-14 text-muted">{target.title}</p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" onClick={copy}>
             <Icon name="copy" size={15} />

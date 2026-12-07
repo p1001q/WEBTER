@@ -103,7 +103,7 @@ export function ServiceCard({
             type="button"
             className={cx(
               "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
-              top ? "rank-launch" : "bg-launch-bg hover:bg-navy",
+              top ? "rank-launch" : "bg-launch-bg hover:bg-navy-700",
             )}
             disabled={down}
             aria-label={`${s.name} 이용하기 (새 탭)`}

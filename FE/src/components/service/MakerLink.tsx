@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Service } from "@/api/types";
 import { teamApi } from "@/api/teams";
 import type { TeamMemberView } from "@/api/teamTypes";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
+import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
 /**
@@ -82,7 +85,7 @@ export function MakerCardBody({ s }: { s: Service }) {
             {head}
           </RouteLink>
         )}
-        {!t.moderated && <TeamMembersAccordion teamId={t.id} />}
+        {!t.moderated && <TeamMemberStack teamId={t.id} />}
       </div>
     );
   }
@@ -113,17 +116,34 @@ export function MakerCardBody({ s }: { s: Service }) {
   );
 }
 
-/** 카드에 보이는 팀 구성원 수. 넘으면 더보기로 팀 프로필에 보낸다 */
-const MEMBER_PREVIEW = 5;
+/** 겹쳐 보여 주는 팀 구성원 사진 수 */
+const STACK_SHOWN = 5;
 
-/** 제작자 카드 아래에서 열고 닫는 팀 구성원 목록. 프로필 이동과는 별개의 버튼이다 */
-function TeamMembersAccordion({ teamId }: { teamId: string }) {
+const memberUser = (m: TeamMemberView) => ({
+  id: m.user.id,
+  nick: m.user.nickname,
+  handle: m.user.username,
+  color: "#E3E8F0",
+  bio: "",
+  links: [],
+  avatarImg: m.user.avatarUrl,
+});
+
+/**
+ * 팀 아래에 구성원 프로필 사진이 옹기종기 겹쳐 놓이고, 누르면 구성원이 사진과 이름으로 펼쳐진다.
+ * 구성원은 처음 보일 때 한 번 불러온다. 사진 한 장을 누르면 그 구성원의 프로필로 간다.
+ */
+function TeamMemberStack({ teamId }: { teamId: string }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const pop = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<
-    | { status: "idle" | "loading" | "error" }
+    | { status: "loading" }
+    | { status: "error" }
     | { status: "ready"; items: TeamMemberView[]; total: number }
-  >({ status: "idle" });
-  const load = () => {
+  >({ status: "loading" });
+  const box = useRef<HTMLDivElement>(null);
+  const load = useCallback(() => {
     setState({ status: "loading" });
     teamApi
       .members(teamId, 0)
@@ -131,88 +151,138 @@ function TeamMembersAccordion({ teamId }: { teamId: string }) {
         setState({ status: "ready", items: p.items, total: p.total }),
       )
       .catch(() => setState({ status: "error" }));
-  };
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next && (state.status === "idle" || state.status === "error")) load();
-  };
+  }, [teamId]);
+  useEffect(() => {
+    // 구성원 사진을 보이려면 처음 한 번 불러와야 한다
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !pop.current?.contains(t))
+        setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const close = () => setOpen(false);
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    // 팝오버는 화면에 고정해 그리므로 스크롤·크기 변경 때는 닫는다
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+  if (state.status === "error")
+    return (
+      <p className="m-0 text-13 text-muted" role="alert">
+        구성원을 불러오지 못했어요.{" "}
+        <button type="button" className="underline" onClick={load}>
+          다시 시도
+        </button>
+      </p>
+    );
+  if (state.status === "loading")
+    return (
+      <div className="flex h-9 items-center" aria-hidden="true">
+        <span className="size-8 animate-pulse rounded-full bg-light" />
+      </div>
+    );
+  if (state.items.length === 0) return null;
+  const extra = state.total - Math.min(state.items.length, STACK_SHOWN);
   const id = `team-members-${teamId}`;
   return (
-    <div>
+    <div ref={box} className="relative">
       <button
         type="button"
-        className={`${buttonClass({ variant: "ghost", size: "sm" })} w-full justify-center`}
+        className="flex items-center rounded-pill p-1 pr-2 hover:bg-light"
         aria-expanded={open}
         aria-controls={id}
-        onClick={toggle}
+        aria-label={`팀 구성원 ${state.total}명 보기`}
+        onClick={() => {
+          const r = box.current?.getBoundingClientRect();
+          if (r) {
+            setPos({
+              top: Math.min(r.bottom + 8, window.innerHeight - 260),
+              left: Math.max(12, Math.min(r.left, window.innerWidth - 312)),
+            });
+          }
+          setOpen((v) => !v);
+        }}
       >
-        팀 구성원 보기
+        <span className="flex">
+          {state.items.slice(0, STACK_SHOWN).map((m, i) => (
+            <span
+              key={m.user.id}
+              className={cx(
+                "rounded-full ring-2 ring-card transition-transform duration-200",
+                i > 0 && "-ml-2.5",
+                !open && "hover:-translate-y-0.5",
+              )}
+              style={{ zIndex: STACK_SHOWN - i }}
+            >
+              <Avatar user={memberUser(m)} size={32} />
+            </span>
+          ))}
+        </span>
+        {extra > 0 && (
+          <span className="ml-2 font-mono text-12 text-muted">+{extra}</span>
+        )}
       </button>
-      <div id={id} hidden={!open} className="mt-2">
-        {state.status === "loading" && (
-          <p className="m-0 text-13 text-muted" role="status">
-            불러오는 중…
-          </p>
-        )}
-        {state.status === "error" && (
-          <p className="m-0 text-13 text-muted" role="alert">
-            구성원을 불러오지 못했어요.{" "}
-            <button type="button" className="underline" onClick={load}>
-              다시 시도
-            </button>
-          </p>
-        )}
-        {state.status === "ready" && (
-          <>
-            {state.items.length === 0 ? (
-              <p className="m-0 text-13 text-muted">구성원이 없어요.</p>
-            ) : (
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {state.items.slice(0, MEMBER_PREVIEW).map((m) => (
-                  <li key={m.user.id}>
-                    <RouteLink
-                      to="profile"
-                      params={{ id: m.user.id }}
-                      className="flex min-w-0 items-center gap-2.5 rounded-md px-1 py-1.5 hover:bg-light"
-                    >
-                      <Avatar
-                        user={{
-                          id: m.user.id,
-                          nick: m.user.nickname,
-                          handle: m.user.username,
-                          color: "#E3E8F0",
-                          bio: "",
-                          links: [],
-                          avatarImg: m.user.avatarUrl,
-                        }}
-                        size={28}
-                      />
-                      <span className="min-w-0">
-                        <b className="block truncate text-13">
-                          {m.user.nickname}
-                        </b>
-                        <span className="font-mono text-11 text-muted">
-                          @{m.user.username}
-                        </span>
-                      </span>
-                    </RouteLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {state.total > MEMBER_PREVIEW && (
+      {open &&
+        createPortal(
+          <div
+            ref={pop}
+            id={id}
+            role="group"
+            aria-label="팀 구성원"
+            style={{ top: pos.top, left: pos.left }}
+            className="animate-pop fixed z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-lg border border-border bg-card p-4 shadow-pop"
+          >
+            <div className="mb-3 flex items-center justify-between text-13">
+              <b>팀 구성원 {state.total}명</b>
+              <button
+                type="button"
+                className="grid size-6 place-items-center rounded-full text-muted hover:bg-light hover:text-ink"
+                aria-label="닫기"
+                onClick={() => setOpen(false)}
+              >
+                <Icon name="close" size={14} stroke={2} />
+              </button>
+            </div>
+            <ul className="m-0 grid list-none grid-cols-3 gap-x-2 gap-y-3 p-0">
+              {state.items.map((m) => (
+                <li key={m.user.id} className="min-w-0">
+                  <RouteLink
+                    to="profile"
+                    params={{ id: m.user.id }}
+                    className="flex flex-col items-center gap-1.5 rounded-md p-1 hover:bg-light"
+                  >
+                    <Avatar user={memberUser(m)} size={44} />
+                    <span className="w-full truncate text-center text-12 font-semibold">
+                      {m.user.nickname}
+                    </span>
+                  </RouteLink>
+                </li>
+              ))}
+            </ul>
+            {state.total > state.items.length && (
               <RouteLink
                 to="team"
                 params={{ id: teamId }}
-                className="mt-1 inline-block text-13 font-semibold text-ink underline"
+                className="mt-3 inline-block text-13 font-semibold text-ink underline"
               >
-                더보기
+                전체 보기
               </RouteLink>
             )}
-          </>
+          </div>,
+          document.body,
         )}
-      </div>
     </div>
   );
 }

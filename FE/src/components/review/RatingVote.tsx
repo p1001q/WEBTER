@@ -53,18 +53,19 @@ export function RetryMyReview({ sid }: { sid: string }) {
   );
 }
 
-/** 상세 상단 추천과 같은 서비스 평가를 사용한다. 두 위치 어디에서 바꿔도 상태가 함께 갱신된다. */
+/** 상세 상단 좋아요와 같은 서비스 평가를 사용한다. 두 위치 어디에서 바꿔도 상태가 함께 갱신된다. */
 export function RatingVote({ s }: { s: Service }) {
+  const wt = useWt();
   const rating = useServiceRating(s);
   return (
     <div
-      className="flex justify-self-end gap-2 @max-[860px]/app:justify-self-start"
+      className="flex justify-self-end gap-3 self-start @max-[860px]/app:justify-self-start"
       data-component="rating-vote"
     >
       {(
         [
-          ["up", "추천", "thumbUp"],
-          ["down", "비추천", "thumbDown"],
+          ["up", "좋아요", "heart"],
+          ["down", "아쉬워요", "heartBroken"],
         ] as const
       ).map(([rate, label, icon]) => (
         <button
@@ -73,18 +74,22 @@ export function RatingVote({ s }: { s: Service }) {
           aria-pressed={rating.current === rate}
           aria-label={label}
           title={rating.disabledReason ?? label}
-          disabled={!!rating.disabledReason}
-          onClick={() => rating.select(rate)}
+          aria-disabled={!!rating.disabledReason}
+          onClick={() =>
+            rating.disabledReason
+              ? wt.toast(rating.disabledReason)
+              : rating.select(rate)
+          }
           className={cx(
-            "grid size-11 place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+            "grid size-12 place-items-center rounded-full transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-35",
             rating.current === rate
               ? rate === "up"
-                ? "bg-navy-50 text-navy"
-                : "bg-wine-50 text-wine"
+                ? "bg-like-50 text-like"
+                : "bg-sorry-50 text-sorry"
               : "text-muted hover:text-ink",
           )}
         >
-          <Icon name={icon} size={24} />
+          <Icon name={icon} size={28} fill={rating.current === rate} />
         </button>
       ))}
     </div>

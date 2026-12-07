@@ -14,7 +14,9 @@ import type { Service } from "@/api/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
-import { emptyPanelClass, listScrollClass } from "@/components/ui/listPanel";
+import { ScrollPanel } from "@/components/ui/ScrollPanel";
+import { listScrollClass } from "@/components/ui/listPanel";
+import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { markdownPlainText } from "@/domain/markdownText";
 import { reflectionServices } from "@/domain/maker";
@@ -124,18 +126,19 @@ export function ServiceReflections({ s }: { s: Service }) {
         </div>
       ) : state.data.total === 0 ? (
         state.data.canWrite ? (
-          <div className={emptyPanelClass}>
-            <span>아직 남긴 일지가 없어요. 첫 일지를 남겨 보세요.</span>
-            <span>{write}</span>
-          </div>
+          <PanelEmpty>
+            아직 남긴 일지가 없어요. 첫 일지를 남겨 보세요.
+            <span className="mt-2 block">{write}</span>
+          </PanelEmpty>
         ) : (
-          <p className={emptyPanelClass}>
+          <PanelEmpty variant="restricted">
             공개된 제작 일지가 아직 없어요. 제작자가 공개하면 이곳에 보여요.
-          </p>
+          </PanelEmpty>
         )
       ) : (
         <>
-          <ul
+          <ScrollPanel
+            as="ul"
             className={`${listScrollClass} m-0 list-none divide-y divide-border p-0`}
             data-component="reflection-list"
           >
@@ -156,7 +159,7 @@ export function ServiceReflections({ s }: { s: Service }) {
                 </button>
               </li>
             ))}
-          </ul>
+          </ScrollPanel>
           {state.data.total > state.data.size && (
             <nav
               className="mt-6 flex justify-center gap-4"
