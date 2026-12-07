@@ -1,4 +1,5 @@
 import { makeQrPng } from "@/lib/qrImage";
+import { BRAND_WORDMARK, loadBrandImage } from "@/lib/brand";
 
 /** 기본 SNS 홍보 이미지 규격(Q271): 정사각형 1:1, 스토리형 9:16. 규격마다 고정 템플릿 1종이며 자유 편집은 없다(Q273·Q276). */
 export type PromoFormat = "square" | "story";
@@ -137,14 +138,14 @@ export async function makePromoPng(
   ctx.fillRect(0, 0, L.width, L.height);
 
   // 로고
-  ctx.textBaseline = "alphabetic";
-  ctx.font = `800 ${L.logo.size}px ${FONT}`;
-  const web = ctx.measureText("WEB").width;
-  ctx.fillStyle = "#16161a";
-  ctx.fillText("WEB", L.logo.x, L.logo.y);
-  ctx.font = `500 ${L.logo.size}px ${FONT}`;
-  ctx.fillStyle = "#2f4a8a";
-  ctx.fillText("TER", L.logo.x + web, L.logo.y);
+  const logo = await loadBrandImage();
+  ctx.drawImage(
+    logo,
+    L.logo.x,
+    L.logo.y - L.logo.size,
+    (L.logo.size * BRAND_WORDMARK.width) / BRAND_WORDMARK.height,
+    L.logo.size,
+  );
 
   // 썸네일(없으면 기본 배경)
   ctx.save();

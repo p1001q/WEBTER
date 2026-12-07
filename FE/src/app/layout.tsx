@@ -26,10 +26,16 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
-      { url: "/icon.png", sizes: "192x192", type: "image/png" },
+      {
+        url: "/favicon.ico?v=nubi",
+        sizes: "16x16 32x32 48x48",
+        type: "image/x-icon",
+      },
+      { url: "/icon.png?v=nubi", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: "/apple-icon.png?v=nubi", sizes: "180x180", type: "image/png" },
+    ],
   },
   description: SITE_DESCRIPTION,
   ...(process.env.GOOGLE_SITE_VERIFICATION

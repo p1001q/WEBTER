@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { RouteLink } from "@/components/ui/RouteLink";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 export function Wordmark({
   onClick,
@@ -14,13 +16,15 @@ export function Wordmark({
       to="home"
       onClick={onClick}
       aria-label="WEBTER 홈"
-      className={`inline-flex items-baseline text-22 leading-none font-extrabold tracking-[-0.02em] text-ink select-none @max-[560px]/app:text-20${className ? ` ${className}` : ""}`}
+      className={`inline-flex shrink-0 items-center text-22 leading-none select-none @max-[560px]/app:text-20${className ? ` ${className}` : ""}`}
       style={size ? { fontSize: size } : undefined}
     >
-      WEB<span className="font-medium text-navy">TER</span>
-      <span
-        className="mb-0.5 ml-[3px] size-1.5 self-end rounded-full border border-ink/8 bg-butter"
-        aria-hidden="true"
+      <Image
+        {...BRAND_WORDMARK}
+        alt="WEBTER."
+        className="h-[1em] w-auto"
+        sizes="(min-width: 1180px) 172px, 140px"
+        loading="eager"
       />
     </RouteLink>
   );
