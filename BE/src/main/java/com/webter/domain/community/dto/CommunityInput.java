@@ -1,5 +1,6 @@
 package com.webter.domain.community.dto;
 
+import com.webter.global.validation.Clean;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,13 +26,13 @@ public final class CommunityInput {
 		RECEIVED, REVIEWING, PLANNED, DONE, DECLINED
 	}
 
-	public record CreatePost(@NotNull Board board, @NotBlank @Size(max = 60) String title, @Size(max = 5000) String body,
+	public record CreatePost(@NotNull Board board, @NotBlank @Size(max = 60) @Clean String title, @Size(max = 5000) @Clean String body,
 			@Size(max = 5) List<@NotBlank @Size(max = 2048) String> images, Boolean opinionEnabled,
 			@Size(max = 500) String surveyUrl) {
 	}
 
 	/** 게시판 유형은 바꿀 수 없으므로 수정 요청에는 없다. */
-	public record UpdatePost(@NotBlank @Size(max = 60) String title, @Size(max = 5000) String body,
+	public record UpdatePost(@NotBlank @Size(max = 60) @Clean String title, @Size(max = 5000) @Clean String body,
 			@Size(max = 5) List<@NotBlank @Size(max = 2048) String> images, @Size(max = 500) String surveyUrl) {
 	}
 
@@ -41,13 +42,13 @@ public final class CommunityInput {
 	public record Vote(@NotNull Choice choice) {
 	}
 
-	public record OpinionBody(@NotBlank @Size(max = 300) String content) {
+	public record OpinionBody(@NotBlank @Size(max = 300) @Clean String content) {
 	}
 
 	public record Attach(@NotNull Long serviceId) {
 	}
 
-	public record Launch(@NotNull Long serviceId, @Size(max = 200) String message, @NotNull Long expectedRecipients) {
+	public record Launch(@NotNull Long serviceId, @Size(max = 200) @Clean String message, @NotNull Long expectedRecipients) {
 	}
 
 	public record AdminDisable(@NotNull Boolean disabled) {

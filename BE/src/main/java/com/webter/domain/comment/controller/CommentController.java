@@ -1,5 +1,6 @@
 package com.webter.domain.comment.controller;
 
+import jakarta.validation.Valid;
 import static com.webter.domain.reaction.service.ServiceInteractionAccess.viewerId;
 
 import com.webter.domain.comment.dto.CommentInput;
@@ -46,7 +47,7 @@ public class CommentController {
 		summary = "댓글·답글 작성",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본문과 선택한 parentId로 댓글 또는 답글을 작성한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
-	public ApiResponse<CommentView> create(@PathVariable long serviceId, @RequestBody CommentInput input,
+	public ApiResponse<CommentView> create(@PathVariable long serviceId, @Valid @RequestBody CommentInput input,
 			@AuthenticationPrincipal SessionPrincipal.Member member) {
 		return ApiResponse.ok(comments.create(serviceId, viewerId(member), input));
 	}
@@ -57,7 +58,7 @@ public class CommentController {
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인이 작성한 댓글 또는 답글의 내용을 수정한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CommentView> update(@PathVariable long serviceId, @PathVariable long commentId,
-			@RequestBody CommentInput input, @AuthenticationPrincipal SessionPrincipal.Member member) {
+			@Valid @RequestBody CommentInput input, @AuthenticationPrincipal SessionPrincipal.Member member) {
 		return ApiResponse.ok(comments.update(serviceId, commentId, viewerId(member), input));
 	}
 

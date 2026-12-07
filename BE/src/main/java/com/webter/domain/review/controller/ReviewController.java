@@ -1,5 +1,6 @@
 package com.webter.domain.review.controller;
 
+import com.webter.global.validation.Clean;
 import static com.webter.domain.reaction.service.ServiceInteractionAccess.viewerId;
 
 import com.webter.domain.reaction.dto.CursorPage;
@@ -62,7 +63,7 @@ public class ReviewController {
 		summary = "회원 리뷰 작성",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 로그인한 회원이 서비스 리뷰를 작성한다. 평가와 리뷰 본문은 요청 Schema를 따른다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
-	public ApiResponse<ReviewView> create(@PathVariable long serviceId, @RequestBody ReviewInput input,
+	public ApiResponse<ReviewView> create(@PathVariable long serviceId, @Valid @RequestBody ReviewInput input,
 			@AuthenticationPrincipal SessionPrincipal.Member member) {
 		return ApiResponse.ok(reviews.create(serviceId, viewerId(member), input));
 	}
@@ -71,7 +72,7 @@ public class ReviewController {
 	@Operation(operationId = "Review_createGuest",
 		summary = "비회원 리뷰 작성",
 		description = "로그인 없이 호출할 수 있다. 비로그인 상태에서만 작성할 수 있는 비회원 리뷰다. 로그인 회원은 회원 리뷰 API를 사용한다. CSRF 토큰은 비회원도 필요하다.")
-	public ApiResponse<ReviewView> createGuest(@PathVariable long serviceId, @RequestBody ReviewInput input,
+	public ApiResponse<ReviewView> createGuest(@PathVariable long serviceId, @Valid @RequestBody ReviewInput input,
 			HttpServletRequest request) {
 		return ApiResponse.ok(reviews.createGuest(serviceId, request.getRemoteAddr(), input));
 	}
@@ -82,7 +83,7 @@ public class ReviewController {
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인이 작성한 서비스 리뷰의 내용을 수정한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<ReviewView> update(@PathVariable long serviceId, @PathVariable long reviewId,
-			@RequestBody ReviewInput input, @AuthenticationPrincipal SessionPrincipal.Member member) {
+			@Valid @RequestBody ReviewInput input, @AuthenticationPrincipal SessionPrincipal.Member member) {
 		return ApiResponse.ok(reviews.update(serviceId, reviewId, viewerId(member), input));
 	}
 
@@ -163,7 +164,7 @@ public class ReviewController {
 	public record VoteInput(@NotNull VoteType vote) {
 	}
 
-	public record ReplyInput(@NotNull String text) {
+	public record ReplyInput(@NotNull @Clean String text) {
 	}
 
 }
