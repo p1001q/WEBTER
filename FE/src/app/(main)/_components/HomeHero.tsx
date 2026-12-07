@@ -83,6 +83,8 @@ export function HomeHero() {
     dir: "up" | "down";
     /** 움직이는 칸 수. 인접한 묶음은 1, 최신↔인기는 2 */
     steps: number;
+    /** 두 칸을 움직일 때 그 사이를 지나가는 가운데 묶음(급상승) */
+    mid: Kind | null;
   } | null>(null);
   /** 카드 위 선택 줄의 랜덤 버튼이 가운데 묶음의 룰렛을 돌린다 */
   const spinRef = useRef<(() => void) | null>(null);
@@ -97,6 +99,7 @@ export function HomeHero() {
     return {
       current: make(kind),
       leaving: leaving ? make(leaving.kind) : null,
+      mid: leaving?.mid ? make(leaving.mid) : null,
     };
     // interests·cats 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,6 +120,7 @@ export function HomeHero() {
       kind,
       dir: to > from ? "up" : "down",
       steps: Math.abs(to - from),
+      mid: Math.abs(to - from) > 1 ? KIND_ORDER[1] : null,
     });
     setKind(next);
   };
@@ -162,6 +166,19 @@ export function HomeHero() {
             : undefined
         }
       >
+        {leaving && decks.mid && decks.mid.length > 0 && (
+          <div
+            key={`mid-${leaving.mid}`}
+            className={cx(
+              "absolute inset-0 z-0",
+              leaving.dir === "up" ? "hero-mid-up" : "hero-mid-down",
+            )}
+            aria-hidden="true"
+            inert
+          >
+            <HeroDeck deck={decks.mid} />
+          </div>
+        )}
         {leaving && decks.leaving && decks.leaving.length > 0 && (
           <div
             key={leaving.kind}

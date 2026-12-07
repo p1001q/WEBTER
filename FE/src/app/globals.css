@@ -682,6 +682,31 @@
   animation: wtHeroOutDown var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
     both;
 }
+/* 두 칸을 움직일 때 사이를 지나가는 묶음. 나가는 묶음(0→2칸)·들어오는 묶음(2칸→0)과 같은 속도로 한 칸 위치에서 반대편 한 칸 위치로 지나간다 */
+.hero-mid-up {
+  animation: wtHeroMidUp var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
+}
+.hero-mid-down {
+  animation: wtHeroMidDown var(--hero-ms, 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
+}
+@keyframes wtHeroMidUp {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(-105%);
+  }
+}
+@keyframes wtHeroMidDown {
+  from {
+    transform: translateY(-105%);
+  }
+  to {
+    transform: translateY(105%);
+  }
+}
 @keyframes wtHeroInUp {
   from {
     transform: translateY(calc(var(--hero-steps, 1) * 105%));
@@ -713,6 +738,11 @@
   .hero-out-up,
   .hero-out-down {
     animation: wtFadeOut 0.2s ease both;
+  }
+  .hero-mid-up,
+  .hero-mid-down {
+    animation: none;
+    opacity: 0;
   }
 }
 @keyframes wtFadeOut {
