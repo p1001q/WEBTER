@@ -202,10 +202,6 @@ export function ReflectionWritePanel({
     body.length <= POLICY.reflectionBodyMax;
   return (
     <div className="max-w-[1100px] py-6" aria-label="개발 일지 작성">
-      <p className="mb-6 text-13 text-muted">
-        서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓰면 서비스
-        상세의 제작 일지 탭에 보이고, 비공개로 쓰면 나만 볼 수 있어요.
-      </p>
       {draft && draftNote === null && (
         <div
           className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-border bg-light px-4 py-3 text-13"
@@ -280,6 +276,9 @@ export function ReflectionWritePanel({
           onChange={setBody}
           disabled={busy}
           resetKey={editorKey}
+          placeholder={
+            "/ 를 입력하면 제목·목록·표 등을 고를 수 있어요.\n\n서비스를 만들며 배운 점과 다음 계획을 남겨 보세요.\n공개로 쓴 일지는 서비스 상세의 제작 일지 탭에 보이고, 비공개 일지는 나만 볼 수 있어요."
+          }
         />
         <VisibilityField
           value={visibility}

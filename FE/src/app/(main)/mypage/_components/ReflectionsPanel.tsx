@@ -38,6 +38,7 @@ export function ReflectionsPanel({
   return (
     <>
       <Tabs
+        sub
         value={tab}
         onChange={setTab}
         items={[
@@ -63,7 +64,6 @@ export function ReflectionsPanel({
           userId={userId}
           active={active && tab === "list"}
           refreshKey={revision}
-          onWrite={() => setTab("write")}
         />
       </div>
     </>
@@ -72,12 +72,10 @@ export function ReflectionsPanel({
 
 export function ReflectionsHome({
   userId,
-  onWrite,
   active,
   refreshKey,
 }: {
   userId: string;
-  onWrite: () => void;
   active: boolean;
   refreshKey: number;
 }) {
@@ -126,19 +124,6 @@ export function ReflectionsHome({
   const error = result?.key === key ? result.error : undefined;
   return (
     <section className="max-w-[900px]" aria-label="내 개발 일지">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-20 font-bold">개발 일지</h2>
-          <p className="mt-1 text-13 text-muted">
-            서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓴 일지는
-            서비스 상세의 제작 일지 탭에 보이고, 비공개 일지는 나만 볼 수
-            있어요.
-          </p>
-        </div>
-        <Button disabled={!services.length || !!opening} onClick={onWrite}>
-          개발 일지 쓰기
-        </Button>
-      </div>
       {!services.length && (
         <p className="mb-4 text-13 text-muted">
           내가 등록한 서비스가 있으면 새 개발 일지를 작성할 수 있어요.

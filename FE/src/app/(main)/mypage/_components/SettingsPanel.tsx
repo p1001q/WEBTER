@@ -66,6 +66,7 @@ export function SettingsPanel() {
   const me = wt.me!;
   const [nick, setNick] = useState(me.nick);
   const [handle, setHandle] = useState(me.handle);
+  const [idHint, setIdHint] = useState(false);
   const [bio, setBio] = useState(me.bio || "");
   const [emailDraft, setEmailDraft] = useState(() =>
     splitContactEmail(me.contactEmail),
@@ -288,24 +289,57 @@ export function SettingsPanel() {
                   {handle.length}/{POLICY.idMax}
                 </span>
               </label>
-              <input
-                id={P + "set-id"}
-                className={cx(inputClass, "font-mono", errBorder(hc.state))}
-                value={handle}
-                disabled={handleLocked}
-                onChange={(e) => setHandle(e.target.value.toLowerCase())}
-              />
-              <FieldMessage state={msgState(hc.state)}>
-                {handle === me.handle
-                  ? "현재 아이디예요. 바꿔도 내 서비스·리뷰 연결은 유지돼요."
-                  : hc.msg}
-              </FieldMessage>
-              <span className={helpClass} data-component="handle-change-note">
-                {handleLocked
-                  ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${hs.nextChangeAt ? ` ${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
-                  : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle.toLowerCase() !== me.handle.toLowerCase() ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""} 대문자는 소문자로 바뀌어요.`}
-              </span>
+              <div className="relative">
+                <input
+                  id={P + "set-id"}
+                  className={cx(inputClass, "font-mono", errBorder(hc.state))}
+                  value={handle}
+                  disabled={handleLocked}
+                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                  onFocus={() => setIdHint(true)}
+                  onBlur={() => setIdHint(false)}
+                />
+                {/* 입력칸을 누르면 위쪽으로 살며시 떠올랐다가, 벗어나면 다시 사라지는 안내 */}
+                <span
+                  role="note"
+                  data-component="handle-change-note"
+                  className={cx(
+                    "pointer-events-none absolute right-0 bottom-[calc(100%+8px)] left-0 z-10 rounded-md border border-border bg-card px-3.5 py-2.5 text-[12.5px] leading-[1.6] whitespace-pre-line text-text-2 shadow-pop transition-[opacity,translate] duration-200 ease-out",
+                    idHint
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-1.5 opacity-0",
+                  )}
+                >
+                  {handleLocked
+                    ? `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${hs.nextChangeAt ? `\n${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
+                    : `아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. (남은 횟수 ${hs.remaining}번)${handle.toLowerCase() !== me.handle.toLowerCase() ? ` 저장하면 ${hs.remaining - 1}번이 남아요.` : ""}\n대문자는 소문자로 바뀌어요.`}
+                </span>
+              </div>
+              {handle !== me.handle && (
+                <FieldMessage state={msgState(hc.state)}>{hc.msg}</FieldMessage>
+              )}
+              {handleLocked && (
+                <span className={helpClass}>
+                  변경 횟수를 모두 썼어요.
+                  {hs.nextChangeAt
+                    ? ` ${fmtChangeAt(hs.nextChangeAt)} 이후에 다시 바꿀 수 있어요.`
+                    : ""}
+                </span>
+              )}
             </div>
+          </div>
+          <div className={fieldClass}>
+            <label className={labelClass} htmlFor={P + "set-bio"}>
+              한 줄 소개 <span className={optionalClass}>선택</span>
+              <span className={counterClass}>{bio.length}/80</span>
+            </label>
+            <input
+              id={P + "set-bio"}
+              className={inputClass}
+              maxLength={80}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+            />
           </div>
           <div className={fieldClass}>
             <label className={labelClass} htmlFor={P + "set-email"}>
@@ -377,19 +411,6 @@ export function SettingsPanel() {
                 별개예요.
               </span>
             )}
-          </div>
-          <div className={fieldClass}>
-            <label className={labelClass} htmlFor={P + "set-bio"}>
-              한 줄 소개 <span className={optionalClass}>선택</span>
-              <span className={counterClass}>{bio.length}/80</span>
-            </label>
-            <input
-              id={P + "set-bio"}
-              className={inputClass}
-              maxLength={80}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-            />
           </div>
           <div className={fieldClass}>
             <span className={labelClass}>
@@ -505,28 +526,64 @@ export function SettingsPanel() {
         </div>
       </div>
       <aside className="flex flex-col gap-3">
-        <div className={`${boxClass} flex flex-col gap-2 p-5`}>
+        <div className={`${boxClass} relative flex flex-col gap-2 p-5`}>
           <b>로그인 계정</b>
           <span className={helpClass}>
             {me.email ? `Google · ${me.email} (비공개)` : "Google 계정"}
           </span>
-        </div>
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => wt.logout()}>
-            <Icon name="logout" size={15} />
+          <button
+            type="button"
+            className="absolute top-4 right-5 inline-flex items-center gap-1 text-13 font-medium text-muted underline underline-offset-[3px] hover:text-[#c2332f]"
+            onClick={() => wt.logout()}
+          >
+            <Icon name="logout" size={14} />
             로그아웃
-          </Button>
+          </button>
         </div>
         <div className={`${boxClass} flex flex-col gap-2.5 p-5`}>
           <b>분석 동의</b>
           <AnalyticsConsentToggle />
         </div>
-        <div
-          className={`${boxClass} flex flex-col gap-2.5 p-5`}
-          data-component="withdraw-info"
-        >
-          <b>회원 탈퇴</b>
-          <ul className="m-0 list-disc pl-[18px] text-13 leading-[1.8] text-text-2">
+        <WithdrawSection />
+      </aside>
+    </div>
+  );
+}
+
+/** 회원 탈퇴: 평소에는 글자 하나로만 보이고, 누르면 안내가 펼쳐지며 그 아래에 탈퇴하기가 놓인다 */
+function WithdrawSection() {
+  const wt = useWt();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="px-[21px]" data-component="withdraw-info">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 text-13 text-muted hover:text-ink"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+      >
+        회원 탈퇴
+        <Icon
+          name="chevDown"
+          size={14}
+          className={cx(
+            "transition-transform duration-200",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      <div
+        id={id}
+        className={cx(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        )}
+        inert={!open}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <ul className="m-0 mt-3 list-disc pl-[18px] text-13 leading-[1.8] text-text-2">
             <li>
               내 개인 서비스와 컬렉션은 삭제돼요. 속한 팀에서는 소속만 빠지고 팀
               서비스와 컬렉션은 남아요. 마지막 소유자인 팀이 있으면 다른
@@ -538,16 +595,15 @@ export function SettingsPanel() {
             </li>
             <li>저장 기록은 삭제돼요.</li>
           </ul>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start text-wine!"
+          <button
+            type="button"
+            className="mt-3 text-13 font-semibold text-wine underline underline-offset-[3px]"
             onClick={() => wt.setModal({ type: "withdraw" })}
           >
             탈퇴하기
-          </Button>
+          </button>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

@@ -22,7 +22,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { MiniButton } from "@/components/ui/MiniButton";
 import { Note } from "@/components/ui/Note";
-import { selectClass } from "@/components/ui/field";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { scoreAll } from "@/domain/score";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
 import { cx } from "@/lib/cx";
 import { useLoad } from "@/lib/useLoad";
@@ -51,19 +52,24 @@ const scopeKey = (s: FolderScope) =>
  * 저장한 서비스의 폴더 관리(정책 P1-Q036~050)와 폴더→컬렉션 복사. 폴더는 본인만 보며 서비스 저장과 별개로 분류만 한다.
  * 전체·미분류는 시스템 목록이다. 서버 연결이 없는 환경에서는 쓰지 않는다.
  */
+/** 화면 정렬: 서버 정렬 3가지에 화면에서 계산하는 인기순을 더한다 */
+type ViewSort = FolderSort | "POPULAR";
+
 export function SavedFoldersPanel() {
   const wt = useWt();
   const api = folderApi!;
   const [version, setVersion] = useState(0);
   const [scope, setScope] = useState<FolderScope>({ type: "ALL" });
-  const [sort, setSort] = useState<FolderSort>("LATEST");
+  const [sort, setSort] = useState<ViewSort>("LATEST");
   const [modal, setModal] = useState<Modal | null>(null);
   // 저장 해제가 일어나면(다른 화면 포함) 수와 목록을 다시 받는다
   const stamp = `${version}:${wt.saves.size}`;
   const overview = useLoad(() => api.overview(), `ov:${stamp}`);
+  // 인기순은 서버가 아니라 화면에서 서비스 점수로 정렬한다(서버에는 최신순으로 받는다)
+  const apiSort: FolderSort = sort === "POPULAR" ? "LATEST" : sort;
   const items = useLoad(
-    () => api.items(scope, sort),
-    `it:${scopeKey(scope)}:${sort}:${stamp}`,
+    () => api.items(scope, apiSort),
+    `it:${scopeKey(scope)}:${apiSort}:${stamp}`,
   );
   const reload = () => setVersion((v) => v + 1);
 
@@ -200,16 +206,17 @@ export function SavedFoldersPanel() {
                 ? "미분류"
                 : "전체"}
           </b>
-          <select
-            aria-label="정렬"
-            className={cx(selectClass, "h-ctl-sm! w-auto text-13")}
+          <SegmentedControl<ViewSort>
+            label="정렬"
             value={sort}
-            onChange={(e) => setSort(e.target.value as FolderSort)}
-          >
-            {selected && <option value="MANUAL">직접 정한 순서</option>}
-            <option value="LATEST">최신순</option>
-            <option value="OLDEST">과거순</option>
-          </select>
+            onChange={setSort}
+            options={[
+              ...(selected ? ([["MANUAL", "직접 정한 순서"]] as const) : []),
+              ["LATEST", "최신순"],
+              ["OLDEST", "과거순"],
+              ["POPULAR", "인기순"],
+            ]}
+          />
           {selected && (
             <>
               <Button
@@ -277,7 +284,14 @@ export function SavedFoldersPanel() {
         {items.status === "ready" &&
           (items.data.length ? (
             <ul className="m-0 list-none p-0">
-              {items.data.map((item, i) => {
+              {(sort === "POPULAR"
+                ? [...items.data].sort((a, b) => {
+                    const sa = wt.svc(a.serviceId);
+                    const sb = wt.svc(b.serviceId);
+                    return (sb ? scoreAll(sb) : -1) - (sa ? scoreAll(sa) : -1);
+                  })
+                : items.data
+              ).map((item, i) => {
                 const s = wt.svc(item.serviceId);
                 const names = item.folderIds
                   .map((id) => findFolder(folders, id)?.name)
@@ -364,6 +378,7 @@ export function SavedFoldersPanel() {
             </ul>
           ) : (
             <EmptyState
+              nubi="restricted"
               title={
                 scope.type === "FOLDER"
                   ? "이 폴더에 담은 서비스가 없어요"

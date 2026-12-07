@@ -623,8 +623,8 @@ function ServicesBody({
   const dow = ["월", "화", "수", "목", "금", "토", "일"];
   const multi = data.targets.length > 1;
   const reactions: [string, keyof typeof cur.reactions][] = [
-    ["추천", "recommend"],
-    ["비추천", "notRecommend"],
+    ["좋아요", "recommend"],
+    ["아쉬워요", "notRecommend"],
     ["저장", "save"],
     ["리뷰", "review"],
   ];
