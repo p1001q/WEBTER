@@ -37,7 +37,7 @@ export function MyPageScreen({
   reflectionService,
 }: {
   tab: Tab;
-  /** 서비스 상세에서 회고 작성으로 넘어올 때 미리 선택할 서비스 id */
+  /** 서비스 상세에서 일지 작성으로 넘어올 때 미리 선택할 서비스 id */
   reflectionService?: string;
 }) {
   const wt = useWt();
@@ -124,7 +124,7 @@ export function MyPageScreen({
             ["services", "내 서비스", mine.length],
             ["saved", "저장한 서비스", saved.length],
             ["collections", "저장한 컬렉션"],
-            ["reflections", "개발 회고"],
+            ["reflections", "개발 일지"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
             ["analytics", "성과 분석"],
             ["settings", "프로필 설정"],

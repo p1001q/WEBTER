@@ -44,8 +44,8 @@ type State =
   | { status: "ready"; data: PublicReflectionPage };
 
 /**
- * 서비스 상세의 제작 회고 탭. 공개로 쓴 회고의 목록 → 본문 순서로 읽는다.
- * 조회 수·좋아요·댓글 같은 반응은 두지 않는다. 회고를 쓸 수 있는 제작자에게만 작성 버튼·안내를 보인다.
+ * 서비스 상세의 제작 일지 탭. 공개로 쓴 일지의 목록 → 본문 순서로 읽는다.
+ * 조회 수·좋아요·댓글 같은 반응은 두지 않는다. 일지를 쓸 수 있는 제작자에게만 작성 버튼·안내를 보인다.
  */
 export function ServiceReflections({ s }: { s: Service }) {
   const wt = useWt();
@@ -83,7 +83,7 @@ export function ServiceReflections({ s }: { s: Service }) {
       params={{ tab: "reflections", service: s.id }}
       className={buttonClass({ size: "sm" })}
     >
-      회고 작성
+      일지 작성
     </RouteLink>
   );
 
@@ -100,10 +100,10 @@ export function ServiceReflections({ s }: { s: Service }) {
       />
     );
   return (
-    <section aria-label="제작 회고" className="pt-6">
+    <section aria-label="제작 일지" className="pt-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="m-0 text-13 text-muted">
-          제작자가 이 서비스를 만들며 남긴 공개 회고예요.
+          제작자가 이 서비스를 만들며 남긴 공개 일지예요.
         </p>
         {state.status === "ready" && state.data.canWrite && state.data.total > 0
           ? write
@@ -111,12 +111,12 @@ export function ServiceReflections({ s }: { s: Service }) {
       </div>
       {state.status === "loading" ? (
         <p role="status" className="py-10 text-muted">
-          제작 회고를 불러오고 있어요…
+          제작 일지를 불러오고 있어요…
         </p>
       ) : state.status === "error" ? (
         <div role="alert">
           <p className="mb-3 text-wine">
-            제작 회고를 불러오지 못했어요. {state.message}
+            제작 일지를 불러오지 못했어요. {state.message}
           </p>
           <Button variant="ghost" onClick={refresh}>
             다시 시도
@@ -125,12 +125,12 @@ export function ServiceReflections({ s }: { s: Service }) {
       ) : state.data.total === 0 ? (
         state.data.canWrite ? (
           <div className={emptyPanelClass}>
-            <span>아직 남긴 회고가 없어요. 첫 회고를 남겨 보세요.</span>
+            <span>아직 남긴 일지가 없어요. 첫 일지를 남겨 보세요.</span>
             <span>{write}</span>
           </div>
         ) : (
           <p className={emptyPanelClass}>
-            공개된 제작 회고가 아직 없어요. 제작자가 공개하면 이곳에 보여요.
+            공개된 제작 일지가 아직 없어요. 제작자가 공개하면 이곳에 보여요.
           </p>
         )
       ) : (
@@ -160,7 +160,7 @@ export function ServiceReflections({ s }: { s: Service }) {
           {state.data.total > state.data.size && (
             <nav
               className="mt-6 flex justify-center gap-4"
-              aria-label="제작 회고 페이지"
+              aria-label="제작 일지 페이지"
             >
               <Button
                 variant="ghost"
@@ -189,7 +189,7 @@ export function ServiceReflections({ s }: { s: Service }) {
   );
 }
 
-/** 회고 본문. 작성자와 팀 서비스의 소유자·관리자는 여기서 수정·삭제·공개 전환을 열 수 있다 */
+/** 일지 본문. 작성자와 팀 서비스의 소유자·관리자는 여기서 수정·삭제·공개 전환을 열 수 있다 */
 function ReflectionDetail({
   s,
   id,
@@ -234,7 +234,7 @@ function ReflectionDetail({
   };
   const writable = me ? reflectionServices(wt.services, me.id, wt.myTeams) : [];
   return (
-    <section aria-label="제작 회고 본문" className="pt-6">
+    <section aria-label="제작 일지 본문" className="pt-6">
       <Button variant="text" size="sm" onClick={onBack}>
         ← 목록으로
       </Button>
@@ -244,7 +244,7 @@ function ReflectionDetail({
         </p>
       ) : !entry ? (
         <p role="status" className="py-10 text-muted">
-          제작 회고를 불러오고 있어요…
+          제작 일지를 불러오고 있어요…
         </p>
       ) : (
         <article className="mt-3">
@@ -255,7 +255,7 @@ function ReflectionDetail({
               <b className="text-ink">{entry.author.nickname}</b>
             </span>
             <span>
-              <b className="text-ink">{entry.serviceName}</b> 회고
+              <b className="text-ink">{entry.serviceName}</b> 일지
             </span>
             <time dateTime={entry.createdAt}>
               작성 {dateText(entry.createdAt)}

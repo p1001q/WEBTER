@@ -2,7 +2,7 @@ import { realAuth } from "../auth/config";
 import { deleteJson, getJson, postJson, putJson } from "../auth/http";
 import { ApiError } from "../errors";
 
-/** 서비스 상세의 제작 회고 탭에 보일지. 작성 때마다 직접 고르며 기본값은 없다 */
+/** 서비스 상세의 제작 일지 탭에 보일지. 작성 때마다 직접 고르며 기본값은 없다 */
 export type ReflectionVisibility = "PUBLIC" | "PRIVATE";
 
 export interface ReflectionEntry {
@@ -44,7 +44,7 @@ export interface ReflectionAuthor {
   username: string;
   avatarUrl: string | null;
 }
-/** 서비스 상세 제작 회고 탭의 목록 항목. 조회 수·반응 정보는 없다 */
+/** 서비스 상세 제작 일지 탭의 목록 항목. 조회 수·반응 정보는 없다 */
 export interface PublicReflectionSummary {
   id: string;
   title: string;
@@ -58,7 +58,7 @@ export interface PublicReflectionPage {
   total: number;
   page: number;
   size: number;
-  /** 이 서비스에 회고를 쓸 수 있는 제작자인지(개인 서비스 소유자, 팀 서비스의 팀 소유자·관리자) */
+  /** 이 서비스에 일지를 쓸 수 있는 제작자인지(개인 서비스 소유자, 팀 서비스의 팀 소유자·관리자) */
   canWrite: boolean;
 }
 export interface PublicReflectionEntry {
@@ -93,7 +93,7 @@ export function reflectionApi(userId: string) {
     if (revision && note.revision !== revision)
       throw new ApiError(
         "rule",
-        "다른 화면에서 개발 회고가 변경됐어요. 다시 불러와 주세요.",
+        "다른 화면에서 개발 일지가 변경됐어요. 다시 불러와 주세요.",
         "REFLECTION_409_01",
       );
     return note;
@@ -197,8 +197,8 @@ const publicPath = (serviceId: string) =>
   `/api/services/${encodeURIComponent(serviceId)}/reflections`;
 
 /**
- * 서비스 상세의 제작 회고(공개 회고) 조회. 로그인 없이 읽을 수 있고 비공개 회고는 나오지 않는다.
- * 목업 모드에서는 이 브라우저에 저장된 회고 중 공개로 표시한 것만 보여 준다.
+ * 서비스 상세의 제작 일지(공개 일지) 조회. 로그인 없이 읽을 수 있고 비공개 일지는 나오지 않는다.
+ * 목업 모드에서는 이 브라우저에 저장된 일지 중 공개로 표시한 것만 보여 준다.
  */
 export const serviceReflectionApi = {
   list: async (

@@ -25,7 +25,7 @@ export const POLICY = {
   nickMin: 1, // 정책서 2.1 닉네임 — 확정: 최소 1글자
   nickMax: 9, // 공백 포함 실제 글자 수. 한글·영문·숫자·공백을 각각 1글자로 센다
   replyPerReview: 1, // 정책서 6.2 — 제안값
-  reflectionBodyMax: 10000, // 회고 본문 글자 수 — 서버 검증과 같다
+  reflectionBodyMax: 10000, // 일지 본문 글자 수 — 서버 검증과 같다
 } as const;
 
 /* 표현 설정 — 화면 제안값(정책 아님) */

@@ -42,7 +42,7 @@ export function VisibilityField({
     [
       "PUBLIC",
       "공개",
-      "서비스 상세의 ‘제작 회고’ 탭에서 누구나 읽을 수 있어요.",
+      "서비스 상세의 ‘제작 일지’ 탭에서 누구나 읽을 수 있어요.",
     ],
     [
       "PRIVATE",
@@ -201,10 +201,10 @@ export function ReflectionWritePanel({
     !!body.trim() &&
     body.length <= POLICY.reflectionBodyMax;
   return (
-    <div className="max-w-[1100px] py-6" aria-label="개발 회고 작성">
+    <div className="max-w-[1100px] py-6" aria-label="개발 일지 작성">
       <p className="mb-6 text-13 text-muted">
         서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓰면 서비스
-        상세의 제작 회고 탭에 보이고, 비공개로 쓰면 나만 볼 수 있어요.
+        상세의 제작 일지 탭에 보이고, 비공개로 쓰면 나만 볼 수 있어요.
       </p>
       {draft && draftNote === null && (
         <div
@@ -247,7 +247,7 @@ export function ReflectionWritePanel({
               disabled={busy}
               onChange={(event) => setService(event.target.value)}
             >
-              <option value="">어떤 서비스에 대한 개발 회고인가요?</option>
+              <option value="">어떤 서비스에 대한 개발 일지인가요?</option>
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}
@@ -261,7 +261,7 @@ export function ReflectionWritePanel({
         {!services.length && (
           <p className="text-13 text-muted">
             내가 등록한 서비스가 있거나 팀 소유자·관리자로 속한 팀의 서비스가
-            있어야 개발 회고를 저장할 수 있어요.
+            있어야 개발 일지를 저장할 수 있어요.
           </p>
         )}
         <label className={`${labelClass} flex-col! items-stretch!`}>
@@ -333,7 +333,7 @@ export function ReflectionWritePanel({
               }
             }}
           >
-            {busy ? "저장 중…" : "개발 회고 저장"}
+            {busy ? "저장 중…" : "개발 일지 저장"}
           </Button>
         </div>
       </div>

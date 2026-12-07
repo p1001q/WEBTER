@@ -244,7 +244,7 @@ export function ServiceDetailScreen({
               items={[
                 ["reviews", "리뷰", realAuth ? undefined : agg.total],
                 ["comments", "댓글", realAuth ? undefined : commentCount],
-                ["reflections", "제작 회고"],
+                ["reflections", "제작 일지"],
               ]}
             />
             <div

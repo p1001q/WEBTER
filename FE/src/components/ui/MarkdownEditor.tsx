@@ -8,7 +8,7 @@ import { SegmentedControl } from "./SegmentedControl";
 
 const MAX = POLICY.reflectionBodyMax;
 
-// 편집기는 브라우저에서만 동작하므로 서버 렌더링에서 빼고, 개발 회고 화면을 열 때만 불러온다
+// 편집기는 브라우저에서만 동작하므로 서버 렌더링에서 빼고, 개발 일지 화면을 열 때만 불러온다
 const CrepeMarkdown = dynamic(() => import("./CrepeMarkdown"), {
   ssr: false,
   loading: () => (
@@ -21,7 +21,7 @@ const CrepeMarkdown = dynamic(() => import("./CrepeMarkdown"), {
 type Mode = "preview" | "markdown";
 
 /**
- * 개발 회고 본문 편집기.
+ * 개발 일지 본문 편집기.
  * `미리보기`는 서식이 입력 즉시 적용된 최종 결과 모양으로 쓰고, `마크다운`은 # 같은 원문 문자를 그대로 보며 쓴다.
  * 두 모드는 같은 마크다운 문자열을 공유하므로 전환해도 내용이 그대로 이어진다.
  */
@@ -50,7 +50,7 @@ export function MarkdownEditor({
     <div className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className={labelClass} id={id}>
-          개발 회고 내용
+          개발 일지 내용
         </span>
         <SegmentedControl
           label="편집 방식"
