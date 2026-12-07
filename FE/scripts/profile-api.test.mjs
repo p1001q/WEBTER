@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness, nodes } from "./helpers/uiHarness.mjs";
 
+/** 프로필 상단은 팔로우 영역(FollowSection)이 그려 주므로, 그 안쪽 내용을 펼쳐서 돌려준다 */
+const expandHeader = (tree) => {
+  const follow = nodes(tree, (n) => n.type === "FollowSection")[0];
+  return follow
+    ? follow.props.render({ counts: null, action: null, own: false })
+    : tree;
+};
+
 const calls = [];
 const respond = { value: null };
 const h = harness({
@@ -41,7 +49,7 @@ test("프로필의 웹 링크를 새 탭으로 연결하고 지원하지 않는 
     "app/(main)/users/[id]/_components/ProfileScreen.tsx",
   );
   const tree = h.render(ProfileScreen, { id: user.id });
-  const anchors = nodes(tree, (node) => node.type === "a");
+  const anchors = nodes(expandHeader(tree), (node) => node.type === "a");
   assert.deepEqual(
     anchors.map(({ props }) => props.href),
     ["https://github.com/example-user", "https://velog.io/@example-user/posts"],
@@ -81,7 +89,7 @@ test("프로필에 연락 이메일이 있으면 주소와 복사 버튼을 보�
   const { ProfileScreen } = h.load(
     "app/(main)/users/[id]/_components/ProfileScreen.tsx",
   );
-  const shown = h.render(ProfileScreen, { id: user.id });
+  const shown = expandHeader(h.render(ProfileScreen, { id: user.id }));
   const copy = nodes(shown, (node) => node.type === "CopyContactEmail");
   assert.equal(copy.length, 1);
   assert.equal(copy[0].props.email, "hello@maker.example.com");
@@ -90,7 +98,7 @@ test("프로필에 연락 이메일이 있으면 주소와 복사 버튼을 보�
       .length,
     0,
   );
-  const hidden = h.render(ProfileScreen, { id: empty.id });
+  const hidden = expandHeader(h.render(ProfileScreen, { id: empty.id }));
   assert.equal(
     nodes(hidden, (node) => node.type === "CopyContactEmail").length,
     0,

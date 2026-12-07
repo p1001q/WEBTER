@@ -289,37 +289,39 @@ test("서비스를 등록할 때 소유 주체를 요청에 싣는다", () => {
   );
 });
 
-test("새로운 소식은 최신 기록 1개를 처음부터 보여 주고 이전 기록만 펼치고 접는다", () => {
+test("새로운 소식은 접힌 한 줄에 최신 기록의 버전·버전명·날짜를 보이고 누르면 펼치고 접는다", () => {
   const h = harness();
   const { ServiceVersions } = h.load(
     "app/(main)/services/[id]/_components/ServiceVersions.tsx",
   );
-  const versions = [3, 2, 1].map((n) => ({
-    id: `v${n}`,
-    ver: `v${n}.0`,
-    title: `제목${n}`,
-    body: `본문${n}`,
-    date: "2026-12-01",
-  }));
+  const versions = [
+    {
+      id: "v2",
+      ver: "1.3.0",
+      title: "숫자 야구 추가",
+      body: "본문2",
+      date: "2026-10-10",
+    },
+    {
+      id: "v1",
+      ver: "1.2.0",
+      title: "이전 제목",
+      body: "본문1",
+      date: "2026-09-01",
+    },
+  ];
   const render = (v = versions) =>
     h.render(ServiceVersions, { s: { versions: v } });
   const find = (tree, predicate) => nodes(tree, predicate)[0];
   const trigger = (tree) => find(tree, (node) => node.type === "button");
-  let tree = render();
-  // 최신 기록은 본문까지 바로 보인다
-  assert.match(text(tree), /제목3/);
-  assert.match(text(tree), /본문3/);
-  let button = trigger(tree);
-  assert.match(text(button), /이전 기록 2개 보기/);
+  let button = trigger(render());
+  assert.match(text(button), /새로운 소식/);
+  assert.match(text(button), /1\.3\.0 · 숫자 야구 추가 · 2026\.10\.10/);
   assert.equal(button.props["aria-expanded"], false);
-  assert.equal(
-    find(tree, (node) => node.props?.id === "version-list").props.inert,
-    true,
-  );
   button.props.onClick();
-  tree = render();
+  let tree = render();
   button = trigger(tree);
-  assert.match(text(button), /이전 기록 접기/);
+  assert.match(text(button), /버전 기록/);
   assert.equal(button.props["aria-expanded"], true);
   assert.equal(
     find(tree, (node) => node.props?.id === "version-list").props.inert,
@@ -327,8 +329,10 @@ test("새로운 소식은 최신 기록 1개를 처음부터 보여 주고 이�
   );
   button.props.onClick();
   tree = render();
-  assert.match(text(trigger(tree)), /이전 기록 2개 보기/);
-  // 기록이 1개면 펼치기 버튼이 없고, 0개면 안내만 보인다
-  assert.equal(trigger(render(versions.slice(0, 1))), undefined);
-  assert.match(text(render([])), /아직 버전 기록이 없어요/);
+  assert.match(text(trigger(tree)), /새로운 소식/);
+  assert.equal(
+    find(tree, (node) => node.props?.id === "version-list").props.inert,
+    true,
+  );
+  assert.match(text(trigger(render([]))), /기록 없음/);
 });

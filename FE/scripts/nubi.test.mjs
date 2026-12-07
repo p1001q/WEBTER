@@ -60,7 +60,7 @@ test("404와 접근 제한을 구분하고 서버·네트워크 오류의 재시
   assert.equal(retries, 2);
 });
 
-test("검색 빈 화면만 수영 누비를 선택하고 다른 빈 목록의 아이콘은 유지한다", () => {
+test("검색 빈 화면은 수영 누비, 일반 빈 목록은 누워 있는 누비, 끄면 아이콘을 쓴다", () => {
   const { EmptyState } = harness({
     "./Nubi": { Nubi: "Nubi" },
     "./Icon": { Icon: "Icon" },
@@ -73,7 +73,8 @@ test("검색 빈 화면만 수영 누비를 선택하고 다른 빈 목록의 �
   const empty = EmptyState({ ...props, nubi: true });
   assert.equal(mascots(empty)[0].props.variant, "empty");
   assert.ok(text(empty).includes(props.desc));
-  assert.equal(mascots(EmptyState(props)).length, 0);
+  assert.equal(mascots(EmptyState(props))[0].props.variant, "flop");
+  assert.equal(mascots(EmptyState({ ...props, nubi: false })).length, 0);
 });
 
 test("앱 및 루트 오류는 provider 없이 당황 누비와 복구 버튼을 표시한다", () => {
@@ -121,7 +122,7 @@ test("모션 줄이기 설정에는 정지 WebP를 선택하고 장식 이미지
       if (animated) total += statSync(file).size;
     }
   }
-  assert.ok(total < 2_600_000, `움짤 5종 전체 ${total} bytes`);
+  assert.ok(total < 3_400_000, `움짤 6종 전체 ${total} bytes`);
 });
 
 const { shouldShowMaintenance } = h.load("lib/maintenance.ts");

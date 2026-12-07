@@ -17,6 +17,19 @@ const user = (id, nick = "바다") => ({
   links: [],
 });
 
+// 검색 중·결과 없음 안내는 SearchScreen 이 그리므로, 탭이 알린 값만 확인한다
+const reported = { last: null };
+const emptyMock = {
+  "./searchEmpty": {
+    SEARCHING: { title: "검색하고 있어요…", desc: "" },
+    useSearchingInfo: (loading) =>
+      loading ? { title: "검색하고 있어요…", desc: "" } : null,
+    useReportEmpty: (info) => {
+      reported.last = info;
+    },
+  },
+};
+
 test("회원 검색은 @·대소문자를 무시하고 같은 닉네임도 아이디별로 찾는다", () => {
   const h = harness();
   const { memberKeywordSearch } = h.load("domain/memberSearch.ts");
@@ -38,6 +51,7 @@ test("회원 검색은 @·대소문자를 무시하고 같은 닉네임도 아�
 test("회원 검색 API는 검색어를 인코딩하고 페이지 및 공개 요약을 변환한다", async () => {
   let path;
   const h = harness({
+    ...emptyMock,
     "../auth/http": {
       getJson: async (p) => {
         path = p;
@@ -71,6 +85,7 @@ test("회원 검색 API는 검색어를 인코딩하고 페이지 및 공개 요
 
 test("회원 결과에는 아이디·닉네임을 표시하고 선택하면 해당 프로필로 이동한다", async (t) => {
   const h = harness({
+    ...emptyMock,
     "@/api/auth/config": { realAuth: true },
     "@/providers/context": { useWt: () => ({ users: {} }) },
     "@/api/real/memberSearchApi": {
@@ -87,7 +102,8 @@ test("회원 결과에는 아이디·닉네임을 표시하고 선택하면 해�
     "app/(main)/search/_components/MemberResults.tsx",
   );
   const props = { q: "maker", page: 0, retry() {}, onPage() {} };
-  assert.match(text(h.render(MemberPage, props)), /검색하고 있어요/);
+  h.render(MemberPage, props);
+  assert.match(reported.last.title, /검색하고 있어요/);
   await settle();
   const tree = h.render(MemberPage, props);
   assert.match(text(tree), /바다@maker/);
@@ -99,6 +115,7 @@ test("회원 결과에는 아이디·닉네임을 표시하고 선택하면 해�
 test("회원 검색 실패는 빈 결과와 구분하고 다시 시도할 수 있다", async (t) => {
   let retries = 0;
   const h = harness({
+    ...emptyMock,
     "@/api/auth/config": { realAuth: true },
     "@/providers/context": { useWt: () => ({ users: {} }) },
     "@/api/real/memberSearchApi": {
@@ -130,6 +147,7 @@ test("회원 검색 실패는 빈 결과와 구분하고 다시 시도할 수 �
 test("회원 결과 페이지를 바꾸면 이전 요청의 늦은 응답은 버린다", async (t) => {
   const first = deferred();
   const h = harness({
+    ...emptyMock,
     "@/api/auth/config": { realAuth: true },
     "@/providers/context": { useWt: () => ({ users: {} }) },
     "@/api/real/memberSearchApi": {
@@ -170,6 +188,7 @@ for (const total of [20, 0]) {
   test(`회원 수가 ${total}명으로 줄어 빈 2페이지가 되어도 이전 페이지로 이동`, async (t) => {
     let selected;
     const h = harness({
+      ...emptyMock,
       "@/api/auth/config": { realAuth: true },
       "@/providers/context": { useWt: () => ({ users: {} }) },
       "@/api/real/memberSearchApi": {

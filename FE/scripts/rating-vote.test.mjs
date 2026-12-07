@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { harness, nodes } from "./helpers/uiHarness.mjs";
 
-test("상단 추천과 하단 추천·비추천은 같은 상태로 선택·해제·전환", () => {
+test("상단 좋아요와 하단 좋아요·아쉬워요는 같은 상태로 선택·해제·전환", () => {
   let current = "none";
   const wt = {
     me: { id: "viewer" },
@@ -41,19 +41,19 @@ test("상단 추천과 하단 추천·비추천은 같은 상태로 선택·해�
   const upper = () => top.render(ServiceOverview, { s, isOwner: false });
   const lower = () => h.render(RatingVote, { s });
   const recommendation = () =>
-    nodes(upper(), (n) => n.props?.["aria-label"]?.startsWith("추천 "))[0];
+    nodes(upper(), (n) => n.props?.["aria-label"]?.startsWith("좋아요 "))[0];
   const vote = (rate) =>
     nodes(lower(), (n) => n.props?.["aria-label"] === rate)[0];
-  assert.equal(vote("비추천").props["aria-pressed"], false);
+  assert.equal(vote("아쉬워요").props["aria-pressed"], false);
   recommendation().props.onClick();
-  assert.equal(vote("추천").props["aria-pressed"], true);
-  vote("비추천").props.onClick();
+  assert.equal(vote("좋아요").props["aria-pressed"], true);
+  vote("아쉬워요").props.onClick();
   assert.equal(recommendation().props["aria-pressed"], false);
-  assert.equal(vote("비추천").props["aria-pressed"], true);
-  vote("추천").props.onClick();
+  assert.equal(vote("아쉬워요").props["aria-pressed"], true);
+  vote("좋아요").props.onClick();
   assert.equal(recommendation().props["aria-pressed"], true);
   recommendation().props.onClick();
-  assert.equal(vote("추천").props["aria-pressed"], false);
+  assert.equal(vote("좋아요").props["aria-pressed"], false);
   assert.equal(current, "none");
   h.dispose();
   top.dispose();
