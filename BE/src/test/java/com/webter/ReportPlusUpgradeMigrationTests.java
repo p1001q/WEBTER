@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * V35(출시 당시 집계 스냅샷)·V36(유입 출처 CHECK) 업그레이드와 이후 V37(개발 회고 공개 여부)까지의 최신 도달 시험. P0 마지막(V18)과 P1 마지막(V34) 상태에서 데이터를 넣고 최신까지 올려
+ * V35(출시 당시 집계 스냅샷)·V36(유입 출처 CHECK) 업그레이드와 이후 V37(개발 일지 공개 여부)까지의 최신 도달 시험. P0 마지막(V18)과 P1 마지막(V34) 상태에서 데이터를 넣고 최신까지 올려
  * 기존 행이 그대로이고, 기존 발송 기록에는 스냅샷이 만들어지지 않으며, 새 제약은 새 행에만 적용되는지 확인한다.
  */
 class ReportPlusUpgradeMigrationTests {

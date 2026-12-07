@@ -162,14 +162,14 @@ final class DemoContent {
 		walk.ratings(3, 0, 5, 45);
 		walk.comment("wc1", "n", "강변 코스 최고예요.", 8);
 
-		Svc planner = p.service("planner", "j", "코지 플래너", "주간 계획과 회고를 한 화면에서 정리하는 플래너")
-			.team("코지랩").type("COMMERCIAL").price("FREEMIUM").cats("TOOLS").tags("플래너", "회고", "생산성")
+		Svc planner = p.service("planner", "j", "코지 플래너", "주간 계획과 일지를 한 화면에서 정리하는 플래너")
+			.team("코지랩").type("COMMERCIAL").price("FREEMIUM").cats("TOOLS").tags("플래너", "일지", "생산성")
 			.icon("icon-planner").created(40).launches(30, 1, 38).views(180, 0.3, 39).likes(7, 1, 38)
 			.version("0.9.0", "베타 공개", "주간 계획 보드를 먼저 열었어요.", 38)
-			.version("1.0.0", "정식 공개", "회고 템플릿과 팀 공유를 추가했어요.", 10);
+			.version("1.0.0", "정식 공개", "일지 템플릿과 팀 공유를 추가했어요.", 10);
 		p.invite("planner", "j", "k", "ACCEPTED", 38, 37);
 		p.invite("planner", "j", ME, "PENDING", 1, 0);
-		planner.review("pl1", "l", "UP", "주간 회고 템플릿이 깔끔해서 매주 쓰고 있어요.", 15);
+		planner.review("pl1", "l", "UP", "주간 일지 템플릿이 깔끔해서 매주 쓰고 있어요.", 15);
 		planner.review("pl2", "c", "DOWN", "무료 버전은 보드가 3개까지라 아쉬워요.", 6);
 		planner.ratings(2, 1, 3, 30);
 
@@ -581,7 +581,7 @@ final class DemoContent {
 			{ "x05", "toy", "사다리 게임 만들기", "참가자와 결과를 넣으면 바로 사다리를 그려요", "PLAY,TOOLS", "TOY", "FREE", "PC,MOBILE", "KO", "게임,사다리", "77" },
 			{ "x06", "jun", "API 응답 비교기", "두 JSON 응답의 차이를 색으로 보여 줘요", "ETC", "SIDE", "FREE", "PC", "EN", "API,diff,개발도구", "36" },
 			{ "x07", "sena", "인터뷰 질문 카드", "직무별 면접 질문을 카드로 뽑아 연습해요", "LEARNING,TOOLS", "SIDE", "FREE", "PC,MOBILE", "KO", "면접,취업", "29" },
-			{ "x08", "beta", "팀 회고 보드", "스프린트 회고를 카드로 모으고 투표해요", "TOOLS", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "회고,협업,애자일", "88" },
+			{ "x08", "beta", "팀 일지 보드", "스프린트 일지를 카드로 모으고 투표해요", "TOOLS", "COMMERCIAL", "FREEMIUM", "PC", "KO,EN", "일지,협업,애자일", "88" },
 			{ "x09", "mo", "물 마시기 챌린지", "하루 물 섭취량을 컵 단위로 기록해요", "LIFE", "TOY", "FREE", "MOBILE", "KO", "건강,습관", "11" },
 			{ "x10", "hana", "깃허브 잔디 달력", "커밋 기록을 달력 이미지로 만들어 줘요", "ETC,CREATIVE", "TOY", "FREE", "PC", "KO,EN", "깃허브,잔디", "54" },
 			{ "x11", "studio", "캐릭터 이름 짓기", "성격과 분위기를 고르면 캐릭터 이름을 추천해요", "CREATIVE,PLAY", "TOY", "FREE", "PC,MOBILE", "KO", "창작,이름", "40" },
@@ -810,10 +810,10 @@ final class DemoContent {
 		p.sanction("ss", "SUSPENDED", "adm2", "다른 회원에게 반복해서 욕설을 남겼어요.", 4);
 	}
 
-	// ---------------------------------------------------------------- 회고·초안 (M)
+	// ---------------------------------------------------------------- 일지·초안 (M)
 
 	private static void reflections(DemoPlan p) {
-		p.reflections.add(new DemoPlan.Reflection("habit", "1.0 출시 회고", """
+		p.reflections.add(new DemoPlan.Reflection("habit", "1.0 출시 일지", """
 				## 잘한 점
 				- 체크 화면을 **한 번의 탭**으로 줄였다.
 				- 첫 주에 피드백을 받아 바로 고쳤다.
@@ -825,7 +825,7 @@ final class DemoContent {
 				1. 알림 시간 설정
 				2. 다크 모드
 				""", 68));
-		p.reflections.add(new DemoPlan.Reflection("habit", "친구 랭킹 업데이트 회고", """
+		p.reflections.add(new DemoPlan.Reflection("habit", "친구 랭킹 업데이트 일지", """
 				친구 랭킹을 넣은 뒤 재방문이 늘었다.
 
 				> 경쟁보다 **응원**하는 분위기를 만들고 싶다.
@@ -833,9 +833,9 @@ final class DemoContent {
 				- [x] 랭킹 화면
 				- [ ] 응원 버튼
 				""", 38));
-		p.reflections.add(new DemoPlan.Reflection("memo", "단축키 회고", "단축키를 넣고 나서 *입력 속도*에 대한 칭찬이 많았다.", 9));
-		p.reflections.add(new DemoPlan.Reflection("#옛날 가계부", "첫 프로젝트 회고",
-				"지금은 내린 첫 서비스. 서비스는 지웠지만 회고는 남겨 둔다.", 150));
+		p.reflections.add(new DemoPlan.Reflection("memo", "단축키 일지", "단축키를 넣고 나서 *입력 속도*에 대한 칭찬이 많았다.", 9));
+		p.reflections.add(new DemoPlan.Reflection("#옛날 가계부", "첫 프로젝트 일지",
+				"지금은 내린 첫 서비스. 서비스는 지웠지만 일지는 남겨 둔다.", 150));
 		p.draft = new DemoPlan.Draft("""
 				{"name":"반려견 산책 메이트","tagline":"동네 반려견 친구와 산책 약속 잡기",
 				 "url":"https://example.com/webter-demo/dog-walk","cats":["life"],"type":"side","devices":["mobile"],

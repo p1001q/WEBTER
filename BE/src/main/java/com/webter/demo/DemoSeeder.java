@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>보존: 본계정(회원·Google 연결·동의·관심 카테고리·권한), 카테고리·약관, Flyway 이력, URL 검사 캐시,
  * 시연 이미지가 아닌 업로드 기록(참조가 끊긴 파일은 기존 정리 작업이 처리한다).
- * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·팀·컬렉션·회고·초안·사용 횟수.
+ * 삭제: 본계정 외 회원과 서비스·리뷰·댓글·반응·이벤트·알림·신고·조치·팀·컬렉션·일지·초안·사용 횟수.
  */
 @Slf4j
 @Component
@@ -713,9 +713,9 @@ class DemoSeeder {
 			}
 		}
 
-		// ---------- 회고·초안 ----------
+		// ---------- 일지·초안 ----------
 
-		/** service가 "#이름"이면 서비스가 지워진 뒤 남은 회고(서비스 연결 없음, 이름만 보존)다. */
+		/** service가 "#이름"이면 서비스가 지워진 뒤 남은 일지(서비스 연결 없음, 이름만 보존)다. */
 		private void insertReflection(DemoPlan.Reflection r) {
 			boolean deleted = r.service().startsWith("#");
 			jdbc.sql("""
