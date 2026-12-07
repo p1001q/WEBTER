@@ -15,6 +15,8 @@ interface BackendNotification {
   actor: { id: string; username: string; nickname: string } | null;
   serviceId: string | null;
   serviceName: string | null;
+  reviewId: string | null;
+  commentId: string | null;
   quote: string | null;
   targetKind: Notification["targetKind"] | null;
   /** 최종 비공개·등록 제한의 처리 사유 */
@@ -85,6 +87,8 @@ export function mapNotification(b: BackendNotification): MappedNotification[] {
         serviceName: b.serviceName ?? undefined,
         date: ymd(b.createdAt),
         read: b.read,
+        reviewId: b.reviewId ?? undefined,
+        commentId: b.commentId ?? undefined,
         // 처리 사유가 있는 알림(최종 비공개·등록 제한)은 사유를 인용문 자리에 보여 준다
         quote: b.quote ?? b.reason ?? undefined,
         targetKind: b.targetKind ?? undefined,

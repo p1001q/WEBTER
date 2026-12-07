@@ -60,7 +60,7 @@ export const OPTIONAL_NOTIFICATION_LABEL: Record<
   },
   REDEPLOY_REQUESTED: {
     label: "다시 쓰고 싶어요",
-    desc: "내 운영 중지 서비스에 다시 쓰고 싶다는 요청이 처음 들어오면 알려 줘요.",
+    desc: "내 운영 중지 서비스에\n다시 쓰고 싶다는 요청이 처음 들어오면 알려 줘요.",
   },
   REDEPLOY_COMPLETED: {
     label: "서비스 운영 재개",

@@ -9,46 +9,79 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Nubi } from "@/components/ui/Nubi";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Tabs } from "@/components/ui/Tabs";
 import { usePagedList } from "@/lib/usePagedList";
 import { useWt } from "@/providers/context";
+import { inListTransition } from "@/lib/listTransition";
 import { ListHead } from "../../_components/ListHead";
-import { CollectionCard } from "./CollectionCard";
+import { CollectionCard, CollectionGridSkeleton } from "./CollectionCard";
 
-/** 컬렉션 탐색: 공개된 컬렉션을 최신순·인기순(좋아요 수)으로 본다 */
+type Owner = "USER" | "TEAM";
+const OWNER_TABS = [
+  ["USER", "개인"],
+  ["TEAM", "팀"],
+] as const;
+
+/** 모음터의 하위 탭(개인이 만든 컬렉션·팀이 만든 컬렉션)과 컬렉션 만들기 버튼 */
+function OwnerTabs({
+  value,
+  onChange,
+}: {
+  value: Owner;
+  onChange: (v: Owner) => void;
+}) {
+  return (
+    <div className="mb-6 flex min-h-[61px] flex-col justify-end">
+      <Tabs<Owner>
+        sub
+        asideFlush
+        value={value}
+        onChange={onChange}
+        items={OWNER_TABS}
+        aside={
+          <RouteLink to="collectionNew" className={buttonClass({ size: "md" })}>
+            컬렉션 만들기
+          </RouteLink>
+        }
+      />
+    </div>
+  );
+}
+
+/** 컬렉션 탐색: 개인·팀이 만든 공개 컬렉션을 최신순·과거순·인기순(좋아요 수)으로 본다 */
 export function CollectionsScreen() {
   const wt = useWt();
   const [sort, setSort] = useState<CollectionSort>("LATEST");
-  const list = usePagedList((page) => collectionApi.list(sort, "", page), sort);
+  const [owner, setOwner] = useState<Owner>("USER");
+  const list = usePagedList(
+    (page) => collectionApi.list(sort, "", page, owner),
+    `${sort}|${owner}`,
+  );
   return (
     <>
       <div className="page-wrap">
         <ListHead
-          title="컬렉션"
-          desc="목적과 주제로 서비스를 컬렉션으로 묶어 소개하는 공간이에요."
-          action={
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <SegmentedControl
-                label="정렬"
-                value={sort}
-                onChange={setSort}
-                options={[
-                  ["LATEST", "최신"],
-                  ["POPULAR", "인기"],
-                ]}
-              />
-              <RouteLink
-                to="collectionNew"
-                className={buttonClass({ size: "sm" })}
-              >
-                컬렉션 만들기
-              </RouteLink>
-            </div>
-          }
+          title="모음터"
+          desc="목적과 주제로 서비스를 컬렉션으로 모아 소개하는 공간이에요."
         />
+        <OwnerTabs
+          value={owner}
+          onChange={(v) => inListTransition(() => setOwner(v))}
+        />
+        <div className="mb-5">
+          <SegmentedControl
+            label="정렬"
+            value={sort}
+            onChange={(v) => inListTransition(() => setSort(v))}
+            options={[
+              ["LATEST", "최신순"],
+              ["OLDEST", "과거순"],
+              ["POPULAR", "인기순"],
+            ]}
+          />
+        </div>
         {list.status === "loading" ? (
-          <p className="py-10 text-muted" aria-busy="true">
-            불러오는 중…
-          </p>
+          <CollectionGridSkeleton />
         ) : list.status === "error" ? (
           <div role="alert" className="py-12 text-center">
             <Nubi variant="error" />
@@ -85,7 +118,11 @@ export function CollectionsScreen() {
         ) : (
           <EmptyState
             icon="grid"
-            title="공개된 컬렉션이 아직 없어요"
+            title={
+              owner === "TEAM"
+                ? "팀이 만든 공개 컬렉션이 아직 없어요"
+                : "개인이 만든 공개 컬렉션이 아직 없어요"
+            }
             desc="첫 컬렉션을 만들어 서비스를 소개해 보세요."
             action="컬렉션 만들기"
             onAction={() => wt.go("collectionNew")}
@@ -94,5 +131,31 @@ export function CollectionsScreen() {
       </div>
       <Footer />
     </>
+  );
+}
+
+/** 모음터로 이동하는 동안: 제목·설명·하위 탭·정렬은 그대로 두고 목록 자리만 자리 표시로 둔다 */
+export function CollectionsLoading() {
+  return (
+    <div className="page-wrap">
+      <ListHead
+        title="모음터"
+        desc="목적과 주제로 서비스를 컬렉션으로 모아 소개하는 공간이에요."
+      />
+      <OwnerTabs value="USER" onChange={() => {}} />
+      <div className="mb-5">
+        <SegmentedControl
+          label="정렬"
+          value="LATEST"
+          onChange={() => {}}
+          options={[
+            ["LATEST", "최신순"],
+            ["OLDEST", "과거순"],
+            ["POPULAR", "인기순"],
+          ]}
+        />
+      </div>
+      <CollectionGridSkeleton />
+    </div>
   );
 }

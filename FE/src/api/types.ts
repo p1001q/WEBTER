@@ -11,7 +11,7 @@ export type OwnerKind = "solo" | "team";
 export type Lang = "ko" | "en";
 /** 운영 상태: 제작자가 바꾼다 */
 export type UseState = "live" | "stop";
-/** 공개 상태: 운영진가 정한다. public 일 때는 화면에 표시하지 않는다 */
+/** 공개 상태: 운영진이 정한다. public 일 때는 화면에 표시하지 않는다 */
 export type PubState = "public" | "private" | "temp";
 export type LinkKind =
   "github" | "instagram" | "velog" | "notion" | "naver_blog" | "tistory";
@@ -336,6 +336,9 @@ export interface Notification {
   read: boolean;
   /** 리뷰·댓글·답글 내용 일부 */
   quote?: string;
+  /** 알림이 가리키는 리뷰·댓글(상세에서 해당 항목으로 이동·강조할 때 쓴다) */
+  reviewId?: string;
+  commentId?: string;
   /** 운영 처리 알림이 가리키는 대상 종류(content-hidden 에서 리뷰·답글·댓글·프로필을 구분한다) */
   targetKind?:
     | "SERVICE"

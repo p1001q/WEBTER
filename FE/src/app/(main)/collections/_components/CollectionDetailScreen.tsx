@@ -227,14 +227,16 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           <Button
             variant={c.liked ? "soft" : "ghost"}
             size="sm"
-            disabled={likeBusy || (!c.canLike && !c.liked)}
-            title={
-              c.canLike
-                ? undefined
-                : "내 컬렉션과 내 팀의 컬렉션에는 좋아요를 누를 수 없어요."
-            }
+            disabled={likeBusy}
+            aria-disabled={!c.canLike && !c.liked}
             aria-pressed={c.liked}
-            onClick={toggleLike}
+            onClick={() =>
+              !c.canLike && !c.liked
+                ? wt.toast(
+                    "내 컬렉션과 내 팀의 컬렉션에는 좋아요를 누를 수 없어요.",
+                  )
+                : toggleLike()
+            }
           >
             <Icon name="heart" size={14} />
             {c.liked ? "좋아요 취소" : "좋아요"}
@@ -243,14 +245,16 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           <Button
             variant={c.saved ? "soft" : "ghost"}
             size="sm"
-            disabled={saveBusy || (!c.canSave && !c.saved)}
-            title={
-              c.canSave || c.saved
-                ? undefined
-                : "내 컬렉션과 내 팀이 관리하는 컬렉션은 저장할 수 없어요."
-            }
+            disabled={saveBusy}
+            aria-disabled={!c.canSave && !c.saved}
             aria-pressed={c.saved}
-            onClick={toggleSave}
+            onClick={() =>
+              !c.canSave && !c.saved
+                ? wt.toast(
+                    "내 컬렉션과 내 팀이 관리하는 컬렉션은 저장할 수 없어요.",
+                  )
+                : toggleSave()
+            }
           >
             <Icon name="bookmark" size={14} />
             {c.saved ? "저장 취소" : "저장"}

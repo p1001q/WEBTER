@@ -23,7 +23,6 @@ import {
   BOARD_DESC,
   BOARD_LABEL,
   BODY_MAX,
-  DAILY_POST_LIMIT,
   TITLE_MAX,
 } from "@/domain/community";
 import {
@@ -232,9 +231,6 @@ function Form({
           />
         )}
         <FieldMessage state="err">{error}</FieldMessage>
-        <p className={helpClass}>
-          게시글은 회원당 하루 {DAILY_POST_LIMIT}개까지 올릴 수 있어요.
-        </p>
         <div className="flex gap-2">
           <Button type="submit" disabled={busy}>
             {busy ? "올리는 중" : editing ? "수정하기" : "올리기"}

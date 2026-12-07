@@ -26,7 +26,7 @@ export interface CursorPage<T> {
 
 type BackendRate = "RECOMMEND" | "NOT_RECOMMEND" | "NONE";
 type BackendVote = "UP" | "DOWN";
-export type ReviewSort = "RECOMMENDED" | "LATEST";
+export type ReviewSort = "RECOMMENDED" | "LATEST" | "OLDEST";
 export type ReactionType = "LIKE" | "SAVE";
 
 interface BackendAuthor {
