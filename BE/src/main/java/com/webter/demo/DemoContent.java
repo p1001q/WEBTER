@@ -712,8 +712,8 @@ final class DemoContent {
 		grade(p, "demo-grade-vneg", "h", "[시연] 등급 매우 부정적", 2, 20);
 
 		// R8·C6·C7·C10: 탈퇴 회원 글, 삭제된 댓글 자리, 비공개 닉네임
-		Svc gone = guide(p, "demo-withdrawn", "h", "[시연] 탈퇴 회원 리뷰·댓글", "탈퇴 회원 글은 '떠난 나그네'로 보여요", false, false, false);
-		gone.review("gr1", "w", "UP", "[시연] 탈퇴 전에 남긴 리뷰예요. 작성자가 '떠난 나그네'로 보여요.", 20)
+		Svc gone = guide(p, "demo-withdrawn", "h", "[시연] 탈퇴 회원 리뷰·댓글", "탈퇴 회원 글은 '떠나간 주인장'로 보여요", false, false, false);
+		gone.review("gr1", "w", "UP", "[시연] 탈퇴 전에 남긴 리뷰예요. 작성자가 '떠나간 주인장'로 보여요.", 20)
 			.reply("h", "[시연] 탈퇴 회원 리뷰에 단 제작자 답변이에요.", 19).up("c");
 		gone.review("gr2", "c", "UP", "[시연] 일반 회원 리뷰예요.", 10);
 		gone.comment("gc1", "w", "[시연] 탈퇴 회원이 남긴 댓글이에요.", 18)
@@ -728,7 +728,7 @@ final class DemoContent {
 		// V5·V8·O3·A4·R1
 		guide(p, "demo-stopped", "g", "[시연] 운영 중지 서비스", "운영 중지 배지와 평가 제한을 확인하는 사례", false, false, false)
 			.stopped("시연용으로 운영 중지 상태를 보여 주는 서비스예요.");
-		guide(p, "demo-saved-hidden", "k", "[시연] 저장 후 비공개된 서비스", "저장한 뒤 운영진가 비공개한 사례(마이페이지 저장 탭)", false, false, false)
+		guide(p, "demo-saved-hidden", "k", "[시연] 저장 후 비공개된 서비스", "저장한 뒤 운영진이 비공개한 사례(마이페이지 저장 탭)", false, false, false)
 			.mine(false, true).reacted(4);
 		guide(p, "demo-report3", "b", "[시연] 신고 3건 누적 서비스", "한 번 더 신고하면 4건이 되어 자동으로 임시 비공개돼요", false, false, false);
 		guide(p, "demo-newest", "k", "[시연] 가장 최근 등록 서비스", "최신순 목록 맨 위에 보이는 서비스", false, false, false)
