@@ -38,6 +38,11 @@ export default function config(phase: string): NextConfig {
       ];
     },
     images: {
+      // 공통 로고는 색상 교체 뒤 캐시를 갱신하는 버전 쿼리를 사용한다.
+      localPatterns: [
+        { pathname: "/brand/**" },
+        { pathname: "/**", search: "" },
+      ],
       remotePatterns: [
         {
           protocol: "https",
