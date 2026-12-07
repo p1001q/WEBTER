@@ -6,6 +6,7 @@ import type { CollectionSort } from "@/api/collectionTypes";
 import { Footer } from "@/components/layout/Footer";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { usePagedList } from "@/lib/usePagedList";
@@ -50,6 +51,7 @@ export function CollectionsScreen() {
           </p>
         ) : list.status === "error" ? (
           <div role="alert" className="py-12 text-center">
+            <Nubi variant="error" />
             <p className="mb-3 text-text-2">컬렉션을 불러오지 못했어요.</p>
             <Button variant="ghost" onClick={list.retry}>
               다시 시도

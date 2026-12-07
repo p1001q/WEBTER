@@ -2,6 +2,7 @@
 
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
+import { Nubi } from "./Nubi";
 
 interface EmptyStateProps {
   title: string;
@@ -9,6 +10,7 @@ interface EmptyStateProps {
   action?: string;
   onAction?: () => void;
   icon?: IconName;
+  nubi?: boolean;
 }
 
 export function EmptyState({
@@ -17,12 +19,17 @@ export function EmptyState({
   action,
   onAction,
   icon = "search",
+  nubi = false,
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-1.5 px-5 py-16 text-center text-muted">
-      <span className="mb-2 grid size-[52px] place-items-center rounded-full bg-light">
-        <Icon name={icon} size={22} />
-      </span>
+      {nubi ? (
+        <Nubi variant="empty" />
+      ) : (
+        <span className="mb-2 grid size-[52px] place-items-center rounded-full bg-light">
+          <Icon name={icon} size={22} />
+        </span>
+      )}
       <b className="text-[17px] text-ink">{title}</b>
       <span>{desc}</span>
       {action && (

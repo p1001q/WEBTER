@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/Footer";
 import { ServiceList } from "@/components/service/ServiceList";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { helpClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -300,6 +301,7 @@ function ResultsFrame({
       )}
       {status === "failed" ? (
         <div className="py-10 text-center" role="alert">
+          <Nubi variant="error" />
           <p className="mb-4 text-text-2">
             서비스 검색 결과를 불러오지 못했어요.
           </p>
@@ -358,6 +360,7 @@ function ResultsFrame({
           )}
           {empty && !more && (
             <EmptyState
+              nubi
               title="검색 결과가 없어요"
               desc="다른 단어로 검색해 보세요."
               icon="search"

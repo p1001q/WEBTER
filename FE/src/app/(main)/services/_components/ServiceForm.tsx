@@ -164,7 +164,8 @@ export function ServiceFormEditor({
     },
     [],
   );
-  if (editing && !src) return <Restricted title="서비스를 찾을 수 없어요" />;
+  if (editing && !src)
+    return <Restricted variant="notFound" title="서비스를 찾을 수 없어요" />;
   if (editing && src && !isMaker(src, wt.me?.id, wt.myTeamIds))
     return (
       <Restricted

@@ -3,6 +3,7 @@
 import { collectionApi } from "@/api/collections";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { usePagedList } from "@/lib/usePagedList";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
 
@@ -18,6 +19,7 @@ export function CollectionResults({ q }: { q: string }) {
   if (list.status === "error")
     return (
       <div role="alert" className="py-10 text-center">
+        <Nubi variant="error" />
         <p className="mb-3 text-text-2">
           컬렉션 검색 결과를 불러오지 못했어요.
         </p>
@@ -29,6 +31,7 @@ export function CollectionResults({ q }: { q: string }) {
   if (!list.items.length)
     return (
       <EmptyState
+        nubi
         title="검색 결과가 없어요"
         desc="컬렉션 제목이나 소개로 검색해 보세요."
         icon="grid"

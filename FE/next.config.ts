@@ -17,6 +17,26 @@ export default function config(phase: string): NextConfig {
   return {
     // next dev가 AI 에이전트를 감지하면 프로젝트 루트에 AGENTS.md를 자동 생성하는 기능을 끈다.
     agentRules: false,
+    async headers() {
+      return [
+        {
+          source: "/nubi/:path*",
+          headers: [
+            {
+              key: "Cache-Control",
+              value: "public, max-age=31536000, immutable",
+            },
+          ],
+        },
+        ...["/status/:path*", "/500.html"].map((source) => ({
+          source,
+          headers: [
+            { key: "Cache-Control", value: "no-store" },
+            { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          ],
+        })),
+      ];
+    },
     images: {
       remotePatterns: [
         {

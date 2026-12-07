@@ -87,6 +87,7 @@ export function ProfileScreen({
   if (!u)
     return (
       <Restricted
+        variant="notFound"
         title="사용자를 찾을 수 없어요"
         desc="탈퇴했거나 주소가 잘못되었어요."
       />

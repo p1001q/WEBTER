@@ -89,6 +89,7 @@ export function ServiceDetailScreen({
   if (!s)
     return (
       <Restricted
+        variant="notFound"
         title="서비스를 찾을 수 없어요"
         desc="삭제되었거나 주소가 잘못되었어요."
       />

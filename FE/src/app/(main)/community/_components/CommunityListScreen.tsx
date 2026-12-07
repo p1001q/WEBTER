@@ -7,6 +7,7 @@ import { PostCard } from "@/components/community/PostCard";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { inputClass } from "@/components/ui/field";
 import { Note } from "@/components/ui/Note";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -160,6 +161,7 @@ export function CommunityListScreen({ board }: { board: Board }) {
           )}
           {state === "error" && (
             <div className="py-12 text-center" role="alert">
+              <Nubi variant="error" />
               <p className="mb-3 text-text-2">
                 {error?.message ?? "목록을 불러오지 못했어요."}
               </p>
@@ -176,6 +178,7 @@ export function CommunityListScreen({ board }: { board: Board }) {
           )}
           {state === "ready" && items.length === 0 && (
             <EmptyState
+              nubi={Boolean(applied)}
               icon="edit"
               title={applied ? "찾는 글이 없어요" : "아직 글이 없어요"}
               desc={

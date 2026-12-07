@@ -9,6 +9,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { memberKeywordSearch } from "@/domain/memberSearch";
 import { useWt } from "@/providers/context";
@@ -70,6 +71,7 @@ export function MemberPage({
   if (failed)
     return (
       <div className="py-10 text-center" role="alert">
+        <Nubi variant="error" />
         <p className="mb-4 text-text-2">회원 검색 결과를 불러오지 못했어요.</p>
         <Button variant="ghost" onClick={retry}>
           다시 시도
@@ -93,6 +95,7 @@ export function MemberPage({
   if (!data.total && page === 0)
     return (
       <EmptyState
+        nubi
         title="검색된 회원이 없어요"
         desc="아이디나 닉네임으로 다시 검색해 보세요. @는 생략해도 돼요."
         icon="user"
