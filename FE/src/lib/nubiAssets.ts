@@ -4,6 +4,11 @@ export const NUBI_ASSETS = {
     motion: "/nubi/empty.0afb4a89c8.webp",
     still: "/nubi/empty.0afb4a89c8.still.webp",
   },
+  /** 아직 올라온 글·서비스·데이터가 없는 상태(오류가 아니다) */
+  flop: {
+    motion: "/nubi/not-found-flop.ae6a0cd8b7.webp",
+    still: "/nubi/not-found-flop.ae6a0cd8b7.still.webp",
+  },
   notFound: {
     motion: "/nubi/not-found.8edf5f608f.webp",
     still: "/nubi/not-found.8edf5f608f.still.webp",
@@ -13,8 +18,8 @@ export const NUBI_ASSETS = {
     still: "/nubi/error.499847d58e.still.webp",
   },
   restricted: {
-    motion: "/nubi/restricted.12e370a167.webp",
-    still: "/nubi/restricted.12e370a167.still.webp",
+    motion: "/nubi/restricted.588884362f.webp",
+    still: "/nubi/restricted.588884362f.still.webp",
   },
   maintenance: {
     motion: "/nubi/maintenance.bb65b0c52b.webp",
