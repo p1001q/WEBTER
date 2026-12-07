@@ -1,3 +1,4 @@
+import { compressImage } from "@/lib/imageCompress";
 import type { UsernameChange } from "@/api/types";
 import { POLICY } from "./policy";
 
@@ -192,16 +193,25 @@ export const IMAGE_UNREADABLE =
 export function imageError(f: File): string | null {
   if (!(POLICY.imageTypes as readonly string[]).includes(f.type))
     return "JPG, PNG, WebP 파일만 올릴 수 있어요.";
-  if (f.size > POLICY.imageMaxMB * 1024 * 1024)
-    return `${POLICY.imageMaxMB}MB 이하의 이미지만 올릴 수 있어요. (선택한 파일 ${(f.size / 1048576).toFixed(1)}MB)`;
+  if (f.size > POLICY.imageSelectMaxMB * 1024 * 1024)
+    return `${POLICY.imageSelectMaxMB}MB 이하의 이미지만 올릴 수 있어요. (선택한 파일 ${(f.size / 1048576).toFixed(1)}MB)`;
   return null;
 }
-export const readAsURL = (f: File) =>
+const dataUrlOf = (b: Blob) =>
   new Promise<string>((res) => {
     const r = new FileReader();
     r.onloadend = () => res(typeof r.result === "string" ? r.result : "");
-    r.readAsDataURL(f);
+    r.readAsDataURL(b);
   });
+/**
+ * 고른 이미지를 올릴 수 있는 data 주소로 읽는다. 긴 변을 줄이고 WebP 로 바꿔 용량을 줄인 뒤 읽으며,
+ * 줄이지 못했는데 서버 한도(imageMaxMB)를 넘으면 읽지 못한 것으로 보고 빈 문자열을 돌려준다.
+ */
+export const readAsURL = async (f: File) => {
+  const blob = await compressImage(f);
+  if (blob.size > POLICY.imageMaxMB * 1024 * 1024) return "";
+  return dataUrlOf(blob);
+};
 export const imgSize = (src: string) =>
   new Promise<[number, number]>((res) => {
     const i = new Image();

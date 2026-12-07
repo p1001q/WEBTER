@@ -249,7 +249,7 @@ export function SettingsPanel() {
                 <FieldMessage state="err">{avErr}</FieldMessage>
               ) : (
                 <span className={helpClass}>
-                  JPG·PNG·WebP, {POLICY.imageMaxMB}MB 이하
+                  JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하
                 </span>
               )}
             </div>

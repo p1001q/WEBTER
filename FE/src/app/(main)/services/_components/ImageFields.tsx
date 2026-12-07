@@ -119,8 +119,8 @@ export function ImageFields({
       <span className={labelClass}>
         이미지{" "}
         <span className={optionalClass}>
-          JPG·PNG·WebP, 장당 {POLICY.imageMaxMB}MB 이하 · 올리지 않으면 대표
-          용도의 기본 이미지가 쓰여요
+          JPG·PNG·WebP, 장당 {POLICY.imageSelectMaxMB}MB 이하 · 올리지 않으면
+          대표 용도의 기본 이미지가 쓰여요
         </span>
       </span>
       <div className="grid grid-cols-[120px_1fr] gap-4 @max-[560px]/app:grid-cols-1">

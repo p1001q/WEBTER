@@ -306,8 +306,8 @@ function Form({
               <FieldMessage state="err">{coverErr}</FieldMessage>
             ) : (
               <span className={helpClass}>
-                JPG·PNG·WebP, {POLICY.imageMaxMB}MB 이하. 없으면 기본 이미지를
-                써요.
+                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하. 없으면 기본
+                이미지를 써요.
               </span>
             )}
           </div>

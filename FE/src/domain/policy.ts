@@ -12,7 +12,8 @@ export const POLICY = {
   maxProfileLinks: 6, // 정책서 2.2 외부 링크 최대 6개 — 확정, 서버 제한과 동일
   maxTags: 10, // 정책서 4.1 — 확정: 서버 제한과 동일
   maxPreviewImages: 8, // 정책서 4.4 — 확정
-  imageMaxMB: 5, // 정책서 4.4 — 확정
+  imageMaxMB: 5, // 정책서 4.4 — 확정: 서버가 받는 한도(줄인 파일 기준)
+  imageSelectMaxMB: 20, // 고를 수 있는 원본 한도. 올리기 전에 브라우저에서 줄인다(제안값)
   imageTypes: ["image/jpeg", "image/png", "image/webp"],
   iconMinPx: 512, // 정책서 4.4 권장 — 확정(권장)
   reviewMinForGrade: 5, // 정책서 6.3 — 확정
