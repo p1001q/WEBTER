@@ -28,13 +28,13 @@ export function notificationText(
     case "maker-reply":
       return `${actor} 님이 ${service}의 내 리뷰에 제작자 답변을 남겼어요.`;
     case "hidden":
-      return `${service}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.`;
+      return `${service}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진이 검토하고 있어요.`;
     case "unhidden":
       return `${service}의 임시 비공개가 해제되었어요.`;
     case "blocked":
       return `${service}이(가) 운영 검토 결과 비공개 처리되었어요.`;
     case "content-hidden":
-      return `내 ${n.targetKind && n.targetKind in TARGET_LABEL ? TARGET_LABEL[n.targetKind as keyof typeof TARGET_LABEL] : TARGET_LABEL.SERVICE}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.`;
+      return `내 ${n.targetKind && n.targetKind in TARGET_LABEL ? TARGET_LABEL[n.targetKind as keyof typeof TARGET_LABEL] : TARGET_LABEL.SERVICE}이(가) 신고가 쌓여 임시 비공개되었어요. 운영진이 검토하고 있어요.`;
     case "restricted":
       return "서비스 등록이 제한되었어요. 사유를 확인해 주세요.";
     case "invite":
@@ -108,10 +108,24 @@ export function notificationTarget(n: Notification): {
   switch (n.kind) {
     case "review":
     case "maker-reply":
-      return { to: "detail", params: { id: n.sid, tab: "reviews" } };
+      return {
+        to: "detail",
+        params: {
+          id: n.sid,
+          tab: "reviews",
+          focus: n.reviewId ? `review-${n.reviewId}` : undefined,
+        },
+      };
     case "comment":
     case "reply":
-      return { to: "detail", params: { id: n.sid, tab: "comments" } };
+      return {
+        to: "detail",
+        params: {
+          id: n.sid,
+          tab: "comments",
+          focus: n.commentId ? `comment-${n.commentId}` : undefined,
+        },
+      };
     case "content-hidden":
       if (n.targetKind === "PROFILE") return { to: "mypage", params: {} };
       return {

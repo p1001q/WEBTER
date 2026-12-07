@@ -1,3 +1,4 @@
+import type { RegistrationDraft } from "@/api/real/registrationDraftApi";
 import type { TeamSummary } from "@/api/teamTypes";
 import type { ReportInput, ReportReceipt, ReportTarget } from "@/domain/report";
 import type { Dispatch, SetStateAction } from "react";
@@ -39,7 +40,9 @@ export type ModalState =
   | { type: "versions"; sid: string }
   | { type: "lightbox"; sid: string; index: number }
   | { type: "withdraw"; blockedTeams?: { id: string; name: string }[] }
-  | { type: "session" };
+  | { type: "session" }
+  /** 서비스 등록을 누를 때 임시 저장한 내용이 있으면 보던 화면 위에서 묻는다 */
+  | { type: "registration-draft"; draft: RegistrationDraft };
 
 export type ToastOptions = Omit<ToastContent, "msg">;
 

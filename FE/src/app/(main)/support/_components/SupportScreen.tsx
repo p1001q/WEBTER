@@ -90,7 +90,7 @@ export function SupportScreen() {
             ) : (
               !writing && (
                 <EmptyState
-                  icon="info"
+                  nubi="restricted"
                   title="낸 문의가 없어요"
                   desc="궁금한 점이 있으면 새 문의로 남겨 주세요."
                   action="새 문의"

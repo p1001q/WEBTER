@@ -57,7 +57,7 @@ export function NotificationMenu() {
         <Icon name="bell" size={21} />
         {unread.length > 0 && (
           <span
-            className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-wine px-1 font-mono text-[10px] leading-4 font-bold text-white"
+            className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-[#cc3a46] px-1 font-mono text-[10px] leading-4 font-bold text-white"
             aria-hidden="true"
           >
             {unread.length > 9 ? "9+" : unread.length}

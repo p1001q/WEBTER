@@ -1,6 +1,6 @@
 /* 정책 수치 · 표현 설정. 상수화는 정책 확정을 뜻하지 않는다(출처·구분은 주석 참조). */
 
-export const DEPARTED_MEMBER_NAME = "떠난 나그네";
+export const DEPARTED_MEMBER_NAME = "떠나간 주인장";
 
 export const POLICY = {
   trendingDays: 3, // 정책서 5.5 급상승 최근 3일 — 확정
