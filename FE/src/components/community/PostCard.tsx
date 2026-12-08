@@ -77,8 +77,16 @@ export function PostCard({
       <div className="mt-3 flex items-center gap-3 text-13 text-text-2">
         <button
           type="button"
-          onClick={react}
-          disabled={blocked}
+          onClick={() =>
+            blocked
+              ? wt.toast(
+                  mine
+                    ? "내 글에는 반응할 수 없어요"
+                    : "출시 알림이 발송되어 새로 신청할 수 없어요",
+                )
+              : react()
+          }
+          aria-disabled={blocked}
           aria-pressed={post.viewerReacted}
           aria-label={
             post.board === "DEVELOPER" && post.viewerReacted
@@ -97,7 +105,7 @@ export function PostCard({
             post.viewerReacted
               ? "border-navy bg-navy text-white"
               : "border-border-strong bg-card hover:border-navy",
-            "disabled:cursor-not-allowed disabled:opacity-50",
+            "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
           )}
         >
           <Icon

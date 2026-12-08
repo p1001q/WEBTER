@@ -15,7 +15,7 @@ async function load<T>(path: string): Promise<Fetched<T>> {
   try {
     // 쿠키·세션을 보내지 않는다. 비로그인으로 보이는 공개 정보만 받으므로 viewer·비공개 정보가 섞이지 않는다
     const res = await fetch(`${API_SERVER_BASE}${path}`, {
-      next: { revalidate: 60 },
+      cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (res.status >= 500 || RETRYABLE.has(res.status))
@@ -30,5 +30,5 @@ async function load<T>(path: string): Promise<Fetched<T>> {
   }
 }
 
-/** 한 요청 안에서 같은 경로는 한 번만 읽는다(generateMetadata 와 페이지가 공유). 서버 데이터 캐시는 60초다 */
+/** 한 요청 안에서 같은 경로는 한 번만 읽는다(generateMetadata 와 페이지가 공유). 요청 간 데이터 캐시는 두지 않아 삭제·비공개 전환이 즉시 반영된다 */
 export const fetchPublicJson = cache(load) as typeof load;

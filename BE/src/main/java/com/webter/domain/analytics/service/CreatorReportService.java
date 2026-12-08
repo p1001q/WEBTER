@@ -80,28 +80,38 @@ public class CreatorReportService {
 		if (viewer == null) {
 			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
 		}
-		// 권한 재검증은 대시보드와 같은 경로에서 한다. 한도는 권한이 없는 요청에는 소모하지 않는다.
-		Dashboard d;
-		Extras extras = null;
-		if ("profile".equalsIgnoreCase(scope)) {
-			d = dashboards.profile(viewer, profileId, from, to);
-		}
-		else {
-			boolean collection = "collection".equalsIgnoreCase(scope);
-			// 서비스·컬렉션은 기간 비교 경로를 쓴다(baseFrom·baseTo가 없으면 직전 동일 길이 비교). 권한 재검증도 같은 경로에서 한다.
-			var c = comparisons.build(viewer, collection ? "collection" : "services", serviceIds, collection && collectionId == null ? Long.valueOf(-1) : collectionId,
-					from, to, baseFrom, baseTo, equalDays, null);
-			d = c.dashboard();
-			extras = c.compare();
-		}
-		if (d.targets().isEmpty() && d.collection() == null && d.profile() == null) {
-			throw new BusinessException(CommonErrorCode.NOT_FOUND);
-		}
-		throttle(viewer);
+		// 가벼운 권한·대상 확인 → 요청 한도 → 동시 처리 칸 순으로 확인하고, 허용된 요청만 집계·파일 생성을 한다.
+		// 한도는 권한이 없는 요청에는 소모하지 않고, 집계 단계에서 실패한 요청의 한도는 돌려준다.
+		dashboards.authorizeReport(viewer, scope, serviceIds, collectionId, profileId);
+		long stamp = throttle(viewer);
 		if (!slots.tryAcquire()) {
+			refund(viewer, stamp);
 			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
 		}
 		try {
+			Dashboard d;
+			Extras extras = null;
+			try {
+				if ("profile".equalsIgnoreCase(scope)) {
+					d = dashboards.profile(viewer, profileId, from, to);
+				}
+				else {
+					boolean collection = "collection".equalsIgnoreCase(scope);
+					// 서비스·컬렉션은 기간 비교 경로를 쓴다(baseFrom·baseTo가 없으면 직전 동일 길이 비교).
+					var c = comparisons.build(viewer, collection ? "collection" : "services", serviceIds,
+							collection && collectionId == null ? Long.valueOf(-1) : collectionId, from, to, baseFrom, baseTo,
+							equalDays, null);
+					d = c.dashboard();
+					extras = c.compare();
+				}
+				if (d.targets().isEmpty() && d.collection() == null && d.profile() == null) {
+					throw new BusinessException(CommonErrorCode.NOT_FOUND);
+				}
+			}
+			catch (RuntimeException e) {
+				refund(viewer, stamp);
+				throw e;
+			}
 			String name = "webter-analytics-" + d.period().from().toString().replace("-", "") + "-"
 					+ d.period().to().toString().replace("-", "");
 			if (pdf) {
@@ -114,7 +124,8 @@ public class CreatorReportService {
 		}
 	}
 
-	private void throttle(UUID viewer) {
+	/** 이번 요청을 한도에 기록하고 그 시각을 돌려준다(되돌릴 때 쓴다). */
+	private long throttle(UUID viewer) {
 		long now = System.currentTimeMillis();
 		if (recent.size() > 5_000) {
 			recent.entrySet().removeIf(e -> e.getValue().isEmpty() || now - e.getValue().peekLast() > WINDOW_MS);
@@ -136,6 +147,15 @@ public class CreatorReportService {
 		if (!allowed[0]) {
 			throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
 		}
+		return now;
+	}
+
+	/** 집계 전에 실패한 요청이 쓴 한도를 돌려준다. */
+	private void refund(UUID viewer, long stamp) {
+		recent.computeIfPresent(viewer, (k, q) -> {
+			q.removeLastOccurrence(stamp);
+			return q;
+		});
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

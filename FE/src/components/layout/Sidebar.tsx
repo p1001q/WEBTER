@@ -78,11 +78,15 @@ export function Sidebar() {
   return (
     <>
       <aside
+        data-folded={wt.sidebarFolded ? "" : undefined}
         aria-label="고정 사이드 메뉴"
-        className="sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border @min-[1180px]/shell:flex"
-        inert={wt.modal !== null}
+        className="sidebar-rail sticky top-header z-20 hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border/70 shadow-[2px_0_6px_rgb(36_36_36/0.04)] @min-[1180px]/shell:flex"
+        inert={wt.modal !== null || wt.sidebarFolded}
+        aria-hidden={wt.sidebarFolded || undefined}
       >
-        <SidebarNavigation />
+        <div className="sidebar-paper flex min-h-0 flex-1 flex-col bg-shell">
+          <SidebarNavigation />
+        </div>
       </aside>
       {!desktop && (open || leaving) && (
         <>
@@ -99,7 +103,7 @@ export function Sidebar() {
             ref={asideRef}
             id="mobile-sidebar"
             className={cx(
-              "fixed inset-y-0 left-0 z-[51] flex w-side max-w-[84%] flex-col border-r border-border bg-ivory",
+              "fixed inset-y-0 left-0 z-[51] flex w-side max-w-[84%] flex-col border-r border-border bg-shell",
               leaving
                 ? "pointer-events-none animate-slide-out"
                 : "animate-slide",

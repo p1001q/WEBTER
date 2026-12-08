@@ -26,7 +26,9 @@ export interface CursorPage<T> {
 
 type BackendRate = "RECOMMEND" | "NOT_RECOMMEND" | "NONE";
 type BackendVote = "UP" | "DOWN";
-export type ReviewSort = "RECOMMENDED" | "LATEST";
+export type ReviewSort = "RECOMMENDED" | "LATEST" | "OLDEST";
+/** 댓글 정렬(서버가 서비스의 전체 댓글에 적용한다). 답글 목록에는 적용되지 않는다 */
+export type CommentSort = ReviewSort;
 export type ReactionType = "LIKE" | "SAVE";
 
 interface BackendAuthor {
@@ -75,6 +77,9 @@ interface BackendComment extends BackendEntry {
   parent: string | null;
   deleted: boolean;
   replyCount: number;
+  reactionCount: number;
+  reacted: boolean;
+  canReact: boolean;
 }
 
 const RATE: Record<BackendRate, Rate> = {
@@ -166,6 +171,11 @@ export function mapComment(c: BackendComment) {
     parent: c.parent,
     deleted: c.deleted,
     replyCount: c.replyCount,
+    reaction: {
+      count: c.reactionCount,
+      mine: c.reacted,
+      canReact: c.canReact,
+    },
   };
   return { item, author };
 }
@@ -256,14 +266,27 @@ export const interactionApi = {
         : await putJson<BackendReview>(path, { text }),
     );
   },
-  async comments(sid: string, parentId?: string, cursor?: string) {
+  async comments(
+    sid: string,
+    parentId?: string,
+    cursor?: string,
+    sort?: CommentSort,
+  ) {
     const query = new URLSearchParams();
     if (parentId) query.set("parentId", parentId);
+    if (sort && !parentId) query.set("sort", sort);
     if (cursor) query.set("cursor", cursor);
     const page = await getJson<CursorPage<BackendComment>>(
       `${base(sid)}/comments?${query}`,
     );
     return { items: page.items.map(mapComment), nextCursor: page.nextCursor };
+  },
+  /** 목록 밖의 리뷰·댓글 한 건(알림·내 활동 링크로 이동할 때) */
+  async review(sid: string, id: string) {
+    return mapReview(await getJson<BackendReview>(reviewPath(sid, id)));
+  },
+  async comment(sid: string, id: string) {
+    return mapComment(await getJson<BackendComment>(commentPath(sid, id)));
   },
   async addComment(sid: string, v: CommentInput, parentId?: string) {
     return mapComment(
@@ -275,6 +298,15 @@ export const interactionApi = {
   },
   async updateComment(sid: string, id: string, v: CommentInput) {
     return mapComment(await patchJson<BackendComment>(commentPath(sid, id), v));
+  },
+  /** 추천을 누르거나(on) 취소한다. 갱신된 댓글을 돌려준다 */
+  async reactComment(sid: string, id: string, on: boolean) {
+    const path = `${commentPath(sid, id)}/reaction`;
+    return mapComment(
+      on
+        ? await putJson<BackendComment>(path)
+        : await deleteJson<BackendComment>(path),
+    );
   },
   deleteComment: (sid: string, id: string) =>
     deleteJson<null>(commentPath(sid, id)),

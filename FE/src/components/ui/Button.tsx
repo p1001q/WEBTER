@@ -15,9 +15,9 @@ interface ButtonStyle {
 // 변형마다 색·테두리를 모두 정해서 서로 다른 변형 클래스가 겹치지 않게 한다.
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border border-transparent bg-navy text-white hover:bg-navy-700",
-  ink: "border border-transparent bg-ink text-white hover:bg-black",
+  ink: "border border-transparent bg-navy text-white hover:bg-navy-700",
   outline:
-    "border border-ink bg-transparent text-ink hover:bg-ink hover:text-white",
+    "border border-navy bg-transparent text-navy hover:bg-navy hover:text-white",
   ghost: "border border-border bg-card text-ink hover:bg-light",
   soft: "border border-transparent bg-light text-ink hover:bg-[#e8e7e2]",
   danger: "border border-transparent bg-wine text-white hover:bg-wine-700",

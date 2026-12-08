@@ -3,8 +3,11 @@ package com.webter.domain.comment.service;
 import static com.webter.domain.reaction.service.InteractionText.requireContent;
 
 import com.webter.domain.comment.dto.CommentInput;
+import com.webter.domain.comment.dto.CommentSort;
 import com.webter.domain.comment.dto.CommentView;
 import com.webter.domain.comment.entity.ServiceComment;
+import com.webter.domain.comment.repository.CommentPageRepository;
+import com.webter.domain.comment.repository.CommentReactionRepository;
 import com.webter.domain.comment.repository.ServiceCommentRepository;
 import com.webter.domain.comment.repository.ServiceCommentRepository.ReplyCount;
 import com.webter.domain.notification.service.NotificationPublisher;
@@ -17,7 +20,6 @@ import com.webter.domain.webservice.entity.WebService;
 import com.webter.global.entity.VisibilityStatus;
 import com.webter.global.exception.BusinessException;
 import com.webter.global.exception.CommonErrorCode;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,38 +36,78 @@ public class CommentService {
 
 	private final ServiceInteractionAccess access;
 	private final ServiceCommentRepository comments;
+	private final CommentPageRepository pages;
+	private final CommentReactionRepository reactions;
 	private final NotificationPublisher notifications;
 
+	/**
+	 * 댓글(parentId 없음) 또는 한 댓글의 답글. sort는 댓글 목록에만 적용하고 답글은 항상 작성 순이다.
+	 * 정렬은 서비스의 전체 댓글에 적용되며 다음 페이지 커서가 정렬 기준과 위치를 함께 담는다.
+	 */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-	public CursorPage<CommentView> list(long serviceId, UUID viewerId, Long parentId, String cursor, int limit) {
+	public CursorPage<CommentView> list(long serviceId, UUID viewerId, Long parentId, CommentSort sort, String cursor,
+			int limit) {
 		var service = access.read(serviceId);
 		CursorPage.checkLimit(limit);
 		if (parentId != null && findPublic(service, parentId).getParent() != null) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND);
 		}
-		String scope = "comment:" + serviceId + ":" + parentId;
+		CommentSort effective = parentId == null && sort != null ? sort : CommentSort.OLDEST;
+		String scope = "comment:" + serviceId + ":" + parentId + ":" + effective;
 		Position after = Position.decode(cursor, scope);
-		var rows = comments.findPage(serviceId, parentId, after == null ? Instant.EPOCH : after.date(),
-			after == null ? 0 : after.id(), PageRequest.ofSize(limit + 1));
-		var page = rows.subList(0, Math.min(rows.size(), limit));
+		var rows = pages.findPage(serviceId, parentId, effective, after, limit + 1);
+		var positions = rows.subList(0, Math.min(rows.size(), limit));
+		var byId = comments.findAllWithAuthor(positions.stream().map(Position::id).toList()).stream()
+			.collect(Collectors.toMap(ServiceComment::getId, c -> c));
+		var page = positions.stream().map(p -> byId.get(p.id())).filter(java.util.Objects::nonNull).toList();
 		var counts = parentId == null ? replyCounts(page) : Map.<Long, Long>of();
-		boolean canWrite = access.canWrite(viewerId);
-		var items = page.stream().map(comment -> view(comment, viewerId, canWrite, counts.getOrDefault(comment.getId(), 0L)))
-			.toList();
-		var last = page.isEmpty() ? null : page.getLast();
-		return new CursorPage<>(items,
-			rows.size() > limit ? new Position(last.getCreatedAt(), last.getId(), 0).encode(scope) : null);
+		var items = views(page, viewerId, counts);
+		var last = positions.isEmpty() ? null : positions.getLast();
+		return new CursorPage<>(items, rows.size() > limit ? last.encode(scope) : null);
+	}
+
+	/**
+	 * 목록 밖에 있는 댓글·답글 한 건(알림·내 활동 링크로 이동할 때). 공개된 글만 돌려주고, 답글이면 parent로 원 댓글을 알 수 있다.
+	 * 삭제 표시만 남은 댓글은 이어진 공개 답글이 있을 때만 보인다.
+	 */
+	@Transactional(readOnly = true)
+	public CommentView one(long serviceId, long commentId, UUID viewerId) {
+		var service = access.read(serviceId);
+		ServiceComment comment = findPublic(service, commentId);
+		if (comment.getDeletedAt() != null && !comments.existsLiveReply(comment)) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		}
+		return views(List.of(comment), viewerId, comment.getParent() == null ? replyCounts(List.of(comment)) : Map.of())
+			.getFirst();
+	}
+
+	/** 댓글 추천을 설정(on)하거나 취소한다. 답글·본인 댓글·삭제된 댓글에는 할 수 없다. 여러 번 보내도 결과가 같다. */
+	@Transactional
+	public CommentView react(long serviceId, long commentId, UUID viewerId, boolean on) {
+		var context = access.write(serviceId, viewerId);
+		ServiceComment comment = findPublic(context.service(), commentId);
+		if (comment.getDeletedAt() != null) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		}
+		// 추천은 댓글에만 있고 답글에는 없다. 본인 댓글에도 누를 수 없다
+		if (comment.getParent() != null || isAuthor(comment, viewerId)) {
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
+		}
+		if (on) {
+			reactions.add(commentId, viewerId);
+		}
+		else {
+			reactions.remove(commentId, viewerId);
+		}
+		return views(List.of(comment), viewerId, comment.getParent() == null ? replyCounts(List.of(comment)) : Map.of())
+			.getFirst();
 	}
 
 	/** 내가 쓴 댓글·답글(최근 순, 공개된 서비스의 삭제하지 않은 글만). 마이페이지에서 서비스를 가리지 않고 모아 본다. */
 	@Transactional(readOnly = true)
 	public List<CommentView> myComments(UUID viewerId, int limit) {
 		CursorPage.checkLimit(limit);
-		boolean canWrite = access.canWrite(viewerId);
-		return comments.findMine(viewerId, PageRequest.ofSize(limit))
-			.stream()
-			.map(comment -> view(comment, viewerId, canWrite, 0))
-			.toList();
+		return views(comments.findMine(viewerId, PageRequest.ofSize(limit)), viewerId, Map.of());
 	}
 
 	@Transactional
@@ -91,7 +133,7 @@ public class CommentService {
 		else {
 			notifications.commentReply(context.service(), comment.getId(), parent.getAuthor(), context.member(), anon);
 		}
-		return view(comment, viewerId, true, 0);
+		return views(List.of(comment), viewerId, Map.of()).getFirst();
 	}
 
 	@Transactional
@@ -100,7 +142,8 @@ public class CommentService {
 		ServiceComment comment = findEditable(context.service(), commentId, viewerId);
 		comment.edit(requireContent(input.text()));
 		comments.flush();
-		return view(comment, viewerId, true, comment.getParent() == null ? replyCounts(List.of(comment)).getOrDefault(commentId, 0L) : 0);
+		return views(List.of(comment), viewerId, comment.getParent() == null ? replyCounts(List.of(comment)) : Map.of())
+			.getFirst();
 	}
 
 	@Transactional
@@ -154,14 +197,27 @@ public class CommentService {
 		return viewerId != null && comment.getAuthor() != null && viewerId.equals(comment.getAuthor().getId());
 	}
 
-	private static CommentView view(ServiceComment comment, UUID viewerId, boolean canWrite, long replies) {
+	private List<CommentView> views(List<ServiceComment> page, UUID viewerId, Map<Long, Long> replyCounts) {
+		boolean canWrite = access.canWrite(viewerId);
+		var ids = page.stream().map(ServiceComment::getId).toList();
+		var totals = reactions.counts(ids);
+		var reacted = reactions.reactedBy(viewerId, ids);
+		return page.stream()
+			.map(comment -> view(comment, viewerId, canWrite, replyCounts.getOrDefault(comment.getId(), 0L),
+				totals.getOrDefault(comment.getId(), 0L), reacted.contains(comment.getId())))
+			.toList();
+	}
+
+	private static CommentView view(ServiceComment comment, UUID viewerId, boolean canWrite, long replies, long reactionCount,
+			boolean reacted) {
 		boolean deleted = comment.getDeletedAt() != null;
 		boolean mine = !deleted && isAuthor(comment, viewerId);
 		String parent = comment.getParent() == null ? null : comment.getParent().getId().toString();
 		return new CommentView(comment.getId().toString(), comment.getWebService().getId().toString(), parent,
 			deleted ? null : InteractionAuthor.member(comment.getAuthor(), comment.isAnonymous()), comment.getCreatedAt(),
 			deleted ? "" : comment.getContent(), !deleted && comment.getUpdatedAt().isAfter(comment.getCreatedAt()),
-			deleted, mine, canWrite && mine, canWrite && mine, canWrite && !deleted && parent == null, replies);
+			deleted, mine, canWrite && mine, canWrite && mine, canWrite && !deleted && parent == null, replies,
+			deleted ? 0 : reactionCount, !deleted && reacted, canWrite && !deleted && !mine && parent == null);
 	}
 
 	private static long parseId(String value) {

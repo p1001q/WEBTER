@@ -11,7 +11,7 @@ export type OwnerKind = "solo" | "team";
 export type Lang = "ko" | "en";
 /** 운영 상태: 제작자가 바꾼다 */
 export type UseState = "live" | "stop";
-/** 공개 상태: 운영진가 정한다. public 일 때는 화면에 표시하지 않는다 */
+/** 공개 상태: 운영진이 정한다. public 일 때는 화면에 표시하지 않는다 */
 export type PubState = "public" | "private" | "temp";
 export type LinkKind =
   "github" | "instagram" | "velog" | "notion" | "naver_blog" | "tistory";
@@ -139,6 +139,10 @@ export interface User {
   analyticsConsent?: boolean;
   role?: "USER" | "ADMIN";
   profileModerated?: boolean;
+  /** 서버가 계산한 공개 집계(공개 개인·소속 팀 서비스 수, 받은 좋아요). 프로필 조회로 받은 경우에만 있다 */
+  stats?: { serviceCount: number; receivedLikes: number };
+  /** 공개 프로필(소개·사진·집계)을 서버에서 받아 왔는지. 서비스 응답의 축약 제작자 정보와 구분한다 */
+  profileLoaded?: boolean;
   links: [LinkKind, string][];
   interests?: CategoryId[];
   avatarImg?: string | null;
@@ -205,7 +209,14 @@ export interface Comment {
   deleted?: boolean;
   permissions?: InteractionPermissions;
   replyCount?: number;
+  /** 추천: 수, 내 추천 여부, 지금 누를 수 있는지(본인·삭제된 댓글·비회원은 누를 수 없다) */
+  reaction?: CommentReaction;
   fresh?: boolean;
+}
+export interface CommentReaction {
+  count: number;
+  mine: boolean;
+  canReact: boolean;
 }
 export interface CommentInput {
   text: string;
@@ -333,9 +344,14 @@ export interface Notification {
   /** 서버가 내려 준 서비스 이름(서비스 목록에 없는 서비스의 알림에 쓴다) */
   serviceName?: string;
   date: string;
+  /** 서버가 정한 작성 시각(ISO). 목록을 이어 붙일 때 순서를 맞추는 데 쓴다 */
+  createdAt?: string;
   read: boolean;
   /** 리뷰·댓글·답글 내용 일부 */
   quote?: string;
+  /** 알림이 가리키는 리뷰·댓글(상세에서 해당 항목으로 이동·강조할 때 쓴다) */
+  reviewId?: string;
+  commentId?: string;
   /** 운영 처리 알림이 가리키는 대상 종류(content-hidden 에서 리뷰·답글·댓글·프로필을 구분한다) */
   targetKind?:
     | "SERVICE"

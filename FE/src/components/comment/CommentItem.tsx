@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { CursorListControls } from "@/components/ui/CursorListControls";
@@ -10,11 +11,13 @@ import { ReportButton } from "@/components/modals/ReportButton";
 import { Icon } from "@/components/ui/Icon";
 import { MakerBadge } from "@/components/ui/MakerBadge";
 import { MiniButton } from "@/components/ui/MiniButton";
+import { RowActionIcon } from "@/components/ui/RowActionIcon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { commentAuthorName } from "@/domain/comment";
 import { fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 import { includeFresh, useRevealWhenFresh } from "@/lib/revealFresh";
+import { useFocusTarget } from "@/lib/useFocusTarget";
 import { useWt } from "@/providers/context";
 import { CommentForm } from "./CommentForm";
 
@@ -35,6 +38,7 @@ export function CommentItem({
   const wt = useWt();
   const revealRef = useRevealWhenFresh(c.id, c.fresh);
   const [replying, setReplying] = useState(false);
+  const [reacting, setReacting] = useState(false);
   const isReply = !!c.parent;
   const mine =
     c.permissions?.mine ?? (!!wt.me && !c.deleted && c.a.uid === wt.me.id);
@@ -42,7 +46,14 @@ export function CommentItem({
   const canDelete = c.permissions?.canDelete ?? mine;
   const canReply =
     !isReply && !c.deleted && (!wt.me || (c.permissions?.canReply ?? true));
-  const [showReplies, setShowReplies] = useState(false);
+  const focused = useFocusTarget("comment-" + c.id);
+  // 알림으로 넘어온 경우, 가리키는 답글이 이 댓글의 답글일 때만 이 댓글의 답글을 펼친다
+  const focusParam = useSearchParams().get("focus");
+  const focusedReplyId = wt.comments.find(
+    (x) => !!c.id && x.parent === c.id && "comment-" + x.id === focusParam,
+  )?.id;
+  const [opened, setOpened] = useState<boolean | null>(null);
+  const showReplies = opened ?? !!focusedReplyId;
   const loadComments = wt.loadComments;
   const load = useCallback(
     (cursor?: string) => loadComments(s.id, c.id, cursor),
@@ -63,9 +74,13 @@ export function CommentItem({
       .filter((comment) => comment.parent === c.id)
       .map((comment) => [comment.id, comment]),
   );
-  const loadedReplies = realAuth
-    ? includeFresh(byId, page.ids)
-    : (replies ?? []);
+  const repliesBase = realAuth ? includeFresh(byId, page.ids) : (replies ?? []);
+  // 첫 답글 페이지 밖의 답글로 이동한 경우 그 한 건을 맨 위에 놓는다
+  const pinnedReply = focusedReplyId ? byId.get(focusedReplyId) : undefined;
+  const loadedReplies =
+    realAuth && pinnedReply && !repliesBase.some((r) => r.id === pinnedReply.id)
+      ? [pinnedReply, ...repliesBase]
+      : repliesBase;
   const u = c.a.uid ? wt.users[c.a.uid] : undefined;
   const showUser = c.a.kind === "member" && !!u;
   const isMaker = c.a.kind === "member" && c.a.uid === s.owner;
@@ -78,7 +93,7 @@ export function CommentItem({
         isReply
           ? "ml-8 border-l-2 border-light pl-4 @max-[560px]/app:ml-3"
           : "border-b border-border py-5",
-        c.fresh && "animate-fresh",
+        (c.fresh || focused) && "animate-fresh",
       )}
       data-comment={isReply ? "reply" : "comment"}
     >
@@ -94,6 +109,7 @@ export function CommentItem({
                 className="inline-flex items-center gap-2"
               >
                 <Avatar user={u} size={isReply ? 26 : 30} />
+                {isMaker && <MakerBadge />}
                 <span className="font-bold">{u!.nick}</span>
               </RouteLink>
             ) : (
@@ -109,40 +125,64 @@ export function CommentItem({
                 </span>
               </span>
             )}
-            {isMaker && <MakerBadge />}
             <span className="text-12 text-muted">
               {fmtDate(c.date)}
               {c.edited && " (수정됨)"}
             </span>
-            <span className="ml-auto flex gap-0.5">
-              {canEdit && (
-                <MiniButton
-                  onClick={() =>
-                    wt.setModal({ type: "comment", sid: s.id, comment: c })
-                  }
-                >
-                  <Icon name="edit" size={13} />
-                  수정
-                </MiniButton>
-              )}
-              {canDelete && (
-                <MiniButton
-                  onClick={() =>
-                    wt.setModal({ type: "delete-comment", cid: c.id })
-                  }
-                >
-                  <Icon name="trash" size={13} />
-                  삭제
-                </MiniButton>
-              )}
-              {!mine && (
+            {canEdit && (
+              <RowActionIcon
+                kind="edit"
+                label="댓글 수정"
+                onClick={() =>
+                  wt.setModal({ type: "comment", sid: s.id, comment: c })
+                }
+              />
+            )}
+            {canDelete && (
+              <RowActionIcon
+                kind="delete"
+                label="댓글 삭제"
+                onClick={() =>
+                  wt.setModal({ type: "delete-comment", cid: c.id })
+                }
+              />
+            )}
+            {!mine && (
+              <span className="ml-auto">
                 <ReportButton
                   target={{ targetType: "COMMENT", targetId: c.id }}
                 />
-              )}
-            </span>
+              </span>
+            )}
           </div>
           <p className={text}>{c.text}</p>
+          {c.reaction && !isReply && (
+            <MiniButton
+              className={cx(
+                "self-start",
+                c.reaction.mine && "bg-navy-50 text-navy",
+              )}
+              disabled={reacting || (!!wt.me && !c.reaction.canReact)}
+              aria-pressed={c.reaction.mine}
+              aria-label={`댓글 추천 ${c.reaction.count}`}
+              title={
+                wt.me && mine ? "내 댓글에는 추천을 누를 수 없어요." : undefined
+              }
+              onClick={() =>
+                wt.requireLogin(async () => {
+                  setReacting(true);
+                  try {
+                    await wt.reactToComment(c);
+                  } finally {
+                    setReacting(false);
+                  }
+                }, "댓글을 추천하려면 로그인이 필요해요.")
+              }
+            >
+              <Icon name="thumbUp" size={13} />
+              추천 {c.reaction.count}
+            </MiniButton>
+          )}
         </>
       )}
       {canReply && (
@@ -156,7 +196,7 @@ export function CommentItem({
             )
           }
         >
-          <Icon name="reply" size={13} />
+          <Icon name="cornerDownRight" size={13} />
           답글
         </MiniButton>
       )}
@@ -164,7 +204,7 @@ export function CommentItem({
         <MiniButton
           className="self-start"
           aria-expanded={showReplies}
-          onClick={() => setShowReplies((open) => !open)}
+          onClick={() => setOpened(!showReplies)}
         >
           {showReplies ? "답글 접기" : `답글 ${c.replyCount}개 보기`}
         </MiniButton>
@@ -202,7 +242,7 @@ export function CommentItem({
                   const ok = await wt.addComment(s, v, c.id);
                   if (ok) {
                     setReplying(false);
-                    setShowReplies(realAuth);
+                    setOpened(realAuth);
                   }
                   return ok;
                 }}

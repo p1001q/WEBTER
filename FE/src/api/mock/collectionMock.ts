@@ -196,7 +196,17 @@ export function createCollectionMock(
   };
   const summary = async (c: Stored): Promise<CollectionSummary> => {
     const manage = await canManage(c);
+    const mine = meId();
+    const own =
+      c.ownerUserId === mine ||
+      (!!c.ownerTeamId && (await myTeamRoles()).has(c.ownerTeamId));
+    const open = c.visibility === "PUBLIC" && c.moderation === "NORMAL";
     return {
+      ownerAvatarUrl: null,
+      liked: !!mine && c.likes.has(mine),
+      saved: !!mine && c.saves.has(mine),
+      canLike: !!mine && open && !own,
+      canSave: !!mine && open && !manage,
       id: c.id,
       title: c.title,
       summary: c.summary,
@@ -271,7 +281,7 @@ export function createCollectionMock(
   };
 
   return {
-    list: async (sort, q, p = 0) => {
+    list: async (sort, q, p = 0, owner) => {
       const key = q.trim().toLowerCase();
       const rows = await Promise.all(
         publicOnes()
@@ -280,14 +290,19 @@ export function createCollectionMock(
           )
           .map(async (c) => ({ c, s: await summary(c) })),
       );
-      rows.sort((a, b) =>
+      const kept = owner
+        ? rows.filter((r) => (owner === "TEAM") === !!r.s.team)
+        : rows;
+      kept.sort((a, b) =>
         sort === "POPULAR"
           ? b.s.likeCount - a.s.likeCount ||
             b.s.createdAt.localeCompare(a.s.createdAt)
-          : b.s.createdAt.localeCompare(a.s.createdAt),
+          : sort === "OLDEST"
+            ? a.s.createdAt.localeCompare(b.s.createdAt)
+            : b.s.createdAt.localeCompare(a.s.createdAt),
       );
       return page(
-        rows.map((r) => r.s),
+        kept.map((r) => r.s),
         p,
       );
     },
@@ -366,7 +381,7 @@ export function createCollectionMock(
       if (c.moderation !== "NORMAL")
         throw new ApiError(
           "forbidden",
-          "운영진가 숨긴 컬렉션은 공개로 바꿀 수 없어요.",
+          "운영진이 숨긴 컬렉션은 공개로 바꿀 수 없어요.",
         );
       if (visibility === "PUBLIC" && !c.firstPublishedAt) {
         if (flattenItems(c.tree).length < 1)
@@ -560,14 +575,19 @@ export function createCollectionMock(
         ),
         p,
       ),
-    ofUser: async (userId, p = 0) =>
-      page(
-        await Promise.all(
-          publicOnes()
-            .filter((c) => c.ownerUserId === userId)
-            .map(summary),
-        ),
-        p,
-      ),
+    ofUser: async (userId, p = 0, relation = "made") => {
+      const serviceIds = (n: CollectionNode): string[] => [
+        ...n.items.flatMap((i) => (i.service ? [i.service.id] : [])),
+        ...n.children.flatMap(serviceIds),
+      ];
+      const mine = (sid: string) =>
+        SEED_SERVICES.some((s) => s.id === sid && s.owner === userId);
+      const list = publicOnes().filter((c) =>
+        relation === "included"
+          ? c.ownerUserId !== userId && serviceIds(c.tree).some(mine)
+          : c.ownerUserId === userId,
+      );
+      return page(await Promise.all(list.map(summary)), p);
+    },
   };
 }

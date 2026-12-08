@@ -168,7 +168,7 @@ test("새로 작성은 삭제 성공 후 열고, 삭제 실패 때는 기존 임
   };
   const h = harness({
     "@/api/real/registrationDraftApi": { registrationDraftApi: () => api },
-    "@/providers/context": { useWt: () => ({ back() {} }) },
+    "@/providers/context": { useWtUi: () => ({ back() {} }) },
   });
   const { RegistrationDraftGate } = h.load(
     folder + "RegistrationDraftGate.tsx",
@@ -252,7 +252,7 @@ test("초안 삭제 충돌은 최신 초안을 다시 보여주고 재선택 전
         },
       }),
     },
-    "@/providers/context": { useWt: () => ({ back() {} }) },
+    "@/providers/context": { useWtUi: () => ({ back() {} }) },
   });
   const { ApiError } = h.load("api/errors.ts");
   const { RegistrationDraftGate } = h.load(

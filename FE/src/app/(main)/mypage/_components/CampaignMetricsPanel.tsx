@@ -29,7 +29,7 @@ const ROWS: [
   ["유입 세션", "inflowSessions"],
   ["순방문자(UV)", "visitors"],
   ["이용하기 클릭", "launches"],
-  ["반응(저장·추천·비추천·리뷰 신규)", "reactions"],
+  ["반응(저장·좋아요·아쉬워요·리뷰 신규)", "reactions"],
 ];
 
 function errorText(e: unknown): string {

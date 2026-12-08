@@ -12,6 +12,7 @@ import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import com.webter.DomainFixtureTest;
 import com.webter.domain.analytics.service.AnalyticsJobs;
 import com.webter.domain.analytics.service.CreatorReportService;
+import com.webter.domain.analytics.service.PeriodComparisonService;
 import com.webter.domain.user.entity.User;
 import com.webter.global.security.SessionPrincipal;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -48,6 +50,9 @@ class CreatorDashboardTests extends DomainFixtureTest {
 
 	@Autowired
 	CreatorReportService reports;
+
+	@MockitoSpyBean
+	PeriodComparisonService comparisons;
 
 	RequestPostProcessor as(User user) {
 		return authentication(UsernamePasswordAuthenticationToken.authenticated(new SessionPrincipal.Member(user.getId()), null,
@@ -413,6 +418,36 @@ class CreatorDashboardTests extends DomainFixtureTest {
 			text.append(extractor.getTextFromPage(p));
 		}
 		assertThat(text.toString()).contains("미수집").doesNotContain("NaN");
+	}
+
+	@Test
+	void rejectedExportsNeverAggregateAndDeniedOnesDoNotSpendTheLimit() throws Exception {
+		var owner = createUser("cd_r4_owner");
+		var stranger = createUser("cd_r4_stranger");
+		long s = createService(owner, "https://example.com/cd-r4").getId();
+		String url = "/api/creator-analytics/report?format=csv&serviceIds=" + s;
+		ReflectionTestUtils.setField(reports, "minIntervalMs", 60_000L);
+		try {
+			// 권한이 없으면 집계하지 않고 한도도 쓰지 않는다
+			mvc.perform(get(url).with(as(stranger))).andExpect(status().isNotFound());
+			org.mockito.Mockito.verifyNoInteractions(comparisons);
+			mvc.perform(get(url.replace(Long.toString(s), "999999")).with(as(owner))).andExpect(status().isNotFound());
+			org.mockito.Mockito.verifyNoInteractions(comparisons);
+			// 허용된 첫 요청만 집계하고, 한도에 걸린 요청은 집계하지 않는다
+			mvc.perform(get(url).with(as(owner))).andExpect(status().isOk());
+			org.mockito.Mockito.verify(comparisons, org.mockito.Mockito.times(1)).build(org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any());
+			mvc.perform(get(url).with(as(owner))).andExpect(status().isTooManyRequests());
+			org.mockito.Mockito.verify(comparisons, org.mockito.Mockito.times(1)).build(org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+					org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any());
+		}
+		finally {
+			ReflectionTestUtils.setField(reports, "minIntervalMs", 0L);
+		}
 	}
 
 	@Test

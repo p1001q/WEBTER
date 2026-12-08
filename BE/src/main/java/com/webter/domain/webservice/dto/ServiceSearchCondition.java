@@ -10,11 +10,12 @@ import java.util.List;
 /**
  * 목록 조회 조건. 같은 항목 안의 값은 OR, 항목 사이는 AND다(정책서 5.3). 비어 있는 항목은 조건으로 쓰지 않는다.
  * categories는 카테고리 코드, query는 이름·소개·태그에서 찾을 검색어다.
+ * reverse는 정렬 방향을 통째로 뒤집고, preferCategories는 그 카테고리의 서비스를 먼저 놓는다(reverse이면 나중에 놓는다).
  */
 public record ServiceSearchCondition(String query, List<String> categories, String tag, List<ProjectType> projectTypes,
 		List<DeviceCode> devices, List<PriceType> prices, Long teamId, java.util.UUID ownerUserId,
 		List<LanguageCode> languages, List<AvailabilityStatus> availabilities, ServiceSort sort, ScorePeriod period,
-		int page, int size) {
+		OwnerKind ownerKind, boolean reverse, List<String> preferCategories, int page, int size) {
 
 	public static final int DEFAULT_SIZE = 20;
 
@@ -31,6 +32,7 @@ public record ServiceSearchCondition(String query, List<String> categories, Stri
 		tag = normalizeTag(tag);
 		sort = sort == null ? (query.isEmpty() ? ServiceSort.LATEST : ServiceSort.RELEVANCE) : sort;
 		period = period == null ? ScorePeriod.ALL : period;
+		preferCategories = preferCategories == null ? List.of() : preferCategories;
 		page = Math.max(page, 0);
 		size = size <= 0 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
 	}

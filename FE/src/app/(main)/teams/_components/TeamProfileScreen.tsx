@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
 import { fetchTeamServices } from "@/api/real/teamApi";
@@ -26,6 +26,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { Tabs } from "@/components/ui/Tabs";
+import {
+  PROFILE_SHARE_CLASS,
+  PROFILE_STAT,
+  ProfileHeaderLayout,
+} from "@/components/profile/ProfileHeaderLayout";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import { fmtNum } from "@/domain/format";
 import { LINK_ICON, LINK_LABEL } from "@/domain/options";
@@ -104,7 +109,7 @@ function Profile({
   );
   const collections = usePagedList(
     (page) => collectionApi.ofTeam(team.id, page),
-    `c|${team.id}`,
+    `c|${team.id}|${wt.me?.id ?? ""}`,
   );
   const members = usePagedList(
     (page) =>
@@ -119,105 +124,124 @@ function Profile({
     team.role && !members.hasMore && members.status === "ready"
       ? lastOwnerBlock(members.items, team.role, "leave")
       : null;
-  return (
-    <div className="page-wrap">
-      <div className="flex flex-wrap items-center gap-6 pt-8 pb-6">
-        <TeamAvatar team={team} size={96} />
-        <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
-          <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
-            {team.name}
-            {team.publicId && <CopyHandle handle={team.publicId} />}
-            {canManageTeam(team.role) && (
-              <RouteLink
-                to="teamManage"
-                params={{ id: team.id }}
-                className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
-              >
-                팀 관리
-              </RouteLink>
-            )}
-          </h1>
+  // 사용자 프로필과 같은 배치: 큰 이미지 · 숫자 줄 · 이름 줄(팔로우·공유) · 소개 · 연락처 · 외부 링크
+  const header = (counts: ReactNode, action: ReactNode) => (
+    <ProfileHeaderLayout
+      avatar={<TeamAvatar team={team} size={96} />}
+      avatarFooter={
+        !team.moderated ? (
+          <ShareButton
+            iconOnly
+            className={PROFILE_SHARE_CLASS}
+            target={{
+              type: "team",
+              id: team.id,
+              path: pathFor("team", { id: team.id }),
+              title: team.name,
+            }}
+          />
+        ) : undefined
+      }
+      stats={
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-text-3">
+          <span
+            className={PROFILE_STAT}
+            title="서비스"
+            aria-label={`서비스 ${team.serviceCount}개`}
+          >
+            <Icon name="layers" size={18} className="text-text-3" />
+            {fmtNum(team.serviceCount)}
+          </span>
+          <span
+            className={PROFILE_STAT}
+            title="컬렉션"
+            aria-label={`컬렉션 ${team.collectionCount}개`}
+          >
+            <Icon name="folder" size={18} className="text-text-3" />
+            {fmtNum(team.collectionCount)}
+          </span>
+          <span
+            className={PROFILE_STAT}
+            title="구성원"
+            aria-label={`구성원 ${team.memberCount}명`}
+          >
+            <Icon name="user" size={18} className="text-text-3" />
+            {fmtNum(team.memberCount)}
+          </span>
+          {counts && (
+            <>
+              <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
+              <span className="flex items-center gap-x-6">{counts}</span>
+            </>
+          )}
+        </div>
+      }
+      title={
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
+              {team.name}
+              {team.publicId && <CopyHandle handle={team.publicId} />}
+            </h1>
+            {action}
+          </div>
           {team.moderated && !mine && (
             <p className="m-0 text-text-2">
               운영 검토로 비공개된 팀이에요. 팀 서비스와 컬렉션은 그대로 보여요.
             </p>
           )}
-          {team.bio && <p className="m-0 text-text-2">{team.bio}</p>}
-          {team.contactEmail && <CopyContactEmail email={team.contactEmail} />}
-          <div className="flex flex-wrap gap-5 text-14 text-muted">
-            <span>
-              서비스
-              <b className="ml-0.5 font-extrabold text-ink">
-                {fmtNum(team.serviceCount)}
-              </b>
-            </span>
-            <span>
-              컬렉션
-              <b className="ml-0.5 font-extrabold text-ink">
-                {fmtNum(team.collectionCount)}
-              </b>
-            </span>
-            <span>
-              구성원
-              <b className="ml-0.5 font-extrabold text-ink">
-                {fmtNum(team.memberCount)}
-              </b>
-            </span>
+          <p className="m-0 min-h-[1.5em] text-text-2">
+            {team.bio || <span className="text-text-3">-</span>}
+          </p>
+          <div className="min-h-6">
+            {team.contactEmail ? (
+              <CopyContactEmail email={team.contactEmail} />
+            ) : (
+              <span className="text-text-3">-</span>
+            )}
           </div>
-          {!team.moderated && <FollowSection kind="team" id={team.id} />}
-          {links.length > 0 && (
-            <div
-              className="flex flex-wrap gap-1.5"
-              aria-label="외부 링크"
-              data-component="profile-links"
-            >
-              {links.map(([k, url]) => (
-                <a
-                  key={k}
-                  href={normalizeLink(url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-card px-2.5 text-13 font-semibold hover:border-border-strong"
-                  aria-label={`${LINK_LABEL[k]} (외부 링크)`}
-                >
-                  <Icon name={LINK_ICON[k]} size={15} />
-                  {LINK_LABEL[k]}
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="flex gap-2">
-          {mine && (
-            <Button variant="ghost" size="sm" onClick={() => setLeaving(true)}>
-              팀 탈퇴
-            </Button>
-          )}
-          {!team.moderated && (
-            <ShareButton
-              target={{
-                type: "team",
-                id: team.id,
-                path: pathFor("team", { id: team.id }),
-                title: team.name,
-              }}
-            />
-          )}
-          {!team.moderated && (
-            <ReportButton
-              target={{
-                targetType: "TEAM",
-                targetId: team.id,
-                label: team.name,
-              }}
-            >
-              팀 신고
-            </ReportButton>
-          )}
-        </div>
-      </div>
+        </>
+      }
+      links={
+        links.length > 0 ? (
+          <div
+            className="flex flex-wrap gap-1.5"
+            aria-label="외부 링크"
+            data-component="profile-links"
+          >
+            {links.map(([k, url]) => (
+              <a
+                key={k}
+                href={normalizeLink(url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-card px-2.5 text-13 font-semibold hover:border-border-strong"
+                aria-label={`${LINK_LABEL[k]} (외부 링크)`}
+              >
+                <Icon name={LINK_ICON[k]} size={15} />
+                {LINK_LABEL[k]}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <span className="inline-flex h-8 items-center text-text-3">-</span>
+        )
+      }
+    />
+  );
+  return (
+    <div className="page-wrap">
+      {team.moderated ? (
+        header(null, null)
+      ) : (
+        <FollowSection
+          kind="team"
+          id={team.id}
+          render={({ counts, action }) => header(counts, action)}
+        />
+      )}
       <hr className="m-0 h-px border-0 bg-border" />
-      <section className="mt-6">
+      <section>
         <Tabs
           value={tab}
           onChange={setTab}
@@ -226,6 +250,42 @@ function Profile({
             ["collections", "컬렉션", team.collectionCount],
             ["members", "구성원", team.memberCount],
           ]}
+          asideFlush
+          trail={
+            canManageTeam(team.role) ? (
+              <RouteLink
+                to="teamManage"
+                params={{ id: team.id }}
+                className="text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
+              >
+                팀 관리
+              </RouteLink>
+            ) : undefined
+          }
+          aside={
+            <div className="flex items-center gap-4">
+              {mine && (
+                <button
+                  type="button"
+                  className="cursor-pointer border-0 bg-transparent p-0 text-13 font-semibold text-wine hover:underline"
+                  onClick={() => setLeaving(true)}
+                >
+                  팀 탈퇴
+                </button>
+              )}
+              {!team.moderated && !mine && (
+                <ReportButton
+                  target={{
+                    targetType: "TEAM",
+                    targetId: team.id,
+                    label: team.name,
+                  }}
+                >
+                  팀 신고
+                </ReportButton>
+              )}
+            </div>
+          }
         />
         {tab === "services" ? (
           <div className="mt-6">
@@ -377,7 +437,7 @@ function MemberList({
       ) : (
         <>
           <ul
-            className="m-0 grid list-none grid-cols-2 gap-2 p-0 @max-[860px]/app:grid-cols-1"
+            className="m-0 grid list-none grid-cols-3 gap-2 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1"
             aria-label={`${team.name} 구성원`}
           >
             {list.items.map((m) => (

@@ -9,15 +9,12 @@ import { collectionApi } from "@/api/collections";
 import { teamApi } from "@/api/teams";
 import { CollectionCard } from "../../../collections/_components/CollectionCard";
 import { Button } from "@/components/ui/Button";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { TeamAvatar } from "@/components/ui/TeamAvatar";
+import { Tabs } from "@/components/ui/Tabs";
 import { useLoad } from "@/lib/useLoad";
 import { usePagedList } from "@/lib/usePagedList";
 import { FollowSection } from "@/components/follow/FollowSection";
 import { Footer } from "@/components/layout/Footer";
 import { Restricted } from "@/components/layout/Restricted";
-import { SectionHead } from "@/components/layout/SectionHead";
-import { ServiceList } from "@/components/service/ServiceList";
 import { Avatar } from "@/components/ui/Avatar";
 import { CopyContactEmail } from "@/components/ui/CopyContactEmail";
 import { CopyHandle } from "@/components/ui/CopyHandle";
@@ -31,7 +28,14 @@ import { RouteLink } from "@/components/ui/RouteLink";
 import { fmtNum } from "@/domain/format";
 import { LINK_ICON, LINK_LABEL } from "@/domain/options";
 import { linkCheck, normalizeLink, trimLink } from "@/domain/profileLinks";
+import { setActiveSearchTab } from "@/lib/searchTab";
 import { useWt } from "@/providers/context";
+import { TeamBadges } from "./TeamBadges";
+import {
+  PROFILE_SHARE_CLASS,
+  PROFILE_STAT,
+  ProfileHeaderLayout,
+} from "@/components/profile/ProfileHeaderLayout";
 import { MyServiceList } from "../../../mypage/_components/MyServiceList";
 
 /** 제작자 프로필: 소개·연락 이메일·외부 링크·등록한 서비스 */
@@ -58,51 +62,111 @@ export function ProfileScreen({
   const fromState = Object.hasOwn(wt.users, id) ? wt.users[id] : undefined;
   const u = (loaded ? fromState : undefined) ?? initialUser ?? fromState;
   useOwnPageview("PROFILE", u && !u.profileModerated ? u.id : null);
-  // 소속 팀(제재된 팀 제외)과 서비스 탭: 전체·개인·팀
+  // 소속 팀(제재된 팀 제외)
   const teams = useLoad(() => teamApi.userTeams(id), id);
-  const [scope, setScope] = useState<"all" | "personal" | "team">("all");
+  const [tab, setTab] = useState<"services" | "collections">("services");
+  const [svScope, setSvScope] = useState<"all" | "personal" | "team">("all");
+  const [coScope, setCoScope] = useState<"made" | "included">("made");
   const teamIds = new Set(
     teams.status === "ready" ? teams.data.map((t) => t.id) : [],
   );
   // 이 회원이 만든 공개 컬렉션과 이 회원이 소유자·관리자인 팀의 공개 컬렉션
   const collections = usePagedList(
-    (page) => collectionApi.ofUser(id, page),
-    `c|${id}`,
+    (page) => collectionApi.ofUser(id, page, coScope),
+    `c|${id}|${coScope}|${wt.me?.id ?? ""}`,
   );
   const scoped = usePagedList(
     async (page) => {
-      if (realAuth) return fetchUserServices(id, scope, page);
+      if (realAuth) return fetchUserServices(id, svScope, page);
       const items = wt.publicServices.filter((s) =>
-        scope === "personal"
+        svScope === "personal"
           ? s.owner === id
-          : scope === "team"
+          : svScope === "team"
             ? !!s.team && teamIds.has(s.team.id)
             : s.owner === id || (!!s.team && teamIds.has(s.team.id)),
       );
       return { items, page: 0, size: items.length, total: items.length };
     },
-    `${id}|${scope}|${realAuth ? "" : teams.status}`,
-    initialServices,
+    `${id}|${svScope}|${realAuth ? "" : teams.status}`,
+    svScope === "all" ? initialServices : undefined,
   );
+  // 서비스 탭에서만 사이드바가 용도 필터로 동작한다
+  useEffect(() => {
+    setActiveSearchTab(tab === "services" ? "profile-services" : null);
+    return () => setActiveSearchTab(null);
+  }, [tab]);
   if (!u)
     return (
       <Restricted
+        variant="notFound"
         title="사용자를 찾을 수 없어요"
         desc="탈퇴했거나 주소가 잘못되었어요."
       />
     );
   const list = wt.publicServices.filter((s) => s.owner === u.id);
-  const recommendations = list.reduce((total, s) => total + wt.agg(s).up, 0);
+  // 실제 서버 연결에서는 서버가 공개 개인·팀 서비스와 좋아요 관계로 센 공식 집계를 쓴다(받아 온 목록 일부로 다시 세지 않는다)
+  const serviceCount = realAuth && u.stats ? u.stats.serviceCount : list.length;
+  const recommendations =
+    realAuth && u.stats
+      ? u.stats.receivedLikes
+      : list.reduce((total, s) => total + wt.agg(s).up, 0);
   const isMe = !!wt.me && wt.me.id === u.id;
   const links = u.links.filter(
     ([kind, url]) => trimLink(url) && !linkCheck(kind, url),
   );
-  return (
-    <>
-      <div className="page-wrap">
-        <div className="flex flex-wrap items-center gap-6 pt-8 pb-6">
-          <Avatar user={u} size={96} />
-          <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
+  const shownCollections = collections.items;
+  const stat = PROFILE_STAT;
+  // 소속 팀이 있을 때만 헤더 오른쪽에 세로 구분선과 함께 보여 준다
+  const side =
+    teams.status === "ready" && teams.data.length > 0 ? (
+      <TeamBadges teams={teams.data} />
+    ) : undefined;
+  const header = (counts: React.ReactNode, action: React.ReactNode) => (
+    <ProfileHeaderLayout
+      avatar={<Avatar user={u} size={96} />}
+      avatarFooter={
+        !u.profileModerated ? (
+          <ShareButton
+            iconOnly
+            className={PROFILE_SHARE_CLASS}
+            target={{
+              type: "profile",
+              id: u.id,
+              path: pathFor("profile", { id: u.id }),
+              title: u.nick,
+            }}
+          />
+        ) : undefined
+      }
+      stats={
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-text-3">
+          <span
+            className={stat}
+            title="등록한 서비스"
+            aria-label={`등록한 서비스 ${serviceCount}개`}
+          >
+            <Icon name="layers" size={18} className="text-text-3" />
+            {fmtNum(serviceCount)}
+          </span>
+          <span
+            className={stat}
+            title="받은 좋아요"
+            aria-label={`받은 좋아요 ${recommendations}개`}
+          >
+            <Icon name="heart" size={18} className="text-like" />
+            {fmtNum(recommendations)}
+          </span>
+          {counts && (
+            <>
+              <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
+              <span className="flex items-center gap-x-6">{counts}</span>
+            </>
+          )}
+        </div>
+      }
+      title={
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
               {u.nick}
               <CopyHandle handle={u.handle} />
@@ -116,76 +180,71 @@ export function ProfileScreen({
                 </RouteLink>
               )}
             </h1>
-            {u.bio && <p className="m-0 text-text-2">{u.bio}</p>}
-            {u.contactEmail?.trim() && (
+            {!isMe && action}
+          </div>
+          <p className="m-0 min-h-[1.5em] text-text-2">
+            {u.bio || <span className="text-text-3">-</span>}
+          </p>
+          <div className="min-h-6">
+            {u.contactEmail?.trim() ? (
               <CopyContactEmail email={u.contactEmail.trim()} />
-            )}
-            <div className="flex flex-wrap gap-5 text-14 text-muted">
-              <span>
-                등록한 서비스
-                <b className="ml-0.5 font-extrabold text-ink">{list.length}</b>
-              </span>
-              <span>
-                받은 추천
-                <b className="ml-0.5 font-extrabold text-ink">
-                  {fmtNum(recommendations)}
-                </b>
-              </span>
-            </div>
-            {!u.profileModerated && <FollowSection kind="user" id={u.id} />}
-            {links.length > 0 && (
-              <div
-                className="flex flex-wrap gap-1.5"
-                aria-label="외부 링크"
-                data-component="profile-links"
-              >
-                {links.map(([k, url]) => (
-                  <a
-                    key={k}
-                    href={normalizeLink(url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-card px-2.5 text-13 font-semibold hover:border-border-strong"
-                    aria-label={`${LINK_LABEL[k]} (외부 링크)`}
-                  >
-                    <Icon name={LINK_ICON[k]} size={15} />
-                    {LINK_LABEL[k]}
-                  </a>
-                ))}
-              </div>
+            ) : (
+              <span className="text-text-3">-</span>
             )}
           </div>
-          {teams.status === "ready" && teams.data.length > 0 && (
-            <div
-              className="flex flex-wrap gap-1.5"
-              aria-label="소속 팀"
-              data-component="profile-teams"
-            >
-              {teams.data.map((t) => (
-                <RouteLink
-                  key={t.id}
-                  to="team"
-                  params={{ id: t.id }}
-                  title={t.name}
-                  aria-label={`${t.name} 팀`}
-                >
-                  <TeamAvatar team={t} size={36} />
-                </RouteLink>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
-            {!u.profileModerated && (
-              <ShareButton
-                target={{
-                  type: "profile",
-                  id: u.id,
-                  path: pathFor("profile", { id: u.id }),
-                  title: u.nick,
-                }}
-              />
-            )}
-            {!u.profileModerated && (
+        </>
+      }
+      links={
+        links.length > 0 ? (
+          <div
+            className="flex flex-wrap gap-1.5"
+            aria-label="외부 링크"
+            data-component="profile-links"
+          >
+            {links.map(([k, url]) => (
+              <a
+                key={k}
+                href={normalizeLink(url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-card px-2.5 text-13 font-semibold hover:border-border-strong"
+                aria-label={`${LINK_LABEL[k]} (외부 링크)`}
+              >
+                <Icon name={LINK_ICON[k]} size={15} />
+                {LINK_LABEL[k]}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <span className="inline-flex h-8 items-center text-text-3">-</span>
+        )
+      }
+      side={side}
+    />
+  );
+  return (
+    <>
+      <div className="page-wrap">
+        {u.profileModerated ? (
+          header(null, null)
+        ) : (
+          <FollowSection
+            kind="user"
+            id={u.id}
+            render={({ counts, action }) => header(counts, action)}
+          />
+        )}
+        <hr className="m-0 h-px border-0 bg-border" />
+        <Tabs<"services" | "collections">
+          value={tab}
+          onChange={setTab}
+          items={[
+            ["services", "서비스"],
+            ["collections", "컬렉션"],
+          ]}
+          asideFlush
+          aside={
+            !u.profileModerated && !isMe ? (
               <ReportButton
                 target={{
                   targetType: "PROFILE",
@@ -195,86 +254,117 @@ export function ProfileScreen({
               >
                 프로필 신고
               </ReportButton>
-            )}
-          </div>
-        </div>
-        <hr className="m-0 h-px border-0 bg-border" />
-        <section className="mt-8">
-          <SectionHead
-            title="등록한 서비스"
-            sub={scoped.status === "ready" ? `${scoped.total}개` : undefined}
-          />
-          <div className="mb-5">
-            <SegmentedControl
-              label="서비스 구분"
-              value={scope}
-              onChange={setScope}
-              options={[
+            ) : undefined
+          }
+        />
+        {tab === "services" && (
+          <section aria-label="서비스">
+            <Tabs<"all" | "personal" | "team">
+              sub
+              value={svScope}
+              onChange={setSvScope}
+              items={[
                 ["all", "전체"],
                 ["personal", "개인"],
                 ["team", "팀"],
               ]}
             />
-          </div>
-          {scoped.status === "loading" ? (
-            <p className="text-muted" aria-busy="true">
-              불러오는 중…
-            </p>
-          ) : scoped.status === "error" ? (
-            <div role="alert" className="py-8 text-center">
-              <p className="mb-3 text-text-2">서비스를 불러오지 못했어요.</p>
-              <Button variant="ghost" onClick={scoped.retry}>
-                다시 시도
-              </Button>
-            </div>
-          ) : scoped.items.length ? (
-            <>
-              {isMe && scope === "personal" ? (
-                <MyServiceList key={u.id} kind="profile" items={scoped.items} />
-              ) : (
-                <ServiceList items={scoped.items} />
-              )}
-              {scoped.hasMore && (
-                <div className="mt-8 text-center">
-                  <Button
-                    variant="ghost"
-                    disabled={scoped.more === "loading"}
-                    onClick={scoped.loadMore}
-                  >
-                    {scoped.more === "loading" ? "불러오는 중…" : "더 보기"}
+            <div className="pt-5">
+              {scoped.status === "loading" ? (
+                <p className="text-muted" aria-busy="true">
+                  불러오는 중…
+                </p>
+              ) : scoped.status === "error" ? (
+                <div role="alert" className="py-8 text-center">
+                  <p className="mb-3 text-text-2">
+                    서비스를 불러오지 못했어요.
+                  </p>
+                  <Button variant="ghost" onClick={scoped.retry}>
+                    다시 시도
                   </Button>
                 </div>
+              ) : scoped.items.length ? (
+                <>
+                  <MyServiceList
+                    key={`${u.id}|${svScope}`}
+                    kind="profile"
+                    items={scoped.items}
+                  />
+                  {scoped.hasMore && (
+                    <div className="mt-8 text-center">
+                      <Button
+                        variant="ghost"
+                        disabled={scoped.more === "loading"}
+                        onClick={scoped.loadMore}
+                      >
+                        {scoped.more === "loading" ? "불러오는 중…" : "더 보기"}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <EmptyState
+                  title={
+                    svScope === "team"
+                      ? "팀 서비스가 없어요"
+                      : "공개된 서비스가 없어요"
+                  }
+                  desc="공개된 서비스가 생기면 이곳에 보여요."
+                />
               )}
-            </>
-          ) : (
-            <EmptyState
-              title="공개된 서비스가 없어요"
-              desc="공개된 서비스가 생기면 이곳에 보여요."
-              icon="grid"
+            </div>
+          </section>
+        )}
+        {tab === "collections" && (
+          <section aria-label="컬렉션">
+            <Tabs<"made" | "included">
+              sub
+              value={coScope}
+              onChange={setCoScope}
+              items={[
+                ["made", "만든 컬렉션"],
+                ["included", "속한 컬렉션"],
+              ]}
             />
-          )}
-        </section>
-        {collections.status === "ready" && collections.items.length > 0 && (
-          <section className="mt-8" aria-label="컬렉션">
-            <SectionHead title="컬렉션" sub={`${collections.total}개`} />
-            <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
-              {collections.items.map((c) => (
-                <li key={c.id} className="min-w-0">
-                  <CollectionCard c={c} />
-                </li>
-              ))}
-            </ul>
-            {collections.hasMore && (
-              <div className="mt-6 text-center">
-                <Button
-                  variant="ghost"
-                  disabled={collections.more === "loading"}
-                  onClick={collections.loadMore}
-                >
-                  {collections.more === "loading" ? "불러오는 중…" : "더 보기"}
-                </Button>
-              </div>
-            )}
+            <div className="pt-5">
+              {collections.status === "loading" ? (
+                <p className="text-muted" aria-busy="true">
+                  불러오는 중…
+                </p>
+              ) : shownCollections.length ? (
+                <>
+                  <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
+                    {shownCollections.map((c) => (
+                      <li key={c.id} className="min-w-0">
+                        <CollectionCard c={c} />
+                      </li>
+                    ))}
+                  </ul>
+                  {collections.hasMore && (
+                    <div className="mt-6 text-center">
+                      <Button
+                        variant="ghost"
+                        disabled={collections.more === "loading"}
+                        onClick={collections.loadMore}
+                      >
+                        {collections.more === "loading"
+                          ? "불러오는 중…"
+                          : "더 보기"}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <EmptyState
+                  title={
+                    coScope === "included"
+                      ? "속한 컬렉션이 없어요"
+                      : "공개된 컬렉션이 없어요"
+                  }
+                  desc="공개된 컬렉션이 생기면 이곳에 보여요."
+                />
+              )}
+            </div>
           </section>
         )}
       </div>

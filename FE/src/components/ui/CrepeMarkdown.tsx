@@ -17,19 +17,15 @@ import "@milkdown/crepe/theme/common/table.css";
 import "@milkdown/crepe/theme/frame.css";
 import "./crepeMarkdown.css";
 
-/** 링크는 http(s)만 새 탭으로 연다. 그 밖의 주소(javascript: 등)는 열지 않는다 */
-function openSafeLink(event: MouseEvent) {
-  const anchor = (event.target as HTMLElement | null)?.closest("a");
-  if (!anchor) return;
-  event.preventDefault();
-  const href = anchor.getAttribute("href") ?? "";
-  if (/^https?:\/\//i.test(href))
-    window.open(href, "_blank", "noopener,noreferrer");
+/** 본문의 링크는 열지 않는다. 글자로만 보이고 눌러도 이동하지 않는다 */
+function blockLink(event: MouseEvent) {
+  if ((event.target as HTMLElement | null)?.closest("a"))
+    event.preventDefault();
 }
 
 /**
  * 마크다운을 서식이 보이는 상태로 쓰고 읽는다(Milkdown Crepe).
- * 회고 작성과 회고 보기가 같은 편집기로 그려 두 화면이 똑같이 보이게 한다. 저장 형식은 마크다운이다.
+ * 일지 작성과 일지 보기가 같은 편집기로 그려 두 화면이 똑같이 보이게 한다. 저장 형식은 마크다운이다.
  * value는 처음 만들 때만 읽는다. 다른 글을 보여 주려면 key를 바꿔 새로 만든다.
  */
 export default function CrepeMarkdown({
@@ -112,11 +108,11 @@ export default function CrepeMarkdown({
       }
       crepeRef.current = crepe;
     });
-    if (opts.view) el.addEventListener("click", openSafeLink);
+    if (opts.view) el.addEventListener("click", blockLink);
     return () => {
       alive = false;
       crepeRef.current = null;
-      el.removeEventListener("click", openSafeLink);
+      el.removeEventListener("click", blockLink);
       void created.then(() => {
         void crepe.destroy();
         host.remove();

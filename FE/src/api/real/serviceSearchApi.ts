@@ -11,7 +11,7 @@ import {
 } from "./codes";
 import { makersOf, mapService, type BackendServicePage } from "./serviceApi";
 
-export type SearchSort = "rel" | "pop" | "new";
+export type SearchSort = "rel" | "pop" | "new" | "trend";
 
 /** 서버에 보내는 검색 조건. 검색어·필터·정렬이 모두 서버 조회의 조건이다 */
 export interface ServiceSearchQuery {
@@ -20,6 +20,12 @@ export interface ServiceSearchQuery {
   /** 모바일에서 「모바일 지원 서비스만 보기」를 켠 상태 */
   mobileOnly: boolean;
   sort: SearchSort;
+  /** 인기순의 집계 기간(d 오늘·w 주간·m 월간·all 전체). 인기순이 아니면 쓰지 않는다 */
+  period?: "d" | "w" | "m" | "all";
+  /** 정렬 방향을 통째로 뒤집는다 */
+  reverse?: boolean;
+  /** 이 카테고리의 서비스를 먼저 놓는다(관심 카테고리 우선 노출. reverse 이면 나중에 놓인다) */
+  prefer?: CategoryId[];
 }
 
 /** 한 번에 받아 오는 검색 결과 수. 다음 결과는 「더 보기」로 이어서 받는다 */
@@ -29,7 +35,10 @@ const SORT_CODE: Record<SearchSort, string> = {
   rel: "RELEVANCE",
   pop: "POPULAR",
   new: "LATEST",
+  trend: "TRENDING",
 };
+
+const PERIOD_CODE = { d: "DAY", w: "WEEK", m: "MONTH", all: "ALL" } as const;
 
 const pick = <K extends string>(
   keys: readonly K[],
@@ -52,6 +61,17 @@ export function searchParams(query: ServiceSearchQuery, page: number) {
     "category",
     f.cats.flatMap((c) => CODE_BY_ID[c as CategoryId] ?? []),
   );
+  if (sort === "pop" && query.period)
+    params.set("period", PERIOD_CODE[query.period]);
+  if (query.reverse) params.set("reverse", "true");
+  set(
+    "preferCategory",
+    (query.prefer ?? []).flatMap((c) => CODE_BY_ID[c] ?? []),
+  );
+  // 등록 주체는 개인과 팀을 모두 고르면 조건이 아니다(서버가 거른다)
+  const solo = f.owner.includes("solo");
+  const team = f.owner.includes("team");
+  if (solo !== team) params.set("ownerKind", team ? "TEAM" : "SOLO");
   // 정확히 일치하는 태그 하나. 검색어(q)의 부분 일치와 별개다
   if (f.tag) params.set("tag", f.tag);
   set("type", pick(f.type, PROJECT_TYPE_CODE));
@@ -138,14 +158,8 @@ export async function fetchSearchPage(
     `/api/services?${searchParams(query, page)}`,
     cancel,
   );
-  const owners = query.filter.owner;
-  const owner =
-    owners.includes("solo") === owners.includes("team")
-      ? null
-      : owners.includes("team")
-        ? "team"
-        : "solo";
-  return toSearchPage(data, deviceFilter(query).mobileCheck, owner);
+  // 등록 주체는 서버가 거르므로 받은 결과에서 다시 거르지 않는다
+  return toSearchPage(data, deviceFilter(query).mobileCheck);
 }
 
 /** 지금까지 받은 결과 */

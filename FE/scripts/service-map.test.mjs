@@ -131,12 +131,11 @@ test("제작자 카드: 개인은 프로필, 팀은 팀 프로필로 연결하�
     nodes(t1.card, (n) => n.props?.to === "team").map((n) => n.props.params.id),
     ["5"],
   );
-  // 하단은 팀 프로필 이동이 아니라 팀 구성원 아코디언 버튼이다
+  // 하단은 팀 프로필 이동이 아니라 팀 구성원 사진 묶음(눌러서 펼침)이다
   assert.equal(
     nodes(
       t1.card,
-      (n) =>
-        typeof n.type === "function" && n.type.name === "TeamMembersAccordion",
+      (n) => typeof n.type === "function" && n.type.name === "TeamMemberStack",
     ).length,
     1,
   );

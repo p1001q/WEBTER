@@ -9,7 +9,7 @@ import { ViewToggle } from "@/components/service/ViewToggle";
 import { filterCount } from "@/domain/filter";
 import { CATEGORIES } from "@/domain/options";
 import { cx } from "@/lib/cx";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { FilterPanel } from "./FilterPanel";
 import type { ListState } from "./useListState";
 
@@ -23,6 +23,9 @@ export function ListToolbar({
   divider = true,
   showCount = true,
   sidebarCategories = false,
+  hideCategories = false,
+  filterRight = false,
+  sortExtra,
 }: {
   st: ListState;
   count: number;
@@ -37,9 +40,27 @@ export function ListToolbar({
   showCount?: boolean;
   /** 공개 목록의 용도 선택은 데스크톱 사이드바에서 제공한다. */
   sidebarCategories?: boolean;
+  /** 용도 칩을 아예 그리지 않는다(사이드바가 필터 역할을 하는 마이페이지 목록) */
+  hideCategories?: boolean;
+  /** 필터 버튼을 왼쪽 묶음이 아니라 오른쪽(보기 전환 옆)에 둔다 */
+  filterRight?: boolean;
+  /** 정렬 오른쪽에 붙는 보조 링크(예: 서비스 관리) */
+  sortExtra?: ReactNode;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const fc = filterCount(st.f, st.base);
+  const filterButton = (
+    <Button
+      size="sm"
+      className="@max-[560px]/app:min-h-11"
+      variant={st.open ? "ink" : "ghost"}
+      aria-expanded={st.open}
+      onClick={() => st.setOpen(!st.open)}
+    >
+      <Icon name="filter" size={15} />
+      필터{fc > 0 && <span className="font-mono">{fc}</span>}
+    </Button>
+  );
   return (
     <>
       {wt.isMobile && mobileSwitch && !sidebarCategories && (
@@ -60,16 +81,8 @@ export function ListToolbar({
       >
         <div className="flex flex-wrap items-center gap-2 @max-[560px]/app:order-1">
           {sort}
-          <Button
-            size="sm"
-            className="@max-[560px]/app:min-h-11"
-            variant={st.open ? "ink" : "ghost"}
-            aria-expanded={st.open}
-            onClick={() => st.setOpen(!st.open)}
-          >
-            <Icon name="filter" size={15} />
-            필터{fc > 0 && <span className="font-mono">{fc}</span>}
-          </Button>
+          {sortExtra}
+          {!filterRight && filterButton}
           {showCount && (
             <span className="text-14 text-muted">
               <b className="font-bold text-ink">{count}</b>개
@@ -85,40 +98,45 @@ export function ListToolbar({
             </div>
           )}
         </div>
-        <div
-          className={cx(
-            "flex flex-wrap justify-center gap-1.5 @max-[1100px]/app:order-last @max-[1100px]/app:col-span-2 @max-[560px]/app:flex-nowrap @max-[560px]/app:justify-start @max-[560px]/app:overflow-x-auto @max-[560px]/app:[scrollbar-width:none]",
-            sidebarCategories && "@min-[1180px]/shell:hidden",
-          )}
-          role="group"
-          aria-label="서비스 용도"
-        >
-          <Chip
-            size="sm"
-            className="@max-[560px]/app:min-h-11"
-            on={st.f.cats.length === 0}
-            onClick={() => st.setF((prev) => ({ ...prev, cats: [] }))}
+        {hideCategories ? (
+          <span aria-hidden="true" />
+        ) : (
+          <div
+            className={cx(
+              "flex flex-wrap justify-center gap-1.5 @max-[1100px]/app:order-last @max-[1100px]/app:col-span-2 @max-[560px]/app:flex-nowrap @max-[560px]/app:justify-start @max-[560px]/app:overflow-x-auto @max-[560px]/app:[scrollbar-width:none]",
+              sidebarCategories && "@min-[1180px]/shell:hidden",
+            )}
+            role="group"
+            aria-label="서비스 용도"
           >
-            전체
-          </Chip>
-          {CATEGORIES.map((c) => (
             <Chip
-              key={c.id}
               size="sm"
               className="@max-[560px]/app:min-h-11"
-              on={st.f.cats.includes(c.id)}
-              onClick={() =>
-                st.setF((prev) => ({
-                  ...prev,
-                  cats: [c.id],
-                }))
-              }
+              on={st.f.cats.length === 0}
+              onClick={() => st.setF((prev) => ({ ...prev, cats: [] }))}
             >
-              {c.label}
+              전체
             </Chip>
-          ))}
-        </div>
+            {CATEGORIES.map((c) => (
+              <Chip
+                key={c.id}
+                size="sm"
+                className="@max-[560px]/app:min-h-11"
+                on={st.f.cats.includes(c.id)}
+                onClick={() =>
+                  st.setF((prev) => ({
+                    ...prev,
+                    cats: [c.id],
+                  }))
+                }
+              >
+                {c.label}
+              </Chip>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-end gap-2 @max-[560px]/app:contents">
+          {filterRight && filterButton}
           {right && (
             <div className="@max-[560px]/app:order-3 @max-[560px]/app:col-span-2">
               {right}

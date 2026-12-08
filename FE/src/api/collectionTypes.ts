@@ -26,6 +26,13 @@ export interface CollectionSummary extends CollectionMaker {
   saveCount: number;
   createdAt: string;
   updatedAt: string;
+  /** 개인 소유자의 프로필 이미지(비공개 회원·팀·없으면 null) */
+  ownerAvatarUrl?: string | null;
+  /** 조회한 회원 기준 상태. 비로그인이면 모두 false 다 */
+  liked?: boolean;
+  saved?: boolean;
+  canLike?: boolean;
+  canSave?: boolean;
 }
 
 export interface ServiceBrief extends CollectionMaker {
@@ -102,13 +109,15 @@ export interface SavedCollection {
   summary: CollectionSummary | null;
 }
 
-export type CollectionSort = "LATEST" | "POPULAR";
+export type CollectionSort = "LATEST" | "OLDEST" | "POPULAR";
 
 export interface CollectionApi {
   list(
     sort: CollectionSort,
     q: string,
     page?: number,
+    /** USER: 개인이 만든 컬렉션, TEAM: 팀이 만든 컬렉션(비우면 모두) */
+    owner?: "USER" | "TEAM",
   ): Promise<Page<CollectionSummary>>;
   get(id: string): Promise<CollectionDetail>;
   create(
@@ -155,7 +164,12 @@ export interface CollectionApi {
   savedCollections(): Promise<SavedCollection[]>;
   mine(): Promise<MyCollections>;
   ofTeam(teamId: string, page?: number): Promise<Page<CollectionSummary>>;
-  ofUser(userId: string, page?: number): Promise<Page<CollectionSummary>>;
+  /** made: 회원(과 회원이 관리하는 팀)이 만든 컬렉션, included: 회원의 서비스가 담긴 다른 쪽의 컬렉션 */
+  ofUser(
+    userId: string,
+    page?: number,
+    relation?: "made" | "included",
+  ): Promise<Page<CollectionSummary>>;
   /** 이 서비스를 담은 공개·정상 컬렉션 */
   ofService(serviceId: string, page?: number): Promise<Page<CollectionSummary>>;
 }

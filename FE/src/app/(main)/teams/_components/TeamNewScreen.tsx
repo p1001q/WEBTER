@@ -3,14 +3,14 @@
 import { Footer } from "@/components/layout/Footer";
 import { Note } from "@/components/ui/Note";
 import { TEAM_LIMITS } from "@/domain/team";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
 import { settingsLayoutClass } from "../../_components/formStyles";
 import { TeamForm } from "./TeamForm";
 
 /** 새 팀 만들기. 서비스 없이도 만들 수 있다(컬렉션 전용 팀 등) */
 export function TeamNewScreen() {
-  const wt = useWt();
+  const wt = useWtUi();
   return (
     <>
       <div className="page-wrap">

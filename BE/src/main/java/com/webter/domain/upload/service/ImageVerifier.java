@@ -75,7 +75,8 @@ public class ImageVerifier {
 				String type = (head[0] & 0xFF) == 0xFF ? "image/jpeg" : (head[0] & 0xFF) == 0x89 ? "image/png" : "image/webp";
 				s3.copyObject(CopyObjectRequest.builder().bucket(properties.bucket()).key(key)
 					.copySource(properties.bucket() + "/" + source).copySourceIfMatch(object.eTag())
-					.metadataDirective(MetadataDirective.REPLACE).contentType(type).contentDisposition("inline").build());
+					.metadataDirective(MetadataDirective.REPLACE).contentType(type).contentDisposition("inline")
+					.cacheControl("public, max-age=86400").build());
 				s3.deleteObject(DeleteObjectRequest.builder().bucket(properties.bucket()).key(source).build());
 			}
 			usage.promoted(url);

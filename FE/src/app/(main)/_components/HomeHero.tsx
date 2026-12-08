@@ -39,6 +39,8 @@ const reducedMotion = () =>
 const KIND_ORDER: Kind[] = ["latest", "trending", "popular"];
 /** 묶음이 밀려 나가고 들어오는 시간(ms). CSS 의 wtHeroSlide* 와 맞춘다 */
 const SLIDE_MS = 600;
+/** 두 칸을 움직일 때의 시간(ms). 한 칸일 때와 비슷한 속도로 느껴지도록 늘린다 */
+const SLIDE_MS_TWO = 850;
 
 function buildDeck(
   services: Service[],
@@ -72,52 +74,116 @@ function buildDeck(
   return sorted.slice(0, DECK_SIZE);
 }
 
-export function HomeHero() {
+export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
   const wt = useWt();
   const [kind, setKind] = useState<Kind>("trending");
   /** 밀려 나가는 중인 이전 묶음과 움직이는 방향(up: 위로 밀려 나가고 새 묶음은 아래에서 들어옴) */
   const [leaving, setLeaving] = useState<{
     kind: Kind;
     dir: "up" | "down";
+    /** 움직이는 칸 수. 인접한 묶음은 1, 최신↔인기는 2 */
+    steps: number;
+    /** 두 칸을 움직일 때 그 사이를 지나가는 가운데 묶음(급상승) */
+    mid: Kind | null;
   } | null>(null);
+  /** 카드 아래 선택 줄의 랜덤 버튼이 가운데 묶음의 룰렛을 돌린다 */
+  const spinRef = useRef<(() => void) | null>(null);
+  const [spinning, setSpinning] = useState(false);
   const interests = wt.me?.interests ?? [];
   const interestKey = interests.join(",");
   // 사이드바에서 고른 용도(공유 필터). 비면 전체
   const cats = wt.listFilter.cats;
   const catsKey = cats.join(",");
   const decks = useMemo(() => {
-    const make = (k: Kind) => buildDeck(wt.publicServices, k, cats, interests);
+    // 실제 서버 연결에서는 서버가 용도·관심 카테고리를 적용해 정렬한 상위 서비스를 그대로 쓴다
+    const make = (k: Kind) =>
+      seeds
+        ? seeds[k].slice(0, DECK_SIZE)
+        : buildDeck(wt.publicServices, k, cats, interests);
     return {
       current: make(kind),
       leaving: leaving ? make(leaving.kind) : null,
+      mid: leaving?.mid ? make(leaving.mid) : null,
     };
     // interests·cats 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, kind, leaving, interestKey, catsKey]);
+  }, [wt.publicServices, seeds, kind, leaving, interestKey, catsKey]);
   useEffect(() => {
     if (!leaving) return;
-    const t = window.setTimeout(() => setLeaving(null), SLIDE_MS);
+    const t = window.setTimeout(
+      () => setLeaving(null),
+      leaving.steps > 1 ? SLIDE_MS_TWO : SLIDE_MS,
+    );
     return () => window.clearTimeout(t);
   }, [leaving, kind]);
   const change = (next: Kind) => {
     if (next === kind) return;
-    const dir =
-      KIND_ORDER.indexOf(next) > KIND_ORDER.indexOf(kind) ? "up" : "down";
-    setLeaving({ kind, dir });
+    const from = KIND_ORDER.indexOf(kind);
+    const to = KIND_ORDER.indexOf(next);
+    setLeaving({
+      kind,
+      dir: to > from ? "up" : "down",
+      steps: Math.abs(to - from),
+      mid: Math.abs(to - from) > 1 ? KIND_ORDER[1] : null,
+    });
     setKind(next);
   };
   if (decks.current.length === 0) return null;
   return (
     <section
-      className="mt-6"
+      // 3D 로 돌아 나오는 옆 카드가 화면 폭을 넘어도 페이지 전체가 좌우로 밀리지 않게 이 영역 안에서 자른다
+      className="mt-2 overflow-x-clip"
       aria-label="서비스 카드 탐색"
       data-component="home-hero"
     >
+      <div className="mt-3 mb-1 flex items-center justify-center gap-3">
+        <SegmentedControl
+          label="카드 종류"
+          value={kind}
+          onChange={change}
+          options={[
+            ["latest", "최신"],
+            ["trending", "급상승"],
+            ["popular", "인기"],
+          ]}
+        />
+        <button
+          type="button"
+          className="inline-grid size-ctl-sm place-items-center rounded-pill border border-border bg-card text-ink hover:border-border-strong disabled:opacity-60"
+          onClick={() => spinRef.current?.()}
+          disabled={decks.current.length < 2 || spinning}
+          aria-label="랜덤으로 서비스 고르기"
+          aria-busy={spinning}
+        >
+          <Icon name="refresh" size={16} />
+        </button>
+      </div>
       {/* 묶음은 종류별로 따로 마운트되어 서로의 회전 위치·타이머를 건드리지 않는다. 밀려 나가는 묶음은 전환이 끝나면 사라진다 */}
       <div
         className={cx("relative", leaving && "overflow-hidden")}
         data-sliding={leaving ? leaving.dir : undefined}
+        style={
+          leaving
+            ? ({
+                "--hero-steps": leaving.steps,
+                "--hero-ms": `${leaving.steps > 1 ? SLIDE_MS_TWO : SLIDE_MS}ms`,
+              } as CSSProperties)
+            : undefined
+        }
       >
+        {leaving && decks.mid && decks.mid.length > 0 && (
+          <div
+            key={`mid-${leaving.mid}`}
+            className={cx(
+              "absolute inset-0 z-0",
+              leaving.dir === "up" ? "hero-mid-up" : "hero-mid-down",
+            )}
+            aria-hidden="true"
+            inert
+          >
+            <HeroDeck deck={decks.mid} />
+          </div>
+        )}
         {leaving && decks.leaving && decks.leaving.length > 0 && (
           <div
             key={leaving.kind}
@@ -138,21 +204,15 @@ export function HomeHero() {
             leaving && (leaving.dir === "up" ? "hero-in-up" : "hero-in-down"),
           )}
         >
-          <HeroDeck deck={decks.current} />
+          <HeroDeck
+            deck={decks.current}
+            spinRef={spinRef}
+            onSpinning={setSpinning}
+          />
         </div>
       </div>
-      <div className="mt-4 flex flex-col items-center gap-3">
+      <div className="mt-4 flex justify-center">
         <InterestLine />
-        <SegmentedControl
-          label="카드 종류"
-          value={kind}
-          onChange={change}
-          options={[
-            ["latest", "최신"],
-            ["trending", "급상승"],
-            ["popular", "인기"],
-          ]}
-        />
       </div>
     </section>
   );
@@ -165,7 +225,94 @@ const SPACING = 300;
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
 
-function HeroDeck({ deck }: { deck: Service[] }) {
+const setRef = <V,>(ref: { current: V }, value: V) => {
+  ref.current = value;
+};
+
+/** 랜덤으로 한 장이 뽑혔을 때 터지는 생일 폭죽 가루 색: 기본 원색 계열이되 강렬하지 않게 살짝 눌러 둔 색 */
+const CONFETTI_COLORS = [
+  "#e8646a",
+  "#f2a93b",
+  "#f2d04a",
+  "#5ec27f",
+  "#4f9de6",
+  "#9b72e0",
+  "#ee7fb2",
+];
+/** 얇은 직사각형과 꼬부랑 리본 두 모양(테두리 없이 색만) */
+const CURLY = "path('M2 0 C9 6 -1 13 4 24 L8 24 C3 13 13 6 6 0 Z')";
+
+/** 카드 중심(cx, cy)에서 사방으로 퍼지는 폭죽 가루를 layer 안에 터뜨린다. 가루는 끝나면 스스로 사라진다 */
+function burstConfetti(layer: HTMLElement, cx: number, cy: number) {
+  const COUNT = 64;
+  for (let i = 0; i < COUNT; i++) {
+    const el = document.createElement("span");
+    const curly = i % 2 === 1;
+    const color =
+      CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    Object.assign(el.style, {
+      position: "absolute",
+      left: `${cx}px`,
+      top: `${cy}px`,
+      width: curly ? "10px" : `${5 + Math.random() * 3}px`,
+      height: curly ? "24px" : `${12 + Math.random() * 10}px`,
+      marginLeft: "-5px",
+      marginTop: "-10px",
+      background: color,
+      clipPath: curly ? CURLY : "",
+      borderRadius: curly ? "" : "1px",
+      pointerEvents: "none",
+      willChange: "transform, opacity",
+    });
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 150 + Math.random() * 280;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist * 0.85;
+    const spin = (Math.random() - 0.5) * 1100;
+    const fall = 110 + Math.random() * 90;
+    const ms = 1500 + Math.random() * 900;
+    layer.appendChild(el);
+    const anim = el.animate(
+      [
+        {
+          transform: "translate(0px, 0px) rotate(0deg) scale(0.2)",
+          opacity: 0,
+        },
+        {
+          offset: 0.12,
+          opacity: 1,
+          transform: `translate(${dx * 0.4}px, ${dy * 0.4}px) rotate(${spin * 0.2}deg) scale(1)`,
+        },
+        {
+          offset: 0.65,
+          opacity: 1,
+          transform: `translate(${dx}px, ${dy}px) rotate(${spin * 0.7}deg) scale(1)`,
+        },
+        {
+          opacity: 0,
+          transform: `translate(${dx * 1.06}px, ${dy + fall}px) rotate(${spin}deg) scale(1)`,
+        },
+      ],
+      {
+        duration: ms,
+        easing: "cubic-bezier(0.15, 0.7, 0.3, 1)",
+        fill: "forwards",
+      },
+    );
+    anim.onfinish = () => el.remove();
+  }
+}
+
+function HeroDeck({
+  deck,
+  spinRef,
+  onSpinning,
+}: {
+  deck: Service[];
+  /** 가운데 묶음의 랜덤 회전을 바깥 버튼이 호출할 수 있게 넘겨준다 */
+  spinRef?: { current: (() => void) | null };
+  onSpinning?: (spinning: boolean) => void;
+}) {
   const n = deck.length;
   /** 가운데에 오는 카드 위치. 정수일 때 카드 한 장이 정면이고, 소수는 돌아가는 중이다 */
   const [pos, setPos] = useState(0);
@@ -177,6 +324,10 @@ function HeroDeck({ deck }: { deck: Service[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const idle = useRef(0);
+  /** 폭죽 가루가 터지는 층(가운데 카드 바로 뒤) */
+  const confetti = useRef<HTMLDivElement>(null);
+  /** 마지막으로 카드가 멈춘 시각. 이 시각에서 5초가 지나야 저절로 다음 카드로 넘어간다 */
+  const idleSince = useRef(0);
   const drag = useRef<{
     id: number;
     startX: number;
@@ -199,6 +350,29 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     setSpinning(false);
   }, []);
   useEffect(() => cancel, [cancel]);
+  /** 랜덤이 한 장에서 멈췄을 때: 가운데 카드가 한 번 두근거리고 그 뒤에서 폭죽 가루가 터진다 */
+  const celebrate = useCallback(() => {
+    if (reducedMotion()) return;
+    const box = stage.current;
+    const card = box?.querySelector<HTMLElement>('[data-slot="0"]');
+    if (!box || !card) return;
+    card.querySelector<HTMLElement>(".hero-pop")?.animate(
+      [
+        { transform: "scale(1)", offset: 0 },
+        { transform: "scale(1.08)", offset: 0.36, easing: "ease-out" },
+        { transform: "scale(1)", offset: 1 },
+      ],
+      { duration: 560, easing: "ease-in-out" },
+    );
+    const layer = confetti.current;
+    if (layer)
+      // 카드는 무대 가운데(left 50%)에 서 있으므로 중심 x 는 층 너비의 절반이다
+      burstConfetti(
+        layer,
+        layer.clientWidth / 2,
+        card.offsetTop + card.offsetHeight / 2,
+      );
+  }, []);
   /** 지금 위치에서 target 까지 부드럽게 돈다. 새 동작이 시작되면 이전 회전은 취소된다 */
   const animateTo = useCallback(
     (target: number, ms: number, ease = easeOutCubic, spin = false) => {
@@ -216,12 +390,17 @@ function HeroDeck({ deck }: { deck: Service[] }) {
         if (t < 1) frame.current = requestAnimationFrame(tick);
         else {
           frame.current = 0;
-          if (spin) setSpinning(false);
+          // 어떤 동작이든 멈춘 시각부터 5초를 다시 센다(랜덤을 돌리면 바로 다음 카드로 넘어가지 않는다)
+          setRef(idleSince, performance.now());
+          if (spin) {
+            setSpinning(false);
+            celebrate();
+          }
         }
       };
       frame.current = requestAnimationFrame(tick);
     },
-    [apply, cancel],
+    [apply, cancel, celebrate],
   );
   const snap = useCallback(
     (extra = 0) => animateTo(Math.round(posRef.current + extra), 420),
@@ -235,6 +414,29 @@ function HeroDeck({ deck }: { deck: Service[] }) {
     const target = base + n + 1 + Math.floor(Math.random() * (n - 1));
     animateTo(target, 2200, easeOutQuart, true);
   };
+
+  useEffect(() => {
+    if (spinRef) setRef(spinRef, spin);
+    return () => {
+      if (spinRef) setRef(spinRef, null);
+    };
+  });
+  // 5초마다 오른쪽으로 한 칸씩 저절로 돈다. 마우스를 올렸거나 잡고 있거나 도는 중이거나 탭이 가려졌으면 건너뛴다
+  const hovering = useRef(false);
+  useEffect(() => {
+    if (!spinRef || n < 2 || reducedMotion()) return;
+    setRef(idleSince, performance.now());
+    const t = window.setInterval(() => {
+      if (document.hidden || hovering.current) return;
+      if (drag.current || frame.current) return;
+      if (performance.now() - idleSince.current < 5000) return;
+      animateTo(Math.round(posRef.current) + 1, 520);
+    }, 400);
+    return () => window.clearInterval(t);
+  }, [spinRef, n, animateTo]);
+  useEffect(() => {
+    onSpinning?.(spinning);
+  }, [spinning, onSpinning]);
 
   // 가로 스크롤(트랙패드·휠 가로 이동, Shift+휠)만큼 카드를 돌린다. 세로 스크롤은 페이지가 그대로 쓴다
   useEffect(() => {
@@ -332,20 +534,17 @@ function HeroDeck({ deck }: { deck: Service[] }) {
       role="group"
       aria-roledescription="카드 목록"
       aria-label="서비스 카드. 좌우로 끌거나 가로로 스크롤하거나 뒤편 카드를 눌러 돌려요"
+      onPointerEnter={() => setRef(hovering, true)}
+      onPointerLeave={() => {
+        setRef(hovering, false);
+        setRef(idleSince, performance.now());
+      }}
+      onFocus={() => setRef(hovering, true)}
+      onBlur={() => {
+        setRef(hovering, false);
+        setRef(idleSince, performance.now());
+      }}
     >
-      <div className="absolute top-0 right-0 z-30">
-        <button
-          type="button"
-          className="inline-flex h-ctl-sm items-center gap-1.5 rounded-pill border border-border bg-card px-3.5 text-13 font-semibold text-ink hover:border-border-strong disabled:opacity-60"
-          onClick={spin}
-          disabled={n < 2}
-          aria-label="랜덤으로 서비스 고르기"
-          aria-busy={spinning}
-        >
-          <Icon name="spark" size={14} />
-          랜덤
-        </button>
-      </div>
       <div
         ref={stage}
         className="relative mx-auto h-[min(500px,calc(100vw*1.15))] max-w-[960px] touch-pan-y select-none [perspective:1600px] @max-[560px]/app:h-[430px]"
@@ -411,7 +610,9 @@ function HeroDeck({ deck }: { deck: Service[] }) {
                 style={style}
                 data-slot={k}
               >
-                <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                <div className="hero-pop">
+                  <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                </div>
                 {k !== 0 && fade >= 0.2 && (
                   <button
                     type="button"
@@ -424,6 +625,13 @@ function HeroDeck({ deck }: { deck: Service[] }) {
               </div>
             );
           })}
+          {/* 폭죽 가루 층: 가운데 카드보다 아주 조금 뒤(Z)에 둬서 카드 뒷면에서 터져 나오게 하고, 옆 카드보다는 앞에 둔다 */}
+          <div
+            ref={confetti}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ transform: "translateZ(-6px)" }}
+          />
         </div>
       </div>
     </div>
@@ -437,6 +645,32 @@ function InterestLine() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  // 닫을 때는 위로 접히는 모션이 끝난 뒤에 화면에서 뺀다(프로필 메뉴와 같은 열고 닫기). 모션 줄이기에서는 바로 뺀다
+  const [leaving, setLeaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setLeaving(!open && !reducedMotion());
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setLeaving(false), 190);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
+  // 열렸는데 창이 화면 아래에 가려지면 보이는 곳까지 부드럽게 스크롤한다
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(
+      () =>
+        pop.current?.scrollIntoView({
+          block: "center",
+          behavior: reducedMotion() ? "auto" : "smooth",
+        }),
+      60,
+    );
+    return () => window.clearTimeout(t);
+  }, [open]);
   const interests = me?.interests ?? [];
   useEffect(() => {
     if (!open) return;
@@ -492,11 +726,16 @@ function InterestLine() {
           {interests.length > 0 ? "변경" : "고르기"}
         </button>
       </div>
-      {open && (
+      {(open || leaving) && (
         <div
+          ref={pop}
           role="dialog"
           aria-label="관심 카테고리 변경"
-          className="animate-pop absolute top-[calc(100%+10px)] left-1/2 z-40 w-[min(320px,86vw)] -translate-x-1/2 rounded-lg border border-border bg-card p-4 shadow-pop"
+          inert={leaving}
+          className={cx(
+            "absolute top-[calc(100%+10px)] left-1/2 z-40 w-[min(320px,86vw)] -translate-x-1/2 rounded-lg border border-border bg-card p-4 shadow-pop",
+            leaving ? "pointer-events-none animate-fold" : "animate-unfold",
+          )}
         >
           <span
             aria-hidden="true"

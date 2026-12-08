@@ -31,10 +31,12 @@ export function WithdrawModal({
         <Icon name="alert" size={22} />
       </div>
       <h3 id={hid}>정말 탈퇴할까요?</h3>
-      <ul className="mt-2 list-disc pl-[18px] text-14 leading-[1.8] text-text-2">
+      <ul className="mt-2 flex list-disc flex-col gap-1 pl-[18px] text-14 leading-[1.8] text-text-2 [word-break:keep-all]">
         <li>
-          내 <b>개인 서비스와 컬렉션</b>는 삭제돼요. 속한 팀에서는 소속만
-          빠지고, 팀 서비스와 컬렉션은 그대로 남아요.
+          내 <b>개인 서비스와 컬렉션</b>은 삭제돼요.
+        </li>
+        <li>
+          속한 팀에서는 소속만 빠지고, 팀 서비스와 컬렉션은 그대로 남아요.
         </li>
         <li>
           마지막 소유자인 팀이 있으면 다른 소유자를 지정하거나 팀을 삭제한 뒤에

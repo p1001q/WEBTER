@@ -14,9 +14,18 @@ type Bundle = { user: User; services: Service[]; total: number };
  * 서비스 검색에서 검색어와 아이디·닉네임이 가장 잘 맞는 회원의 개인 서비스 묶음(최신 등록순, 가로 스크롤).
  * 일치 회원이 없거나 서비스가 없거나 불러오지 못하면 아무것도 그리지 않고, 일반 검색 결과는 그 아래에 그대로 이어진다.
  */
-export function OwnerServiceBundle({ q }: { q: string }) {
-  const [bundle, setBundle] = useState<Bundle | null>(null);
+export function OwnerServiceBundle({
+  q,
+  local,
+}: {
+  q: string;
+  /** 서버 없이 화면 데이터로 찾은 묶음(목업). 있으면 서버에 묻지 않는다 */
+  local?: Bundle | null;
+}) {
+  const [fetched, setBundle] = useState<Bundle | null>(null);
+  const bundle = local !== undefined ? local : fetched;
   useEffect(() => {
+    if (local !== undefined) return;
     let alive = true;
     (async () => {
       try {
@@ -35,7 +44,7 @@ export function OwnerServiceBundle({ q }: { q: string }) {
     return () => {
       alive = false;
     };
-  }, [q]);
+  }, [q, local]);
   if (!bundle) return null;
   const { user, services, total } = bundle;
   return (

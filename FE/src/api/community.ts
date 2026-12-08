@@ -212,7 +212,7 @@ export const communityApi = {
   list: (opts: {
     board: Board;
     q?: string;
-    sort?: "latest" | "reactions";
+    sort?: "latest" | "oldest" | "reactions";
     cursor?: string;
   }): Promise<PostPage> => {
     if (!realAuth) return Promise.resolve({ items: [], nextCursor: null });

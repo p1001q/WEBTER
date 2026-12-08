@@ -1,5 +1,6 @@
 package com.webter.domain.webservice;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
@@ -194,6 +195,45 @@ class ServiceQueryApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.items[0].name").value("최근 인기"));
 		mockMvc.perform(get("/api/services").param("sort", "POPULAR"))
 			.andExpect(jsonPath("$.data.items[0].name").value("과거 인기"));
+	}
+
+	@Test
+	void reverseFlipsTheWholeOrderPreferredCategoriesGoFirstAndOwnerKindFilters() throws Exception {
+		WebService a = service("에이", "https://a.example.test");
+		WebService b = service("비", "https://b.example.test");
+		WebService c = service("씨", "https://c.example.test");
+		category(a, "ETC", 1);
+		flushAndClear();
+		// 같은 시각이면 id 내림차순이므로 최신순은 씨, 비, 에이
+		mockMvc.perform(get("/api/services").param("sort", "LATEST"))
+			.andExpect(jsonPath("$.data.items[*].name", contains("씨", "비", "에이")));
+		mockMvc.perform(get("/api/services").param("sort", "LATEST").param("reverse", "true"))
+			.andExpect(jsonPath("$.data.items[*].name", contains("에이", "비", "씨")));
+		// 관심 카테고리의 서비스를 먼저 놓고 나머지는 원래 순서, 뒤집으면 통째로 뒤집힌다
+		mockMvc.perform(get("/api/services").param("sort", "LATEST").param("preferCategory", "ETC"))
+			.andExpect(jsonPath("$.data.items[*].name", contains("에이", "씨", "비")));
+		mockMvc.perform(get("/api/services").param("sort", "LATEST").param("preferCategory", "ETC")
+			.param("reverse", "true")).andExpect(jsonPath("$.data.items[*].name", contains("비", "씨", "에이")));
+		// 등록 주체: 개인 서비스만 있으므로 팀 조건은 비고 개인 조건은 전부다
+		mockMvc.perform(get("/api/services").param("ownerKind", "SOLO")).andExpect(jsonPath("$.data.total").value(3));
+		mockMvc.perform(get("/api/services").param("ownerKind", "TEAM")).andExpect(jsonPath("$.data.total").value(0));
+		assertThat(b.getId()).isNotEqualTo(c.getId());
+	}
+
+	@Test
+	void categoryCountsCoverEveryPublicLiveServiceNotJustAPage() throws Exception {
+		WebService a = service("에이", "https://ca.example.test");
+		WebService b = service("비", "https://cb.example.test");
+		WebService stopped = service("중지", "https://cc.example.test");
+		category(a, "ETC", 1);
+		category(b, "ETC", 1);
+		category(b, "PLAY", 2);
+		category(stopped, "ETC", 1);
+		jdbc.update("UPDATE services SET availability_status = 'UNAVAILABLE', unavailable_reason = '점검' WHERE service_id = ?", stopped.getId());
+		flushAndClear();
+		mockMvc.perform(get("/api/services/category-counts")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.total").value(2)).andExpect(jsonPath("$.data.byCategory.ETC").value(2))
+			.andExpect(jsonPath("$.data.byCategory.PLAY").value(1));
 	}
 
 	@Test

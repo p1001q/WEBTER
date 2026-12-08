@@ -39,7 +39,7 @@ public class WebServiceController {
 	@GetMapping
 	@Operation(operationId = "WebService_list",
 		summary = "공개 서비스 검색·필터·정렬",
-		description = "로그인 없이 호출할 수 있다. 검색어·카테고리·태그·기기·가격 등으로 공개 서비스를 검색한다. 다중 필터는 쉼표로 전달하며 같은 항목은 OR, 항목 사이는 AND이다. page는 0부터 시작한다. RELEVANCE 정렬에는 검색어가 필요하다.")
+		description = "로그인 없이 호출할 수 있다. 검색어·카테고리·태그·기기·가격 등으로 공개 서비스를 검색한다. 다중 필터는 쉼표로 전달하며 같은 항목은 OR, 항목 사이는 AND이다. page는 0부터 시작한다. RELEVANCE 정렬에는 검색어가 필요하다. ownerKind(SOLO·TEAM)로 등록 주체를 거르고, reverse=true는 정렬 방향을 뒤집으며, preferCategory의 서비스를 먼저 보여 준다(reverse이면 나중에).")
 	public ApiResponse<ServicePageResponse> list(@RequestParam(required = false) String q,
 			@RequestParam(required = false) List<String> category, @RequestParam(required = false) String tag,
 			@RequestParam(required = false) List<ProjectType> type,
@@ -49,9 +49,20 @@ public class WebServiceController {
 			@RequestParam(required = false) List<LanguageCode> language,
 			@RequestParam(required = false) List<AvailabilityStatus> availability,
 			@RequestParam(required = false) ServiceSort sort, @RequestParam(required = false) ScorePeriod period,
+			@RequestParam(required = false) com.webter.domain.webservice.dto.OwnerKind ownerKind,
+			@RequestParam(defaultValue = "false") boolean reverse,
+			@RequestParam(required = false) List<String> preferCategory,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "0") int size) {
 		return ApiResponse.ok(queries.list(new ServiceSearchCondition(q, category, tag, type, device, price, team, ownerUser,
-				language, availability, sort, period, page, size)));
+				language, availability, sort, period, ownerKind, reverse, preferCategory, page, size)));
+	}
+
+	@GetMapping("/category-counts")
+	@Operation(operationId = "WebService_categoryCounts",
+		summary = "카테고리별 운영 중 서비스 수",
+		description = "로그인 없이 호출할 수 있다. 운영 중인 공개 서비스의 전체 수와 카테고리 코드별 수를 돌려준다. 한 서비스가 여러 카테고리에 속하면 각각에 센다.")
+	public ApiResponse<com.webter.domain.webservice.repository.ServiceQueryRepository.CategoryCounts> categoryCounts() {
+		return ApiResponse.ok(queries.categoryCounts());
 	}
 
 	@GetMapping("/{id}")

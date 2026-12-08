@@ -19,6 +19,9 @@ import {
   writeDraft,
 } from "@/lib/localDraft";
 
+/** 입력이 멈춘 뒤 자동 임시저장까지 기다리는 시간(ms) */
+const AUTOSAVE_MS = 1200;
+
 interface DraftData {
   serviceId: string;
   title: string;
@@ -42,7 +45,7 @@ export function VisibilityField({
     [
       "PUBLIC",
       "공개",
-      "서비스 상세의 ‘제작 회고’ 탭에서 누구나 읽을 수 있어요.",
+      "서비스 상세의 ‘제작 일지’ 탭에서 누구나 읽을 수 있어요.",
     ],
     [
       "PRIVATE",
@@ -178,6 +181,28 @@ export function ReflectionWritePanel({
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
 
+  // 입력을 멈추고 잠깐 지나면 자동으로 임시저장한다(서비스 등록 화면처럼). 저장 중이거나 바뀐 내용이 없으면 하지 않는다
+  useEffect(() => {
+    if (busy || !dirty) return;
+    const timer = window.setTimeout(() => {
+      const at = writeDraft<DraftData>(draftKey, {
+        serviceId,
+        title,
+        body,
+        visibility,
+      });
+      if (at) {
+        setDraft({
+          savedAt: at,
+          data: { serviceId, title, body, visibility },
+        });
+        setDraftNote({ kind: "saved", at });
+        setSaved(snapshot);
+      } else setDraftNote({ kind: "failed" });
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [busy, dirty, snapshot, draftKey, serviceId, title, body, visibility]);
+
   const saveDraft = () => {
     const at = writeDraft<DraftData>(draftKey, {
       serviceId,
@@ -201,11 +226,7 @@ export function ReflectionWritePanel({
     !!body.trim() &&
     body.length <= POLICY.reflectionBodyMax;
   return (
-    <div className="max-w-[1100px] py-6" aria-label="개발 회고 작성">
-      <p className="mb-6 text-13 text-muted">
-        서비스를 만들며 배운 점과 다음 계획을 남겨보세요. 공개로 쓰면 서비스
-        상세의 제작 회고 탭에 보이고, 비공개로 쓰면 나만 볼 수 있어요.
-      </p>
+    <div className="max-w-[1100px] py-6" aria-label="개발 일지 작성">
       {draft && draftNote === null && (
         <div
           className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-border bg-light px-4 py-3 text-13"
@@ -242,12 +263,12 @@ export function ReflectionWritePanel({
           <label className={`${labelClass} flex-col! items-stretch!`}>
             서비스 선택
             <select
-              className={selectClass}
+              className={`${selectClass} bg-card!`}
               value={serviceId}
               disabled={busy}
               onChange={(event) => setService(event.target.value)}
             >
-              <option value="">어떤 서비스에 대한 개발 회고인가요?</option>
+              <option value="">어떤 서비스에 대한 개발 일지인가요?</option>
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}
@@ -261,13 +282,13 @@ export function ReflectionWritePanel({
         {!services.length && (
           <p className="text-13 text-muted">
             내가 등록한 서비스가 있거나 팀 소유자·관리자로 속한 팀의 서비스가
-            있어야 개발 회고를 저장할 수 있어요.
+            있어야 개발 일지를 저장할 수 있어요.
           </p>
         )}
         <label className={`${labelClass} flex-col! items-stretch!`}>
           제목
           <input
-            className={inputClass}
+            className={`${inputClass} bg-card!`}
             maxLength={100}
             value={title}
             disabled={busy}
@@ -280,6 +301,9 @@ export function ReflectionWritePanel({
           onChange={setBody}
           disabled={busy}
           resetKey={editorKey}
+          placeholder={
+            "/ 를 입력하면 제목·목록·표 등을 고를 수 있어요.\n\n서비스를 만들며 배운 점과 다음 계획을 남겨 보세요.\n공개로 쓴 일지는 서비스 상세의 제작 일지 탭에 보이고, 비공개 일지는 나만 볼 수 있어요."
+          }
         />
         <VisibilityField
           value={visibility}
@@ -301,7 +325,8 @@ export function ReflectionWritePanel({
         <div className="flex flex-wrap items-center justify-end gap-3">
           {draftNote?.kind === "saved" && (
             <span className="text-12 text-muted" role="status">
-              {draftTimeText(draftNote.at)}에 임시저장했어요
+              {draftTimeText(draftNote.at)}에 임시저장했어요 · 입력하면 자동으로
+              저장돼요
             </span>
           )}
           <Button
@@ -333,7 +358,7 @@ export function ReflectionWritePanel({
               }
             }}
           >
-            {busy ? "저장 중…" : "개발 회고 저장"}
+            {busy ? "저장 중…" : "개발 일지 저장"}
           </Button>
         </div>
       </div>

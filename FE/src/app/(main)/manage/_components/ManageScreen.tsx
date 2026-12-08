@@ -16,18 +16,20 @@ import { helpClass, selectClass } from "@/components/ui/field";
 import { fmt, fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 import { isMaker } from "@/domain/maker";
+import { useStartRegistration } from "@/lib/useStartRegistration";
 import { useWt } from "@/providers/context";
 import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { ListHead } from "../../_components/ListHead";
 
 const rowGrid =
-  "grid grid-cols-[minmax(0,2.2fr)_150px_minmax(0,1.6fr)_188px_104px] items-center gap-4 @max-[1180px]/app:grid-cols-[minmax(0,2fr)_140px_minmax(0,1.4fr)_180px] @max-[860px]/app:grid-cols-[1fr_auto]";
+  "grid grid-cols-[minmax(0,1fr)_96px_128px_128px_56px] items-start gap-3 @max-[1180px]/app:grid-cols-[minmax(0,1fr)_96px_128px_128px] @max-[860px]/app:grid-cols-[1fr_auto]";
 const mobileOnly = "@max-[860px]/app:col-span-full";
-const miniAction = "text-13!";
+const miniAction = "justify-center text-13!";
 
 /** 내 서비스 관리: 운영 상태·반응 확인과 수정·삭제 */
 export function ManageScreen() {
   const wt = useWt();
+  const startRegistration = useStartRegistration();
   const P = useId();
   const mine = wt.services
     .filter((s) => isMaker(s, wt.me?.id, wt.myTeamIds))
@@ -46,13 +48,23 @@ export function ManageScreen() {
           title="내 서비스 관리"
           desc="내가 등록한 서비스의 운영 상태와 반응을 확인하고 관리해요."
           action={
-            <RouteLink
-              to="mypage"
-              params={{ tab: "services" }}
-              className="mr-4 ml-auto text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
-            >
-              내 서비스로 이동
-            </RouteLink>
+            <span className="mr-4 ml-auto flex items-center gap-4">
+              {(
+                [
+                  ["services", "내 서비스로 이동"],
+                  ["analytics", "성과 분석으로 이동"],
+                ] as const
+              ).map(([tab, label]) => (
+                <RouteLink
+                  key={tab}
+                  to="mypage"
+                  params={{ tab }}
+                  className="text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
+                >
+                  {label}
+                </RouteLink>
+              ))}
+            </span>
           }
         />
         {!wt.myServicesReady ? (
@@ -71,7 +83,7 @@ export function ManageScreen() {
               title="아직 등록한 서비스가 없어요"
               desc="직접 만든 웹 서비스를 등록하고 반응을 받아 보세요."
               action="첫 서비스 등록하기"
-              onAction={() => wt.go("register")}
+              onAction={startRegistration}
               icon="plus"
             />
           </div>
@@ -85,17 +97,24 @@ export function ManageScreen() {
             <div
               className={cx(
                 rowGrid,
-                "bg-[#fbfaf7] px-5 py-3 text-[12.5px] font-bold text-muted @max-[860px]/app:hidden",
+                "bg-[#fbfaf7] px-5 py-3 text-14 font-bold text-muted @max-[860px]/app:hidden",
               )}
               role="row"
             >
               <span role="columnheader">서비스</span>
-              <span role="columnheader">운영 상태</span>
-              <span role="columnheader">통계</span>
+              <span role="columnheader" className="text-center">
+                운영 상태
+              </span>
+              <span role="columnheader" className="text-center">
+                통계
+              </span>
               <span role="columnheader" className="text-center">
                 동작
               </span>
-              <span role="columnheader" className="@max-[1180px]/app:hidden">
+              <span
+                role="columnheader"
+                className="text-center @max-[1180px]/app:hidden"
+              >
                 등록일
               </span>
             </div>
@@ -114,57 +133,52 @@ export function ManageScreen() {
                   data-pub={s.pub}
                 >
                   <div
-                    className={cx(
-                      "flex min-w-0 items-center gap-3.5",
-                      mobileOnly,
-                    )}
+                    className={cx("flex min-w-0 flex-col gap-2", mobileOnly)}
                     role="cell"
                   >
-                    <ServiceIcon s={s} size={48} />
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-1.5 font-bold">
-                        {hidden ? (
-                          <span>{s.name}</span>
-                        ) : (
-                          <RouteLink
-                            to="detail"
-                            params={{ id: s.id }}
-                            className="overflow-hidden text-ellipsis whitespace-nowrap hover:underline"
-                          >
-                            {s.name}
-                          </RouteLink>
-                        )}
-                        {hidden && (
-                          <StatusBadge kind={s.pub as "private" | "temp"} />
-                        )}
-                      </div>
-                      <div className="truncate text-13 text-muted">
-                        {s.tagline}
-                      </div>
-                      {hidden && (
-                        <div
-                          className={cx(
-                            "mt-1 hidden items-start gap-1.5 text-12 @max-[860px]/app:flex",
-                            s.pub === "temp" ? "text-butter-ink" : "text-wine",
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <ServiceIcon s={s} size={48} />
+                      <div className="min-w-0">
+                        <div className="min-w-0 font-bold">
+                          {hidden ? (
+                            <span>{s.name}</span>
+                          ) : (
+                            <RouteLink
+                              to="detail"
+                              params={{ id: s.id }}
+                              className="block overflow-hidden text-ellipsis whitespace-nowrap hover:underline"
+                            >
+                              {s.name}
+                            </RouteLink>
                           )}
-                        >
-                          <Icon
-                            name="info"
-                            size={13}
-                            className="mt-px shrink-0"
-                          />
-                          <span className="min-w-0">{s.pubReason}</span>
                         </div>
-                      )}
-                      {s.use === "stop" && (
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-12 text-muted">
-                          사유: {s.stopReason}
-                          <RedeployRequest sid={s.id} maker />
+                        <div className="truncate text-13 text-muted">
+                          {s.tagline}
                         </div>
-                      )}
+                        {s.use === "stop" && (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-12 text-muted">
+                            사유: {s.stopReason}
+                            <RedeployRequest sid={s.id} maker />
+                          </div>
+                        )}
+                      </div>
                     </div>
+                    {hidden && (
+                      <div
+                        className={cx(
+                          "flex min-w-0 items-center gap-2 text-12",
+                          s.pub === "temp" ? "text-butter-ink" : "text-wine",
+                        )}
+                      >
+                        <span className="shrink-0">
+                          <StatusBadge kind={s.pub as "private" | "temp"} />
+                        </span>
+                        <Icon name="info" size={13} className="shrink-0" />
+                        <span className="min-w-0">{s.pubReason}</span>
+                      </div>
+                    )}
                   </div>
-                  <div role="cell">
+                  <div role="cell" className="self-center">
                     <label className="sr-only" htmlFor={P + "use-" + s.id}>
                       {s.name} 운영 상태
                     </label>
@@ -186,32 +200,34 @@ export function ManageScreen() {
                   </div>
                   <div
                     className={cx(
-                      "flex flex-wrap items-center gap-x-2 gap-y-1.5 text-13 text-text-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1",
+                      "grid w-fit justify-items-stretch gap-1.5 self-center justify-self-center text-13 text-text-3 [&_span]:inline-flex [&_span]:items-center [&_span]:gap-1",
                       mobileOnly,
                     )}
                     role="cell"
                   >
-                    <span title="조회수" className="w-[54px]">
-                      <Icon name="eye" size={14} />
-                      {fmt(s.views)}
-                    </span>
-                    <span title="이용하기 클릭" className="w-[54px]">
-                      <Icon name="click" size={14} />
-                      {fmt(s.clicks)}
-                    </span>
-                    <span title="추천" className="w-[54px]">
-                      <Icon name="thumbUp" size={14} />
-                      {fmt(agg.up)}
-                    </span>
-                    <span title="저장" className="w-[54px]">
-                      <Icon name="bookmark" size={14} />
-                      {fmt(s.saves)}
-                    </span>
-                    <GradeBadge grade={agg.grade} />
+                    <GradeBadge grade={agg.grade} className="justify-center" />
+                    <div className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1.5">
+                      <span title="조회수">
+                        <Icon name="eye" size={14} />
+                        {fmt(s.views)}
+                      </span>
+                      <span title="이용하기 클릭">
+                        <Icon name="click" size={14} />
+                        {fmt(s.clicks)}
+                      </span>
+                      <span title="좋아요">
+                        <Icon name="heart" size={14} />
+                        {fmt(agg.up)}
+                      </span>
+                      <span title="저장">
+                        <Icon name="bookmark" size={14} />
+                        {fmt(s.saves)}
+                      </span>
+                    </div>
                   </div>
                   <div
                     className={cx(
-                      "grid grid-cols-[auto_auto] justify-center gap-x-1 gap-y-0.5 @max-[860px]/app:flex @max-[860px]/app:flex-wrap @max-[860px]/app:justify-start @max-[860px]/app:border-t @max-[860px]/app:border-light @max-[860px]/app:pt-2.5",
+                      "grid grid-cols-[auto_auto] justify-center self-center gap-x-0 gap-y-1 @max-[860px]/app:flex @max-[860px]/app:flex-wrap @max-[860px]/app:justify-start @max-[860px]/app:border-t @max-[860px]/app:border-light @max-[860px]/app:pt-2.5",
                       mobileOnly,
                     )}
                     role="cell"
@@ -268,32 +284,28 @@ export function ManageScreen() {
                   </div>
                   <div
                     role="cell"
-                    className="font-mono text-[12.5px] text-muted @max-[1180px]/app:hidden"
+                    className="self-center text-center font-mono text-[12.5px] leading-[1.6] text-muted @max-[1180px]/app:hidden"
                   >
-                    {fmtDate(s.created)}
+                    {/* 년도와 월·일을 두 줄로 나눠 보인다 */}
+                    <span className="block">
+                      {fmtDate(s.created).slice(0, 4)}
+                    </span>
+                    <span className="block">{fmtDate(s.created).slice(5)}</span>
                   </div>
-                  {hidden && (
-                    <div
-                      className={cx(
-                        "col-span-full -mt-2 flex min-w-0 items-center gap-1.5 text-12 @max-[860px]/app:hidden",
-                        s.pub === "temp" ? "text-butter-ink" : "text-wine",
-                      )}
-                      role="cell"
-                    >
-                      <Icon name="info" size={13} className="shrink-0" />
-                      <span className="truncate" title={s.pubReason}>
-                        {s.pubReason}
-                      </span>
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
         )}
         <p className={cx(helpClass, "mt-4")}>
-          비공개·임시 비공개는 운영진가 정하며 직접 바꿀 수 없어요. 이의 제기는
-          tndus10@skuniv.ac.kr(임시)로 보내 주세요.
+          비공개·임시 비공개는 운영진이 정하며 직접 바꿀 수 없어요. 이의 제기는{" "}
+          <RouteLink
+            to="support"
+            className="font-semibold underline underline-offset-[3px]"
+          >
+            1:1 문의
+          </RouteLink>
+          로 남겨 주세요.
         </p>
       </div>
       <Footer />

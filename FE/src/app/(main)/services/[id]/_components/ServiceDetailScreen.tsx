@@ -21,7 +21,6 @@ import { boxClass } from "@/components/ui/box";
 import { helpClass } from "@/components/ui/field";
 import { fmtNum } from "@/domain/format";
 import { CAT } from "@/domain/options";
-import { ratioText } from "@/domain/review";
 import { cx } from "@/lib/cx";
 import { useSimilarServices } from "@/lib/useDiscovery";
 import { ServiceCollections } from "./ServiceCollections";
@@ -89,6 +88,7 @@ export function ServiceDetailScreen({
   if (!s)
     return (
       <Restricted
+        variant="notFound"
         title="서비스를 찾을 수 없어요"
         desc="삭제되었거나 주소가 잘못되었어요."
       />
@@ -112,7 +112,7 @@ export function ServiceDetailScreen({
   const stats = {
     views: [fmtNum(s.views), "조회 수", "eye"],
     clicks: [fmtNum(s.clicks), "이용하기 클릭 수", "click"],
-    recommendations: [fmtNum(agg.up), "추천", "thumbUp"],
+    recommendations: [fmtNum(agg.up), "좋아요", "heart"],
     saves: [fmtNum(s.saves), "저장", "bookmark"],
   } as const;
   const cells = [
@@ -189,8 +189,10 @@ export function ServiceDetailScreen({
           </div>
         )}
         <ServiceOverview s={s} isOwner={isOwner} />
+        <Gallery s={s} />
         <div
-          className="mt-8 grid grid-cols-5 border-y border-border @max-[860px]/app:grid-cols-6"
+          className="mt-6 grid grid-cols-5 border-y border-border @max-[860px]/app:grid-cols-6"
+          data-nosnippet=""
           data-component="detail-stats"
         >
           {cells.map((c, i) => (
@@ -208,13 +210,11 @@ export function ServiceDetailScreen({
               )}
             >
               {typeof c === "string" ? (
-                <>
-                  <GradeBadge grade={agg.grade} />
-                  <span className={statKey}>
-                    추천 {ratioText(agg.ratio)} · {realAuth ? "평가" : "리뷰"}{" "}
-                    {agg.total}
-                  </span>
-                </>
+                <GradeBadge
+                  grade={agg.grade}
+                  size="lg"
+                  className="my-1 h-auto! py-1.5 text-[22px]! font-extrabold! @max-[560px]/app:text-[18px]!"
+                />
               ) : (
                 <>
                   <span className={statValue}>{c[0]}</span>
@@ -229,7 +229,6 @@ export function ServiceDetailScreen({
             </div>
           ))}
         </div>
-        <Gallery s={s} />
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)_var(--spacing-detail-cta)] items-start gap-12 @max-[860px]/app:grid-cols-1 @max-[860px]/app:gap-6">
           <div className="min-w-0">
             <ServiceIntroduction
@@ -243,14 +242,13 @@ export function ServiceDetailScreen({
               items={[
                 ["reviews", "리뷰", realAuth ? undefined : agg.total],
                 ["comments", "댓글", realAuth ? undefined : commentCount],
-                ["reflections", "제작 회고"],
+                ["reflections", "제작 일지"],
               ]}
             />
             <div
               key={tab}
-              className={
-                slide === "r" ? "animate-slide-in-r" : "animate-slide-in-l"
-              }
+              // 비어 있을 때도 리뷰 탭(약 360px) 기준 높이를 둬 탭을 오가도 아래 버전 기록이 흔들리지 않게 한다
+              className={`min-h-[360px] ${slide === "r" ? "animate-slide-in-r" : "animate-slide-in-l"}`}
             >
               {tab === "reviews" ? (
                 <ReviewSection s={s} />

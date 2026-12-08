@@ -1,5 +1,6 @@
 package com.webter.domain.campaign.dto;
 
+import com.webter.global.validation.Clean;
 import java.time.Instant;
 
 /** 캠페인 요청·응답. 제작자 응답에는 운영 조치 사유를 싣지 않는다. */
@@ -8,10 +9,10 @@ public final class CampaignDtos {
 	private CampaignDtos() {
 	}
 
-	public record Create(String targetType, String targetId, String name, String channel, Instant endsAt) {
+	public record Create(String targetType, String targetId, @Clean String name, String channel, Instant endsAt) {
 	}
 
-	public record Update(String name, String channel) {
+	public record Update(@Clean String name, String channel) {
 	}
 
 	public record Active(Boolean active) {

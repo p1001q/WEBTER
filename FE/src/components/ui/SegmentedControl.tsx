@@ -19,6 +19,7 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
+ * 선택 표시 알약의 색은 기본이 곤색이고, 부모가 `--seg-pill` 값을 주면 그 색을 쓴다(예: 인기 기간 토글).
  * 선택 표시(검정 알약)는 선택이 바뀌면 새 위치로 미끄러진다. 위치는 DOM 에서 직접 재서 옮기고,
  * 위치를 잡기 전(서버 렌더링·첫 페인트)에는 선택된 버튼 자체가 배경을 가진다.
  */
@@ -128,7 +129,7 @@ export function SegmentedControl<T extends string>({
     <div
       ref={wrap}
       className={cx(
-        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-ink [&:not([data-ready])_[aria-pressed=true]]:text-white",
+        "relative inline-flex gap-0.5 overflow-hidden rounded-pill border border-border bg-card p-[3px] [&:not([data-ready])_[aria-pressed=true]]:bg-(--seg-pill,var(--color-navy)) [&:not([data-ready])_[aria-pressed=true]]:text-white",
         flip && "cursor-pointer",
         className,
       )}
@@ -148,7 +149,7 @@ export function SegmentedControl<T extends string>({
       <span
         ref={pill}
         aria-hidden="true"
-        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-ink transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
+        className="absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-(--seg-pill,var(--color-navy)) transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
         style={{ width: 0 }}
       />
       {options.map(([v, text, icon]) => (

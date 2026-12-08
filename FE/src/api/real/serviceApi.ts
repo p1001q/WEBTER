@@ -234,12 +234,15 @@ export const makersOf = (b: BackendService): User[] =>
   b.owner ? [makerToUser(b.owner)] : [];
 
 const PAGE_SIZE = 100;
-/** 한 번에 모으는 서비스의 상한(목록·정렬을 화면에서 처리하는 동안의 안전장치) */
+/**
+ * 한 번에 모으는 서비스의 상한. 이 목록은 상세·카드가 서비스 정보를 바로 찾는 캐시일 뿐이고
+ * 순위·필터·집계·개수는 서버가 전체 공개 서비스로 계산한다(화면이 이 목록으로 전체를 계산하지 않는다).
+ */
 const MAX_SERVICES = 1000;
 
 /**
- * 공개 서비스 전체를 모은다. 지금은 필터·정렬·검색을 화면에서 처리하므로 모두 받아 오고,
- * 서버 쪽 조건·페이지 조회는 서비스가 늘어나면 화면 단위로 옮긴다.
+ * 공개 서비스를 최신순으로 상한(MAX_SERVICES)까지 받아 앱 상태의 초기 서비스 캐시로 쓴다.
+ * 목록·검색·순위·사이드바 개수는 이 목록이 아니라 서버 조회로 처리한다.
  */
 export async function fetchPublicServices(
   base: string,

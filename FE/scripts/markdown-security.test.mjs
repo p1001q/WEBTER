@@ -45,12 +45,12 @@ test("실제 마크다운 렌더러는 HTML·이벤트 속성·위험한 링크�
     );
 });
 
-test("정상 마크다운 링크·이미지·표를 유지하고 새 탭의 opener를 차단한다", () => {
+test("마크다운 링크는 글자로만 보이고 이미지·표는 유지한다", () => {
   const html = render(
     "[정상](https://example.test)\n\n![이미지](https://images.example.test/a.png)\n\n|열|\n|---|\n|값|",
   );
-  assert.match(html, /href="https:\/\/example.test"/);
-  assert.match(html, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /<a\b/);
+  assert.match(html, /정상/);
   assert.match(html, /<img[^>]*src="https:\/\/images.example.test\/a.png"/);
   assert.match(html, /<table>/);
 });

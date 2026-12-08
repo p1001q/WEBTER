@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { fieldClass, inputClass, labelClass } from "@/components/ui/field";
 import { useLoad } from "@/lib/useLoad";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { sectionClass } from "../../_components/formStyles";
 
 /** 공개 아이디로 직접 초대한다(유효기간 7일, 24시간 50회 한도). 만료된 초대는 다시 보내거나 취소할 수 있다 */
 export function InvitePanel({ team }: { team: TeamDetail }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [q, setQ] = useState("");
   const [cands, setCands] = useState<UserRef[]>([]);
   const [busy, setBusy] = useState(false);

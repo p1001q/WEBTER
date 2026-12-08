@@ -124,6 +124,39 @@ class CollectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void includedRelationListsOthersPublicCollectionsPersonalAndTeamButNeverTheMembersOwn() throws Exception {
+		User maker = createUser("col_inc_maker");
+		User other = createUser("col_inc_other");
+		User teamOwner = createUser("col_inc_town");
+		flushAndClear();
+		long svc = createService(maker, "https://example.com/col-inc").getId();
+		long foreignTeam = createTeam(teamOwner, "col_inc_ft");
+		long managedTeam = createTeam(teamOwner, "col_inc_mt");
+		addTeamMember(managedTeam, maker, "ADMIN");
+		flushAndClear();
+
+		long personal = create(other, "타인 개인");
+		long foreign = createForTeam(teamOwner, foreignTeam, "남의 팀");
+		long managed = createForTeam(teamOwner, managedTeam, "내가 관리하는 팀");
+		long own = create(maker, "내 컬렉션");
+		long hidden = create(other, "비공개");
+		for (long c : new long[] { personal, foreign, managed, own, hidden }) {
+			addItem(c == personal || c == hidden ? other : c == own ? maker : teamOwner, c, svc, null);
+		}
+		for (long c : new long[] { personal, foreign, managed })
+			publish(c == personal ? other : teamOwner, c);
+		publish(maker, own);
+
+		// 개인 소유(팀 컬럼 NULL)·팀 소유(개인 컬럼 NULL) 모두 담긴 목록에 나오고, 본인·관리 팀·비공개는 빠진다
+		mvc.perform(get("/api/users/" + maker.getId() + "/collections").param("relation", "included"))
+			.andExpect(jsonPath("$.data.total").value(2))
+			.andExpect(jsonPath("$.data.items[*].id").value(org.hamcrest.Matchers.containsInAnyOrder(
+					String.valueOf(personal), String.valueOf(foreign))));
+		mvc.perform(get("/api/users/" + maker.getId() + "/collections").param("relation", "made"))
+			.andExpect(jsonPath("$.data.total").value(2));
+	}
+
+	@Test
 	void holdingLimitsAreFivePersonalAndTenPerTeamAndDeleteFreesASlot() throws Exception {
 		User owner = createUser("col_limit");
 		flushAndClear();
@@ -374,7 +407,7 @@ class CollectionApiTests extends DomainFixtureTest {
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
 		json(put("/api/collections/" + col + "/visibility"), owner, "{\"visibility\":\"PUBLIC\"}").andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("COLLECTION_403_02"));
-		// 운영진가 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
+		// 운영진이 복구하면 정상으로 돌아간다(원 서비스에는 영향이 없다)
 		jdbc.update("UPDATE collections SET moderation_status = 'NORMAL' WHERE collection_id = ?", col);
 		flushAndClear();
 		publish(owner, col);

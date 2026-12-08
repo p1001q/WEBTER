@@ -13,7 +13,12 @@ export function RegisteredScreen({ id }: { id: string }) {
   const wt = useWt();
   const s = wt.svc(id);
   if (!s || s.owner !== wt.me?.id)
-    return <Restricted title="서비스를 찾을 수 없어요" />;
+    return (
+      <Restricted
+        variant={!s ? "notFound" : "restricted"}
+        title="서비스를 찾을 수 없어요"
+      />
+    );
   return (
     <>
       <div className="page-wrap">

@@ -289,16 +289,34 @@ test("서비스를 등록할 때 소유 주체를 요청에 싣는다", () => {
   );
 });
 
-test("새로운 소식을 열면 버전 기록으로 바뀌고 닫으면 진입 문구로 돌아간다", () => {
+test("새로운 소식은 접힌 한 줄에 최신 기록의 버전·버전명·날짜를 보이고 누르면 펼치고 접는다", () => {
   const h = harness();
   const { ServiceVersions } = h.load(
     "app/(main)/services/[id]/_components/ServiceVersions.tsx",
   );
-  const render = () => h.render(ServiceVersions, { s: { versions: [] } });
+  const versions = [
+    {
+      id: "v2",
+      ver: "1.3.0",
+      title: "숫자 야구 추가",
+      body: "본문2",
+      date: "2026-10-10",
+    },
+    {
+      id: "v1",
+      ver: "1.2.0",
+      title: "이전 제목",
+      body: "본문1",
+      date: "2026-09-01",
+    },
+  ];
+  const render = (v = versions) =>
+    h.render(ServiceVersions, { s: { versions: v } });
   const find = (tree, predicate) => nodes(tree, predicate)[0];
   const trigger = (tree) => find(tree, (node) => node.type === "button");
   let button = trigger(render());
   assert.match(text(button), /새로운 소식/);
+  assert.match(text(button), /1\.3\.0 · 숫자 야구 추가 · 2026\.10\.10/);
   assert.equal(button.props["aria-expanded"], false);
   button.props.onClick();
   let tree = render();
@@ -316,4 +334,5 @@ test("새로운 소식을 열면 버전 기록으로 바뀌고 닫으면 진입 
     find(tree, (node) => node.props?.id === "version-list").props.inert,
     true,
   );
+  assert.match(text(trigger(render([]))), /기록 없음/);
 });

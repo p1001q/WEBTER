@@ -1,7 +1,7 @@
 // lib/routes.ts 의 복귀 주소 검사를 확인한다. `pnpm test` 로 실행한다(Node 의 타입 제거 실행 사용, 별도 도구 없음).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pathFor, safeBackPath } from "../src/lib/routes.ts";
+import { loginBackPath, pathFor, safeBackPath } from "../src/lib/routes.ts";
 
 test("정상적인 내부 경로와 쿼리는 그대로 돌려준다", () => {
   for (const ok of [
@@ -56,4 +56,17 @@ test("막은 입력은 실제로 외부 출처가 되는 입력이다(재현)", 
       JSON.stringify(attack),
     );
   }
+});
+
+test("로그인 뒤 돌아갈 주소가 로그인·가입 화면이면 없는 것으로 보고 홈으로 보낸다", () => {
+  assert.equal(loginBackPath("/login"), null);
+  assert.equal(loginBackPath("/login?error=failed"), null);
+  assert.equal(loginBackPath("/onboarding"), null);
+  assert.equal(loginBackPath("/"), "/");
+  assert.equal(
+    loginBackPath("/services/s01?tab=reviews"),
+    "/services/s01?tab=reviews",
+  );
+  assert.equal(loginBackPath("https://evil.example"), null);
+  assert.equal(loginBackPath(undefined), null);
 });

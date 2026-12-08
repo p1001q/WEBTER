@@ -231,11 +231,16 @@ export function useRealInteractions({
   );
 
   const loadComments = useCallback(
-    async (sid: string, parentId?: string, cursor?: string) => {
+    async (
+      sid: string,
+      parentId?: string,
+      cursor?: string,
+      sort?: ReviewSort,
+    ) => {
       const epoch = viewerEpoch.current;
       const version = commentVersions.current.get(sid);
       const page = await call(() =>
-        interactionApi.comments(sid, parentId, cursor),
+        interactionApi.comments(sid, parentId, cursor, sort),
       );
       if (
         epoch === viewerEpoch.current &&
@@ -377,7 +382,12 @@ export function useRealInteractions({
         ...previous,
         [user.id]:
           user.id === meId && previous[user.id]
-            ? { ...previous[user.id], profileModerated: user.profileModerated }
+            ? {
+                ...previous[user.id],
+                profileModerated: user.profileModerated,
+                stats: user.stats,
+                profileLoaded: true,
+              }
             : { ...previous[user.id], ...user },
       }));
     },
@@ -516,6 +526,9 @@ export function useRealInteractions({
     | "updateComment"
     | "deleteComment"
     | "voteOnReview"
+    | "reactToComment"
+    | "locateReview"
+    | "locateComment"
     | "agg"
     | "myVote"
     | "myReview"
@@ -690,6 +703,58 @@ export function useRealInteractions({
           setComments((all) => all.filter((x) => x.id !== id));
           refreshComments(c.sid);
           toast("댓글을 삭제했어요.");
+        },
+      ),
+    locateReview: async (sid, id) => {
+      const epoch = viewerEpoch.current;
+      try {
+        const entry = await call(() => interactionApi.review(sid, id));
+        if (epoch !== viewerEpoch.current) return false;
+        rememberAuthors([entry]);
+        setReviews((old) => mergeEntries(old, [entry.item]));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    locateComment: async (sid, id) => {
+      const epoch = viewerEpoch.current;
+      try {
+        const entry = await call(() => interactionApi.comment(sid, id));
+        const parent = entry.item.parent
+          ? await call(() => interactionApi.comment(sid, entry.item.parent!))
+          : null;
+        if (epoch !== viewerEpoch.current) return null;
+        const found = parent ? [parent, entry] : [entry];
+        rememberAuthors(found);
+        setComments((old) =>
+          mergeEntries(
+            old,
+            found.map(({ item }) => item),
+          ),
+        );
+        return parent ? parent.item.id : entry.item.id;
+      } catch {
+        return null;
+      }
+    },
+    reactToComment: (comment) =>
+      interact(
+        `react-comment:${comment.id}`,
+        "추천을 처리하지",
+        async (current) => {
+          const next = await interactionApi.reactComment(
+            comment.sid,
+            comment.id,
+            !comment.reaction?.mine,
+          );
+          if (!current()) return;
+          // 목록 순서는 바꾸지 않고 그 댓글의 추천 상태만 갱신한다(순서는 다시 불러올 때 반영된다)
+          setComments((all) =>
+            all.map((x) =>
+              x.id === comment.id ? { ...x, reaction: next.item.reaction } : x,
+            ),
+          );
         },
       ),
     voteOnReview: (review, vote) =>

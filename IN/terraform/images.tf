@@ -57,6 +57,14 @@ resource "aws_cloudfront_origin_access_control" "images" {
   signing_protocol                  = "sigv4"
 }
 
+resource "aws_cloudfront_function" "image_cache" {
+  name    = "${local.name}-image-cache"
+  runtime = "cloudfront-js-2.0"
+  comment = "공개 이미지 성공 응답에만 브라우저 캐시 기본값 제공"
+  publish = true
+  code    = file("${path.module}/functions/image-cache.js")
+}
+
 resource "aws_cloudfront_distribution" "images" {
   enabled         = true
   is_ipv6_enabled = true
@@ -77,6 +85,10 @@ resource "aws_cloudfront_distribution" "images" {
     compress               = true
     # AWS 관리형 정책 CachingOptimized
     cache_policy_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.image_cache.arn
+    }
   }
 
   restrictions {

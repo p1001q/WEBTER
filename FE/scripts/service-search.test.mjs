@@ -360,33 +360,23 @@ test("안내 문구는 검색어와 카테고리 이름을 자연스럽게 잇�
   );
 });
 
-test("등록 주체 필터는 서버에 보내지 않고 받은 결과에서 개인·팀만 남긴다", async () => {
-  const team = {
-    id: "5",
-    publicId: "t",
-    name: "팀",
-    avatarUrl: null,
-    moderated: false,
+test("등록 주체 필터는 서버 조건으로 보내고 받은 결과는 다시 거르지 않는다", async () => {
+  const sent = [];
+  const get = async (path) => {
+    sent.push(new URL(path, "http://x").searchParams.get("ownerKind"));
+    return {
+      items: [backend("p1")],
+      page: 0,
+      size: 20,
+      total: 1,
+      search: { directTotal: 1, mappedCategories: [] },
+    };
   };
-  const get = async () => ({
-    items: [
-      backend("p1", {
-        owner: { id: "u1", username: "m", nickname: "n" },
-        team: null,
-      }),
-      backend("t1", { owner: null, team }),
-    ],
-    page: 0,
-    size: 20,
-    total: 2,
-    search: { directTotal: 2, mappedCategories: [] },
-  });
-  const only = async (owner) =>
-    (
-      await fetchSearchPage(query({ filter: { ...filter, owner } }), 0, get)
-    ).direct.map((s) => s.id);
-  assert.deepEqual(await only(["team"]), ["t1"]);
-  assert.deepEqual(await only(["solo"]), ["p1"]);
-  assert.deepEqual(await only(["solo", "team"]), ["p1", "t1"]);
-  assert.deepEqual(await only([]), ["p1", "t1"]);
+  const run = async (owner) =>
+    fetchSearchPage(query({ filter: { ...filter, owner } }), 0, get);
+  assert.equal((await run(["team"])).filtered, false);
+  await run(["solo"]);
+  await run(["solo", "team"]);
+  await run([]);
+  assert.deepEqual(sent, ["TEAM", "SOLO", null, null]);
 });

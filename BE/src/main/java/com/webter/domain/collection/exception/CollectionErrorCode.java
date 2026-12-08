@@ -13,7 +13,7 @@ public enum CollectionErrorCode implements ErrorCode {
 	PUBLISH_NEEDS_SERVICE(HttpStatus.BAD_REQUEST, "COLLECTION_400_02", "처음 공개하려면 서비스를 1개 이상 담아야 합니다."),
 	INVALID_NODE_MOVE(HttpStatus.BAD_REQUEST, "COLLECTION_400_03", "분류는 최대 3단계이며 자기 자신이나 하위 분류로 옮길 수 없습니다."),
 	FORBIDDEN_ACTION(HttpStatus.FORBIDDEN, "COLLECTION_403_01", "이 컬렉션을 관리할 권한이 없습니다."),
-	MODERATED(HttpStatus.FORBIDDEN, "COLLECTION_403_02", "운영진가 숨긴 컬렉션은 공개로 바꿀 수 없습니다."),
+	MODERATED(HttpStatus.FORBIDDEN, "COLLECTION_403_02", "운영진이 숨긴 컬렉션은 공개로 바꿀 수 없습니다."),
 	CANNOT_LIKE(HttpStatus.FORBIDDEN, "COLLECTION_403_03", "자기 컬렉션나 소속 팀의 컬렉션에는 좋아요할 수 없습니다."),
 	CANNOT_SAVE(HttpStatus.FORBIDDEN, "COLLECTION_403_04", "자기 컬렉션나 소속 팀의 관리 컬렉션은 저장할 수 없습니다."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "COLLECTION_404_01", "컬렉션을 찾을 수 없습니다."),

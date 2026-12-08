@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * V35(출시 당시 집계 스냅샷)·V36(유입 출처 CHECK) 업그레이드와 이후 V37(개발 회고 공개 여부)까지의 최신 도달 시험. P0 마지막(V18)과 P1 마지막(V34) 상태에서 데이터를 넣고 최신까지 올려
+ * V35(출시 당시 집계 스냅샷)·V36(유입 출처 CHECK) 업그레이드와 이후 V37(개발 일지 공개 여부)·V38(소통터 글 등록 간격)까지의 최신 도달 시험. P0 마지막(V18)과 P1 마지막(V34) 상태에서 데이터를 넣고 최신까지 올려
  * 기존 행이 그대로이고, 기존 발송 기록에는 스냅샷이 만들어지지 않으며, 새 제약은 새 행에만 적용되는지 확인한다.
  */
 class ReportPlusUpgradeMigrationTests {
@@ -98,7 +98,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromV34KeepsLaunchRecordsWithoutInventingSnapshots() {
 		var flyway = flyway(v34Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("37");
+		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
 		flyway.validate();
 		assertThat(count(v34, "SELECT count(*) FROM community_launches WHERE post_id = " + post)).isEqualTo(1);
 		assertThat(v34.queryForObject("SELECT recipient_count FROM community_launches WHERE post_id = " + post, Integer.class)).isEqualTo(3);
@@ -151,7 +151,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromP0KeepsDataAndReachesLatest() {
 		var flyway = flyway(v18Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("37");
+		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
 		flyway.validate();
 		assertThat(count(v18, "SELECT count(*) FROM users")).isEqualTo(1);
 		assertThat(count(v18, "SELECT count(*) FROM services")).isEqualTo(1);

@@ -86,6 +86,12 @@ public class ServiceQueryService {
 				page.total(), search);
 	}
 
+	/** 사이드바의 카테고리별 서비스 수. 목록 일부가 아니라 서버가 전체 공개 서비스로 센다. */
+	@Transactional(readOnly = true)
+	public ServiceQueryRepository.CategoryCounts categoryCounts() {
+		return queries.categoryCounts();
+	}
+
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public ServiceResponse detail(long id, Viewer viewer) {
 		WebService service = services.findAllWithOwnerByIdIn(List.of(id))

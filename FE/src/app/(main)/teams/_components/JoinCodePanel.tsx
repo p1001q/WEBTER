@@ -9,12 +9,12 @@ import { Note } from "@/components/ui/Note";
 import { remainingLabel } from "@/domain/team";
 import { copyText } from "@/lib/copyText";
 import { useLoad } from "@/lib/useLoad";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { sectionClass } from "../../_components/formStyles";
 
 /** 가입 코드: 팀당 활성 1개, 발급 후 10시간. 재발급하면 이전 코드는 즉시 무효가 된다 */
 export function JoinCodePanel({ team }: { team: TeamDetail }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const state = useLoad(() => teamApi.joinCode(team.id), team.id);
   const [busy, setBusy] = useState(false);
   const run = async (what: string, fn: () => Promise<unknown>) => {

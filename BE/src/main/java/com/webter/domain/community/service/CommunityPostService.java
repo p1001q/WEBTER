@@ -35,19 +35,24 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 소통터 게시글(정책 Q109~149·Q353). To.제작자·To.사용자·웹터 공개 건의가 같은 구조를 쓴다. 비회원은 열람만 하고,
  * 쓰기는 가입을 마친 비정지 회원이 개인 명의로만 한다. 게시판 유형은 만든 뒤 바꿀 수 없고(DB 트리거로도 막는다), 임시저장·팀 명의는
- * 없다. 게시글은 회원당 하루(KST) 5개이며 삭제로 한도가 돌아오지 않는다(공개 건의도 합산).
+ * 없다. 게시글은 도배를 막기 위해 회원당 일정 간격(기본 3분)으로만 올릴 수 있고, 하루 개수 제한은 없다(공개 건의도 같은 간격을 쓴다).
  */
 @Service
 @RequiredArgsConstructor
 public class CommunityPostService {
 
-	public static final int DAILY_LIMIT = 5;
+	/** 게시글 등록 간격(초)의 기본값. 도배를 막기 위해 같은 회원은 이 간격 안에 다시 올릴 수 없다 */
+	public static final int DEFAULT_COOLDOWN_SECONDS = 180;
+
+	@Value("${app.community.post-cooldown-seconds:" + DEFAULT_COOLDOWN_SECONDS + "}")
+	private int cooldownSeconds;
 
 	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
@@ -103,19 +108,20 @@ public class CommunityPostService {
 				rs.getBoolean("launched"), rs.getString("suggestion_status"), rs.getBoolean("answered"));
 	}
 
-	/** 목록. sort는 latest(최신순) 또는 reactions(To.제작자·건의는 공감순, To.사용자는 출시 알림 신청순). */
+	/** 목록. sort는 latest(최신순)·oldest(과거순) 또는 reactions(To.제작자·건의는 공감순, To.사용자는 출시 알림 신청순). */
 	@Transactional(readOnly = true)
 	public CursorPage<Card> list(UUID viewer, Board board, String q, String sort, String cursor, int limit) {
 		CursorPage.checkLimit(limit);
 		boolean byReactions = "reactions".equals(sort);
-		if (!byReactions && sort != null && !sort.isBlank() && !"latest".equals(sort)) {
+		boolean oldest = "oldest".equals(sort);
+		if (!byReactions && !oldest && sort != null && !sort.isBlank() && !"latest".equals(sort)) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
 		String term = q == null || q.isBlank() ? null : q.strip();
 		if (term != null && term.length() > 60) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
-		String scope = "community:" + (board == null ? "ALL" : board.name()) + ":" + (byReactions ? "r" : "l") + ":"
+		String scope = "community:" + (board == null ? "ALL" : board.name()) + ":" + (byReactions ? "r" : oldest ? "o" : "l") + ":"
 				+ (term == null ? "0" : Integer.toHexString(term.hashCode()));
 		Position after = Position.decode(cursor, scope);
 		String where = " WHERE p.visibility_status = 'PUBLIC'" + (board == null ? "" : " AND p.board = :board")
@@ -123,13 +129,15 @@ public class CommunityPostService {
 		String seek = byReactions ? """
 				 WHERE (c.reactions < :rank OR (c.reactions = :rank AND (c.created_at < :date
 				        OR (c.created_at = :date AND c.post_id < :id))))
-				 ORDER BY c.reactions DESC, c.created_at DESC, c.post_id DESC LIMIT :n""" : """
+				 ORDER BY c.reactions DESC, c.created_at DESC, c.post_id DESC LIMIT :n""" : oldest ? """
+				 WHERE (c.created_at > :date OR (c.created_at = :date AND c.post_id > :id))
+				 ORDER BY c.created_at ASC, c.post_id ASC LIMIT :n""" : """
 				 WHERE (c.created_at < :date OR (c.created_at = :date AND c.post_id < :id))
 				 ORDER BY c.created_at DESC, c.post_id DESC LIMIT :n""";
 		var spec = jdbc.sql("SELECT * FROM (" + CARD + where + ") c " + seek)
 			.param("viewer", viewer)
-			.param("date", Timestamp.from(after == null ? Instant.parse("9999-12-31T23:59:59Z") : after.date()))
-			.param("id", after == null ? Long.MAX_VALUE : after.id())
+			.param("date", Timestamp.from(after == null ? (oldest ? Instant.parse("1970-01-01T00:00:00Z") : Instant.parse("9999-12-31T23:59:59Z")) : after.date()))
+			.param("id", after == null ? (oldest ? 0L : Long.MAX_VALUE) : after.id())
 			.param("n", limit + 1);
 		if (byReactions) {
 			spec = spec.param("rank", after == null ? Long.MAX_VALUE : after.rank());
@@ -318,17 +326,15 @@ public class CommunityPostService {
 		String survey = surveyUrl(board, in.surveyUrl());
 		// 이미지 확인이 끝난 뒤에 회원 행을 잠가 한도 판정만 짧게 직렬화한다
 		members.requireWriterLocked(me);
-		LocalDate today = LocalDate.now(KST);
 		int counted = jdbc.sql("""
-				INSERT INTO community_post_quota (user_id, quota_date, posted_count) VALUES (:u, :d, 1)
-				ON CONFLICT (user_id, quota_date) DO UPDATE SET posted_count = community_post_quota.posted_count + 1
-				WHERE community_post_quota.posted_count < :max""")
+				INSERT INTO community_post_cooldown (user_id, last_posted_at) VALUES (:u, now())
+				ON CONFLICT (user_id) DO UPDATE SET last_posted_at = now()
+				WHERE community_post_cooldown.last_posted_at <= now() - make_interval(secs => :secs)""")
 			.param("u", me)
-			.param("d", today)
-			.param("max", DAILY_LIMIT)
+			.param("secs", cooldownSeconds)
 			.update();
 		if (counted == 0) {
-			throw new BusinessException(CommunityErrorCode.DAILY_LIMIT);
+			throw new BusinessException(CommunityErrorCode.POST_COOLDOWN);
 		}
 		long id = jdbc.sql("""
 				INSERT INTO community_posts (board, author_id, title, body, images, opinion_enabled, survey_url, suggestion_status)

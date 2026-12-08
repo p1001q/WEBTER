@@ -4,14 +4,14 @@ import { useState, useSyncExternalStore } from "react";
 import { realAuth } from "@/api/auth/config";
 import { setAnalyticsConsent } from "@/api/auth/authApi";
 import { Switch } from "@/components/ui/Switch";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { OWN_ANALYTICS_ENABLED, ownAnalytics } from "./OwnAnalytics";
 
 const none = () => () => {};
 
 /** 계정 설정의 자체 상세 분석(선택) 동의 스위치. 외부 운영 분석 동의와는 별개다 */
 export function AnalyticsConsentToggle() {
-  const wt = useWt();
+  const wt = useWtUi();
   const active = OWN_ANALYTICS_ENABLED && realAuth;
   const choice = useSyncExternalStore(
     active ? ownAnalytics().subscribe : none,

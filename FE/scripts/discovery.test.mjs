@@ -17,7 +17,8 @@ const {
   searchTagParam,
   similarServices,
 } = h.load("domain/discovery.ts");
-const { applyFilter, sameCategories } = h.load("domain/filter.ts");
+const { applyFilter, sameCategories, SINGLE_FILTER_KEYS } =
+  h.load("domain/filter.ts");
 
 let seq = 0;
 const svc = (name, cats, tags = [], extra = {}) => ({
@@ -302,4 +303,24 @@ test("등록 추천은 추가한 태그를 뺀 뒤에도 실제 후보 10개를 
     few.map((t) => t.name),
     ["T02", "T03", "고정"],
   );
+});
+
+test("운영 상태를 고르지 않으면 전체를 보여 주고, 등록 주체·운영 상태만 하나씩 고른다", () => {
+  const live = svc("운영", ["play"], [], { use: "live" });
+  const stop = svc("중지", ["play"], [], { use: "stop" });
+  const base = {
+    cats: [],
+    type: [],
+    devices: [],
+    price: [],
+    owner: [],
+    langs: [],
+    use: [],
+  };
+  assert.equal(applyFilter([live, stop], base, false).length, 2);
+  assert.equal(
+    applyFilter([live, stop], { ...base, use: ["live"] }, false).length,
+    1,
+  );
+  assert.deepEqual([...SINGLE_FILTER_KEYS].sort(), ["owner", "use"]);
 });

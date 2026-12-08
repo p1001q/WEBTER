@@ -5,6 +5,8 @@ import type { Service } from "@/api/types";
 import { ServiceCard } from "@/components/service/ServiceCard";
 import { ServiceList } from "@/components/service/ServiceList";
 import { ServiceRow } from "@/components/service/ServiceRow";
+import { Icon } from "@/components/ui/Icon";
+import { RouteLink } from "@/components/ui/RouteLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FILTER_DEFAULT_ALL, applyFilter } from "@/domain/filter";
@@ -16,6 +18,7 @@ import {
   type MySort,
 } from "@/domain/sort";
 import { inListTransition } from "@/lib/listTransition";
+import { useWtUi } from "@/providers/context";
 import { ListToolbar } from "../../_components/ListToolbar";
 import { useListState } from "../../_components/useListState";
 import {
@@ -40,11 +43,16 @@ export function MyServiceList({
   const st = useListState(null, { shared: false, base: FILTER_DEFAULT_ALL });
   const [sort, setSort] = useState<MySort>("new");
   const mine = kind === "mine";
-  const filtered = applyFilter(items, st.f, false);
+  const wt = useWtUi();
+  // 내 서비스·저장한 서비스에서는 사이드바의 용도 선택이 이 목록의 필터로 동작한다(프로필 목록은 자체 필터)
+  const bySidebar = true;
+  const filtered = applyFilter(
+    items,
+    bySidebar ? { ...st.f, cats: wt.listFilter.cats } : st.f,
+    false,
+  );
   const shown =
-    kind === "saved"
-      ? sortSaved(filtered, sort === "old" ? "old" : "new")
-      : sortMine(filtered, sort);
+    kind === "saved" ? sortSaved(filtered, sort) : sortMine(filtered, sort);
   return (
     <>
       <ListToolbar
@@ -53,6 +61,19 @@ export function MyServiceList({
         mobileSwitch={false}
         divider={false}
         showCount={false}
+        hideCategories={bySidebar}
+        filterRight={bySidebar}
+        sortExtra={
+          mine ? (
+            <RouteLink
+              to="manage"
+              className="inline-flex items-center gap-1 text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
+            >
+              서비스 관리
+              <Icon name="arrowRight" size={14} stroke={2} />
+            </RouteLink>
+          ) : undefined
+        }
         sort={
           <SegmentedControl<MySort>
             label="정렬"
@@ -96,7 +117,10 @@ export function MyServiceList({
           title="조건에 맞는 서비스가 없어요"
           desc="필터를 줄이거나 초기화해 보세요."
           action="필터 초기화"
-          onAction={() => st.setF({ ...FILTER_DEFAULT_ALL })}
+          onAction={() => {
+            st.setF({ ...FILTER_DEFAULT_ALL });
+            if (bySidebar) wt.setListFilter((prev) => ({ ...prev, cats: [] }));
+          }}
           icon="filter"
         />
       )}

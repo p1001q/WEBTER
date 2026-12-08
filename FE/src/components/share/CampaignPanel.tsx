@@ -12,7 +12,7 @@ import { campaignApi } from "@/api/real/campaignApi";
 import { Button } from "@/components/ui/Button";
 import { copyText } from "@/lib/copyText";
 import { inputClass, selectClass } from "@/components/ui/field";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: "진행 중",
@@ -54,7 +54,7 @@ export function CampaignPanel({
   campaigns: Campaign[] | null;
   onChange: (list: Campaign[]) => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<CampaignChannel>("SNS");
   const [endsAt, setEndsAt] = useState("");
@@ -133,18 +133,23 @@ export function CampaignPanel({
             </option>
           ))}
         </select>
-        <input
-          type="date"
-          className={`${inputClass} w-auto`}
-          aria-label="종료일(선택)"
-          title="종료일(선택)"
-          value={endsAt}
-          onChange={(e) => setEndsAt(e.target.value)}
-        />
+        <label className="inline-flex items-center gap-2 text-13 text-muted">
+          종료일(선택)
+          <input
+            type="date"
+            className={`${inputClass} w-auto`}
+            value={endsAt}
+            onChange={(e) => setEndsAt(e.target.value)}
+          />
+        </label>
         <Button size="sm" onClick={create} disabled={busy}>
           만들기
         </Button>
       </div>
+      <p className="m-0 text-12 text-muted">
+        종료일을 정하면 그날 23:59까지 링크·QR이 동작하고 이후 자동으로
+        종료돼요. 비워 두면 직접 종료할 때까지 계속돼요.
+      </p>
       {campaigns === null ? (
         <p className="m-0 text-13 text-muted">불러오는 중…</p>
       ) : campaigns.length === 0 ? (

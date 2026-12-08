@@ -14,7 +14,8 @@ public final class CollectionDtos {
 
 	public record Summary(String id, String title, String summary, String coverImageUrl, String visibility,
 			String moderation, ServiceResponse.Owner owner, TeamBrief team, long serviceCount, Long totalItemCount,
-			long likeCount, long saveCount, Instant createdAt, Instant updatedAt) {
+			long likeCount, long saveCount, Instant createdAt, Instant updatedAt, String ownerAvatarUrl, boolean liked,
+			boolean saved, boolean canLike, boolean canSave) {
 	}
 
 	public record Detail(String id, String title, String summary, String coverImageUrl, String visibility,

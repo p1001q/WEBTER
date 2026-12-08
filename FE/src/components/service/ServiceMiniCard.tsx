@@ -2,7 +2,7 @@ import type { Service } from "@/api/types";
 import { CAT } from "@/domain/options";
 import { ServiceIcon } from "./ServiceIcon";
 
-/** 서비스를 알아보기 쉽게 보여 주는 작은 카드(회고 작성에서 선택한 서비스 확인 등) */
+/** 서비스를 알아보기 쉽게 보여 주는 작은 카드(일지 작성에서 선택한 서비스 확인 등) */
 export function ServiceMiniCard({ s }: { s: Service }) {
   const c = CAT[s.cats[0]];
   return (

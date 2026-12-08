@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { MiniButton } from "@/components/ui/MiniButton";
+import { cx } from "@/lib/cx";
 import { reportKey, type ReportTarget } from "@/domain/report";
 import { useWt } from "@/providers/context";
 
@@ -18,7 +19,7 @@ export function ReportButton({
   const reported = wt.reported.has(reportKey(target));
   return (
     <MiniButton
-      className={className}
+      className={cx("hover:bg-[#fbeeed] hover:text-[#c2332f]", className)}
       disabled={reported}
       onClick={() =>
         wt.requireLogin(

@@ -53,7 +53,7 @@ public class CampaignController {
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 소유한 대상의 targetType·targetId와 캠페인 정보를 전달해 홍보 캠페인을 만든다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "생성 완료", useReturnTypeSchema = true)
-	public ResponseEntity<ApiResponse<CampaignView>> create(@RequestBody Create body, Authentication auth) {
+	public ResponseEntity<ApiResponse<CampaignView>> create(@jakarta.validation.Valid @RequestBody Create body, Authentication auth) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(campaigns.create(CurrentViewer.require(auth), body)));
 	}
 
@@ -81,7 +81,7 @@ public class CampaignController {
 		summary = "캠페인 정보 수정",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 캠페인 정보를 수정한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
-	public ApiResponse<CampaignView> update(@PathVariable long id, @RequestBody Update body, Authentication auth) {
+	public ApiResponse<CampaignView> update(@PathVariable long id, @jakarta.validation.Valid @RequestBody Update body, Authentication auth) {
 		if (body == null) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}

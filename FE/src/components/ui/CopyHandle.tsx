@@ -2,12 +2,12 @@
 
 import { useRef } from "react";
 import { copyText } from "@/lib/copyText";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { Icon } from "./Icon";
 
 /** 프로필의 아이디를 복사한다. 화면의 @ 표시는 복사 문자열에서 제외한다. */
 export function CopyHandle({ handle }: { handle: string }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const copying = useRef(false);
   const copy = async () => {
     if (copying.current) return;

@@ -31,7 +31,7 @@ test("선택 표시자 클릭: 같은 버튼 연속 클릭은 오른쪽 칸으�
   assert.equal(resolveClick(values, 3, 3, 3, false).next, 3);
 });
 
-test("개발 회고 작성 서비스: 개인 소유 서비스와 내가 소유자·관리자인 팀의 서비스만", (t) => {
+test("개발 일지 작성 서비스: 개인 소유 서비스와 내가 소유자·관리자인 팀의 서비스만", (t) => {
   const h = harness({});
   t.after(() => h.dispose());
   const { reflectionServices } = h.load("domain/maker.ts");

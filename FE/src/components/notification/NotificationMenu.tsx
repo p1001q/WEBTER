@@ -43,24 +43,25 @@ export function NotificationMenu() {
   const unread = wt.notifications
     .filter((n) => !n.read)
     .sort((a, b) => b.date.localeCompare(a.date));
+  const unreadCount = wt.unreadNotificationCount;
   return (
     <div ref={ref} className="relative">
       <IconButton
         className="relative @max-[385px]/app:size-9"
         aria-label={
-          unread.length ? `알림 (읽지 않은 알림 ${unread.length}개)` : "알림"
+          unreadCount ? `알림 (읽지 않은 알림 ${unreadCount}개)` : "알림"
         }
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="bell" size={21} />
-        {unread.length > 0 && (
+        {unreadCount > 0 && (
           <span
-            className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-wine px-1 font-mono text-[10px] leading-4 font-bold text-white"
+            className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-[#cc3a46] px-1 font-mono text-[10px] leading-4 font-bold text-white"
             aria-hidden="true"
           >
-            {unread.length > 9 ? "9+" : unread.length}
+            {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </IconButton>
@@ -76,7 +77,7 @@ export function NotificationMenu() {
           <div className="flex items-center justify-between px-3 pt-2.5 pb-2">
             <b className="text-15">알림</b>
             <span className="text-12 text-muted">
-              {unread.length ? `읽지 않음 ${unread.length}` : "모두 읽었어요"}
+              {unreadCount ? `읽지 않음 ${unreadCount}` : "모두 읽었어요"}
             </span>
           </div>
           <div className="mx-1 h-px bg-light" />
@@ -93,7 +94,9 @@ export function NotificationMenu() {
               ))
           ) : (
             <p className="m-0 px-3 py-6 text-center text-13 text-muted">
-              읽지 않은 알림이 없어요.
+              {unreadCount
+                ? "오래된 읽지 않은 알림은 알림 화면에서 볼 수 있어요."
+                : "읽지 않은 알림이 없어요."}
             </p>
           )}
           <div className="mx-1 h-px bg-light" />

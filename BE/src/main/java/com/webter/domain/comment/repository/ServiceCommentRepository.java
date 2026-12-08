@@ -2,7 +2,6 @@ package com.webter.domain.comment.repository;
 
 import com.webter.domain.comment.entity.ServiceComment;
 import com.webter.domain.webservice.entity.WebService;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -29,17 +28,16 @@ public interface ServiceCommentRepository extends JpaRepository<ServiceComment, 
 	boolean existsByParent(ServiceComment parent);
 
 	@Query("""
-			select c from ServiceComment c left join fetch c.author
-			where c.webService.id = :serviceId and c.visibilityStatus = PUBLIC
-			  and ((:parentId is null and c.parent is null) or c.parent.id = :parentId)
-			  and (c.deletedAt is null or exists (
-				select 1 from ServiceComment reply where reply.parent = c and reply.visibilityStatus = PUBLIC
-				  and reply.deletedAt is null
-			  ))
-			  and (c.createdAt > :afterDate or (c.createdAt = :afterDate and c.id > :afterId))
-			order by c.createdAt asc, c.id asc
+			select count(r) > 0 from ServiceComment r
+			where r.parent = :parent and r.visibilityStatus = PUBLIC and r.deletedAt is null
 			""")
-	List<ServiceComment> findPage(long serviceId, Long parentId, Instant afterDate, long afterId, Pageable pageable);
+	boolean existsLiveReply(ServiceComment parent);
+
+	@Query("""
+			select c from ServiceComment c left join fetch c.author left join fetch c.parent
+			where c.id in :ids
+			""")
+	List<ServiceComment> findAllWithAuthor(Collection<Long> ids);
 
 	@Query("""
 			select c.parent.id as parentId, count(c) as total from ServiceComment c
