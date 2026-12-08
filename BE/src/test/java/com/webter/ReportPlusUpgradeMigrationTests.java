@@ -98,7 +98,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromV34KeepsLaunchRecordsWithoutInventingSnapshots() {
 		var flyway = flyway(v34Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
+		assertThat(flyway.info().current().getVersion()).isEqualTo(flyway.info().all()[flyway.info().all().length - 1].getVersion());
 		flyway.validate();
 		assertThat(count(v34, "SELECT count(*) FROM community_launches WHERE post_id = " + post)).isEqualTo(1);
 		assertThat(v34.queryForObject("SELECT recipient_count FROM community_launches WHERE post_id = " + post, Integer.class)).isEqualTo(3);
@@ -151,7 +151,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromP0KeepsDataAndReachesLatest() {
 		var flyway = flyway(v18Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
+		assertThat(flyway.info().current().getVersion()).isEqualTo(flyway.info().all()[flyway.info().all().length - 1].getVersion());
 		flyway.validate();
 		assertThat(count(v18, "SELECT count(*) FROM users")).isEqualTo(1);
 		assertThat(count(v18, "SELECT count(*) FROM services")).isEqualTo(1);
