@@ -106,6 +106,20 @@ app:
     # 저장소 접근 키. 로컬은 임의 값, 운영은 이미지 전용 IAM 사용자 키(SSM 런타임 값). 비우면 AWS 기본 자격증명 체인을 쓴다
     access-key: ${IMAGE_S3_ACCESS_KEY:}
     secret-key: ${IMAGE_S3_SECRET_KEY:}
+  ai:
+    # AI·진단(등록 자동 채우기·Launch Check·누비 공통). 키는 서버 환경변수로만 받는다. 비어 있으면 해당 기능은 꺼진다
+    gemini-api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
+    pagespeed-api-key: ${PAGESPEED_API_KEY:}
+    # 비용 예약·누적 계산용 단가(원/100만 토큰)와 월 전체 공유 예산(원). 한국 시간 매월 1일 0시에 초기화된다
+    input-price-krw-per-million: ${AI_INPUT_PRICE_KRW_PER_MILLION:450}
+    output-price-krw-per-million: ${AI_OUTPUT_PRICE_KRW_PER_MILLION:2700}
+    monthly-budget-krw: ${AI_MONTHLY_BUDGET_KRW:20000}
+    # 시스템 전체 동시 실행 수·분당 호출 수, 공급자 응답 대기(초), 결과 캐시(시간)
+    max-concurrent: ${AI_MAX_CONCURRENT:4}
+    max-calls-per-minute: ${AI_MAX_CALLS_PER_MINUTE:30}
+    request-timeout-seconds: ${AI_REQUEST_TIMEOUT_SECONDS:40}
+    cache-hours: ${AI_CACHE_HOURS:24}
   auth:
     # 로그인 후 돌아갈 프론트엔드 주소와 이 서버의 외부 주소(구글 리디렉션 URI의 기준). 모두 origin(스킴+호스트+포트)만 쓴다.
     frontend-origin: ${AUTH_FRONTEND_ORIGIN:http://localhost:3000}

@@ -5,7 +5,7 @@ import java.net.UnknownHostException;
 import org.apache.hc.client5.http.DnsResolver;
 
 /** 접속에 실제 사용되는 DNS 결과를 검증한다. 검증 후 별도 DNS 재조회는 하지 않는다. */
-final class PublicDnsResolver implements DnsResolver {
+public final class PublicDnsResolver implements DnsResolver {
 
 	@Override
 	public InetAddress[] resolve(String host) throws UnknownHostException {
@@ -20,7 +20,7 @@ final class PublicDnsResolver implements DnsResolver {
 	@Override
 	public String resolveCanonicalHostname(String host) { return host; }
 
-	static boolean isPublic(InetAddress address) {
+	public static boolean isPublic(InetAddress address) {
 		if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
 				|| address.isSiteLocalAddress() || address.isMulticastAddress()) return false;
 		byte[] b = address.getAddress();

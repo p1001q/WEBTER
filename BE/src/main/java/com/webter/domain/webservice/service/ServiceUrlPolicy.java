@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /** 서비스·GitHub·이미지 주소의 형식 규칙(정책서 1장, 4.4). 접속 가능 여부는 여기서 검사하지 않는다. */
-final class ServiceUrlPolicy {
+public final class ServiceUrlPolicy {
 
 	// 소스 보관 사이트는 서비스 주소로 받지 않는다(github.io는 허용)
 	private static final List<String> SOURCE_HOSTS = List.of("github.com", "gitlab.com", "bitbucket.org");
@@ -20,12 +20,12 @@ final class ServiceUrlPolicy {
 	}
 
 	/** 중복 판정에 쓰는 주소: 앞뒤 공백과 끝의 슬래시를 없애고 소문자로 바꾼다(화면의 중복 검사와 같은 규칙). */
-	static String canonical(String url) {
+	public static String canonical(String url) {
 		return url.trim().replaceAll("/+$", "").toLowerCase();
 	}
 
 	/** 서비스 주소가 https이고 소스 보관 사이트가 아닌지 확인하고, 공백을 정리한 주소를 돌려준다. */
-	static String validateServiceUrl(String raw) {
+	public static String validateServiceUrl(String raw) {
 		String url = raw == null ? "" : raw.trim();
 		URI uri = parse(url);
 		if (uri == null || !"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null
@@ -41,7 +41,7 @@ final class ServiceUrlPolicy {
 	}
 
 	/** GitHub 링크는 비어 있거나 저장소 주소여야 한다. 비면 null을 돌려준다. */
-	static String validateGithubUrl(String raw) {
+	public static String validateGithubUrl(String raw) {
 		if (raw == null || raw.isBlank()) {
 			return null;
 		}
