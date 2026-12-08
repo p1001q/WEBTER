@@ -64,6 +64,7 @@ public class CreatorReportService {
 	private final CreatorDashboardService dashboards;
 	private final AnalyticsMetricsService metrics;
 	private final PeriodComparisonService comparisons;
+	private final AnalyticsEventService events;
 
 	private final Map<UUID, Deque<Long>> recent = new ConcurrentHashMap<>();
 	private final Semaphore slots = new Semaphore(CONCURRENT);
@@ -73,6 +74,17 @@ public class CreatorReportService {
 
 	public Report build(UUID viewer, String format, String scope, List<Long> serviceIds, Long collectionId,
 			String profileId, LocalDate from, LocalDate to, LocalDate baseFrom, LocalDate baseTo, boolean equalDays) {
+		return build(viewer, format, scope, serviceIds, collectionId, profileId, from, to, baseFrom, baseTo, equalDays, null, null);
+	}
+
+	/**
+	 * eventKey가 있으면 분석 이벤트 기준 비교다: 서비스 하나(scope=services, serviceIds 1개)의 이벤트 전후 7일(otherEventKey가 없을 때) 또는
+	 * 두 이벤트 이후 7일 구간을 기존 두 기간 비교 경로로 집계하고, 선택한 이벤트와 구간 정보를 PDF·CSV에 함께 싣는다.
+	 * 이때 from·to·baseFrom·baseTo·equalDays는 쓰지 않는다.
+	 */
+	public Report build(UUID viewer, String format, String scope, List<Long> serviceIds, Long collectionId,
+			String profileId, LocalDate from, LocalDate to, LocalDate baseFrom, LocalDate baseTo, boolean equalDays,
+			String eventKey, String otherEventKey) {
 		boolean pdf = "pdf".equalsIgnoreCase(format);
 		if (!pdf && !"csv".equalsIgnoreCase(format)) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
@@ -82,6 +94,18 @@ public class CreatorReportService {
 		}
 		// 가벼운 권한·대상 확인 → 요청 한도 → 동시 처리 칸 순으로 확인하고, 허용된 요청만 집계·파일 생성을 한다.
 		// 한도는 권한이 없는 요청에는 소모하지 않고, 집계 단계에서 실패한 요청의 한도는 돌려준다.
+		AnalyticsEventService.Context event = null;
+		if (eventKey != null && !eventKey.isBlank()) {
+			if (!"services".equalsIgnoreCase(scope) || serviceIds == null || serviceIds.size() != 1) {
+				throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
+			}
+			event = events.resolveForReport(viewer, serviceIds.get(0), eventKey, otherEventKey);
+			from = event.current().from();
+			to = event.current().to();
+			baseFrom = event.base().from();
+			baseTo = event.base().to();
+			equalDays = false;
+		}
 		dashboards.authorizeReport(viewer, scope, serviceIds, collectionId, profileId);
 		long stamp = throttle(viewer);
 		if (!slots.tryAcquire()) {
@@ -103,6 +127,9 @@ public class CreatorReportService {
 							equalDays, null);
 					d = c.dashboard();
 					extras = c.compare();
+					if (event != null) {
+						extras = extras.withEvent(event);
+					}
 				}
 				if (d.targets().isEmpty() && d.collection() == null && d.profile() == null) {
 					throw new BusinessException(CommonErrorCode.NOT_FOUND);
@@ -350,12 +377,36 @@ public class CreatorReportService {
 		return x != null && "CUSTOM".equals(x.mode());
 	}
 
+	static boolean eventBased(Extras x) {
+		return x != null && x.event() != null;
+	}
+
 	static String curLabel(Extras x) {
+		if (eventBased(x)) {
+			return "PAIR".equals(x.event().mode()) ? "이벤트 B 이후 " + x.event().windowDays() + "일" : "이벤트 이후 " + x.event().windowDays() + "일";
+		}
 		return custom(x) ? "기간 B(현재)" : "현재 기간";
 	}
 
 	static String prevLabel(Extras x) {
+		if (eventBased(x)) {
+			return "PAIR".equals(x.event().mode()) ? "이벤트 A 이후 " + x.event().windowDays() + "일" : "이벤트 이전 " + x.event().windowDays() + "일";
+		}
 		return custom(x) ? "기간 A(기준)" : "직전 기간";
+	}
+
+	static String eventStateLabel(String state) {
+		return switch (state == null ? "" : state) {
+			case "READY" -> "실제 데이터 있음";
+			case "NO_DATA" -> "서비스 등록 이전(실제 데이터 없음)";
+			case "PARTIAL" -> "일부가 서비스 등록 이전";
+			case "NOT_COMPLETE" -> "아직 끝나지 않음";
+			default -> state == null ? "" : state;
+		};
+	}
+
+	static String eventKindLabel(AnalyticsEventService.EventItem e) {
+		return "AUTO".equals(e.kind()) ? "자동 기록(버전 업데이트)" : "사용자 지정";
 	}
 
 	static String sourceLabel(String key) {
@@ -425,6 +476,9 @@ public class CreatorReportService {
 
 	static List<String> definitions(Dashboard d, Extras x) {
 		List<String> out = definitions(d);
+		if (eventBased(x)) {
+			out.add("분석 이벤트는 회원이 직접 기록한 날짜(KST)이며 외부 서비스의 실제 변경 시각을 보증하지 않습니다. 이벤트 당일은 비교 구간에서 제외하고, 서비스 등록 이전이거나 아직 끝나지 않은 구간은 0건으로 채우지 않고 비교하지 않습니다. 전후 차이가 이벤트 때문이라고 단정할 수 없습니다.");
+		}
 		if (x != null) {
 			out.add("기간 비교는 선택한 두 기간(또는 직전 동일 길이 기간)을 각각 집계해 비교합니다. 순방문자는 각 기간의 실제 모집단에서 중복을 제거하고, 전환율은 각 기간의 분자·분모로 계산하며 일별 값을 더하거나 평균하지 않습니다.");
 			out.add("진행 중인 기간은 오늘(KST)까지만 집계하며 실제 집계 범위와 일수를 함께 표시합니다. 일평균은 총량을 집계한 일수로 나눈 값이고, 상세 지표는 수집한 날만 기준입니다. 동일 일수 비교를 켜면 두 기간을 짧은 쪽 일수에 맞춰 앞에서부터 자릅니다.");
@@ -501,7 +555,22 @@ public class CreatorReportService {
 		line(sb, "분석 대상", d.profile() != null ? "내 프로필" : d.collection() != null ? "컬렉션: " + d.collection().title()
 				: d.targets().stream().map(t -> t.name()).collect(java.util.stream.Collectors.joining(" / ")));
 		line(sb, "분석 기간(KST)", d.period().from() + " ~ " + d.period().to());
-		if (custom(x)) {
+		if (eventBased(x)) {
+			var ev = x.event();
+			line(sb, "분석 이벤트", ev.event().date() + " " + ev.event().title() + " (" + eventKindLabel(ev.event()) + ")");
+			if (ev.event().description() != null) {
+				line(sb, "이벤트 설명", ev.event().description());
+			}
+			if (ev.other() != null) {
+				line(sb, "비교 이벤트", ev.other().date() + " " + ev.other().title() + " (" + eventKindLabel(ev.other()) + ")");
+			}
+			line(sb, "비교 방식", "PAIR".equals(ev.mode()) ? "두 이벤트 각각의 다음 날부터 " + ev.windowDays() + "일 비교"
+					: "이벤트 당일을 제외한 이전 " + ev.windowDays() + "일과 이후 " + ev.windowDays() + "일 비교");
+			line(sb, prevLabel(x) + " 구간(KST)", ev.base().from() + " ~ " + ev.base().to() + " · " + eventStateLabel(ev.base().state()));
+			line(sb, curLabel(x) + " 구간(KST)", ev.current().from() + " ~ " + ev.current().to() + " · " + eventStateLabel(ev.current().state()));
+			line(sb, "유의", "이벤트 전후의 차이는 관찰된 값이며 이벤트 때문에 생긴 변화라고 단정할 수 없습니다.");
+		}
+		else if (custom(x)) {
 			line(sb, "비교 방식", "두 기간 직접 선택" + (x.equalDays() ? " (동일 일수 비교)" : ""));
 			line(sb, "기간 A(기준) 집계 범위(KST)", periodText(x.base()));
 			line(sb, "기간 B(현재) 집계 범위(KST)", periodText(x.current()));
