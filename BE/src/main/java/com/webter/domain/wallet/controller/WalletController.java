@@ -5,9 +5,11 @@ import com.webter.domain.wallet.dto.WalletDtos.Confirm;
 import com.webter.domain.wallet.dto.WalletDtos.CreateOrder;
 import com.webter.domain.wallet.dto.WalletDtos.Overview;
 import com.webter.domain.wallet.dto.WalletDtos.Prices;
+import com.webter.domain.wallet.dto.WalletDtos.Purchase;
 import com.webter.domain.wallet.dto.WalletDtos.TestMode;
 import com.webter.domain.wallet.exception.WalletErrorCode;
 import com.webter.domain.wallet.service.ChargeService;
+import com.webter.domain.wallet.service.PassService;
 import com.webter.domain.wallet.service.TestAccounts;
 import com.webter.domain.wallet.service.WalletLedger.Kind;
 import com.webter.domain.wallet.service.WalletService;
@@ -47,6 +49,8 @@ public class WalletController {
 	private final ChargeService charges;
 
 	private final TestAccounts testAccounts;
+
+	private final PassService passes;
 
 	@GetMapping
 	@Operation(operationId = "Wallet_overview", summary = "내 웹전 지갑 조회",
@@ -124,6 +128,24 @@ public class WalletController {
 		var me = CurrentViewer.require(auth);
 		testAccounts.require(me);
 		return ApiResponse.ok(charges.cancel(me, orderId));
+	}
+
+	@GetMapping("/passes")
+	@Operation(operationId = "Wallet_passes", summary = "내 분석 이용권 조회",
+		description = "승인된 테스트 계정의 기간제 이용권 만료 시각, 미사용 리포트 1회권 수, 오늘 만든 새 리포트 수를 조회한다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<PassService.Overview> passes(Authentication auth) {
+		var me = CurrentViewer.require(auth);
+		testAccounts.require(me);
+		return ApiResponse.ok(passes.overview(me));
+	}
+
+	@PostMapping("/passes/purchase")
+	@Operation(operationId = "Wallet_purchasePass", summary = "분석 이용권 구매(테스트 모드)",
+		description = "승인된 테스트 계정이 테스트 지갑 웹전으로 REPORT(리포트 1회권)·DAY(24시간권)·MONTH(30일권)를 산다. 같은 requestKey의 재시도는 한 번만 차감한다. 구매 후 단순 변심 취소는 없다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<PassService.Bought> purchasePass(@Valid @RequestBody Purchase body, Authentication auth) {
+		return ApiResponse.ok(passes.purchase(CurrentViewer.require(auth), body.product(), body.requestKey()));
 	}
 
 	static Kind parseKind(String value) {

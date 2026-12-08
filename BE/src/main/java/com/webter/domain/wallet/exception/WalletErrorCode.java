@@ -26,6 +26,7 @@ public enum WalletErrorCode implements ErrorCode {
 	HYPE_SUSPENDED_OWNER(HttpStatus.CONFLICT, "WALLET_409_07", "이용이 제한된 계정의 서비스는 하입할 수 없습니다."),
 	REPORT_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "WALLET_429_01", "기간제 이용권으로는 하루에 새 리포트를 10개까지 만들 수 있습니다."),
 	PASS_REQUIRED(HttpStatus.FORBIDDEN, "WALLET_403_03", "테스트 모드에서는 분석 이용권이 필요합니다."),
+	REPORT_IN_PROGRESS(HttpStatus.CONFLICT, "WALLET_409_09", "같은 조건의 리포트를 만드는 중입니다. 잠시 후 다시 시도해 주세요."),
 	SELF_REVOKE_REJECTED(HttpStatus.CONFLICT, "WALLET_409_08", "회수할 웹전이 부족해 회수하지 않았습니다.");
 
 	private final HttpStatus status;

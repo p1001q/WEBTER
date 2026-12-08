@@ -47,6 +47,10 @@ public class WalletAdminController {
 
 	private final JdbcClient jdbc;
 
+	private final com.webter.domain.wallet.service.PassService passes;
+
+	private final com.webter.domain.wallet.service.HypeService hypes;
+
 	@GetMapping("/settings")
 	@Operation(operationId = "AdminWallet_settings", summary = "웹전 보상·상품 설정 조회",
 		description = "운영진 전용. 보상량, 이용권·하입 가격과 판매 여부, 충전 상품을 조회한다.",
@@ -131,6 +135,42 @@ public class WalletAdminController {
 		var admin = guard.require(CurrentViewer.id(auth));
 		testAccounts.setApproved(admin, parseUser(userId), b.approved(), b.reason());
 		return ApiResponse.ok();
+	}
+
+	@PostMapping("/purchases/{id}/restore")
+	@Operation(operationId = "AdminWallet_restorePurchase", summary = "시스템 오류 구매 복원",
+		description = "운영진 전용. 시스템 오류로 확인된 분석 이용권 구매를 사유와 함께 복원한다. 사용한 리포트 1회권은 복원하지 않는다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<Void> restore(@PathVariable long id, @Valid @RequestBody com.webter.domain.wallet.dto.WalletDtos.Reason b, Authentication auth) {
+		var admin = guard.require(CurrentViewer.id(auth));
+		passes.adminRestore(admin, id, b.reason());
+		return ApiResponse.ok();
+	}
+
+	@GetMapping("/hypes")
+	@Operation(operationId = "AdminWallet_hypes", summary = "하입 현황 조회",
+		description = "운영진 전용. 활성·최근 하입과 노출·상세 이동·이용하기 클릭 성과를 조회한다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<List<com.webter.domain.wallet.service.HypeService.Mine>> hypes(Authentication auth) {
+		guard.require(CurrentViewer.id(auth));
+		return ApiResponse.ok(hypes.adminList());
+	}
+
+	@PostMapping("/hypes/{id}/stop")
+	@Operation(operationId = "AdminWallet_stopHype", summary = "하입 강제 중단",
+		description = "운영진 전용. 악성 홍보·정책 위반으로 활성 하입을 즉시 중단한다. 웹전은 반환하지 않으며 사유와 조치 이력이 남는다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<Void> stopHype(@PathVariable long id, @Valid @RequestBody com.webter.domain.wallet.dto.WalletDtos.Reason b, Authentication auth) {
+		hypes.adminStop(guard.require(CurrentViewer.id(auth)), id, b.reason());
+		return ApiResponse.ok();
+	}
+
+	@PostMapping("/hypes/{id}/restore")
+	@Operation(operationId = "AdminWallet_restoreHype", summary = "WEBTER 귀책 하입 복원",
+		description = "운영진 전용. WEBTER 귀책 오류로 확인된 하입의 구매 웹전을 모두 반환하고 하입을 종료한다. 사유와 조치 이력이 남으며 반복 요청은 한 번만 반영된다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<Integer> restoreHype(@PathVariable long id, @Valid @RequestBody com.webter.domain.wallet.dto.WalletDtos.Reason b, Authentication auth) {
+		return ApiResponse.ok(hypes.adminRestore(guard.require(CurrentViewer.id(auth)), id, b.reason()));
 	}
 
 	private static UUID parseUser(String id) {

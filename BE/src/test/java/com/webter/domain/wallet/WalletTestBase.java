@@ -134,6 +134,47 @@ public abstract class WalletTestBase extends IntegrationTest {
 		return jdbc.queryForObject("select wallet_id from wallets where user_id = ? and kind = ?", Long.class, user, kind);
 	}
 
+	@Autowired
+	protected com.webter.domain.webservice.repository.WebServiceRepository serviceRepository;
+
+	@Autowired
+	protected com.webter.domain.user.repository.UserRepository userRepository;
+
+	@Autowired
+	protected com.webter.domain.policy.repository.PolicyDocumentRepository policyRepository;
+
+	/** 공개·운영 중인 서비스. teamId가 있으면 팀 소유다(owner는 등록자). */
+	protected long newService(UUID owner, Long teamId, String category) {
+		var u = userRepository.findById(owner).orElseThrow();
+		String url = "https://hype-" + UUID.randomUUID() + ".example.com";
+		var saved = serviceRepository.saveAndFlush(com.webter.domain.webservice.entity.WebService.builder()
+			.owner(u)
+			.teamId(teamId)
+			.name("하입 시험")
+			.tagline("한 줄 소개")
+			.serviceUrl(url)
+			.canonicalUrl(url)
+			.projectType(com.webter.domain.webservice.entity.ProjectType.SIDE)
+			.priceType(com.webter.domain.webservice.entity.PriceType.FREE)
+			.registrationPolicy(policyRepository
+				.findByDocumentTypeAndVersion(com.webter.domain.policy.entity.DocumentType.SERVICE_REGISTRATION, "draft-1")
+				.orElseThrow())
+			.deviceCodes(java.util.List.of(com.webter.domain.webservice.entity.DeviceCode.PC))
+			.build());
+		if (category != null) {
+			jdbc.update("insert into service_categories (service_id, category_id, sort_order) select ?, category_id, 1 from categories where code = ?",
+					saved.getId(), category);
+		}
+		return saved.getId();
+	}
+
+	protected long newTeam(UUID owner) {
+		String handle = "t" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+		long id = jdbc.queryForObject("insert into teams (public_id, name) values (?, ?) returning team_id", Long.class, handle, "팀 " + handle);
+		jdbc.update("insert into team_members (team_id, user_id, role) values (?, ?, 'OWNER')", id, owner);
+		return id;
+	}
+
 	/** 잔액 = 지급 단위 remaining 합 = 원장 amount 합. */
 	protected void assertConsistent(UUID user, String kind) {
 		long w = walletId(user, kind);
