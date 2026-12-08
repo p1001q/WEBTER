@@ -11,6 +11,7 @@ import {
 import { useIndicatorControl } from "@/components/ui/useIndicatorControl";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { cx } from "@/lib/cx";
+import { scrollToTop } from "@/lib/scrollToTop";
 import { pathFor, routeNameOf, type RouteName } from "@/lib/routes";
 
 const NAV: [RouteName, string][] = [
@@ -71,7 +72,9 @@ export function MainNav() {
   const go = useCallback(
     (id: RouteName) => {
       press(id);
-      router.push(pathFor(id));
+      // 스크롤을 내린 채 눌러도 화면이 뚝 끊기지 않게, 전환은 스크롤을 리셋하지 않고 화면을 위로 부드럽게 올린다
+      router.push(pathFor(id), { scroll: false });
+      scrollToTop();
     },
     [router, press],
   );
@@ -130,7 +133,19 @@ export function MainNav() {
                 to={id}
                 draggable={false}
                 aria-current={on ? "page" : undefined}
-                onClick={() => press(id)}
+                scroll={false}
+                onClick={(e) => {
+                  press(id);
+                  // 새 탭·창으로 여는 클릭은 그대로 두고, 같은 창의 전환일 때만 위로 올린다
+                  if (
+                    e.button === 0 &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey
+                  )
+                    scrollToTop();
+                }}
                 className={cx(
                   "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
                   on ? "font-bold text-ink" : "font-semibold text-muted",
