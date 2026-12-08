@@ -19,7 +19,9 @@
   --color-navy-50: #ebeef3;
   --color-navy-25: #f4f6f9;
   --color-ink: #242424;
-  --color-ivory: #f7f5ef;
+  /* 본문 바탕은 살짝 어두운 아이보리, 로고 헤더·사이드바(셸)는 그보다 밝은 크림으로 한 덩어리로 보이게 한다 */
+  --color-ivory: #f3f1ea;
+  --color-shell: #fbfaf6;
   --color-butter: #f2db94;
   --color-butter-50: #fbf3d9;
   --color-butter-ink: #8a6a12;

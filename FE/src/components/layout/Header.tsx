@@ -75,9 +75,9 @@ export function Header() {
       )}
     </button>
   );
-  // 데스크톱에서는 로고 아래(사이드바 위) 구간의 가로선을 빼고, 사이드바 오른쪽부터 본문 쪽에만 선을 긋는다
+  // 데스크톱: 로고 아래(사이드바 위) 구간은 점선, 사이드바 오른쪽부터 본문 쪽은 실선과 아주 약한 그림자(본문 쪽으로만)
   return (
-    <header className="relative border-b border-border bg-ivory/75 backdrop-blur-md backdrop-saturate-150 @min-[1180px]/shell:border-b-0 @min-[1180px]/shell:after:absolute @min-[1180px]/shell:after:right-0 @min-[1180px]/shell:after:bottom-0 @min-[1180px]/shell:after:left-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:after:h-px @min-[1180px]/shell:after:bg-border">
+    <header className="relative border-b border-border bg-shell/75 backdrop-blur-md backdrop-saturate-150 @min-[1180px]/shell:border-b-0 @min-[1180px]/shell:before:pointer-events-none @min-[1180px]/shell:before:absolute @min-[1180px]/shell:before:bottom-0 @min-[1180px]/shell:before:left-0 @min-[1180px]/shell:before:w-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:before:border-b-[3px] @min-[1180px]/shell:before:border-dotted @min-[1180px]/shell:before:border-border-strong @min-[1180px]/shell:after:pointer-events-none @min-[1180px]/shell:after:absolute @min-[1180px]/shell:after:right-0 @min-[1180px]/shell:after:bottom-0 @min-[1180px]/shell:after:left-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:after:h-px @min-[1180px]/shell:after:bg-border @min-[1180px]/shell:after:shadow-[0_2px_6px_rgb(36_36_36/0.06)]">
       <div className="shell-header grid min-h-[calc(var(--spacing-header)-1px)] @min-[1180px]/shell:min-h-(--spacing-header) grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 @max-[860px]/app:grid-cols-[auto_1fr_auto] @max-[860px]/app:gap-x-2 @max-[860px]/app:pt-3 @max-[860px]/app:pb-4 @min-[1180px]/shell:grid-cols-[minmax(240px,1fr)_minmax(0,640px)_minmax(240px,1fr)]">
         <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12 @min-[1180px]/shell:-ml-8 @min-[1180px]/shell:w-56 @min-[1180px]/shell:justify-center">
           <IconButton
