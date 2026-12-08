@@ -59,7 +59,6 @@ function AiPanels({
   const { access, budget, limits } = settings;
   const [draft, setDraft] = useState({
     autofill: String(limits.autofill),
-    launchCheck: String(limits.launchCheck),
     nubi: String(limits.nubi),
   });
   const [username, setUsername] = useState("");
@@ -70,7 +69,6 @@ function AiPanels({
     event.preventDefault();
     const parsed = {
       autofill: Number(draft.autofill),
-      launchCheck: Number(draft.launchCheck),
       nubi: Number(draft.nubi),
     };
     act.run(
@@ -102,7 +100,7 @@ function AiPanels({
             <p className="m-0 text-13 text-muted">
               외부 AI 공급자의 이용 조건(연령 등)을 확인하기 전까지 꺼 두세요.
               꺼져 있으면 회원에게 AI 버튼이 보이지 않고 수동 등록은 그대로
-              동작해요. Launch Check는 이 설정과 무관해요.
+              동작해요.
             </p>
           </div>
           <Pill tone={access.enabled ? "ok" : "danger"}>
@@ -222,11 +220,10 @@ function AiPanels({
             한국 시간 매일 0시에 초기화돼요. 0은 해당 기능 중지예요.
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-3 max-[640px]:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 max-[640px]:grid-cols-1">
           {(
             [
               ["autofill", "등록 자동 채우기"],
-              ["launchCheck", "Launch Check"],
               ["nubi", "누비"],
             ] as const
           ).map(([key, label]) => (

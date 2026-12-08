@@ -12,8 +12,8 @@ import { useWt } from "@/providers/context";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
 
 /**
- * 내가 저장한 컬렉션(정책 P1-Q064). 저장한 서비스와 따로 보이고 폴더에는 넣지 않는다.
- * 비공개·운영 숨김이 된 컬렉션은 접근이 제한돼 저장 해제만 할 수 있으며, 다시 공개되면 그대로 보인다.
+ * 남의 컬렉션: 내가 저장한 컬렉션. 카드의 좋아요·저장 아이콘으로 바로 누르고 해제한다.
+ * 비공개·운영 숨김이 된 컬렉션은 카드를 볼 수 없어 저장 해제만 할 수 있으며, 다시 공개되면 그대로 보인다.
  */
 export function SavedCollectionsPanel() {
   const wt = useWt();
@@ -34,19 +34,19 @@ export function SavedCollectionsPanel() {
     <LoadView state={state} retry={state.retry}>
       {(list) =>
         list.length ? (
-          <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 pt-2 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
+          <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
             {list.map((s) => (
-              <li key={s.id} className="flex min-w-0 flex-col gap-1">
+              <li key={s.id} className="min-w-0">
                 {s.accessible && s.summary ? (
                   <CollectionCard c={s.summary} />
                 ) : (
                   <Note tone="butter" className="h-full flex-col items-start">
                     지금은 볼 수 없는 컬렉션이에요. 다시 공개되면 그대로 보여요.
+                    <MiniButton onClick={() => unsave(s.id)}>
+                      저장 해제
+                    </MiniButton>
                   </Note>
                 )}
-                <MiniButton className="self-end" onClick={() => unsave(s.id)}>
-                  저장 해제
-                </MiniButton>
               </li>
             ))}
           </ul>

@@ -43,8 +43,8 @@ export function MembersSection({ preset }: SectionProps) {
     <div className="grid gap-4">
       <p className="m-0 text-13 text-muted">
         닉네임·공개 아이디로 찾거나, 이메일은 전체 주소가 정확히 같을 때만
-        찾아요. 개인 저장 폴더·비공개 행동 이력은 볼 수 없고, 사용자 계정으로
-        대신 접속하는 기능도 없어요.
+        찾아요. 비공개 행동 이력은 볼 수 없고, 사용자 계정으로 대신 접속하는
+        기능도 없어요.
       </p>
       <FilterBar
         fields={[

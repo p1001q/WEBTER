@@ -16,7 +16,6 @@ import {
 
 export interface AiLimits {
   autofill: number;
-  launchCheck: number;
   nubi: number;
 }
 

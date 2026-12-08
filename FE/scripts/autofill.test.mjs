@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { harness, nodes, settle, text } from "./helpers/uiHarness.mjs";
+import { harness, settle, text } from "./helpers/uiHarness.mjs";
 
 const h0 = harness();
 const view = h0.load("app/(main)/services/_components/autofillView.ts");
@@ -86,11 +86,9 @@ test("분석에 쓸 자료 줄은 입력한 것만 보인다", () => {
   );
 });
 
-const usageOf = (aiAvailable, launchCheckAvailable) => ({
+const usageOf = (aiAvailable) => ({
   autofill: { limit: 5, used: 0, remaining: 5 },
-  launchCheck: { limit: 5, used: 0, remaining: 5 },
   aiAvailable,
-  launchCheckAvailable,
 });
 
 async function assist(usage) {
@@ -114,17 +112,13 @@ async function assist(usage) {
   return tree;
 }
 
-test("AI 사용이 꺼져 있으면 자동 채우기 버튼을 그리지 않고 Launch Check 만 남긴다", async () => {
-  const off = await assist(usageOf(false, true));
-  assert.doesNotMatch(text(off), /AI 자동 채우기/);
-  assert.match(text(off), /Launch Check/);
+test("AI 사용이 꺼져 있으면 아무것도 그리지 않는다", async () => {
+  const off = await assist(usageOf(false));
+  assert.equal(off, null);
 });
 
-test("AI 사용이 켜져 있으면 두 버튼이 보이고, 둘 다 불가면 아무것도 그리지 않는다", async () => {
-  const on = await assist(usageOf(true, true));
+test("AI 사용이 켜져 있으면 자동 채우기 버튼만 보인다", async () => {
+  const on = await assist(usageOf(true));
   assert.match(text(on), /AI 자동 채우기/);
-  assert.match(text(on), /Launch Check/);
-  const none = await assist(usageOf(false, false));
-  assert.equal(none, null);
-  assert.equal(nodes(none, () => true).length, 0);
+  assert.doesNotMatch(text(on), /Launch Check/);
 });
