@@ -94,7 +94,7 @@ function PeriodControl({
     // 제목 줄의 기준선 정렬에 끼지 않게 가운데에 둬서, 기간 토글이 있는 인기 탭도 다른 탭과 헤더 높이가 같다
     <div className="ml-auto flex items-center gap-2 self-center">
       <SegmentedControl
-        className="@max-[560px]/app:[&_button]:min-h-11"
+        className="[--seg-pill:#d68303] @max-[560px]/app:[&_button]:min-h-11"
         label="인기 기간"
         value={value}
         onChange={onChange}

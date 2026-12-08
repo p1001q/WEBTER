@@ -20,8 +20,8 @@
   --color-navy-25: #f4f6f9;
   --color-ink: #242424;
   /* 본문 바탕은 살짝 어두운 아이보리, 로고 헤더·사이드바(셸)는 그보다 밝은 크림으로 한 덩어리로 보이게 한다 */
-  --color-ivory: #f3f1ea;
-  --color-shell: #fbfaf6;
+  --color-ivory: #f9f6ec;
+  --color-shell: #fffdf8;
   --color-butter: #f2db94;
   --color-butter-50: #fbf3d9;
   --color-butter-ink: #8a6a12;
@@ -127,10 +127,10 @@
 
   /* shadow */
   --shadow-card: 0 1px 3px rgb(36 36 36 / 0.06);
-  /* 카드 호버: 로고의 진한 주황(#d68303)을 쓴 그림자. 가까운 층으로 경계를 또렷하게, 먼 층으로 떠오른 느낌을 준다 */
+  /* 카드 호버: 가까운 짙은 층으로 경계를 또렷하게, 먼 층으로 떠오른 느낌을 준다 */
   --shadow-hover:
-    0 0 0 1px rgb(214 131 3 / 0.22), 0 2px 6px rgb(214 131 3 / 0.2),
-    0 10px 24px rgb(190 105 0 / 0.22);
+    0 0 0 1px rgb(36 36 36 / 0.06), 0 2px 5px rgb(36 36 36 / 0.14),
+    0 10px 24px rgb(36 36 36 / 0.16);
   --shadow-pop: 0 12px 32px rgb(36 36 36 / 0.16);
 
   /* control size · layout (h-ctl-md, w-side, max-w-page …) */
