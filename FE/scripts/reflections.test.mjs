@@ -14,7 +14,10 @@ import {
 
 test("개발 일지 작성은 선택한 내 서비스와 마크다운을 저장하며 실패 시 입력 유지", async (t) => {
   const previous = globalThis.window;
-  globalThis.window = new EventTarget();
+  globalThis.window = Object.assign(new EventTarget(), {
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
   let failure = true,
     saved = 0;
   const calls = [];
@@ -224,7 +227,10 @@ test("개발 일지 수가 줄어 마지막 페이지가 사라지면 유효한 
 
 test("개발 일지 충돌 때 입력은 유지하고 최신 내용 확인 후 새 버전으로 재저장", async (t) => {
   const previous = globalThis.window;
-  globalThis.window = new EventTarget();
+  globalThis.window = Object.assign(new EventTarget(), {
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
   const h = harness({ "@/providers/context": { useWt: () => ({}) } });
   t.after(() => {
     h.dispose();
@@ -277,7 +283,10 @@ test("개발 일지 충돌 때 입력은 유지하고 최신 내용 확인 후 �
 
 test("모달 Escape는 최신 닫기 함수를 호출하고 저장 중에는 닫지 않음", (t) => {
   const previous = { window: globalThis.window, document: globalThis.document };
-  globalThis.window = new EventTarget();
+  globalThis.window = Object.assign(new EventTarget(), {
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
   globalThis.document = { activeElement: null };
   const h = harness({ "@/lib/useScrollLock": { useScrollLock() {} } });
   t.after(() => {

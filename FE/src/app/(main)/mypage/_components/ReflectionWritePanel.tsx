@@ -19,6 +19,9 @@ import {
   writeDraft,
 } from "@/lib/localDraft";
 
+/** 입력이 멈춘 뒤 자동 임시저장까지 기다리는 시간(ms) */
+const AUTOSAVE_MS = 1200;
+
 interface DraftData {
   serviceId: string;
   title: string;
@@ -178,6 +181,28 @@ export function ReflectionWritePanel({
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
 
+  // 입력을 멈추고 잠깐 지나면 자동으로 임시저장한다(서비스 등록 화면처럼). 저장 중이거나 바뀐 내용이 없으면 하지 않는다
+  useEffect(() => {
+    if (busy || !dirty) return;
+    const timer = window.setTimeout(() => {
+      const at = writeDraft<DraftData>(draftKey, {
+        serviceId,
+        title,
+        body,
+        visibility,
+      });
+      if (at) {
+        setDraft({
+          savedAt: at,
+          data: { serviceId, title, body, visibility },
+        });
+        setDraftNote({ kind: "saved", at });
+        setSaved(snapshot);
+      } else setDraftNote({ kind: "failed" });
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [busy, dirty, snapshot, draftKey, serviceId, title, body, visibility]);
+
   const saveDraft = () => {
     const at = writeDraft<DraftData>(draftKey, {
       serviceId,
@@ -238,7 +263,7 @@ export function ReflectionWritePanel({
           <label className={`${labelClass} flex-col! items-stretch!`}>
             서비스 선택
             <select
-              className={selectClass}
+              className={`${selectClass} bg-card!`}
               value={serviceId}
               disabled={busy}
               onChange={(event) => setService(event.target.value)}
@@ -263,7 +288,7 @@ export function ReflectionWritePanel({
         <label className={`${labelClass} flex-col! items-stretch!`}>
           제목
           <input
-            className={inputClass}
+            className={`${inputClass} bg-card!`}
             maxLength={100}
             value={title}
             disabled={busy}
@@ -300,7 +325,8 @@ export function ReflectionWritePanel({
         <div className="flex flex-wrap items-center justify-end gap-3">
           {draftNote?.kind === "saved" && (
             <span className="text-12 text-muted" role="status">
-              {draftTimeText(draftNote.at)}에 임시저장했어요
+              {draftTimeText(draftNote.at)}에 임시저장했어요 · 입력하면 자동으로
+              저장돼요
             </span>
           )}
           <Button
