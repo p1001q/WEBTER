@@ -10,6 +10,7 @@ export const SECTIONS = {
   inquiries: "건의·문의",
   campaigns: "홍보 캠페인",
   taxonomy: "카테고리·태그",
+  ai: "AI·진단",
   notices: "공지사항",
   history: "조치 이력",
 } as const;
