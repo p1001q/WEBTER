@@ -5,6 +5,7 @@ import { realAuth } from "@/api/auth/config";
 import { fetchPopularTags, fetchSimilar } from "@/api/real/discoveryApi";
 import type { CategoryId, Service } from "@/api/types";
 import { rankTags, similarServices, type TagCount } from "@/domain/discovery";
+import { liveServices } from "@/lib/liveServices";
 import { useWt } from "@/providers/context";
 
 /**
@@ -72,6 +73,11 @@ export function useSimilarServices(service: Service | undefined): Service[] {
       !realAuth && service ? similarServices(service, wt.publicServices) : [],
     [service, wt.publicServices],
   );
+  const svc = wt.svc;
+  const live = useMemo(
+    () => (loaded && loaded.id === id ? liveServices(loaded.items, svc) : []),
+    [loaded, id, svc],
+  );
   if (!realAuth) return local;
-  return loaded && loaded.id === id ? loaded.items : [];
+  return live;
 }

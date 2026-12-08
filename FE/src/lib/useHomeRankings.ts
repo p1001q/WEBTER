@@ -10,6 +10,7 @@ import {
 } from "@/api/real/serviceSearchApi";
 import type { CategoryId, Service } from "@/api/types";
 import { FILTER_DEFAULT } from "@/domain/filter";
+import { liveServices } from "@/lib/liveServices";
 import { useWt } from "@/providers/context";
 
 export type HomeKind = "trending" | "popular" | "latest";
@@ -89,17 +90,24 @@ export function useHomeRankings(cats: readonly string[]) {
     );
     return () => ctl.abort();
   }, [queries, key]);
-  if (!realAuth) return undefined;
   const current = state?.key === key ? state : null;
+  const received = current?.data;
+  const svc = wt.svc;
+  // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다. svc 는 서비스가 바뀔 때만 바뀌므로 그때만 다시 만든다
+  const data = useMemo(
+    () =>
+      received &&
+      (Object.fromEntries(
+        Object.entries(received).map(([kind, items]) => [
+          kind,
+          liveServices(items, svc),
+        ]),
+      ) as unknown as HomeRankings),
+    [received, svc],
+  );
+  if (!realAuth) return undefined;
   return {
-    status: current?.failed ? "failed" : current?.data ? "ready" : "loading",
-    data: current?.data
-      ? (Object.fromEntries(
-          Object.entries(current.data).map(([kind, items]) => [
-            kind,
-            items.map((item) => wt.svc(item.id) ?? item),
-          ]),
-        ) as HomeRankings)
-      : undefined,
+    status: current?.failed ? "failed" : data ? "ready" : "loading",
+    data,
   } as const;
 }

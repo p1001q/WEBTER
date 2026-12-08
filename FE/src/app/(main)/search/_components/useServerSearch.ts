@@ -11,6 +11,7 @@ import {
   type ServiceSearchQuery,
   type ServiceSearchResults,
 } from "@/api/real/serviceSearchApi";
+import { liveServices } from "@/lib/liveServices";
 import { useWt } from "@/providers/context";
 
 interface Loaded {
@@ -26,7 +27,7 @@ interface Loaded {
  * 그 사이에는 이전 조건의 결과를 보여 주지 않는다. 다음 결과는 `loadMore` 로 이어서 받는다.
  */
 export function useServerSearch(query: ServiceSearchQuery, enabled = true) {
-  const { adoptServices } = useWt();
+  const { adoptServices, svc } = useWt();
   const [state, setState] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = useMemo(() => JSON.stringify(query), [query]);
@@ -60,13 +61,23 @@ export function useServerSearch(query: ServiceSearchQuery, enabled = true) {
   useEffect(() => () => more?.abort(), [more, key]);
 
   const current = state?.key === key ? state : null;
-  const results = current?.results;
+  const received = current?.results;
+  // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다(누르면 바로 바뀐다)
+  const results = useMemo(
+    () =>
+      received && {
+        ...received,
+        direct: liveServices(received.direct, svc),
+        mapped: liveServices(received.mapped, svc),
+      },
+    [received, svc],
+  );
   const loadMore = () => {
-    if (!results || current?.more === "loading") return;
+    if (!current || !received || current.more === "loading") return;
     const ctl = new AbortController();
     setMore(ctl);
     setState({ ...current, more: "loading" });
-    fetchSearchPage(query, results.page + 1, getJson, ctl.signal).then(
+    fetchSearchPage(query, received.page + 1, getJson, ctl.signal).then(
       (p) => {
         if (ctl.signal.aborted) return;
         adoptServices([...p.direct, ...p.mapped], p.makers);
