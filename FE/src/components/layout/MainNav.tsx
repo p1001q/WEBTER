@@ -28,6 +28,8 @@ const SHOWN = new Set<RouteName | null>([...NAV_IDS, "random"]);
 /** 이 메뉴부터는 앞 묶음과 간격을 둬 구분한다 */
 const GROUP_START: RouteName = "collections";
 /** 스크롤을 올리면 다시 나타나는 화면(랜덤은 제외) */
+/** 올라가는 동작이 끝나기 이만큼 전에 화면 전환을 시작해, 다 올라간 뒤의 텀을 줄인다(ms) */
+const NAV_LEAD_MS = 110;
 const DOCKED = new Set<RouteName | null>(NAV_IDS);
 
 /**
@@ -73,7 +75,7 @@ export function MainNav() {
     (id: RouteName) => {
       press(id);
       // 스크롤을 내린 채 눌러도 화면이 뚝 끊기지 않게, 먼저 맨 위로 부드럽게 올라간 뒤 화면을 전환한다
-      void scrollToTop().then(() => router.push(pathFor(id)));
+      void scrollToTop(NAV_LEAD_MS).then(() => router.push(pathFor(id)));
     },
     [router, press],
   );
@@ -144,7 +146,9 @@ export function MainNav() {
                     !e.altKey
                   ) {
                     e.preventDefault();
-                    void scrollToTop().then(() => router.push(pathFor(id)));
+                    void scrollToTop(NAV_LEAD_MS).then(() =>
+                      router.push(pathFor(id)),
+                    );
                   }
                 }}
                 className={cx(
