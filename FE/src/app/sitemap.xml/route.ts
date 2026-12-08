@@ -14,7 +14,7 @@ export async function GET() {
       {
         headers: {
           "Content-Type": "application/xml; charset=utf-8",
-          "Cache-Control": "public, max-age=0, s-maxage=300",
+          "Cache-Control": "no-store",
         },
       },
     );
@@ -22,7 +22,7 @@ export async function GET() {
     // 일시 장애. 빈 인덱스를 내보내지 않고 재시도하게 한다
     return new Response("Service Unavailable", {
       status: 503,
-      headers: { "Retry-After": "300" },
+      headers: { "Retry-After": "300", "Cache-Control": "no-store" },
     });
   }
 }

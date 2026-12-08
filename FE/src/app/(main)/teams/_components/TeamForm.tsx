@@ -9,8 +9,6 @@ import type { TeamDetail } from "@/api/teamTypes";
 import type { LinkKind } from "@/api/types";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { FieldMessage } from "@/components/ui/FieldMessage";
-import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import {
   counterClass,
@@ -20,27 +18,23 @@ import {
   labelClass,
   optionalClass,
   requiredMarkClass,
-  selectClass,
   textareaClass,
 } from "@/components/ui/field";
 import {
-  CONTACT_EMAIL_DOMAINS,
   contactEmailCheck,
   joinContactEmail,
   normalizeContactEmail,
   splitContactEmail,
 } from "@/domain/contactEmail";
 import { LINK_LABEL } from "@/domain/options";
+import { ContactEmailField } from "@/components/profile/ContactEmailField";
+import { ExternalLinksField } from "@/components/profile/ExternalLinksField";
 import { POLICY } from "@/domain/policy";
-import {
-  linkCheck,
-  normalizeLink,
-  PROFILE_LINK_MAX,
-  trimLink,
-} from "@/domain/profileLinks";
-import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
+import { linkCheck, normalizeLink, trimLink } from "@/domain/profileLinks";
+import { TEAM_LIMITS, isTeamOwner, teamNameCheck } from "@/domain/team";
 import {
   IMAGE_UNREADABLE,
+  fmtChangeAt,
   handleCheck,
   imageError,
   imgSize,
@@ -53,6 +47,7 @@ import {
   sectionClass,
   sectionTitleClass,
   submitBarClass,
+  twoColumnClass,
 } from "../../_components/formStyles";
 
 /**
@@ -73,6 +68,9 @@ export function TeamForm({
   const [name, setName] = useState(team?.name ?? "");
   const [handle, setHandle] = useState("");
   const [handleTaken, setHandleTaken] = useState(false);
+  /** 수정할 때의 공개 아이디(팀 소유자만 바꿀 수 있다) */
+  const [pid, setPid] = useState(team?.publicId ?? "");
+  const [idHint, setIdHint] = useState(false);
   const [bio, setBio] = useState(team?.bio ?? "");
   const [avatar, setAvatar] = useState<string | null>(team?.avatarUrl ?? null);
   const [avErr, setAvErr] = useState("");
@@ -89,6 +87,17 @@ export function TeamForm({
   const submitting = useRef(false);
 
   const nameErr = teamNameCheck(name);
+  const owner = !!team && isTeamOwner(team.role);
+  const idChange = team?.manage?.publicIdChange;
+  const idLocked = !!idChange && idChange.remaining === 0;
+  const idChanged = !!team && pid.toLowerCase() !== team.publicId;
+  const idCheck = handleCheck(pid.toLowerCase(), [], team?.publicId ?? "", {
+    required: true,
+  });
+  const idInvalid = owner && idChanged && idCheck.state === "format";
+  const idNote = idLocked
+    ? `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${idChange?.nextChangeAt ? `\n${fmtChangeAt(idChange.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
+    : `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요.${idChange ? ` (남은 횟수 ${idChange.remaining}번)` : ""}${idChanged && idChange ? ` 저장하면 ${idChange.remaining - 1}번이 남아요.` : ""}\n팀 서비스·컬렉션과 구성원 관계는 그대로 유지돼요.\n대문자는 소문자로 바뀌어요.`;
   const handleState = handleCheck(handle.toLowerCase(), [], undefined, {
     required: true,
   });
@@ -97,12 +106,10 @@ export function TeamForm({
   const linkErrs = links.map(([k, u]) => linkCheck(k, u));
   const filled = links.filter((l) => trimLink(l[1]));
   const dupKind = new Set(filled.map((l) => l[0])).size < filled.length;
-  const nextKind = (Object.keys(LINK_LABEL) as LinkKind[]).find(
-    (k) => !links.some(([selected]) => selected === k),
-  );
   const ok =
     !nameErr &&
     (editing || (handleState.state === "ok" && !handleTaken)) &&
+    !idInvalid &&
     bio.length <= TEAM_LIMITS.bioMax &&
     !emailErr &&
     linkErrs.every((e) => !e) &&
@@ -114,7 +121,7 @@ export function TeamForm({
     if (!f) return;
     const err = imageError(f);
     if (err) return setAvErr(err);
-    const url = await readAsURL(f);
+    const url = await readAsURL(f, { square: true });
     if (url && (await imgSize(url))[0] > 0) {
       setAvErr("");
       setAvatar(url);
@@ -150,6 +157,8 @@ export function TeamForm({
         })),
         contactEmail: normalizeContactEmail(contactEmail),
       };
+      if (team && owner && idChanged)
+        await teamApi.changePublicId(team.id, pid.toLowerCase());
       const saved = team
         ? await teamApi.update(team.id, profile)
         : await teamApi.create({ ...profile, publicId: handle.toLowerCase() });
@@ -208,31 +217,103 @@ export function TeamForm({
               <FieldMessage state="err">{avErr}</FieldMessage>
             ) : (
               <span className={helpClass}>
-                JPG·PNG·WebP, {POLICY.imageMaxMB}MB 이하
+                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하
               </span>
             )}
           </div>
         </div>
-        <div className={fieldClass}>
-          <label className={labelClass} htmlFor={P + "tn"}>
-            팀 이름 <span className={requiredMarkClass}>*</span>
-            <span className={counterClass}>
-              {name.length}/{TEAM_LIMITS.nameMax}
-            </span>
-          </label>
-          <input
-            id={P + "tn"}
-            className={cx(inputClass, touched && nameErr && "border-wine!")}
-            maxLength={TEAM_LIMITS.nameMax}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {touched && nameErr ? (
-            <FieldMessage state="err">{nameErr}</FieldMessage>
-          ) : (
-            <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
-          )}
-        </div>
+        {editing ? (
+          <div className={twoColumnClass}>
+            <div className={fieldClass}>
+              <label className={labelClass} htmlFor={P + "tn"}>
+                팀 이름 <span className={requiredMarkClass}>*</span>
+                <span className={counterClass}>
+                  {name.length}/{TEAM_LIMITS.nameMax}
+                </span>
+              </label>
+              <input
+                id={P + "tn"}
+                className={cx(inputClass, touched && nameErr && "border-wine!")}
+                maxLength={TEAM_LIMITS.nameMax}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              {touched && nameErr ? (
+                <FieldMessage state="err">{nameErr}</FieldMessage>
+              ) : (
+                <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
+              )}
+            </div>
+            <div className={fieldClass}>
+              <label className={labelClass} htmlFor={P + "tid"}>
+                아이디
+                <span className={counterClass}>
+                  {pid.length}/{POLICY.idMax}
+                </span>
+              </label>
+              <div className="relative">
+                <input
+                  id={P + "tid"}
+                  className={cx(
+                    inputClass,
+                    "font-mono",
+                    idInvalid && "border-wine!",
+                  )}
+                  value={pid}
+                  disabled={!owner || idLocked}
+                  onChange={(e) => setPid(e.target.value.toLowerCase())}
+                  onFocus={() => setIdHint(true)}
+                  onBlur={() => setIdHint(false)}
+                />
+                {/* 입력칸을 누르면 위쪽으로 살며시 떠올랐다가, 벗어나면 다시 사라지는 안내 */}
+                <span
+                  role="note"
+                  data-component="handle-change-note"
+                  className={cx(
+                    "pointer-events-none absolute right-0 bottom-[calc(100%+8px)] left-0 z-10 rounded-md border border-border bg-card px-3.5 py-2.5 text-[12.5px] leading-[1.6] whitespace-pre-line text-text-2 shadow-pop transition-[opacity,translate] duration-200 ease-out",
+                    idHint
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-1.5 opacity-0",
+                  )}
+                >
+                  {owner ? idNote : "공개 아이디는 팀 소유자만 바꿀 수 있어요."}
+                </span>
+              </div>
+              {idInvalid && (
+                <FieldMessage state="err">{idCheck.msg}</FieldMessage>
+              )}
+              {owner && idLocked && (
+                <span className={helpClass}>
+                  변경 횟수를 모두 썼어요.
+                  {idChange?.nextChangeAt
+                    ? ` ${fmtChangeAt(idChange.nextChangeAt)} 이후에 다시 바꿀 수 있어요.`
+                    : ""}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className={fieldClass}>
+            <label className={labelClass} htmlFor={P + "tn"}>
+              팀 이름 <span className={requiredMarkClass}>*</span>
+              <span className={counterClass}>
+                {name.length}/{TEAM_LIMITS.nameMax}
+              </span>
+            </label>
+            <input
+              id={P + "tn"}
+              className={cx(inputClass, touched && nameErr && "border-wine!")}
+              maxLength={TEAM_LIMITS.nameMax}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {touched && nameErr ? (
+              <FieldMessage state="err">{nameErr}</FieldMessage>
+            ) : (
+              <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
+            )}
+          </div>
+        )}
         {!editing && (
           <div className={fieldClass}>
             <label className={labelClass} htmlFor={P + "th"}>
@@ -284,142 +365,18 @@ export function TeamForm({
             onChange={(e) => setBio(e.target.value)}
           />
         </div>
-        <div className={fieldClass}>
-          <label className={labelClass} htmlFor={P + "te"}>
-            연락 이메일 <span className={optionalClass}>선택</span>
-          </label>
-          <div
-            role="group"
-            aria-label="연락 이메일"
-            className="grid grid-cols-[1fr_auto_140px] gap-2"
-          >
-            <input
-              id={P + "te"}
-              className={cx(inputClass, emailErr && "border-wine!")}
-              aria-label="이메일 앞부분"
-              aria-invalid={!!emailErr}
-              autoComplete="off"
-              inputMode="email"
-              spellCheck={false}
-              value={email.local}
-              onChange={(e) => setEmail({ ...email, local: e.target.value })}
-            />
-            <span className="self-center text-muted" aria-hidden>
-              @
-            </span>
-            <select
-              className={selectClass}
-              aria-label="이메일 도메인"
-              value={email.domain}
-              onChange={(e) => setEmail({ ...email, domain: e.target.value })}
-            >
-              {CONTACT_EMAIL_DOMAINS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-              <option value="custom">직접 입력</option>
-            </select>
-            {email.domain === "custom" && (
-              <input
-                className={cx(
-                  inputClass,
-                  "col-span-3",
-                  emailErr && "border-wine!",
-                )}
-                aria-label="도메인 직접 입력"
-                aria-invalid={!!emailErr}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="example.com"
-                value={email.customDomain}
-                onChange={(e) =>
-                  setEmail({ ...email, customDomain: e.target.value })
-                }
-              />
-            )}
-          </div>
-          {emailErr ? (
-            <FieldMessage state="err">{emailErr}</FieldMessage>
-          ) : (
-            <span className={helpClass}>
-              입력하면 팀 프로필을 보는 누구에게나 공개돼요. 회원 로그인
-              이메일과는 별개예요.
-            </span>
-          )}
-        </div>
-        <div className={fieldClass}>
-          <span className={labelClass}>
-            외부 링크 <span className={optionalClass}>선택</span>
-          </span>
-          {links.map(([k, url], i) => (
-            <div key={i} className="flex flex-col gap-1.5">
-              <div
-                role="group"
-                aria-label={`외부 링크 ${i + 1}`}
-                className="grid grid-cols-[140px_1fr_auto] gap-2"
-              >
-                <select
-                  className={selectClass}
-                  aria-label="링크 종류"
-                  value={k}
-                  onChange={(e) =>
-                    setLinks(
-                      links.map((l, j) =>
-                        j === i ? [e.target.value as LinkKind, l[1]] : l,
-                      ),
-                    )
-                  }
-                >
-                  {Object.entries(LINK_LABEL).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className={cx(inputClass, linkErrs[i] && "border-wine!")}
-                  aria-label="링크 주소"
-                  maxLength={PROFILE_LINK_MAX}
-                  aria-invalid={!!linkErrs[i]}
-                  value={url}
-                  onChange={(e) =>
-                    setLinks(
-                      links.map((l, j) =>
-                        j === i ? [l[0], e.target.value] : l,
-                      ),
-                    )
-                  }
-                />
-                <IconButton
-                  aria-label="링크 삭제"
-                  onClick={() => setLinks(links.filter((_, j) => j !== i))}
-                >
-                  <Icon name="close" size={16} />
-                </IconButton>
-              </div>
-              {linkErrs[i] && (
-                <FieldMessage state="err">{linkErrs[i]}</FieldMessage>
-              )}
-            </div>
-          ))}
-          {dupKind && (
-            <FieldMessage state="err">
-              같은 종류의 링크는 하나만 저장할 수 있어요.
-            </FieldMessage>
-          )}
-          {links.length < POLICY.maxProfileLinks && nextKind && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              onClick={() => setLinks([...links, [nextKind, ""]])}
-            >
-              <Icon name="plus" size={14} />
-              링크 추가
-            </Button>
-          )}
-        </div>
+        <ContactEmailField
+          id={P + "te"}
+          value={email}
+          onChange={setEmail}
+          error={emailErr}
+          help="입력하면 팀 프로필을 보는 누구에게나 공개돼요. 회원 로그인 이메일과는 별개예요."
+        />
+        <ExternalLinksField
+          links={links}
+          onChange={setLinks}
+          duplicate={dupKind}
+        />
       </div>
       <div className={submitBarClass}>
         <Button disabled={saving || (touched && !ok)} onClick={submit}>

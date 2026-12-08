@@ -162,7 +162,7 @@ test("운영 처리 알림은 대상 종류와 사유를 문구·이동에 반�
   assert.equal(hidden.item.targetKind, "COMMENT");
   assert.equal(
     notificationText(hidden.item, "", "타이머"),
-    "내 댓글이(가) 신고가 쌓여 임시 비공개되었어요. 운영진가 검토하고 있어요.",
+    "내 댓글이(가) 신고가 쌓여 임시 비공개되었어요. 운영진이 검토하고 있어요.",
   );
   assert.deepEqual(
     { ...notificationTarget(hidden.item).params },

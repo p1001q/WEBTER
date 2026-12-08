@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { CAT } from "@/domain/options";
 import { useRandomDiscovery } from "@/lib/useRandomDiscovery";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 /** 랜덤 발견으로 들어온 상세에서 같은 조건으로 다음 서비스를 뽑는 띠 */
 export function NextRandom({
@@ -19,7 +19,7 @@ export function NextRandom({
   cat?: CategoryId;
   mobileOnly: boolean;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const { discover, busy, failed } = useRandomDiscovery();
   const [note, setNote] = useState<string | null>(null);
   const next = async () => {

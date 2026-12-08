@@ -28,6 +28,8 @@ export const profileToUser = (p: BackendProfile): User => ({
   bio: p.bio ?? "",
   avatarImg: p.avatarUrl ?? null,
   profileModerated: p.moderated,
+  stats: { serviceCount: p.serviceCount, receivedLikes: p.receivedLikes },
+  profileLoaded: true,
   links: mapProfileLinks(p.links),
   contactEmail: p.contactEmail ?? null,
 });

@@ -59,12 +59,18 @@ export function DangerPanel({
       )}
       <div className={sectionClass}>
         <h2 className={sectionTitleClass}>팀 삭제</h2>
-        <p className="m-0 text-text-2">
-          팀 프로필, 팀 서비스 {team.serviceCount}개, 팀 컬렉션{" "}
-          {team.collectionCount}개, 구성원 소속과 대기 초대가 삭제돼요. 구성원의
-          개인 서비스·컬렉션과 다른 컬렉션에 담긴 타인의 서비스 원본은 유지돼요.
-          복구할 수 없어요.
-        </p>
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-text-2">
+          {[
+            `팀 프로필, 팀 서비스 ${team.serviceCount}개, 팀 컬렉션 ${team.collectionCount}개, 구성원 소속과 대기 초대가 삭제돼요.`,
+            "구성원의 개인 서비스·컬렉션과 다른 컬렉션에 담긴 타인의 서비스 원본은 유지돼요.",
+            "복구할 수 없어요.",
+          ].map((line) => (
+            <li key={line} className="flex gap-2">
+              <span aria-hidden="true">-</span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
         <div>
           <Button variant="danger" onClick={() => setOpen(true)}>
             팀 삭제

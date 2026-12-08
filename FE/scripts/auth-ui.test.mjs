@@ -343,26 +343,15 @@ test("설정 저장 후 서버의 링크 정렬·주소를 입력칸에도 반�
   const render = () => h.render(SettingsPanel);
   let tree = render();
   assert.doesNotMatch(text(tree), /dawn@example\.com/);
-  button(tree, "링크 추가").props.onClick();
+  // 링크 입력 줄은 공통 컴포넌트가 그린다. 그 컴포넌트가 돌려주는 줄 목록을 설정 화면이 그대로 저장 값으로 쓰는지 확인한다
+  const field = () =>
+    nodes(tree, (n) => n.type === "ExternalLinksField")[0].props;
+  field().onChange([
+    ["github", "github.com/maker"],
+    ["naver_blog", "blog.naver.com/maker"],
+  ]);
   tree = render();
-  nodes(tree, (n) => n.props?.["aria-label"] === "링크 종류")[0].props.onChange(
-    { target: { value: "github" } },
-  );
-  tree = render();
-  nodes(tree, (n) => n.props?.["aria-label"] === "링크 주소")[0].props.onChange(
-    { target: { value: "github.com/maker" } },
-  );
-  tree = render();
-  button(tree, "링크 추가").props.onClick();
-  tree = render();
-  nodes(tree, (n) => n.props?.["aria-label"] === "링크 종류")[1].props.onChange(
-    { target: { value: "naver_blog" } },
-  );
-  tree = render();
-  nodes(tree, (n) => n.props?.["aria-label"] === "링크 주소")[1].props.onChange(
-    { target: { value: "blog.naver.com/maker" } },
-  );
-  tree = render();
+  assert.equal(field().links.length, 2);
   // 화면에 있는 저장 버튼을 찾아 실제 이벤트를 실행한다.
   const save = nodes(
     tree,
@@ -372,12 +361,8 @@ test("설정 저장 후 서버의 링크 정렬·주소를 입력칸에도 반�
   await save.props.onClick();
   tree = render();
   assert.equal(writes, 1);
-  assert.deepEqual(
-    nodes(tree, (n) => n.props?.["aria-label"] === "링크 주소").map(
-      (n) => n.props.value,
-    ),
-    saved.links.map((l) => l[1]),
-  );
+  // 저장 뒤에는 서버가 정렬·보완한 링크가 입력 줄 목록에 그대로 들어간다
+  assert.deepEqual(field().links, saved.links);
   assert.equal(
     nodes(tree, (n) => n.type === "Button" && text(n).includes("저장"))[0].props
       .disabled,
@@ -449,11 +434,21 @@ async function provider(t, fetchSession, extra = {}, mine = []) {
     },
     "@/api/auth/config": { realAuth: true },
     "@/api/auth/authApi": { fetchSession, ...extra },
-    "./context": { WtCtx: { Provider: "WtCtx" } },
+    "./context": {
+      WtCtx: { Provider: "WtCtx" },
+      WtUiCtx: { Provider: "WtUiCtx" },
+      WtSessionCtx: { Provider: "WtSessionCtx" },
+    },
     "./RouteWatcher": { RouteWatcher: "RouteWatcher" },
   });
   const { WtProvider } = h.load("providers/WtProvider.tsx");
-  const render = () => h.render(WtProvider, { snapshot: snap }).props.value;
+  // 프로바이더는 ui·session·data 컨텍스트를 겹쳐 내려 준다. 테스트는 세 값을 합쳐 하나의 store 로 본다
+  const render = () => {
+    const ui = h.render(WtProvider, { snapshot: snap });
+    const session = ui.props.children;
+    const data = session.props.children;
+    return { ...data.props.value, ...ui.props.value, ...session.props.value };
+  };
   assert.equal(render().sessionReady, false);
   await settle();
   return { h, render };

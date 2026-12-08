@@ -58,6 +58,7 @@ export function NoticeListScreen() {
               </ul>
             ) : (
               <EmptyState
+                nubi="maintenance"
                 title="아직 공지가 없어요"
                 desc="새 소식이 올라오면 이곳에 보여요."
               />

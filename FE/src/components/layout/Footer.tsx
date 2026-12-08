@@ -9,7 +9,10 @@ const link = "font-semibold text-ink hover:underline";
 
 export function Footer() {
   return (
-    <footer className="mt-24 border-t border-border pt-8 pb-12 text-13 text-muted">
+    <footer
+      data-nosnippet=""
+      className="mt-24 border-t border-border pt-8 pb-12 text-13 text-muted"
+    >
       <div className="page-wrap flex flex-wrap items-start gap-6">
         <div className="flex-[1_1_260px]">
           <Wordmark size={18} />
@@ -19,7 +22,10 @@ export function Footer() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-4">
-            <RouteLink to="notices" className={link}>
+            <RouteLink
+              to="notices"
+              className="font-semibold text-[#c2332f] hover:underline"
+            >
               공지사항
             </RouteLink>
             <RouteLink to="terms" className={link}>

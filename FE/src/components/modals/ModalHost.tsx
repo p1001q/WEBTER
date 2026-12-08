@@ -7,6 +7,7 @@ import { CommentEditModal } from "./CommentEditModal";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { Lightbox } from "@/components/service/Lightbox";
 import { LoginPromptModal } from "./LoginPromptModal";
+import { RegistrationDraftModal } from "./RegistrationDraftModal";
 import { ReportModal } from "./ReportModal";
 import { ReviewEditModal } from "./ReviewEditModal";
 import { ReviewRateConfirmModal } from "./ReviewRateConfirmModal";
@@ -59,6 +60,8 @@ function ModalBody({ m }: { m: ModalState }) {
   switch (m.type) {
     case "login":
       return <LoginPromptModal reason={m.reason} onClose={close} />;
+    case "registration-draft":
+      return <RegistrationDraftModal draft={m.draft} onClose={close} />;
     case "report":
       return <ReportModal target={m.target} onClose={close} />;
     case "delete":

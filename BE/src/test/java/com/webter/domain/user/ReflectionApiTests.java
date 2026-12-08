@@ -34,6 +34,7 @@ class ReflectionApiTests extends DomainFixtureTest {
 	@Autowired MockMvc mvc;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired JsonMapper json;
+	@Autowired com.webter.global.validation.ProfanityFilter profanity;
 	User owner;
 	User other;
 	WebService service;
@@ -59,10 +60,10 @@ class ReflectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test void serviceLinkedMarkdownIsStoredPrivatelyAndCanBeReadByItsAuthor() throws Exception {
-		String saved = create(owner, service.getId(), "첫 개발 회고");
+		String saved = create(owner, service.getId(), "첫 개발 일지");
 		String id = field(saved, "id");
 		mvc.perform(get(PATH + "/" + id).with(as(owner))).andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.title").value("첫 개발 회고"))
+			.andExpect(jsonPath("$.data.title").value("첫 개발 일지"))
 			.andExpect(jsonPath("$.data.body").value("    const learned = true;\n\n## 배운 점\n\n**비공개 기록**\n\n"))
 			.andExpect(jsonPath("$.data.serviceId").value(service.getId().intValue()));
 		mvc.perform(get("/api/users/" + owner.getId())).andExpect(status().isOk())
@@ -72,7 +73,7 @@ class ReflectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test void otherMembersCannotReadEditOrDeleteAnAuthorsNote() throws Exception {
-		String saved = create(owner, service.getId(), "개인 개발 회고");
+		String saved = create(owner, service.getId(), "개인 개발 일지");
 		String id = field(saved, "id"), revision = field(saved, "revision");
 		mvc.perform(get(PATH + "/" + id).with(as(other))).andExpect(status().isNotFound());
 		mvc.perform(put(PATH + "/" + id).with(as(other)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -85,19 +86,19 @@ class ReflectionApiTests extends DomainFixtureTest {
 
 	@Test void notesCanOnlyBeNewlyAttachedToServicesRegisteredByTheAuthor() throws Exception {
 		mvc.perform(post(PATH).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"serviceId\":" + otherService.getId() + ",\"title\":\"개발 회고\",\"body\":\"내용\",\"visibility\":\"PRIVATE\"}"))
+			.content("{\"serviceId\":" + otherService.getId() + ",\"title\":\"개발 일지\",\"body\":\"내용\",\"visibility\":\"PRIVATE\"}"))
 			.andExpect(status().isNotFound());
-		String saved = create(owner, service.getId(), "정상 개발 회고");
+		String saved = create(owner, service.getId(), "정상 개발 일지");
 		mvc.perform(put(PATH + "/" + field(saved, "id")).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content(update(field(saved, "revision"), otherService.getId(), "연결 변경"))).andExpect(status().isNotFound());
 	}
 
 	@Test void updateAndDeleteRequireTheCurrentRevision() throws Exception {
-		String saved = create(owner, service.getId(), "첫 개발 회고");
+		String saved = create(owner, service.getId(), "첫 개발 일지");
 		String id = field(saved, "id"), first = field(saved, "revision");
 		String changed = mvc.perform(put(PATH + "/" + id).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-			.content(update(first, service.getId(), "수정 개발 회고"))).andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.title").value("수정 개발 회고")).andReturn().getResponse().getContentAsString();
+			.content(update(first, service.getId(), "수정 개발 일지"))).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.title").value("수정 개발 일지")).andReturn().getResponse().getContentAsString();
 		mvc.perform(put(PATH + "/" + id).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content(update(first, service.getId(), "늦은 응답"))).andExpect(status().isConflict());
 		mvc.perform(delete(PATH + "/" + id).with(as(owner)).with(csrf()).param("revision", first)).andExpect(status().isConflict());
@@ -107,7 +108,7 @@ class ReflectionApiTests extends DomainFixtureTest {
 
 	@Test void serviceFiltersAndPaginationOnlyListTheCurrentMembersNotes() throws Exception {
 		WebService second = createService(owner, "https://reflection-second.example.test"); em.flush();
-		create(owner, service.getId(), "첫째"); create(owner, second.getId(), "둘째"); create(other, otherService.getId(), "남의 개발 회고");
+		create(owner, service.getId(), "첫째"); create(owner, second.getId(), "둘째"); create(other, otherService.getId(), "남의 개발 일지");
 		mvc.perform(get(PATH).with(as(owner)).param("size", "1").param("page", "1"))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2)).andExpect(jsonPath("$.data.items", hasSize(1)));
 		mvc.perform(get(PATH).with(as(owner)).param("serviceId", String.valueOf(second.getId())))
@@ -129,7 +130,7 @@ class ReflectionApiTests extends DomainFixtureTest {
 			.andExpect(status().isBadRequest());
 		// 공개 여부는 작성 때마다 직접 골라야 한다(기본값 없음)
 		mvc.perform(post(PATH).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"serviceId\":" + service.getId() + ",\"title\":\"회고\",\"body\":\"내용\"}"))
+			.content("{\"serviceId\":" + service.getId() + ",\"title\":\"일지\",\"body\":\"내용\"}"))
 			.andExpect(status().isBadRequest());
 		mvc.perform(post(PATH).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isForbidden());
@@ -145,11 +146,11 @@ class ReflectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test void onlyPublicReflectionsAppearOnThePublicServiceTabWithoutViewCountsOrReactions() throws Exception {
-		String open = createWith(owner, service.getId(), "공개 회고", "PUBLIC");
-		String closed = createWith(owner, service.getId(), "비공개 회고", "PRIVATE");
+		String open = createWith(owner, service.getId(), "공개 일지", "PUBLIC");
+		String closed = createWith(owner, service.getId(), "비공개 일지", "PRIVATE");
 		String list = "/api/services/" + service.getId() + "/reflections";
 		mvc.perform(get(list)).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
-			.andExpect(jsonPath("$.data.items[0].title").value("공개 회고"))
+			.andExpect(jsonPath("$.data.items[0].title").value("공개 일지"))
 			.andExpect(jsonPath("$.data.items[0].author.username").value("reflection_owner"))
 			.andExpect(jsonPath("$.data.canWrite").value(false))
 			.andExpect(jsonPath("$.data.items[0].viewCount").doesNotExist())
@@ -170,13 +171,13 @@ class ReflectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test void switchingVisibilityHidesOrShowsAndOldReflectionsStayPrivate() throws Exception {
-		String saved = createWith(owner, service.getId(), "회고", "PRIVATE");
+		String saved = createWith(owner, service.getId(), "일지", "PRIVATE");
 		String id = field(saved, "id");
 		String list = "/api/services/" + service.getId() + "/reflections";
 		mvc.perform(get(list)).andExpect(jsonPath("$.data.total").value(0));
 		String opened = mvc.perform(put(PATH + "/" + id).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content(json.writeValueAsString(java.util.Map.of("revision", field(saved, "revision"), "serviceId", service.getId(),
-				"title", "회고", "body", "내용", "visibility", "PUBLIC")))).andExpect(status().isOk())
+				"title", "일지", "body", "내용", "visibility", "PUBLIC")))).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.visibility").value("PUBLIC")).andReturn().getResponse().getContentAsString();
 		mvc.perform(get(list)).andExpect(jsonPath("$.data.total").value(1));
 		// visibility를 생략한 수정은 현재 공개 상태를 유지한다
@@ -197,9 +198,9 @@ class ReflectionApiTests extends DomainFixtureTest {
 		mvc.perform(post(PATH).with(as(member)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"serviceId\":" + teamService.getId() + ",\"title\":\"t\",\"body\":\"b\",\"visibility\":\"PUBLIC\"}"))
 			.andExpect(status().isNotFound());
-		String saved = createWith(owner, teamService.getId(), "팀 회고", "PRIVATE");
+		String saved = createWith(owner, teamService.getId(), "팀 일지", "PRIVATE");
 		String id = field(saved, "id"), revision = field(saved, "revision");
-		// 관리자는 다른 사람이 쓴 팀 회고도 보고 공개로 바꿀 수 있고 일반 팀원·외부인은 못 본다
+		// 관리자는 다른 사람이 쓴 팀 일지도 보고 공개로 바꿀 수 있고 일반 팀원·외부인은 못 본다
 		mvc.perform(get(PATH + "/" + id).with(as(admin))).andExpect(status().isOk());
 		mvc.perform(get(PATH + "/" + id).with(as(member))).andExpect(status().isNotFound());
 		mvc.perform(get(PATH + "/" + id).with(as(other))).andExpect(status().isNotFound());
@@ -212,4 +213,14 @@ class ReflectionApiTests extends DomainFixtureTest {
 		mvc.perform(get(list).with(as(admin))).andExpect(jsonPath("$.data.canWrite").value(true)).andExpect(jsonPath("$.data.total").value(1));
 		mvc.perform(get(list).with(as(member))).andExpect(jsonPath("$.data.canWrite").value(false));
 	}
+
+	@Test void 비속어가_들어간_일지는_등록을_거절하고_이유를_알려_준다() throws Exception {
+		String word = com.webter.global.validation.ProfanityFilterAccess.firstWord(profanity);
+		mvc.perform(post(PATH).with(as(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content(json.writeValueAsString(java.util.Map.of("serviceId", service.getId(), "title", "정상 제목", "visibility", "PRIVATE", "body", "앞 " + word + " 뒤"))))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.message").value(com.webter.global.validation.Clean.MESSAGE))
+			.andExpect(jsonPath("$.data.body").value(com.webter.global.validation.Clean.MESSAGE));
+	}
+
 }

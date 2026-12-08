@@ -5,7 +5,7 @@ import { useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { Footer } from "@/components/layout/Footer";
 import { LoginGate } from "@/components/layout/Restricted";
-import { useWt } from "@/providers/context";
+import { useWtSession } from "@/providers/context";
 import { AdminDenied } from "./AdminShared";
 import {
   CollectionsSection,
@@ -24,7 +24,7 @@ import { CampaignsSection, TaxonomySection } from "./TaxonomyCampaignsSections";
 const tabs = Object.keys(SECTIONS) as Section[];
 
 export function AdminScreen() {
-  const wt = useWt();
+  const wt = useWtSession();
   if (!wt.sessionReady)
     return (
       <p className="page-wrap" role="status">

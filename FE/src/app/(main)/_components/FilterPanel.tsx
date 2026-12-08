@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import {
   FILTER_DEFAULT,
+  SINGLE_FILTER_KEYS,
   type FilterKey,
   type FilterState,
 } from "@/domain/filter";
@@ -15,7 +16,7 @@ const rowClass =
 const keyClass = "text-13 font-bold text-text-3";
 const valuesClass = "flex flex-wrap gap-1.5";
 
-/** 필터 패널. 같은 항목 안에서는 하나라도 맞으면, 다른 항목끼리는 모두 맞아야 한다 */
+/** 필터 패널. 같은 항목 안에서는 하나라도 맞으면, 다른 항목끼리는 모두 맞아야 한다(등록 주체·운영 상태는 하나만) */
 export function FilterPanel({
   f,
   setF,
@@ -30,9 +31,12 @@ export function FilterPanel({
   const tog = (k: FilterKey, v: string) =>
     setF((prev) => ({
       ...prev,
+      // 등록 주체·운영 상태는 하나만 고르고, 고른 것을 다시 누르면 해제(전체)한다
       [k]: prev[k].includes(v)
         ? prev[k].filter((x) => x !== v)
-        : [...prev[k], v],
+        : SINGLE_FILTER_KEYS.includes(k)
+          ? [v]
+          : [...prev[k], v],
     }));
   const row = (
     k: FilterKey,
@@ -78,17 +82,13 @@ export function FilterPanel({
       {row("langs", "지원 언어", OPT.langs)}
       {row("use", "운영 상태", OPT.use)}
       <div className="col-span-full flex flex-wrap items-center gap-3 border-t border-light pt-3 text-13 text-muted">
-        <p className="m-0 flex-[1_1_240px]">
-          같은 항목 안에서는 하나라도 맞으면, 다른 항목끼리는 모두 맞는 서비스를
-          보여 줘요.
-        </p>
         <Button
           variant="text"
           size="sm"
-          className="ml-auto @max-[560px]/app:min-h-11"
+          className="-ml-2 @max-[560px]/app:min-h-11"
           onClick={() => setF((prev) => ({ ...base, cats: prev.cats }))}
         >
-          용도 제외 초기화
+          선택 초기화
         </Button>
       </div>
     </div>

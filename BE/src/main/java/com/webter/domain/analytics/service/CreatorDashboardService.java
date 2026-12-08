@@ -204,20 +204,46 @@ public class CreatorDashboardService {
 		return collection(viewer, collectionId, period, previousOf(period));
 	}
 
+	/** 본인 개인 컬렉션의 제목·공개 상태. 팀 컬렉션은 존재를 아는 팀원에게만 보류 안내(403), 그 밖에는 대상이 없는 것과 같은 응답(404). */
+	private String[] ownCollection(UUID viewer, long collectionId) {
+		return jdbc.sql("SELECT title, visibility FROM collections WHERE collection_id = :c AND owner_user_id = :u")
+			.param("c", collectionId)
+			.param("u", viewer)
+			.query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
+			.optional()
+			.orElseThrow(() -> new BusinessException(targets.canViewReport(Type.COLLECTION, Long.toString(collectionId), viewer)
+					? CommonErrorCode.FORBIDDEN : CommonErrorCode.NOT_FOUND));
+	}
+
+	/**
+	 * 리포트 생성 전에 하는 가벼운 권한·대상 확인. 집계는 하지 않고, 대시보드와 같은 오류 응답(401·403·404)을 낸다.
+	 * 확인 범위는 대시보드 조회와 같다(프로필은 본인, 서비스·컬렉션은 본인 개인 소유).
+	 */
+	@Transactional(readOnly = true)
+	public void authorizeReport(UUID viewer, String scope, List<Long> serviceIds, Long collectionId, String profileId) {
+		requireMember(viewer);
+		if ("profile".equalsIgnoreCase(scope)) {
+			if (profileId != null && !targets.canViewDetailedReport(Type.PROFILE, profileId, viewer)) {
+				throw new BusinessException(CommonErrorCode.NOT_FOUND);
+			}
+			return;
+		}
+		if ("collection".equalsIgnoreCase(scope)) {
+			ownCollection(viewer, collectionId == null ? -1L : collectionId);
+			return;
+		}
+		Map<Long, String> names = new LinkedHashMap<>();
+		targets(viewer).services().forEach(s -> names.put(s.id(), s.name()));
+		if (resolveServices(viewer, serviceIds, names).isEmpty()) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		}
+	}
+
 	/** 비교 기간을 직접 정한 컬렉션 성과(기간 비교). */
 	@Transactional(readOnly = true)
 	public Dashboard collection(UUID viewer, long collectionId, Period period, Period previous) {
 		requireMember(viewer);
-		var row = jdbc.sql("SELECT title, visibility FROM collections WHERE collection_id = :c AND owner_user_id = :u")
-			.param("c", collectionId)
-			.param("u", viewer)
-			.query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
-			.optional();
-		if (row.isEmpty()) {
-			// 팀 컬렉션은 존재를 아는 팀원에게만 보류 안내(403), 그 밖에는 대상이 없는 것과 같은 응답
-			throw new BusinessException(targets.canViewReport(Type.COLLECTION, Long.toString(collectionId), viewer)
-					? CommonErrorCode.FORBIDDEN : CommonErrorCode.NOT_FOUND);
-		}
+		var row = ownCollection(viewer, collectionId);
 		LocalDate today = LocalDate.now(AnalyticsJobs.KST);
 		var coverage = metrics.coverage(period.from(), period.to(), today);
 		long likesTotal = scalar("SELECT count(*) FROM collection_likes WHERE collection_id = :c", collectionId, null, null);
@@ -290,7 +316,7 @@ public class CreatorDashboardService {
 				visitorReason = "RAW_EXPIRED";
 			}
 		}
-		var part = new CollectionPart(collectionId, row.get()[0], row.get()[1], likesTotal, newLikes, prevLikes, clicks,
+		var part = new CollectionPart(collectionId, row[0], row[1], likesTotal, newLikes, prevLikes, clicks,
 				prevClicks, clicksComplete ? "READY" : "PARTIAL", coverage.status(), views, visitors, visitorReason,
 				"UNAVAILABLE", items, days, coverage);
 		return new Dashboard("COLLECTION", period, previous, List.of(), null, null, null, List.of(), List.of(), part,

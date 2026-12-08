@@ -1,3 +1,4 @@
+import type { RegistrationDraft } from "@/api/real/registrationDraftApi";
 import type { TeamSummary } from "@/api/teamTypes";
 import type { ReportInput, ReportReceipt, ReportTarget } from "@/domain/report";
 import type { Dispatch, SetStateAction } from "react";
@@ -39,7 +40,9 @@ export type ModalState =
   | { type: "versions"; sid: string }
   | { type: "lightbox"; sid: string; index: number }
   | { type: "withdraw"; blockedTeams?: { id: string; name: string }[] }
-  | { type: "session" };
+  | { type: "session" }
+  /** 서비스 등록을 누를 때 임시 저장한 내용이 있으면 보던 화면 위에서 묻는다 */
+  | { type: "registration-draft"; draft: RegistrationDraft };
 
 export type ToastOptions = Omit<ToastContent, "msg">;
 
@@ -53,6 +56,16 @@ export interface WtStore {
   comments: Comment[];
   /** 내 알림(최신순은 화면에서 정렬한다). 목업 데이터이며 이 탭에서만 바뀐다 */
   notifications: Notification[];
+  /** 서버 기준 읽지 않은 알림 전체 개수(받아 온 목록보다 많을 수 있다) */
+  unreadNotificationCount: number;
+  /** 알림 이어 받기(실제 서버만). unreadOnly 이면 읽지 않은 알림을 이어 받는다 */
+  notificationPaging: {
+    hasMore: boolean;
+    hasMoreUnread: boolean;
+    pending: boolean;
+    error?: string;
+    loadMore: (unreadOnly: boolean) => void;
+  };
   readNotification: (id: string) => void;
   readAllNotifications: () => void;
   deleteNotification: (id: string) => void;
@@ -92,6 +105,9 @@ export interface WtStore {
   isMobile: boolean;
   side: boolean;
   setSide: (v: boolean) => void;
+  /** 데스크톱 사이드바를 떼어 낸(접은) 상태. 로고 아래 점선을 누르면 바뀐다 */
+  sidebarFolded: boolean;
+  setSidebarFolded: (v: boolean) => void;
   modal: ModalState | null;
   /** 함수로 넘기면 지금 열린 모달을 보고 정한다(요청이 끝난 뒤 다른 모달을 닫지 않게) */
   setModal: Dispatch<SetStateAction<ModalState | null>>;
@@ -137,6 +153,7 @@ export interface WtStore {
     sid: string,
     parentId?: string,
     cursor?: string,
+    sort?: ReviewSort,
   ) => Promise<CursorPage<string>>;
   /** 마이페이지가 열릴 때 서비스를 가리지 않고 내 리뷰·댓글과 저장 순서를 모은다(실제 서버 연결일 때만) */
   loadMypage: () => Promise<void>;
@@ -177,6 +194,14 @@ export interface WtStore {
   updateReview: (id: string, v: ReviewInput) => Promise<boolean>;
   deleteReview: (id: string) => Promise<boolean>;
   voteOnReview: (review: Review, vote: "up" | "down") => Promise<boolean>;
+  /**
+   * 목록 첫 페이지 밖의 리뷰·댓글·답글로 이동할 때 그 한 건(답글이면 원 댓글까지)을 받아 목록에 합친다.
+   * 리뷰는 성공 여부, 댓글은 화면에 놓을 최상위 댓글 id(없으면 null)를 돌려준다. 삭제·비공개면 실패한다.
+   */
+  locateReview: (sid: string, id: string) => Promise<boolean>;
+  locateComment: (sid: string, id: string) => Promise<string | null>;
+  /** 댓글·답글 추천을 누르거나 취소한다(내가 추천한 상태면 취소) */
+  reactToComment: (comment: Comment) => Promise<boolean>;
   setReply: (rid: string, text: string | null) => Promise<boolean>;
 
   addComment: (

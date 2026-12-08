@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Nubi } from "@/components/ui/Nubi";
 import { Restricted } from "./Restricted";
 
 type State<T> =
@@ -45,10 +46,20 @@ export function LoadView<T>({
   if (state.status === "error") {
     const kind = state.error.kind;
     if (kind === "notFound" || kind === "forbidden")
-      return <Restricted title={notFoundTitle} desc={notFoundDesc} />;
+      return (
+        <Restricted
+          title={notFoundTitle}
+          desc={notFoundDesc}
+          variant={kind === "notFound" ? "notFound" : "restricted"}
+        />
+      );
     return (
       <div className="page-wrap">
-        <div className="py-16 text-center" role="alert">
+        <div
+          className="flex flex-col items-center gap-3 py-10 text-center"
+          role="alert"
+        >
+          <Nubi variant="error" />
           <p className="mb-4 text-text-2">{state.error.message}</p>
           <Button variant="ghost" onClick={retry}>
             다시 시도

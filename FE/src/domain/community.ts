@@ -12,7 +12,6 @@ export const IMAGE_MAX = 5;
 export const OPINION_MAX = 300;
 export const LAUNCH_MESSAGE_MAX = 200;
 export const ATTACH_PER_MEMBER = 3;
-export const DAILY_POST_LIMIT = 5;
 
 export const BOARD_LABEL: Record<Board, string> = {
   USER: "To.제작자",
@@ -36,10 +35,12 @@ export const reactionLabel = (board: Board, on: boolean) =>
       ? "공감함"
       : "공감";
 
-export const SORT_LABEL = (board: Board) => ({
+/** 게시판 정렬. 인기순은 공감(To.사용자는 출시 알림 신청) 수 기준이다 */
+export const SORT_LABEL = {
   latest: "최신순",
-  reactions: board === "DEVELOPER" ? "알림 신청순" : "공감순",
-});
+  oldest: "과거순",
+  reactions: "인기순",
+};
 
 export const SUGGESTION_STATUS_LABEL: Record<SuggestionStatus, string> = {
   RECEIVED: "접수",

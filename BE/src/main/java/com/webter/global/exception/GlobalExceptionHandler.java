@@ -68,6 +68,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		e.getBindingResult().getFieldErrors()
 			.forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 		ErrorCode errorCode = CommonErrorCode.INVALID_INPUT_VALUE;
+		// 비속어로 거절한 경우에는 화면이 이유를 그대로 보여 줄 수 있도록 메시지를 최상위에 둔다
+		boolean unclean = e.getBindingResult().getFieldErrors().stream().anyMatch(error -> "Clean".equals(error.getCode()));
+		if (unclean) {
+			return ResponseEntity.status(errorCode.getStatus())
+				.body(new ApiResponse<>(false, errorCode.getCode(), com.webter.global.validation.Clean.MESSAGE, fieldErrors));
+		}
 		return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.fail(errorCode, fieldErrors));
 	}
 

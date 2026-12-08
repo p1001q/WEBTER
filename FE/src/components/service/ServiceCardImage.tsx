@@ -23,10 +23,13 @@ export function ServiceCardImage({
   s,
   down,
   inert,
+  ranked,
 }: {
   s: Service;
   down?: boolean;
   inert?: boolean;
+  /** 1~3위 카드. 순위 색 테두리를 이미지 영역에만 두른다 */
+  ranked?: boolean;
 }) {
   const count = s.previews?.count ?? 0;
   const multi = count >= 2;
@@ -39,7 +42,13 @@ export function ServiceCardImage({
     setIndex((i) => (i + delta + count) % count);
   };
   return (
-    <div className="relative order-1 block overflow-hidden" inert={inert}>
+    <div
+      className={cx(
+        "relative order-1 block overflow-hidden",
+        ranked && "rank-frame",
+      )}
+      inert={inert}
+    >
       <RouteLink
         to="detail"
         params={{ id: s.id }}
@@ -95,6 +104,7 @@ export function ServiceCardImage({
             </span>
           </button>
           <span
+            data-nosnippet=""
             className={cx(
               "pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-12 font-semibold text-[#8a8a8a] [text-shadow:0_0_3px_#fff,0_0_6px_#fff]",
               onHover,

@@ -61,13 +61,32 @@ import {
 import { gradeOf, reviewAgg } from "@/domain/review";
 import { githubCheck } from "@/domain/validation";
 import {
+  loginBackPath,
   pathFor,
   safeBackPath,
   type RouteName,
   type RouteParams,
 } from "@/lib/routes";
-import { WtCtx } from "./context";
+import { WtCtx, WtSessionCtx, WtUiCtx } from "./context";
+import {
+  SESSION_ACTIONS,
+  UI_ACTIONS,
+  dataOf,
+  useStableActions,
+  type WtSession,
+  type WtUi,
+} from "./slices";
 import { isMaker } from "@/domain/maker";
+import {
+  decorateMockComments,
+  toggleMockReaction,
+  type MockCommentReactions,
+} from "@/domain/mockCommentReactions";
+import {
+  decorateMockReviews,
+  toggleMockVote,
+  type MockVotes,
+} from "@/domain/mockReviewAccess";
 import { RouteWatcher } from "./RouteWatcher";
 import { useRealInteractions } from "./useRealInteractions";
 import { useRealNotifications } from "./useRealNotifications";
@@ -79,6 +98,10 @@ const subscribeResize = (cb: () => void) => {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
 };
+
+/** 로그아웃 상태의 빈 팀 목록·기본 목록 필터. 렌더마다 새로 만들지 않아 구독한 쪽이 불필요하게 다시 그려지지 않는다 */
+const NO_TEAMS: TeamSummary[] = [];
+const DEFAULT_LIST_FILTER: FilterState = { ...FILTER_DEFAULT };
 
 /**
  * 서버 layout 이 받아 둔 snapshot 으로 앱 상태를 시작한다. 초기 상태는 렌더링 첫 순간부터 있으므로
@@ -102,6 +125,9 @@ export function WtProvider({
 
   const [services, setServices] = useState<Service[]>(snap.services);
   const [reviews, setReviews] = useState<Review[]>(snap.reviews);
+  // 목업의 리뷰 추천(이 탭에서만 유지된다). 실제 서버에서는 쓰지 않는다
+  const [mockVotes, setMockVotes] = useState<MockVotes>({});
+  const [mockReactions, setMockReactions] = useState<MockCommentReactions>({});
   const [comments, setComments] = useState<Comment[]>(snap.comments);
   const [notifications, setNotifications] = useState<Notification[]>(
     snap.notifications,
@@ -122,6 +148,7 @@ export function WtProvider({
   const [todayCount, setTodayCount] = useState(snap.session.todayCount);
 
   const [side, setSide] = useState(false);
+  const [sidebarFolded, setSidebarFolded] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toastState, setToastState] = useState<ToastContent | null>(null);
   const [viewPref, setView] = useState<ViewMode | null>(null);
@@ -200,7 +227,7 @@ export function WtProvider({
       live = false;
     };
   }, [meId]);
-  const defaultListFilter = { ...FILTER_DEFAULT };
+  const defaultListFilter = DEFAULT_LIST_FILTER;
   const listFilter =
     editedListFilter?.viewerId === meId
       ? editedListFilter.filter
@@ -302,7 +329,7 @@ export function WtProvider({
         // 같은 주소로의 replace 는 주소가 바뀌지 않아 표시가 남지 않도록 건너뛴다
         replaced.current =
           path !== window.location.pathname + window.location.search;
-        router.replace(path);
+        router.replace(path, { scroll: false });
       } else router.push(path);
     },
     [router, closeOverlays],
@@ -526,7 +553,7 @@ export function WtProvider({
       const r = await api.login();
       setUsers(r.users);
       applySession(r.session);
-      const to = safeBackPath(backPath);
+      const to = loginBackPath(backPath);
       if (to) goPath(to);
       else go("home");
       toast(to ? "로그인했어요. 보던 페이지로 돌아왔어요." : "로그인했어요.");
@@ -541,12 +568,33 @@ export function WtProvider({
         }
       : users,
     services,
-    myTeams: meId ? myTeams : [],
+    myTeams: meId ? myTeams : NO_TEAMS,
     myTeamIds,
     reloadMyTeams,
-    reviews,
-    comments,
+    reviews: realAuth
+      ? reviews
+      : decorateMockReviews(reviews, services, meId, myTeamIds, mockVotes),
+    comments: realAuth
+      ? comments
+      : decorateMockComments(comments, meId, mockReactions),
     notifications: realAuth ? realNotifications.notifications : notifications,
+    unreadNotificationCount: realAuth
+      ? realNotifications.unreadTotal
+      : notifications.filter((n) => !n.read).length,
+    notificationPaging: realAuth
+      ? {
+          hasMore: realNotifications.hasMore,
+          hasMoreUnread: realNotifications.hasMoreUnread,
+          pending: realNotifications.morePending,
+          error: realNotifications.moreError,
+          loadMore: (unreadOnly) => void realNotifications.loadMore(unreadOnly),
+        }
+      : {
+          hasMore: false,
+          hasMoreUnread: false,
+          pending: false,
+          loadMore: () => {},
+        },
     readNotification: realAuth
       ? realNotifications.read
       : (id) =>
@@ -623,6 +671,8 @@ export function WtProvider({
     isMobile,
     side,
     setSide,
+    sidebarFolded,
+    setSidebarFolded,
     modal,
     setModal,
     toastState,
@@ -675,7 +725,7 @@ export function WtProvider({
         } catch {
           // 표시를 못 남기면 login 이벤트만 생략한다
         }
-        window.location.assign(googleLoginUrl(safeBackPath(backPath) ?? "/"));
+        window.location.assign(googleLoginUrl(loginBackPath(backPath) ?? "/"));
         return Promise.resolve(true);
       }
       return loginMock(backPath);
@@ -1047,16 +1097,107 @@ export function WtProvider({
     loadComments: realActions.loadComments,
     loadMypage: realActions.loadMypage,
     loadProfile: realActions.loadProfile,
-    voteOnReview: realActions.voteOnReview,
+    locateReview: realAuth ? realActions.locateReview : async () => true,
+    locateComment: realAuth
+      ? realActions.locateComment
+      : async (_sid, id) => id,
+    reactToComment: realAuth
+      ? realActions.reactToComment
+      : async (comment) => {
+          // 목업은 서버를 부르지 않고 이 탭의 추천 저장소만 바꾼다
+          if (!meId || comment.reaction?.canReact === false) return false;
+          setMockReactions((r) => toggleMockReaction(r, comment.id, meId));
+          return true;
+        },
+    voteOnReview: realAuth
+      ? realActions.voteOnReview
+      : async (review, vote) => {
+          // 목업은 서버를 부르지 않고 이 탭의 추천 저장소만 바꾼다
+          if (!meId || review.permissions?.canVote === false) return false;
+          setMockVotes((v) => toggleMockVote(v, review.id, meId, vote));
+          return true;
+        },
     ...(realAuth ? realActions : {}),
   };
 
+  // 화면 상태(ui)·로그인(session)·서버 데이터(data)를 따로 구독하게 나눠 내려 준다
+  const uiActions = useStableActions(store, UI_ACTIONS);
+  const sessionActions = useStableActions(store, SESSION_ACTIONS);
+  const ui = useMemo<WtUi>(
+    () => ({
+      view: store.view,
+      setView: store.setView,
+      listFilter: store.listFilter,
+      setListFilter: store.setListFilter,
+      isMobile: store.isMobile,
+      side: store.side,
+      setSide: store.setSide,
+      sidebarFolded: store.sidebarFolded,
+      setSidebarFolded: store.setSidebarFolded,
+      modal: store.modal,
+      setModal: store.setModal,
+      toastState: store.toastState,
+      toast: store.toast,
+      offline: store.offline,
+      currentPath: store.currentPath,
+      go: store.go,
+      back: store.back,
+      ...uiActions,
+    }),
+    // 묶음의 값이 그대로면 같은 묶음을 내려 준다(구독한 쪽이 다시 그려지지 않는다)
+    [
+      store.view,
+      store.setView,
+      store.listFilter,
+      store.setListFilter,
+      store.isMobile,
+      store.side,
+      store.setSide,
+      store.sidebarFolded,
+      store.setSidebarFolded,
+      store.modal,
+      store.setModal,
+      store.toastState,
+      store.toast,
+      store.offline,
+      store.currentPath,
+      store.go,
+      store.back,
+      uiActions,
+    ],
+  );
+  const session = useMemo<WtSession>(
+    () => ({
+      me: store.me,
+      sessionReady: store.sessionReady,
+      analyticsSessionVerified: store.analyticsSessionVerified,
+      myTeams: store.myTeams,
+      myTeamIds: store.myTeamIds,
+      reloadMyTeams: store.reloadMyTeams,
+      ...sessionActions,
+    }),
+    [
+      store.me,
+      store.sessionReady,
+      store.analyticsSessionVerified,
+      store.myTeams,
+      store.myTeamIds,
+      store.reloadMyTeams,
+      sessionActions,
+    ],
+  );
+  const data = dataOf(store);
+
   return (
-    <WtCtx.Provider value={store}>
-      <Suspense fallback={null}>
-        <RouteWatcher onChange={onRouteChange} />
-      </Suspense>
-      {children}
-    </WtCtx.Provider>
+    <WtUiCtx.Provider value={ui}>
+      <WtSessionCtx.Provider value={session}>
+        <WtCtx.Provider value={data}>
+          <Suspense fallback={null}>
+            <RouteWatcher onChange={onRouteChange} />
+          </Suspense>
+          {children}
+        </WtCtx.Provider>
+      </WtSessionCtx.Provider>
+    </WtUiCtx.Provider>
   );
 }

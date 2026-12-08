@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 개발 회고. 비공개 회고는 작성자와, 팀 서비스라면 그 팀의 소유자·관리자만 볼 수 있다. 공개로 표시한 회고만
+ * 개발 일지. 비공개 일지는 작성자와, 팀 서비스라면 그 팀의 소유자·관리자만 볼 수 있다. 공개로 표시한 일지만
  * 서비스 상세(공개 서비스)에서 누구나 읽는다. 관리자 우회 경로는 없고, 조회 수·반응 같은 집계는 두지 않는다.
  */
 @Service
@@ -48,11 +48,11 @@ public class ReflectionService {
 			Instant createdAt, Instant updatedAt, boolean canManage) {
 	}
 
-	/** 서비스 상세의 제작 회고 목록. canWrite는 이 서비스에 회고를 쓸 수 있는 제작자(개인 소유자·팀 소유자·팀 관리자)인지다. */
+	/** 서비스 상세의 제작 일지 목록. canWrite는 이 서비스에 일지를 쓸 수 있는 제작자(개인 소유자·팀 소유자·팀 관리자)인지다. */
 	public record PublicPage(List<PublicSummary> items, int page, int size, long total, boolean canWrite) {
 	}
 
-	/** 개인 서비스는 소유자, 팀 서비스는 그 팀의 소유자·관리자가 회고를 쓰고 관리한다. */
+	/** 개인 서비스는 소유자, 팀 서비스는 그 팀의 소유자·관리자가 일지를 쓰고 관리한다. */
 	private static final String MANAGES = """
 			EXISTS(SELECT 1 FROM services s WHERE s.service_id = %s AND (
 				(s.team_id IS NULL AND s.owner_id = :actor)
@@ -169,7 +169,7 @@ public class ReflectionService {
 		if (!ok) throw new BusinessException(CommonErrorCode.NOT_FOUND);
 	}
 
-	/** 공개 서비스의 공개 회고 목록(최근 수정순). 비공개 회고와 숨김 처리된 작성자의 글은 나오지 않는다. */
+	/** 공개 서비스의 공개 일지 목록(최근 수정순). 비공개 일지와 숨김 처리된 작성자의 글은 나오지 않는다. */
 	@Transactional(readOnly = true)
 	public PublicPage publicList(long serviceId, UUID viewer, int page, int size) {
 		if (page < 0 || size < 1 || size > 50 || serviceId < 1) throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
@@ -191,7 +191,7 @@ public class ReflectionService {
 		return new PublicPage(items, page, size, total, manages(viewer, serviceId));
 	}
 
-	/** 공개 회고 본문. 비공개 회고는 작성자와 관리 권한이 있는 팀 소유자·관리자 외에는 없는 글처럼 응답한다. */
+	/** 공개 일지 본문. 비공개 일지는 작성자와 관리 권한이 있는 팀 소유자·관리자 외에는 없는 글처럼 응답한다. */
 	@Transactional(readOnly = true)
 	public PublicEntry publicGet(long serviceId, UUID id, UUID viewer) {
 		var row = jdbc.sql("""
@@ -229,7 +229,7 @@ public class ReflectionService {
 		CONFLICT;
 		public HttpStatus getStatus() { return HttpStatus.CONFLICT; }
 		public String getCode() { return "REFLECTION_409_01"; }
-		public String getMessage() { return "다른 화면에서 개발 회고가 변경됐어요. 다시 불러온 뒤 수정해 주세요."; }
+		public String getMessage() { return "다른 화면에서 개발 일지가 변경됐어요. 다시 불러온 뒤 수정해 주세요."; }
 	}
 
 }

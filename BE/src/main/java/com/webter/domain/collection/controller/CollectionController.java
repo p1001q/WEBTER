@@ -60,9 +60,10 @@ public class CollectionController {
 		summary = "공개 컬렉션 탐색",
 		description = "로그인 없이 호출할 수 있다. 검색어 q와 정렬 조건으로 공개 컬렉션을 탐색한다. page는 0부터 시작하며 size 기본값은 20이다.")
 	public ApiResponse<PageResult<Summary>> explore(@RequestParam(required = false) String sort,
-			@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size, Authentication authentication) {
-		return ApiResponse.ok(collections.explore(sort, q, page, size, id(authentication)));
+			@RequestParam(required = false) String q, @RequestParam(required = false) String owner,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+			Authentication authentication) {
+		return ApiResponse.ok(collections.explore(sort, q, owner, page, size, id(authentication)));
 	}
 
 	@GetMapping("/api/collections/{id}")
@@ -261,10 +262,11 @@ public class CollectionController {
 	@GetMapping("/api/users/{userId}/collections")
 	@Operation(operationId = "Collection_ofUser",
 		summary = "회원 컬렉션 목록 조회",
-		description = "로그인 없이 호출할 수 있다. 회원 컬렉션 목록을 조회한다.")
-	public ApiResponse<PageResult<Summary>> ofUser(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size, Authentication authentication) {
-		return ApiResponse.ok(collections.ofUser(userId, page, size, id(authentication)));
+		description = "로그인 없이 호출할 수 있다. relation이 비어 있거나 made이면 회원이 만든 컬렉션(개인·소유자/관리자인 팀), included이면 그 회원의 공개 서비스가 담긴 다른 쪽의 공개 컬렉션을 조회한다.")
+	public ApiResponse<PageResult<Summary>> ofUser(@PathVariable UUID userId, @RequestParam(required = false) String relation,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+			Authentication authentication) {
+		return ApiResponse.ok(collections.ofUser(userId, relation, page, size, id(authentication)));
 	}
 
 	@GetMapping("/api/services/{serviceId}/collections")

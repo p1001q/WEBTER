@@ -6,8 +6,10 @@ const base = (id: string) => `/api/collections/${e(id)}`;
 
 /** 컬렉션 API(계약 3장)를 서버에 요청한다 */
 export const realCollectionApi: CollectionApi = {
-  list: (sort, q, page = 0) =>
-    getJson(`/api/collections?sort=${sort}&q=${e(q)}&page=${page}&size=20`),
+  list: (sort, q, page = 0, owner) =>
+    getJson(
+      `/api/collections?sort=${sort}&q=${e(q)}&page=${page}&size=20${owner ? `&owner=${owner}` : ""}`,
+    ),
   get: (id) => getJson(base(id)),
   create: (input) => postJson("/api/collections", input),
   update: (id, input) => putJson(base(id), input),
@@ -41,6 +43,8 @@ export const realCollectionApi: CollectionApi = {
     getJson(`/api/teams/${e(teamId)}/collections?page=${page}&size=20`),
   ofService: (serviceId, page = 0) =>
     getJson(`/api/services/${e(serviceId)}/collections?page=${page}&size=20`),
-  ofUser: (userId, page = 0) =>
-    getJson(`/api/users/${e(userId)}/collections?page=${page}&size=20`),
+  ofUser: (userId, page = 0, relation = "made") =>
+    getJson(
+      `/api/users/${e(userId)}/collections?relation=${relation}&page=${page}&size=20`,
+    ),
 };

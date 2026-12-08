@@ -1,14 +1,16 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { NotificationRow } from "@/components/notification/NotificationRow";
 import { NotificationSettingsPanel } from "@/components/notification/NotificationSettingsPanel";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { boxClass } from "@/components/ui/box";
+import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
 
 type Filter = "all" | "unread";
@@ -21,10 +23,41 @@ export function NotificationsScreen() {
   const sorted = [...wt.notifications].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
-  const unreadCount = sorted.filter((n) => !n.read).length;
+  const unreadCount = wt.unreadNotificationCount;
+  const paging = wt.notificationPaging;
+  const more = filter === "unread" ? paging.hasMoreUnread : paging.hasMore;
   const list = filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
   const text =
-    "inline-flex h-8 items-center px-2 text-13 text-muted hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:text-muted";
+    "inline-flex h-8 items-center px-2 text-14 text-muted transition-[color,font-weight] hover:font-semibold disabled:cursor-default disabled:opacity-40 disabled:hover:font-normal";
+  // 설정 시트는 아래로 펼쳐지고, 닫을 때는 위로 접힌다(화면 구조를 밀지 않고 위에 뜬다)
+  const [leaving, setLeaving] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  const close = () => {
+    if (!settings) return;
+    setSettings(false);
+    setLeaving(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  };
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(false), 190);
+    return () => clearTimeout(t);
+  }, [leaving]);
+  useEffect(() => {
+    if (!settings) return;
+    const down = (e: MouseEvent) => {
+      if (bar.current && !bar.current.contains(e.target as Node)) close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings]);
   return (
     <>
       <div className="page-wrap">
@@ -42,18 +75,10 @@ export function NotificationsScreen() {
                 ["unread", `읽지 않음 ${unreadCount}`],
               ]}
             />
-            <div className="flex items-center">
+            <div ref={bar} className="relative flex items-center">
               <button
                 type="button"
-                className={text}
-                aria-expanded={settings}
-                onClick={() => setSettings((v) => !v)}
-              >
-                알림 설정
-              </button>
-              <button
-                type="button"
-                className={text}
+                className={cx(text, "hover:text-[#2f7d4f]")}
                 disabled={unreadCount === 0}
                 onClick={() => wt.readAllNotifications()}
               >
@@ -61,15 +86,39 @@ export function NotificationsScreen() {
               </button>
               <button
                 type="button"
-                className={text}
-                disabled={sorted.length === 0}
+                className={cx(text, "hover:text-[#c2332f]")}
+                disabled={sorted.length === 0 && unreadCount === 0}
                 onClick={() => wt.clearNotifications()}
               >
                 모두 삭제
               </button>
+              <button
+                type="button"
+                className={cx(
+                  "grid size-8 place-items-center rounded-full transition-colors hover:bg-light hover:text-ink",
+                  settings ? "text-ink" : "text-muted",
+                )}
+                aria-label="알림 설정"
+                aria-expanded={settings}
+                onClick={() => (settings ? close() : setSettings(true))}
+              >
+                <Icon name="gear" size={18} />
+              </button>
+              {(settings || leaving) && (
+                <div
+                  className={cx(
+                    "absolute top-[calc(100%+8px)] right-0 z-30 w-[min(400px,calc(100vw-32px))]",
+                    leaving
+                      ? "pointer-events-none animate-fold"
+                      : "animate-unfold",
+                  )}
+                  inert={leaving}
+                >
+                  <NotificationSettingsPanel />
+                </div>
+              )}
             </div>
           </div>
-          {settings && <NotificationSettingsPanel />}
           {!wt.notificationsReady ? (
             <NotificationListSkeleton />
           ) : list.length ? (
@@ -91,7 +140,7 @@ export function NotificationsScreen() {
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : more ? null : (
             <div className={boxClass}>
               <EmptyState
                 title={
@@ -102,6 +151,27 @@ export function NotificationsScreen() {
                 desc="내 서비스에 리뷰나 댓글이 달리거나 팔로우한 제작자가 새 서비스를 공개하면 여기에 알려 드려요."
                 icon="info"
               />
+            </div>
+          )}
+          {wt.notificationsReady && (more || paging.error) && (
+            <div className="flex flex-wrap items-center justify-center gap-3 py-5">
+              {paging.error && (
+                <p className="m-0 text-14 text-wine" role="alert">
+                  {paging.error}
+                </p>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={paging.pending}
+                onClick={() => paging.loadMore(filter === "unread")}
+              >
+                {paging.pending
+                  ? "불러오는 중…"
+                  : paging.error
+                    ? "다시 시도"
+                    : "알림 더 보기"}
+              </Button>
             </div>
           )}
         </div>

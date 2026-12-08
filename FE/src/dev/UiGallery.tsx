@@ -98,7 +98,7 @@ function Section({
   );
 }
 
-const SAMPLE_MD = `# 2주차 회고
+const SAMPLE_MD = `# 2주차 일지
 
 이번 주는 **로그인 흐름**을 정리하고 *공유 미리보기*를 붙였다. 설정 값은 \`NEXT_PUBLIC_SITE_URL\`로 받는다.
 
@@ -353,7 +353,7 @@ export function UiGallery() {
           </div>
         </Section>
 
-        <Section title="회고 편집기 · 읽기 화면">
+        <Section title="일지 편집기 · 읽기 화면">
           <div
             style={{
               display: "grid",

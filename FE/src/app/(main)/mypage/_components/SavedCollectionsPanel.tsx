@@ -52,6 +52,7 @@ export function SavedCollectionsPanel() {
           </ul>
         ) : (
           <EmptyState
+            nubi="restricted"
             title="저장한 컬렉션이 없어요"
             desc="마음에 드는 공개 컬렉션을 저장해 두고 다시 찾아보세요."
             action="컬렉션 둘러보기"

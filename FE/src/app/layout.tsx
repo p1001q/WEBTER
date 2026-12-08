@@ -9,6 +9,7 @@ import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 import { indexingAllowed } from "@/lib/seo";
 import {
+  SITE_NAME,
   SITE_DESCRIPTION,
   SITE_TITLE,
   shareMetadata,
@@ -21,6 +22,28 @@ export const metadata: Metadata = {
   title: {
     default: SITE_TITLE,
     template: "%s | WEBTER",
+  },
+  applicationName: SITE_NAME,
+  icons: {
+    icon: [
+      {
+        url: "/favicon.ico?v=nubi-colors-20261208",
+        sizes: "16x16 32x32 48x48",
+        type: "image/x-icon",
+      },
+      {
+        url: "/icon.png?v=nubi-colors-20261208",
+        sizes: "192x192",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/apple-icon.png?v=nubi-colors-20261208",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   description: SITE_DESCRIPTION,
   ...(process.env.GOOGLE_SITE_VERIFICATION

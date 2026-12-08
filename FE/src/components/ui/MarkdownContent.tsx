@@ -9,7 +9,7 @@ const webOnly = (url: string) =>
   /^https?:\/\//i.test(url) ? defaultUrlTransform(url) : "";
 
 /**
- * HTML은 실행하지 않는다. 개발 회고(작성·미리보기·저장)와 서비스 소개를 같은 렌더러로 표시한다.
+ * HTML은 실행하지 않는다. 개발 일지(작성·미리보기·저장)와 서비스 소개를 같은 렌더러로 표시한다.
  * images가 false면 이미지 문법을 표시하지 않고, 링크는 http(s)만 남긴다(정책서 4.1 상세 설명).
  */
 export function MarkdownContent({
@@ -28,20 +28,8 @@ export function MarkdownContent({
         skipHtml
         urlTransform={images ? undefined : webOnly}
         components={{
-          // 허용하지 않은 주소(빈 값)는 링크 없이 글자만 보여 준다
-          a: ({ href, children }) =>
-            href ? (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-navy underline underline-offset-2"
-              >
-                {children}
-              </a>
-            ) : (
-              <>{children}</>
-            ),
+          // 본문의 링크는 주소 없이 글자로만 보여 준다(스팸·피싱 링크 방지)
+          a: ({ children }) => <>{children}</>,
           // 마크다운 이미지의 크기·외부 출처가 가변적이므로 원본 주소를 사용한다.
           img: ({ src, alt }) =>
             images ? (

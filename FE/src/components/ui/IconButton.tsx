@@ -12,6 +12,7 @@ export function IconButton({
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
+      data-tip={rest["aria-label"]}
       className={cx(
         "inline-grid size-ctl-icon shrink-0 place-items-center text-ink disabled:cursor-not-allowed disabled:opacity-40",
         shape === "round"

@@ -8,6 +8,8 @@ import { Modal } from "@/components/ui/Modal";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import { SafeImg } from "@/components/ui/SafeImg";
+import { useWt } from "@/providers/context";
+import { mockFollowContext } from "./mockFollowContext";
 
 type State =
   | { status: "loading" }
@@ -26,6 +28,7 @@ export function FollowListModal({
   mode: "followers" | "following";
   onClose: () => void;
 }) {
+  const wt = useWt();
   const hid = useId();
   const [state, setState] = useState<State>({ status: "loading" });
   const [more, setMore] = useState(false);
@@ -34,8 +37,8 @@ export function FollowListModal({
     const mine = ++request.current;
     const call: Promise<FollowPage> =
       mode === "followers"
-        ? followApi.followers(kind, id, cursor)
-        : followApi.following(id, cursor);
+        ? followApi.followers(kind, id, cursor, mockFollowContext(wt))
+        : followApi.following(id, cursor, mockFollowContext(wt));
     return call.then(
       (page) => {
         if (mine !== request.current) return;

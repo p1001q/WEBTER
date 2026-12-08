@@ -20,7 +20,7 @@ import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { copyText } from "@/lib/copyText";
 import { makeQrPng } from "@/lib/qrImage";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 interface ShareTarget {
   type: ShareTargetType;
@@ -48,9 +48,15 @@ const LABEL: Record<ShareTargetType, string> = {
 export function ShareButton({
   target,
   iconOnly = false,
+  className,
+  iconSize = 15,
+  iconStroke,
 }: {
   target: ShareTarget;
   iconOnly?: boolean;
+  className?: string;
+  iconSize?: number;
+  iconStroke?: number;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -59,10 +65,11 @@ export function ShareButton({
         variant="ghost"
         size="sm"
         aria-label={`${LABEL[target.type]} 공유`}
-        title="공유"
+        data-tip="공유"
+        className={className}
         onClick={() => setOpen(true)}
       >
-        <Icon name="link" size={15} />
+        <Icon name="external" size={iconSize} stroke={iconStroke} />
         {iconOnly ? null : "공유"}
       </Button>
       {open && <ShareDialog target={target} onClose={() => setOpen(false)} />}
@@ -77,7 +84,7 @@ function ShareDialog({
   target: ShareTarget;
   onClose: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [origin] = useState(() => window.location.origin);
   const [manualUrl, setManualUrl] = useState<string | null>(null);
   const [qr, setQr] = useState<{ url: string; blob: Blob } | null>(null);
@@ -207,9 +214,13 @@ function ShareDialog({
     <Modal onClose={onClose} width={400} labelledBy="share-title">
       <div className="flex flex-col gap-4 p-5">
         <h2 id="share-title" className="m-0 text-18 font-bold">
-          {LABEL[target.type]} 공유
+          {target.type === "profile"
+            ? `${target.title}의 프로필 공유`
+            : `${LABEL[target.type]} 공유`}
         </h2>
-        <p className="m-0 line-clamp-2 text-14 text-muted">{target.title}</p>
+        {target.type !== "profile" && (
+          <p className="m-0 line-clamp-2 text-14 text-muted">{target.title}</p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" onClick={copy}>
             <Icon name="copy" size={15} />

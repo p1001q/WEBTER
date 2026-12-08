@@ -12,6 +12,7 @@ test("본인 댓글·익명 댓글·리뷰에는 신고를 숨기고 타인 글�
   const h = harness({
     "@/providers/context": { useWt: () => wt },
     "@/api/auth/config": { realAuth: false },
+    "next/navigation": { useSearchParams: () => new URLSearchParams() },
   });
   const { CommentItem } = h.load("components/comment/CommentItem.tsx");
   const s = { id: "s1", owner: "maker" };
@@ -42,7 +43,10 @@ test("본인 댓글·익명 댓글·리뷰에는 신고를 숨기고 타인 글�
     ).length,
     1,
   );
-  const reviewHarness = harness({ "@/providers/context": { useWt: () => wt } });
+  const reviewHarness = harness({
+    "@/providers/context": { useWt: () => wt },
+    "next/navigation": { useSearchParams: () => new URLSearchParams() },
+  });
   const { ReviewItem: Review } = reviewHarness.load(
     "components/review/ReviewItem.tsx",
   );

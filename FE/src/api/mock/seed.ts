@@ -623,7 +623,7 @@ export const SEED_SERVICES: Service[] = [
     url: "https://lunch-roulette.example.com",
     pub: "temp",
     pubReason:
-      "서로 다른 회원 3명의 신고로 임시 비공개되었습니다. 운영진가 검토하고 있어요.",
+      "서로 다른 회원 3명의 신고로 임시 비공개되었습니다. 운영진이 검토하고 있어요.",
     tags: ["점심", "룰렛"],
     desc: "근처 식당 목록을 등록해 두고 룰렛을 돌려 오늘의 점심을 정합니다.",
     views: 310,
@@ -645,7 +645,7 @@ export const SEED_SERVICES: Service[] = [
     url: "https://sticker-lab.example.com",
     pub: "private",
     pubReason:
-      "타인의 캐릭터 이미지가 썸네일에 사용되어 비공개 처리되었습니다. 이의 제기는 문의 메일로 보내 주세요.",
+      "타인의 캐릭터 이미지가 썸네일에 사용되어 비공개 처리되었습니다. 이의 제기는 1:1 문의로 남겨 주세요.",
     tags: ["스티커"],
     desc: "사진을 올리면 테두리를 넣어 스티커 이미지로 만들어 줍니다.",
     views: 880,

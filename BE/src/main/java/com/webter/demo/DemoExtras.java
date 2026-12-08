@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 준비본의 관계·운영 콘텐츠(팀 구성원과 역할, 가입 코드, 컬렉션, 소통터, 문의, 공지, 팔로우, 재배포 요청, 회고)를 저장하고,
+ * 준비본의 관계·운영 콘텐츠(팀 구성원과 역할, 가입 코드, 컬렉션, 소통터, 문의, 공지, 팔로우, 재배포 요청, 일지)를 저장하고,
  * 본계정에 알림 28종을 원인 사건과 함께 발행한다. 알림은 실제 발행 경로({@link NotificationDispatcher})로 저장한다.
  * {@link DemoSeeder}의 한 트랜잭션 안에서 실행되며 같은 키 맵(회원·서비스·팀)을 쓴다.
  */
@@ -67,7 +67,7 @@ final class DemoExtras {
 			out.put("소통터 글", community(ops));
 			out.put("문의", inquiries(ops));
 			out.put("공지", notices(ops));
-			out.put("회고", reflections(ops));
+			out.put("일지", reflections(ops));
 		}
 		out.putAll(analytics());
 		out.put("본계정 알림 종류", ownerNotifications());
@@ -442,7 +442,7 @@ final class DemoExtras {
 		return n;
 	}
 
-	// ---------- 회고 ----------
+	// ---------- 일지 ----------
 
 	private int reflections(JsonNode ops) {
 		int n = 0;

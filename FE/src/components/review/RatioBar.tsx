@@ -6,7 +6,7 @@ export function RatioBar({ up, down }: { up: number; down: number }) {
     <div
       className={`flex h-2 overflow-hidden rounded-[4px] ${n ? "bg-wine-50" : "bg-light"}`}
       role="img"
-      aria-label={n ? `추천 ${Math.round(r)}%` : "평가 없음"}
+      aria-label={n ? `좋아요 ${Math.round(r)}%` : "평가 없음"}
     >
       {n > 0 && (
         <i

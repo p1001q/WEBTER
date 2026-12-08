@@ -23,7 +23,7 @@ export function ServiceVersions({ s }: { s: Service }) {
         {open ? "버전 기록" : "새로운 소식"}{" "}
         <small className="text-[83.3333%] font-medium text-muted">
           {s.versions.length
-            ? `${s.versions[0].ver} · ${fmtDate(s.versions[0].date)}`
+            ? `· ${s.versions[0].ver} · ${s.versions[0].title} · ${fmtDate(s.versions[0].date)}`
             : "기록 없음"}
         </small>
         <Icon

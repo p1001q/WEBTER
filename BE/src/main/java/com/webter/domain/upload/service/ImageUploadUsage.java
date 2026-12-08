@@ -80,7 +80,7 @@ public class ImageUploadUsage {
 			.param("url", url).update();
 	}
 
-	// 초안의 이미지뿐 아니라 회고 본문에서 참조한 업로드 이미지도 보존한다.
+	// 초안의 이미지뿐 아니라 일지 본문에서 참조한 업로드 이미지도 보존한다.
 	private static final String REFERENCED = """
 		EXISTS(SELECT 1 FROM users p WHERE p.avatar_url = u.image_url)
 		OR EXISTS(SELECT 1 FROM services s WHERE s.icon_url = u.image_url OR s.thumbnail_url = u.image_url

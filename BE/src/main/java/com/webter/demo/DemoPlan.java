@@ -23,7 +23,7 @@ final class DemoPlan {
 	/** 평가만 남기는 회원(목록에 보이지 않고 집계에만 들어간다) */
 	final List<String> raters = new ArrayList<>();
 	Draft draft;
-	/** 준비본의 관계(팀 구성원·가입 코드·컬렉션)와 운영 콘텐츠(소통터·문의·공지·회고). 없으면 기본 시드만 저장한다 */
+	/** 준비본의 관계(팀 구성원·가입 코드·컬렉션)와 운영 콘텐츠(소통터·문의·공지·일지). 없으면 기본 시드만 저장한다 */
 	tools.jackson.databind.JsonNode relationships;
 	tools.jackson.databind.JsonNode operations;
 	/** 분석 원본 후보(공식 이벤트·상세 이벤트·컬렉션 이동·동의·캠페인·수집 커버리지) */
@@ -283,7 +283,7 @@ final class DemoPlan {
 
 	/**
 	 * PENDING: 처리 대기. AUTO_HIDE: 신고 누적 자동 임시 비공개(처리 대기 유지).
-	 * HIDE·DELETE·DISMISS: 운영진 처리 완료. RESTORE: 자동 임시 비공개 뒤 운영진가 복구.
+	 * HIDE·DELETE·DISMISS: 운영진 처리 완료. RESTORE: 자동 임시 비공개 뒤 운영진이 복구.
 	 */
 	enum Kind { PENDING, AUTO_HIDE, HIDE, DELETE, DISMISS, RESTORE }
 

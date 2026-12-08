@@ -30,7 +30,7 @@ export function AddServicePanel({
 }: {
   /** 이미 담긴 서비스 id */
   taken: ReadonlySet<string>;
-  onAdd: (serviceId: string) => Promise<boolean>;
+  onAdd: (serviceId: string, service: Service) => Promise<boolean>;
 }) {
   const wt = useWt();
   const [mode, setMode] = useState<Mode>("service");
@@ -113,7 +113,7 @@ export function AddServicePanel({
   const add = async (s: Service) => {
     setBusy(s.id);
     try {
-      await onAdd(s.id);
+      await onAdd(s.id, s);
     } finally {
       setBusy(null);
     }

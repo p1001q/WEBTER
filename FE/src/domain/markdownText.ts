@@ -42,7 +42,7 @@ function stripLine(line: string): string {
 /**
  * 마크다운을 목록 미리보기용 글자로 바꾼다. 서식 기호를 빼고 빈 줄은 없앤다.
  * 코드 블록·인라인 코드 안의 글자는 그대로 보여 준다.
- * 회고 목록 카드처럼 본문 앞부분을 짧게 보여 줄 때 쓴다.
+ * 일지 목록 카드처럼 본문 앞부분을 짧게 보여 줄 때 쓴다.
  */
 export function markdownPlainText(markdown: string): string {
   const lines: string[] = [];

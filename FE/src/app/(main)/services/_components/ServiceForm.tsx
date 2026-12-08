@@ -4,14 +4,7 @@ import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
-import { teamApi } from "@/api/teams";
-import type {
-  CategoryId,
-  Price,
-  ProjectType,
-  Service,
-  ServiceInput,
-} from "@/api/types";
+import type { CategoryId } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { isMaker } from "@/domain/maker";
 import { Restricted } from "@/components/layout/Restricted";
@@ -32,8 +25,6 @@ import {
   labelClass,
   optionalClass,
   requiredMarkClass,
-  selectClass,
-  textareaClass,
 } from "@/components/ui/field";
 import {
   CATEGORIES,
@@ -41,12 +32,12 @@ import {
   TYPE_SHORT,
   normalizeCategoryIds,
 } from "@/domain/options";
-import { DISPLAY, POLICY } from "@/domain/policy";
+import { POLICY } from "@/domain/policy";
 import { TAG_FETCH_LIMIT, registrationTags } from "@/domain/discovery";
 import { suggestedTags, withTag } from "@/domain/tagSuggestions";
 import { usePopularTags } from "@/lib/useDiscovery";
-import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
-import { githubCheck, handleCheck, urlFormat } from "@/domain/validation";
+import { teamNameCheck } from "@/domain/team";
+import { githubCheck, handleCheck } from "@/domain/validation";
 import { cx } from "@/lib/cx";
 import { scrollFieldIntoFocus } from "@/lib/focusScroll";
 import { useWt } from "@/providers/context";
@@ -62,6 +53,14 @@ import {
   twoColumnClass,
 } from "../../_components/formStyles";
 import { FormAside } from "./FormAside";
+import { TeamOwnerFields } from "./TeamOwnerFields";
+import { useServiceUrlCheck } from "./useServiceUrlCheck";
+import {
+  buildPreviewService,
+  keepExistingAssets,
+  toServiceInput,
+} from "./serviceFormMapping";
+import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { ImageFields } from "./ImageFields";
 import {
   RegistrationDraftGate,
@@ -70,18 +69,15 @@ import {
 import { useRegistrationDraft } from "./useRegistrationDraft";
 import { DraftSaveButton } from "./DraftSaveButton";
 import {
-  BLANK_PREVIEW,
   EMPTY_FORM,
   URL_MSG,
   URL_SAMPLES,
   fromService,
   type ArrayKey,
   type FormState,
-  type UrlSt,
   type UrlStateName,
 } from "./serviceFormState";
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const monoInput = "font-mono text-14!";
 
 /** 서비스 등록(`new`)·수정(`edit`)이 같이 쓰는 폼 */
@@ -131,22 +127,18 @@ export function ServiceFormEditor({
         ? restoredForm(draft)
         : { ...EMPTY_FORM },
   );
-  const [urlSt, setUrlSt] = useState<UrlSt>(() =>
-    editing
-      ? {
-          state: "ok",
-          msg: "등록된 주소예요. 주소를 바꾸면 다시 검사해야 해요.",
-        }
-      : { state: "idle" },
-  );
+  const { urlSt, onUrl, runCheck } = useServiceUrlCheck({
+    editing,
+    url: f.url,
+    setUrl: (url) => setF((x) => ({ ...x, url })),
+    check: (url) => wt.checkServiceUrl(url, src?.id),
+  });
   const [tagIn, setTagIn] = useState(draft?.initial?.payload.tagInput ?? "");
   const draftSave = useRegistrationDraft(draft, f, tagIn);
   const composingTag = useRef(false);
   const [touched, setTouched] = useState(false);
   /** 서버가 이미 쓰고 있다고 알려 준 새 팀 공개 아이디 */
   const [takenHandle, setTakenHandle] = useState("");
-  /** 진행 중인 접속 검사 번호. 주소를 고치거나 화면을 떠나면 올려서 이전 결과를 버린다 */
-  const checkRun = useRef(0);
   /** 등록·수정 요청을 보냈는지. 화면이 넘어가기 전에 버튼을 또 눌러도 한 번만 보낸다 */
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
@@ -158,13 +150,8 @@ export function ServiceFormEditor({
     2,
     TAG_FETCH_LIMIT,
   );
-  useEffect(
-    () => () => {
-      checkRun.current = -1;
-    },
-    [],
-  );
-  if (editing && !src) return <Restricted title="서비스를 찾을 수 없어요" />;
+  if (editing && !src)
+    return <Restricted variant="notFound" title="서비스를 찾을 수 없어요" />;
   if (editing && src && !isMaker(src, wt.me?.id, wt.myTeamIds))
     return (
       <Restricted
@@ -185,39 +172,6 @@ export function ServiceFormEditor({
           : [...cur, v];
       return { ...x, [k]: next };
     });
-  const onUrl = (v: string) => {
-    set("url", v);
-    checkRun.current++;
-    const fm = urlFormat(v);
-    setUrlSt(fm.state === "format" ? fm : { state: "idle" });
-  };
-  const runCheck = async () => {
-    const fm = urlFormat(f.url);
-    if (fm.state !== "pass") {
-      setUrlSt(
-        fm.state === "idle"
-          ? { state: "format", msg: "서비스 주소를 입력해 주세요." }
-          : fm,
-      );
-      return;
-    }
-    setUrlSt({ state: "checking" });
-    const run = ++checkRun.current;
-    let r: UrlSt;
-    try {
-      [r] = await Promise.all([
-        wt.checkServiceUrl(f.url, src?.id),
-        delay(DISPLAY.urlCheckDelay),
-      ]);
-    } catch (e) {
-      // 주소 자체가 아니라 확인 요청이 실패한 것이라 접속 불가와 구분해서 다시 검사하게 한다
-      r = {
-        state: "error",
-        msg: failureText("주소를 확인하지", toApiError(e)),
-      };
-    }
-    if (checkRun.current === run) setUrlSt(r);
-  };
   const ghErr = githubCheck(f.github);
   const newTeamHandleCheck = handleCheck(
     f.newTeamHandle.toLowerCase(),
@@ -233,22 +187,45 @@ export function ServiceFormEditor({
         newTeamHandleCheck.state === "ok" &&
         takenHandle !== f.newTeamHandle
       : !!f.teamChoice;
-  const required: [string, boolean][] = [
-    ["서비스 이름", !!f.name.trim()],
-    ["한 줄 소개", !!f.tagline.trim()],
-    ["서비스 주소 접속 확인", urlSt.state === "ok"],
-    ["서비스 용도", f.cats.length > 0],
-    ["프로젝트 유형", !!f.type],
-    ["기기 지원", f.devices.length > 0],
-    ["가격", !!f.price],
+  const required: [string, boolean, string][] = [
+    ["서비스 이름", !!f.name.trim(), "f-name"],
+    ["한 줄 소개", !!f.tagline.trim(), "f-tl"],
+    ["서비스 주소 접속 확인", urlSt.state === "ok", "f-url"],
+    ["서비스 용도", f.cats.length > 0, "f-cats"],
+    ["프로젝트 유형", !!f.type, "f-type"],
+    ["기기 지원", f.devices.length > 0, "f-devices"],
+    ["가격", !!f.price, "f-price"],
     [
       "등록 주체",
       editing || f.owner === "solo" || (f.owner === "team" && ownerTeamReady),
+      f.owner === "team"
+        ? f.teamChoice === "new"
+          ? "f-nt-name"
+          : "f-team"
+        : "f-owner",
     ],
-    ["등록 확인 동의", f.agree],
+    ["등록 확인 동의", f.agree, "f-agree"],
   ];
+  // 필수 항목을 누르면 그 입력으로 부드럽게 이동하고 포커스를 준다(선택지 묶음은 첫 버튼에)
+  const jumpTo = (field: string) => {
+    const el = document.getElementById(P + field);
+    if (!el) return;
+    const target = el.matches("input, textarea, select, button")
+      ? el
+      : el.parentElement?.querySelector<HTMLElement>(
+          "input, textarea, select, button",
+        );
+    el.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "center",
+    });
+    target?.focus({ preventScroll: true });
+  };
   const done = required.filter((r) => r[1]).length;
-  const canSubmit = done === required.length && !ghErr && !limitHit;
+  const canSubmit =
+    done === required.length && !ghErr && !limitHit && f.desc.length <= 2000;
   const addTag = (input: string) => {
     const next = withTag(f.tags, input, POLICY.maxTags);
     if (next !== f.tags) set("tags", [...next]);
@@ -283,66 +260,9 @@ export function ServiceFormEditor({
         return;
       }
     }
-    const data: ServiceInput = {
-      name: readyForm.name.trim(),
-      tagline: readyForm.tagline.trim(),
-      url: readyForm.url.trim(),
-      cats: readyForm.cats,
-      type: readyForm.type as ProjectType,
-      devices: readyForm.devices,
-      price: readyForm.price as Price,
-      desc: readyForm.desc.trim(),
-      tags: readyForm.tags,
-      github: readyForm.github.trim() || null,
-      langs: readyForm.langs.length ? readyForm.langs : ["ko"],
-      iconImg: readyForm.iconImg,
-      thumbImg: readyForm.thumbImg,
-      hasIcon: !!readyForm.iconImg,
-      hasThumb: !!readyForm.thumbImg,
-      previews: readyForm.pv.length
-        ? {
-            ratio: readyForm.pvRatio,
-            fit: readyForm.pvFit,
-            count: readyForm.pv.length,
-            imgs: readyForm.pv,
-          }
-        : null,
-      allowGuest: readyForm.allowGuest,
-      allowAnon: readyForm.allowAnon,
-      allowAnonComment: readyForm.allowAnonComment,
-      registrationDraftRevision: draftRevision,
-      // 소유 주체는 등록할 때만 정한다. 수정에서는 바꿀 수 없다
-      ...(editing
-        ? {}
-        : {
-            ownership:
-              readyForm.owner !== "team"
-                ? ({ type: "PERSONAL" } as const)
-                : readyForm.teamChoice === "new"
-                  ? ({
-                      type: "NEW_TEAM",
-                      team: {
-                        name: readyForm.newTeamName.trim(),
-                        publicId: readyForm.newTeamHandle.toLowerCase(),
-                        bio: "",
-                        avatarUrl: null,
-                        links: [],
-                        contactEmail: null,
-                      },
-                    } as const)
-                  : ({ type: "TEAM", teamId: readyForm.teamChoice } as const),
-          }),
-    };
+    const data = toServiceInput(readyForm, { editing, draftRevision });
     if (src) {
-      const keep = {
-        hasIcon: f.iconImg ? true : src.iconImg ? false : src.hasIcon,
-        hasThumb: f.thumbImg ? true : src.thumbImg ? false : src.hasThumb,
-        previews: f.pv.length
-          ? data.previews
-          : src.previews && !src.previews.imgs
-            ? { ...src.previews, ratio: f.pvRatio, fit: f.pvFit }
-            : null,
-      };
+      const keep = keepExistingAssets(f, src, data);
       if (await wt.updateService(src.id, { ...data, ...keep })) {
         wt.toast("수정 내용을 저장했어요.");
         wt.go("detail", { id: src.id });
@@ -366,18 +286,7 @@ export function ServiceFormEditor({
     setSaveFailed(true);
     draftSave.resume();
   };
-  const base = src ?? BLANK_PREVIEW;
-  const preview: Service = {
-    ...base,
-    id: "preview",
-    name: f.name || "서비스 이름",
-    tagline: f.tagline || "한 줄 소개가 여기에 표시돼요",
-    cats: f.cats.length ? f.cats : ["etc"],
-    thumbImg: f.thumbImg,
-    hasThumb: !!f.thumbImg || (src ? !src.thumbImg && src.hasThumb : false),
-    rv: { up: 0, down: 0, none: 0 },
-    sc: [0, 0, 0, 0],
-  };
+  const preview = buildPreviewService(f, src, wt.myTeams);
   const urlState: UrlStateName = urlSt.state === "pass" ? "idle" : urlSt.state;
   const urlMsgState = (
     {
@@ -618,7 +527,7 @@ export function ServiceFormEditor({
               </div>
               <div className={twoColumnClass}>
                 <div className={fieldClass}>
-                  <span className={labelClass}>
+                  <span className={labelClass} id={P + "f-devices"}>
                     기기 지원 <span className={requiredMarkClass}>*</span>
                     <span className={optionalClass}>복수 선택</span>
                   </span>
@@ -657,103 +566,17 @@ export function ServiceFormEditor({
                 </div>
               </div>
               {!editing && f.owner === "team" && (
-                <div className={fieldClass} data-component="team-owner">
-                  <label className={labelClass} htmlFor={P + "f-team"}>
-                    팀 <span className={requiredMarkClass}>*</span>
-                  </label>
-                  <select
-                    id={P + "f-team"}
-                    className={selectClass}
-                    value={f.teamChoice}
-                    onChange={(e) => set("teamChoice", e.target.value)}
-                  >
-                    <option value="">팀을 선택하세요</option>
-                    {wt.myTeams.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                    <option value="new">새 팀 만들기</option>
-                  </select>
-                  <p className={helpClass}>
-                    소속 팀의 구성원은 모두 이 서비스를 함께 관리할 수 있어요.
-                    새 팀은 서비스 등록에 성공할 때 함께 만들어져요.
-                  </p>
-                  {f.teamChoice === "new" && (
-                    <div className="flex flex-col gap-3">
-                      <div className={fieldClass}>
-                        <label className={labelClass} htmlFor={P + "f-nt-name"}>
-                          팀 이름 <span className={requiredMarkClass}>*</span>
-                          <span className={counterClass}>
-                            {f.newTeamName.length}/{TEAM_LIMITS.nameMax}
-                          </span>
-                        </label>
-                        <input
-                          id={P + "f-nt-name"}
-                          className={cx(
-                            inputClass,
-                            touched && newTeamNameErr && "border-wine!",
-                          )}
-                          maxLength={TEAM_LIMITS.nameMax}
-                          value={f.newTeamName}
-                          onChange={(e) => set("newTeamName", e.target.value)}
-                          placeholder="예: 얼렁뚱땅"
-                        />
-                        {touched && newTeamNameErr && (
-                          <FieldMessage state="err">
-                            {newTeamNameErr}
-                          </FieldMessage>
-                        )}
-                      </div>
-                      <div className={fieldClass}>
-                        <label className={labelClass} htmlFor={P + "f-nt-id"}>
-                          팀 공개 아이디{" "}
-                          <span className={requiredMarkClass}>*</span>
-                        </label>
-                        <input
-                          id={P + "f-nt-id"}
-                          className={cx(
-                            inputClass,
-                            "font-mono",
-                            f.newTeamHandle &&
-                              newTeamHandleCheck.state !== "ok" &&
-                              "border-wine!",
-                          )}
-                          value={f.newTeamHandle}
-                          onChange={(e) =>
-                            set("newTeamHandle", e.target.value.toLowerCase())
-                          }
-                          onBlur={async () => {
-                            const h = f.newTeamHandle;
-                            if (newTeamHandleCheck.state !== "ok") return;
-                            try {
-                              if (!(await teamApi.handleAvailable(h)))
-                                setTakenHandle(h);
-                            } catch {
-                              // 확인하지 못해도 등록할 때 서버가 다시 검사한다
-                            }
-                          }}
-                          placeholder="예: team.name"
-                        />
-                        {takenHandle === f.newTeamHandle && f.newTeamHandle && (
-                          <FieldMessage state="err">
-                            이미 사용 중인 공개 아이디예요.
-                          </FieldMessage>
-                        )}
-                        {(f.newTeamHandle || touched) &&
-                          newTeamHandleCheck.state !== "ok" && (
-                            <FieldMessage state="err">
-                              {newTeamHandleCheck.msg}
-                            </FieldMessage>
-                          )}
-                        <p className={helpClass}>
-                          회원 아이디와 같은 규칙이에요. 이미 쓰는 아이디면
-                          등록할 때 알려 드려요.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <TeamOwnerFields
+                  idPrefix={P}
+                  f={f}
+                  set={set}
+                  myTeams={wt.myTeams}
+                  touched={touched}
+                  nameError={newTeamNameErr}
+                  handleCheck={newTeamHandleCheck}
+                  takenHandle={takenHandle}
+                  setTakenHandle={setTakenHandle}
+                />
               )}
             </section>
 
@@ -761,18 +584,13 @@ export function ServiceFormEditor({
               <h2 className={sectionTitleClass} id={P + "fs-more"}>
                 추가 정보 <small>선택</small>
               </h2>
-              <div className={fieldClass}>
-                <label className={labelClass} htmlFor={P + "f-desc"}>
-                  상세 설명
-                  <span className={counterClass}>{f.desc.length}/2000</span>
-                </label>
-                <textarea
-                  id={P + "f-desc"}
-                  className={textareaClass}
-                  maxLength={2000}
+              <div className={fieldClass} id={P + "f-desc"}>
+                <MarkdownEditor
+                  label="상세 설명"
+                  max={2000}
                   value={f.desc}
-                  onChange={(e) => set("desc", e.target.value)}
-                  placeholder="어떤 서비스인지, 어떻게 쓰는지 알려 주세요."
+                  onChange={(v) => set("desc", v)}
+                  placeholder="어떤 서비스인지, 어떻게 쓰는지 알려 주세요. / 를 입력하면 제목·목록·표 등을 고를 수 있어요."
                 />
               </div>
               <ImageFields f={f} setF={setF} />
@@ -978,6 +796,7 @@ export function ServiceFormEditor({
               )}
             >
               <input
+                id={P + "f-agree"}
                 type="checkbox"
                 checked={f.agree}
                 onChange={(e) => set("agree", e.target.checked)}
@@ -1029,6 +848,7 @@ export function ServiceFormEditor({
           <FormAside
             preview={preview}
             required={required}
+            onJump={jumpTo}
             draftError={draftSave.error}
             draftSave={
               draft && (

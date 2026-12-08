@@ -5,7 +5,7 @@ import type { Rate, Review, Service } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import {
   modalActionButton,
   modalActionsClass,
@@ -24,7 +24,7 @@ export function ReviewRateConfirmModal({
   rate: Rate;
   onClose: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const hid = useId();
   return (
     <Modal onClose={onClose} labelledBy={hid}>

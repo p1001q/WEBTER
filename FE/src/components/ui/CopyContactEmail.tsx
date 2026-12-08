@@ -2,12 +2,12 @@
 
 import { useRef } from "react";
 import { copyText } from "@/lib/copyText";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { Icon } from "./Icon";
 
 /** 프로필의 연락 이메일 주소와 복사 버튼. 메일 앱을 여는 링크(mailto:)는 두지 않는다. */
 export function CopyContactEmail({ email }: { email: string }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const copying = useRef(false);
   const copy = async () => {
     if (copying.current) return;

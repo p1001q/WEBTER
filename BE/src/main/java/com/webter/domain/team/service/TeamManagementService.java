@@ -142,7 +142,7 @@ public class TeamManagementService {
 		return ts == null ? null : ts.toInstant();
 	}
 
-	/** 팀 프로필. 제재된 팀은 구성원·운영진가 아니면 이름·아이디·이미지·소개·연락 정보를 가려서 준다. */
+	/** 팀 프로필. 제재된 팀은 구성원·운영진이 아니면 이름·아이디·이미지·소개·연락 정보를 가려서 준다. */
 	@Transactional(readOnly = true)
 	public TeamDetail detail(long teamId, UUID viewerId, boolean admin) {
 		Row t = row(teamId);

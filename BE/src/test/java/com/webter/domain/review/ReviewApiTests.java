@@ -350,6 +350,29 @@ class ReviewApiTests extends DomainFixtureTest {
 			.content("{\"text\":\"비회원 리뷰\",\"rate\":\"NONE\"}");
 	}
 
+	@Test
+	void singleReviewIsReadableOutsideTheListButOnlyWhenPublicAndWritten() throws Exception {
+		var owner = createUser("rv_one_owner");
+		var member = createUser("rv_one_writer");
+		var viewer = createUser("rv_one_viewer");
+		long sid = createService(owner, "https://example.com/rv-one").getId();
+		String base = "/api/services/" + sid;
+		String id = write(base, member, "찾아갈 리뷰");
+		mvc.perform(get(base + "/reviews/" + id).with(as(viewer))).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.id").value(id)).andExpect(jsonPath("$.data.text").value("찾아갈 리뷰"))
+			.andExpect(jsonPath("$.data.mine").value(false));
+		mvc.perform(get(base + "/reviews/" + id).with(as(member))).andExpect(jsonPath("$.data.mine").value(true));
+		mvc.perform(get(base + "/reviews/" + id)).andExpect(status().isOk());
+		// 다른 서비스의 주소로는 열리지 않고, 비공개된 리뷰도 열리지 않는다
+		long other = createService(owner, "https://example.com/rv-one-other").getId();
+		mvc.perform(get("/api/services/" + other + "/reviews/" + id)).andExpect(status().isNotFound());
+		jdbc.update("update reviews set visibility_status = 'HIDDEN' where review_id = ?", Long.parseLong(id));
+		em.clear();
+		mvc.perform(get(base + "/reviews/" + id)).andExpect(status().isNotFound());
+		// 기존 '내 리뷰' 주소는 그대로 동작한다
+		mvc.perform(get(base + "/reviews/me").with(as(viewer))).andExpect(status().isOk());
+	}
+
 	private String write(String base, User member, String text) throws Exception {
 		String response = mvc.perform(post(base + "/reviews").with(as(member)).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"" + text + "\"}"))

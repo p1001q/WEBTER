@@ -34,6 +34,7 @@ export function Avatar({
       {user.avatarImg ? (
         <SafeImg
           src={user.avatarImg}
+          sizes={`${size}px`}
           className="size-full object-cover"
           fallback={user.nick[0]}
         />

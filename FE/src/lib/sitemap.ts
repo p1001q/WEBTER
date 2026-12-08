@@ -5,9 +5,6 @@ import { siteHref } from "@/lib/site";
 /** 한 사이트맵 파일에 담는 최대 항목 수(프로토콜 상한 50,000 이하, 백엔드 한 페이지 상한과 같다) */
 export const SITEMAP_CHUNK = 5000;
 
-/** 사이트맵 데이터 캐시(초). 신규·수정·삭제·공개 상태 변경이 이 시간 안에 반영된다 */
-export const SITEMAP_REVALIDATE = 300;
-
 export const SITEMAP_KINDS = [
   "services",
   "collections",
@@ -31,7 +28,7 @@ interface SitemapPage {
 /** 일시 장애는 예외로 올린다. 빈 사이트맵을 만들어 캐시하면 색인된 페이지가 내려갈 수 있으므로 5xx 로 응답해 재시도하게 한다 */
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API_SERVER_BASE}${path}`, {
-    next: { revalidate: SITEMAP_REVALIDATE },
+    cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok)

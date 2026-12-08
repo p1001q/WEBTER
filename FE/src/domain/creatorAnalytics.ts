@@ -466,7 +466,7 @@ export const METRIC_HELP: MetricHelp[] = [
     source: "동의 기반 수치가 전체 중 얼마나 포괄하는지 보는 값",
   },
   {
-    name: "추천 · 비추천 · 저장 · 리뷰",
+    name: "좋아요 · 아쉬워요 · 저장 · 리뷰",
     numerator: "기간 안 신규 횟수(취소는 따로 표시)",
     denominator: "-",
     source:
@@ -520,8 +520,8 @@ export const VERSION_REASON: Record<string, string> = {
 export const VERSION_METRIC_LABEL: Record<string, string> = {
   views: "상세 조회",
   launches: "이용하기 클릭",
-  recommend: "신규 추천",
-  notRecommend: "신규 비추천",
+  recommend: "신규 좋아요",
+  notRecommend: "신규 아쉬워요",
   save: "신규 저장",
   review: "신규 리뷰",
 };

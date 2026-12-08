@@ -5,7 +5,6 @@ import { failureText, toApiError } from "@/api/errors";
 import {
   notificationSettingsApi,
   OPTIONAL_NOTIFICATION_LABEL,
-  type NotificationSettings,
   type OptionalNotificationType,
 } from "@/api/social";
 import { Switch } from "@/components/ui/Switch";
@@ -38,15 +37,11 @@ export function NotificationSettingsPanel() {
   };
   return (
     <section
-      className={`${boxClass} mb-4 p-5`}
+      className={`${boxClass} p-5 shadow-pop`}
       aria-label="알림 설정"
       data-component="notification-settings"
     >
-      <h2 className="m-0 mb-1 text-16 font-extrabold">알림 설정</h2>
-      <p className="m-0 mb-4 text-13 text-muted">
-        끄면 그 뒤에 생기는 알림부터 받지 않아요. 이미 받은 알림은 그대로 남고,
-        다시 켜도 꺼 둔 동안의 알림은 보내지 않아요.
-      </p>
+      <h2 className="m-0 mb-4 text-16 font-extrabold">알림 설정</h2>
       {state.status === "loading" ? (
         <p className="text-muted" aria-busy="true">
           불러오는 중…
@@ -73,20 +68,8 @@ export function NotificationSettingsPanel() {
               </li>
             ))}
           </ul>
-          <RequiredNote settings={state.data} />
         </>
       )}
     </section>
-  );
-}
-
-function RequiredNote({ settings }: { settings: NotificationSettings }) {
-  if (settings.required.length === 0) return null;
-  return (
-    <p className="m-0 mt-5 border-t border-light pt-4 text-13 text-muted">
-      계정 보안 안내, 신고·제재 안내, 비공개 문의 답변, 필수 운영 안내는 꺼도
-      항상 받아요. 이메일이나 앱 푸시로는 보내지 않고 WEBTER 알림함에서만 알려
-      드려요.
-    </p>
   );
 }

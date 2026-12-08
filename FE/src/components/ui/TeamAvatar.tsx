@@ -21,6 +21,7 @@ export function TeamAvatar({
       {team.avatarUrl ? (
         <SafeImg
           src={team.avatarUrl}
+          sizes={`${size}px`}
           className="size-full object-cover"
           fallback={initial}
         />

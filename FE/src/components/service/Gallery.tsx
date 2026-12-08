@@ -1,13 +1,13 @@
 "use client";
 
 import type { Service } from "@/api/types";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { PreviewInner } from "./PreviewInner";
 import { shotClass } from "./previewStyles";
 
 /** 상세 화면의 미리보기 이미지 줄. 누르면 라이트박스로 크게 본다 */
 export function Gallery({ s }: { s: Service }) {
-  const wt = useWt();
+  const wt = useWtUi();
   if (!s.previews || !s.previews.count) return null;
   const p = s.previews;
   const port = p.ratio === "port";

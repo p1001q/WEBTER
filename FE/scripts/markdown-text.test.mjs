@@ -6,9 +6,9 @@ import { markdownPlainText } from "../src/domain/markdownText.ts";
 test("제목·목록·체크리스트·인용 기호를 빼고 빈 줄을 없앤다", () => {
   assert.equal(
     markdownPlainText(
-      "## 이번 주 회고\n\n- 배운 점\n  * 하위 항목\n1. 첫째\n- [x] 끝낸 일\n\n> 인용문",
+      "## 이번 주 일지\n\n- 배운 점\n  * 하위 항목\n1. 첫째\n- [x] 끝낸 일\n\n> 인용문",
     ),
-    "이번 주 회고\n배운 점\n하위 항목\n첫째\n끝낸 일\n인용문",
+    "이번 주 일지\n배운 점\n하위 항목\n첫째\n끝낸 일\n인용문",
   );
 });
 

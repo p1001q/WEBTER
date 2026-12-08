@@ -2,28 +2,29 @@
 
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { Nubi } from "@/components/ui/Nubi";
 import { useWt } from "@/providers/context";
 import { Footer } from "./Footer";
 
 const box =
-  "mx-auto my-24 flex max-w-[520px] flex-col items-center gap-3 text-center [&_h1]:m-0 [&_h1]:text-[24px] [&_h1]:font-extrabold [&_p]:m-0 [&_p]:text-text-2";
+  "mx-auto flex max-w-[520px] flex-col items-center gap-3 text-center [&_h1]:m-0 [&_h1]:text-[24px] [&_h1]:font-extrabold [&_p]:m-0 [&_p]:text-text-2";
 
 /** 볼 수 없는 페이지(삭제·비공개·없는 주소) 안내 */
 export function Restricted({
   title = "볼 수 없는 페이지예요",
   desc = "삭제되었거나 비공개 처리된 서비스예요. 주소를 다시 확인해 주세요.",
+  variant = "restricted",
 }: {
   title?: string;
   desc?: string;
+  variant?: "notFound" | "restricted";
 }) {
   const wt = useWt();
   return (
     <>
       <div className="page-wrap">
-        <div className={box}>
-          <span className="grid size-14 place-items-center rounded-full bg-light">
-            <Icon name="lock" size={24} />
-          </span>
+        <div className={`${box} my-12`}>
+          <Nubi variant={variant} />
           <h1>{title}</h1>
           <p>{desc}</p>
           <Button onClick={() => wt.go("home")}>홈으로 가기</Button>
@@ -40,10 +41,8 @@ export function ErrorNotice({ onRetry }: { onRetry: () => void }) {
   return (
     <>
       <div className="page-wrap">
-        <div className={box} role="alert">
-          <span className="grid size-14 place-items-center rounded-full bg-wine-50 text-wine">
-            <Icon name="alert" size={24} />
-          </span>
+        <div className={`${box} my-12`} role="alert">
+          <Nubi variant="error" />
           <h1>화면을 표시하지 못했어요</h1>
           <p>
             일시적인 문제일 수 있어요. 다시 시도해 보고, 계속되면 새로고침하거나
@@ -64,6 +63,7 @@ export function ErrorNotice({ onRetry }: { onRetry: () => void }) {
 
 export const NotFoundNotice = () => (
   <Restricted
+    variant="notFound"
     title="페이지를 찾을 수 없어요"
     desc="주소가 잘못되었거나 이동된 페이지예요."
   />
@@ -74,7 +74,7 @@ export function LoginGate() {
   const wt = useWt();
   return (
     <div className="page-wrap">
-      <div className={box}>
+      <div className={`${box} my-24`}>
         <span className="grid size-14 place-items-center rounded-full bg-butter-50 text-butter-ink">
           <Icon name="user" size={24} />
         </span>

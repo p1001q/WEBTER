@@ -1,6 +1,6 @@
 /* 정책 수치 · 표현 설정. 상수화는 정책 확정을 뜻하지 않는다(출처·구분은 주석 참조). */
 
-export const DEPARTED_MEMBER_NAME = "떠난 나그네";
+export const DEPARTED_MEMBER_NAME = "떠나간 주인장";
 
 export const POLICY = {
   trendingDays: 3, // 정책서 5.5 급상승 최근 3일 — 확정
@@ -12,7 +12,8 @@ export const POLICY = {
   maxProfileLinks: 6, // 정책서 2.2 외부 링크 최대 6개 — 확정, 서버 제한과 동일
   maxTags: 10, // 정책서 4.1 — 확정: 서버 제한과 동일
   maxPreviewImages: 8, // 정책서 4.4 — 확정
-  imageMaxMB: 5, // 정책서 4.4 — 확정
+  imageMaxMB: 5, // 정책서 4.4 — 확정: 서버가 받는 한도(줄인 파일 기준)
+  imageSelectMaxMB: 20, // 고를 수 있는 원본 한도. 올리기 전에 브라우저에서 줄인다(제안값)
   imageTypes: ["image/jpeg", "image/png", "image/webp"],
   iconMinPx: 512, // 정책서 4.4 권장 — 확정(권장)
   reviewMinForGrade: 5, // 정책서 6.3 — 확정
@@ -25,7 +26,7 @@ export const POLICY = {
   nickMin: 1, // 정책서 2.1 닉네임 — 확정: 최소 1글자
   nickMax: 9, // 공백 포함 실제 글자 수. 한글·영문·숫자·공백을 각각 1글자로 센다
   replyPerReview: 1, // 정책서 6.2 — 제안값
-  reflectionBodyMax: 10000, // 회고 본문 글자 수 — 서버 검증과 같다
+  reflectionBodyMax: 10000, // 일지 본문 글자 수 — 서버 검증과 같다
 } as const;
 
 /* 표현 설정 — 화면 제안값(정책 아님) */

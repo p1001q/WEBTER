@@ -2,36 +2,37 @@
 
 import { teamApi } from "@/api/teams";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Nubi } from "@/components/ui/Nubi";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
+import { useReportEmpty, useSearchingInfo } from "./searchEmpty";
 import { usePagedList } from "@/lib/usePagedList";
 
 /** 팀 검색 결과: 이름·공개 아이디로 찾는다(제재된 팀은 서버가 제외한다) */
 export function TeamResults({ q }: { q: string }) {
   const list = usePagedList((page) => teamApi.search(q, page), q);
-  if (list.status === "loading")
-    return (
-      <p className="py-8 text-muted" aria-busy="true">
-        검색하고 있어요…
-      </p>
-    );
+  const empty = list.status === "ready" && !list.items.length;
+  const searching = useSearchingInfo(list.status === "loading");
+  useReportEmpty(
+    list.status === "loading"
+      ? searching
+      : empty
+        ? {
+            title: "어라...?",
+            desc: "검색된 팀이 없네요.\n팀 이름이나 공개 아이디로 검색해 보세요.",
+          }
+        : null,
+  );
+  if (list.status === "loading" || empty) return null;
   if (list.status === "error")
     return (
       <div role="alert" className="py-10 text-center">
+        <Nubi variant="error" />
         <p className="mb-3 text-text-2">팀 검색 결과를 불러오지 못했어요.</p>
         <Button variant="ghost" onClick={list.retry}>
           다시 시도
         </Button>
       </div>
-    );
-  if (!list.items.length)
-    return (
-      <EmptyState
-        title="검색 결과가 없어요"
-        desc="팀 이름이나 공개 아이디로 검색해 보세요."
-        icon="user"
-      />
     );
   return (
     <>

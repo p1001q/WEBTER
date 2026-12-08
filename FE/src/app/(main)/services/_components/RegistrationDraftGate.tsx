@@ -9,7 +9,8 @@ import {
 import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { useWt } from "@/providers/context";
+import { takeRegistrationResume } from "@/lib/registrationResume";
+import { useWtUi } from "@/providers/context";
 
 export interface DraftSession {
   api: RegistrationDraftApi;
@@ -23,7 +24,7 @@ export function RegistrationDraftGate({
   userId: string;
   children: (session: DraftSession) => ReactNode;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const heading = useId();
   const [api] = useState(() => registrationDraftApi(userId));
   const [draft, setDraft] = useState<RegistrationDraft | null>();
@@ -38,7 +39,8 @@ export function RegistrationDraftGate({
         if (!alive) return;
         setDraft(saved);
         setError("");
-        if (!saved) setReady(true);
+        // 보던 화면에서 이미 "이어서 작성"을 골랐으면 다시 묻지 않는다
+        if (!saved || takeRegistrationResume()) setReady(true);
       },
       (error: unknown) => {
         if (alive) setError(toApiError(error).message);

@@ -19,7 +19,7 @@ import { Note } from "@/components/ui/Note";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { LAUNCH_MESSAGE_MAX } from "@/domain/community";
 import { fmtDate } from "@/domain/format";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 /** 발송 뒤 글에 붙는 출시 서비스 카드. 서비스가 지금 공개 상태가 아니면 내용을 보여 주지 않는다 */
 export function LaunchedCard({ launch }: { launch: LaunchCard }) {
@@ -66,7 +66,7 @@ export function LaunchPanel({
   postId: string;
   onSent: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [targets, setTargets] = useState<LaunchTarget[] | null>(null);
   const [serviceId, setServiceId] = useState("");
   const [message, setMessage] = useState("");

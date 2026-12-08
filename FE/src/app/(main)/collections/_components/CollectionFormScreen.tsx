@@ -9,6 +9,7 @@ import type {
 } from "@/api/collectionTypes";
 import { failureText, toApiError } from "@/api/errors";
 import { uploadDataUrl } from "@/api/real/imageUpload";
+import type { Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { Restricted } from "@/components/layout/Restricted";
@@ -40,6 +41,7 @@ import { cx } from "@/lib/cx";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
+import { AddServicePanel } from "./AddServicePanel";
 import {
   formClass,
   sectionClass,
@@ -95,6 +97,7 @@ function Form({
   const [cover, setCover] = useState<string | null>(c?.coverImageUrl ?? null);
   const [coverErr, setCoverErr] = useState("");
   const [owner, setOwner] = useState("me");
+  const [staged, setStaged] = useState<Service[]>([]);
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const sending = useRef(false);
@@ -141,7 +144,23 @@ function Form({
             visibility: "PRIVATE",
             ownership,
           });
-      wt.toast(c ? "컬렉션을 저장했어요." : "컬렉션을 만들었어요.");
+      let failed = 0;
+      for (const s of c ? [] : staged) {
+        try {
+          await collectionApi.addItem(saved.id, {
+            serviceId: s.id,
+            nodeId: null,
+          });
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0)
+        wt.toast(
+          `컬렉션은 만들었지만 서비스 ${failed}개를 담지 못했어요. 컬렉션 화면에서 다시 담아 주세요.`,
+          { err: true },
+        );
+      else wt.toast(c ? "컬렉션을 저장했어요." : "컬렉션을 만들었어요.");
       onDone(saved);
     } catch (e) {
       wt.toast(
@@ -287,11 +306,65 @@ function Form({
               <FieldMessage state="err">{coverErr}</FieldMessage>
             ) : (
               <span className={helpClass}>
-                JPG·PNG·WebP, {POLICY.imageMaxMB}MB 이하. 없으면 기본 이미지를
-                써요.
+                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하. 없으면 기본
+                이미지를 써요.
               </span>
             )}
           </div>
+          {!c && (
+            <div className={fieldClass}>
+              <span className={labelClass}>
+                담을 서비스 <span className={optionalClass}>선택</span>
+                <span className={counterClass}>
+                  {staged.length}/{COLLECTION_LIMITS.items}
+                </span>
+              </span>
+              <AddServicePanel
+                taken={new Set(staged.map((s) => s.id))}
+                onAdd={async (_id, service) => {
+                  if (staged.length >= COLLECTION_LIMITS.items) {
+                    wt.toast(
+                      `서비스는 ${COLLECTION_LIMITS.items}개까지 담을 수 있어요.`,
+                      { err: true },
+                    );
+                    return false;
+                  }
+                  setStaged((l) => [...l, service]);
+                  return true;
+                }}
+              />
+              {staged.length > 0 && (
+                <ul
+                  className="m-0 flex list-none flex-col gap-1.5 p-0"
+                  aria-label="담을 서비스 목록"
+                >
+                  {staged.map((s) => (
+                    <li
+                      key={s.id}
+                      className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-14"
+                    >
+                      <b className="min-w-0 flex-1 truncate">{s.name}</b>
+                      <Button
+                        size="sm"
+                        variant="text"
+                        disabled={saving}
+                        aria-label={`${s.name} 빼기`}
+                        onClick={() =>
+                          setStaged((l) => l.filter((x) => x.id !== s.id))
+                        }
+                      >
+                        빼기
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <span className={helpClass}>
+                만들 때 함께 담을 서비스를 골라요. 만든 뒤에도 더 담을 수
+                있어요.
+              </span>
+            </div>
+          )}
           {!c && (
             <Note>
               처음에는 비공개로 만들어져요. 서비스를 1개 이상 담은 뒤 공개로

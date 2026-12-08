@@ -40,9 +40,9 @@ const CAT_GLYPH: Record<string, ReactNode> = {
   ),
   etc: (
     <>
-      <circle cx="6" cy="12" r="1.4" />
-      <circle cx="12" cy="12" r="1.4" />
-      <circle cx="18" cy="12" r="1.4" />
+      <circle cx="6" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="18" cy="12" r="1.6" fill="currentColor" />
     </>
   ),
 };

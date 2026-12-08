@@ -8,6 +8,9 @@ spring:
     enabled: true
 
 app:
+  community:
+    # 시험은 글을 연달아 올리므로 등록 간격을 끈다(간격 제한은 전용 시험이 켠다)
+    post-cooldown-seconds: 0
   abuse:
     search-per-minute: 100000
     discovery-per-minute: 100000

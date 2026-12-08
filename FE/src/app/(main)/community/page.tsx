@@ -13,5 +13,5 @@ export default async function CommunityPage({
 }) {
   const raw = firstParam((await searchParams).board);
   const board = isBoard(raw) ? raw : "USER";
-  return <CommunityListScreen key={board} board={board} />;
+  return <CommunityListScreen board={board} />;
 }

@@ -6,7 +6,6 @@ import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Note } from "@/components/ui/Note";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
 import { canManageTeam, ROLE_LABEL } from "@/domain/team";
@@ -16,33 +15,35 @@ import { ListHead } from "../../_components/ListHead";
 
 function TeamRow({ t }: { t: TeamSummary }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+    <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3.5">
       <RouteLink
         to="team"
         params={{ id: t.id }}
-        className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+        className="flex min-w-0 items-center gap-3 hover:underline"
       >
         <TeamAvatar team={t} size={44} />
         <span className="min-w-0">
           <b className="block truncate">{t.name}</b>
-          <span className="font-mono text-12 text-muted">
+          <span className="block truncate font-mono text-12 text-muted">
             {t.publicId ? `@${t.publicId}` : "공개 아이디 없음"} · 구성원{" "}
             {t.memberCount}명
           </span>
         </span>
       </RouteLink>
-      <span className="rounded-pill bg-light px-2.5 py-1 text-12 font-semibold">
-        {t.role ? ROLE_LABEL[t.role] : ""}
-      </span>
-      {canManageTeam(t.role) && (
-        <RouteLink
-          to="teamManage"
-          params={{ id: t.id }}
-          className={buttonClass({ variant: "ghost", size: "sm" })}
-        >
-          관리
-        </RouteLink>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="rounded-pill bg-light px-2.5 py-1 text-12 font-semibold">
+          {t.role ? ROLE_LABEL[t.role] : ""}
+        </span>
+        {canManageTeam(t.role) && (
+          <RouteLink
+            to="teamManage"
+            params={{ id: t.id }}
+            className={buttonClass({ variant: "ghost", size: "sm" })}
+          >
+            관리
+          </RouteLink>
+        )}
+      </div>
     </li>
   );
 }
@@ -59,29 +60,27 @@ export function TeamsScreen() {
             <ListHead
               title="팀페이지"
               desc="속한 팀을 모아 보고, 팀 서비스와 컬렉션을 함께 관리해요."
-              action={
-                <div className="ml-auto flex gap-2">
-                  <RouteLink
-                    to="teamJoin"
-                    className={buttonClass({ variant: "ghost", size: "sm" })}
-                  >
-                    가입 코드 입력
-                  </RouteLink>
-                  <RouteLink
-                    to="teamNew"
-                    className={buttonClass({ size: "sm" })}
-                  >
-                    팀 만들기
-                  </RouteLink>
-                </div>
-              }
             />
-            <Note className="mb-4">
-              소속 팀 {data.items.length}/{data.teamLimit}개 · 오늘 만든 팀{" "}
-              {data.createdToday}/{data.createLimit}개
-            </Note>
+            {/* 버튼은 제목 아래에, 소속·생성 한도는 같은 줄 오른쪽에 글자로만 보인다 */}
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex gap-2">
+                <RouteLink
+                  to="teamJoin"
+                  className={buttonClass({ variant: "ghost", size: "sm" })}
+                >
+                  가입 코드 입력
+                </RouteLink>
+                <RouteLink to="teamNew" className={buttonClass({ size: "sm" })}>
+                  팀 만들기
+                </RouteLink>
+              </div>
+              <p className="m-0 ml-auto text-13 text-muted">
+                소속 팀 {data.items.length}/{data.teamLimit}개 · 오늘 만든 팀{" "}
+                {data.createdToday}/{data.createLimit}개
+              </p>
+            </div>
             {data.items.length ? (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
                 {data.items.map((t) => (
                   <TeamRow key={t.id} t={t} />
                 ))}
