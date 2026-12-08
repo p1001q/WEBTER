@@ -76,6 +76,8 @@ Docker 이미지는 JVM 힙을 컨테이너 메모리의 60%로 제한합니다(
 | `IMAGE_S3_ENDPOINT` / `IMAGE_S3_PUBLIC_ENDPOINT` | 없음 | AWS가 아닌 S3 호환 저장소(로컬)를 쓸 때만 지정. 앞은 서버가, 뒤는 브라우저가 접속하는 주소 |
 | `IMAGE_PUBLIC_BASE_URL` | 없음 | 저장한 이미지 주소의 앞부분(CloudFront 주소 등). 이 주소로 시작하는 이미지만 서비스에 연결할 수 있다 |
 | `IMAGE_S3_ACCESS_KEY` / `IMAGE_S3_SECRET_KEY` | 없음 | 저장소 접근 키. 로컬은 S3 호환 저장소용 임의 값, 운영은 전용 IAM 사용자 키. 비우면 AWS 기본 자격증명 체인을 쓴다 |
+| `WALLET_IDENTITY_SALT` | 없음 (`local`은 개발용 값) | 웹전 보상 재가입 중복 방지용 HMAC 비밀값. 비어 있으면 가입·첫 등록 보상을 지급하지 않는다 |
+| `TOSS_SECRET_KEY` | 없음 | 토스페이먼츠 테스트 시크릿 키(`test_`로 시작할 때만 테스트 충전이 켜진다). 실제 키는 쓰지 않는다 |
 | `APP_ANALYTICS_ENABLED` | `false` | 자체 상세 분석 수집 API의 저장 스위치. 꺼져 있으면 요청은 검증만 하고 저장하지 않는다. 처리 근거·고지 검토 뒤에만 켠다 |
 | `SESSION_TIMEOUT` | `30m` | 비활동 기준 만료 시간. 메모리·Redis 세션 공통이며 현재 구현값이고 운영 정책은 미정 |
 | `SESSION_COOKIE_SECURE` | `true` (`local`은 `false`) | HTTPS 환경은 Secure 쿠키 사용 |

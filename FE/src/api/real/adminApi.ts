@@ -6,7 +6,36 @@ import type {
   InquirySummary,
   SuggestionStatus,
 } from "../community";
-import { getBlobUrl, getJson, postJson, putJson } from "../auth/http";
+import {
+  deleteJson,
+  getBlobUrl,
+  getJson,
+  postJson,
+  putJson,
+} from "../auth/http";
+
+export interface AiLimits {
+  autofill: number;
+  launchCheck: number;
+  nubi: number;
+}
+
+export interface AiAdminSettings {
+  limits: AiLimits;
+  budget: {
+    month: string;
+    budgetKrw: number;
+    spentKrw: number;
+    reservedKrw: number;
+    successCount: number;
+    failedCount: number;
+  };
+  access: {
+    enabled: boolean;
+    allowlistOnly: boolean;
+    allowedUsers: { userId: string; username: string; nickname: string }[];
+  };
+}
 
 export interface AdminPage<T> {
   items: T[];
@@ -447,6 +476,18 @@ export const adminApi = {
     getJson<AdminPage<LaunchResult>>(
       `/api/admin/community/launches?page=${page}`,
     ),
+  aiSettings: () => getJson<AiAdminSettings>("/api/admin/ai/settings"),
+  setAiLimits: (limits: AiLimits) =>
+    putJson<AiAdminSettings>("/api/admin/ai/settings", limits),
+  setAiAccess: (enabled: boolean, allowlistOnly: boolean) =>
+    putJson<AiAdminSettings>("/api/admin/ai/access", {
+      enabled,
+      allowlistOnly,
+    }),
+  allowAiUser: (username: string) =>
+    postJson<AiAdminSettings>("/api/admin/ai/allowed-users", { username }),
+  revokeAiUser: (userId: string) =>
+    deleteJson<AiAdminSettings>(`/api/admin/ai/allowed-users/${userId}`),
   communitySettings: () =>
     getJson<{ opinionsDisabled: boolean }>("/api/admin/community/settings"),
   setGlobalOpinions: (disabled: boolean) =>

@@ -78,6 +78,11 @@ export const AUDIT_TARGET_LABEL: Record<string, string> = {
   NOTICE: "공지",
   CAMPAIGN: "캠페인",
   INQUIRY: "문의",
+  AI_SETTINGS: "AI 설정",
+  WALLET: "웹전",
+  WALLET_SETTINGS: "웹전 설정",
+  WALLET_PRODUCT: "충전 상품",
+  HYPE: "하입",
 };
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -111,6 +116,19 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   QR_ENABLE: "캠페인 QR 코드 비활성화 해제",
   INQUIRY_START: "문의 처리 시작",
   INQUIRY_ANSWER: "문의 답변",
+  UPDATE_LIMITS: "AI 회원 일일 한도 변경",
+  UPDATE_ACCESS: "AI 사용 설정 변경",
+  ALLOW_USER: "AI 허용 계정 추가",
+  REVOKE_USER: "AI 허용 계정 제거",
+  WALLET_GRANT: "웹전 지급",
+  WALLET_REVOKE: "웹전 회수",
+  WALLET_SETTINGS_UPDATE: "웹전 보상·가격 변경",
+  WALLET_PRODUCT_UPDATE: "테스트 충전 상품 변경",
+  TEST_ACCOUNT_APPROVE: "테스트 계정 승인",
+  TEST_ACCOUNT_REVOKE: "테스트 계정 철회",
+  PURCHASE_RESTORE: "이용권 구매 복원",
+  HYPE_STOP: "하입 강제 중단",
+  HYPE_RESTORE: "하입 복원(WEBTER 귀책)",
 };
 
 export const auditTargetName = (type: string) =>
@@ -135,6 +153,12 @@ const STATE_KEY_LABEL: Record<string, string> = {
   notify: "알림",
   scope: "범위",
   adminDisabled: "운영진 비활성화",
+  autofill: "등록 자동 채우기 한도",
+  launchCheck: "Launch Check 한도",
+  nubi: "누비 한도",
+  enabled: "AI 사용",
+  allowlistOnly: "허용 계정만",
+  allowed: "허용 계정",
 };
 
 const stateValue = (value: unknown) =>

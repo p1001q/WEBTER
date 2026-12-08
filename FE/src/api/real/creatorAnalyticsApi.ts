@@ -8,7 +8,19 @@ import type {
 } from "@/domain/creatorAnalytics";
 import { ApiError } from "../errors";
 import { API_BASE } from "../auth/config";
-import { getJson, withTimeout } from "../auth/http";
+import {
+  deleteJson,
+  getJson,
+  postJson,
+  putJson,
+  withTimeout,
+} from "../auth/http";
+import type {
+  AnalyticsEvent,
+  AnalyticsEventList,
+  EventContext,
+  EventInput,
+} from "@/domain/analyticsEvents";
 
 export interface DashboardQuery extends CompareQueryInput {
   scope: "services" | "collection" | "profile";
@@ -18,6 +30,12 @@ export interface DashboardQuery extends CompareQueryInput {
   from: string;
   to: string;
 }
+
+const eventBody = (v: EventInput) => ({
+  title: v.title.trim(),
+  date: v.date,
+  description: v.description.trim() || null,
+});
 
 /**
  * 대시보드·리포트·비교가 같은 대상·기간 조건을 쓰도록 만든 쿼리. 기준 기간(baseFrom·baseTo)이 있을 때만 두 기간 비교 조건을 싣고
@@ -40,10 +58,43 @@ export function compareQuery(q: DashboardQuery): string {
   }
   if (q.equalDays) p.set("equalDays", "true");
   if (q.trendMonths != null) p.set("trendMonths", String(q.trendMonths));
+  if (q.eventKey) {
+    p.set("eventKey", q.eventKey);
+    if (q.otherEventKey) p.set("otherEventKey", q.otherEventKey);
+  }
   return p.toString();
 }
 
+export interface EventCompareResult {
+  context: EventContext;
+  /** 비교할 수 없으면(데이터 부족·등록 이전·미완료) 없다 */
+  comparison: Comparison | null;
+}
+
+const eventsPath = (serviceId: number) =>
+  `/api/creator-analytics/services/${serviceId}/events`;
+
 export const creatorAnalyticsApi = {
+  events: (serviceId: number, cancel?: AbortSignal) =>
+    getJson<AnalyticsEventList>(eventsPath(serviceId), cancel),
+  createEvent: (serviceId: number, v: EventInput) =>
+    postJson<AnalyticsEvent>(eventsPath(serviceId), eventBody(v)),
+  updateEvent: (serviceId: number, id: number, v: EventInput) =>
+    putJson<AnalyticsEvent>(`${eventsPath(serviceId)}/${id}`, eventBody(v)),
+  deleteEvent: (serviceId: number, id: number) =>
+    deleteJson<null>(`${eventsPath(serviceId)}/${id}`),
+  compareEvents: (
+    serviceId: number,
+    event: string,
+    other: string | null,
+    cancel?: AbortSignal,
+  ) =>
+    getJson<EventCompareResult>(
+      `${eventsPath(serviceId)}/compare?event=${encodeURIComponent(event)}${
+        other ? `&other=${encodeURIComponent(other)}` : ""
+      }`,
+      cancel,
+    ),
   targets: (cancel?: AbortSignal) =>
     getJson<Targets>("/api/creator-analytics/targets", cancel),
   dashboard: (q: DashboardQuery, cancel?: AbortSignal) =>

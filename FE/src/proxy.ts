@@ -15,6 +15,9 @@ export function proxy(request: NextRequest) {
     apiBase: process.env.NEXT_PUBLIC_API_BASE_URL,
     uploadOrigins: process.env.CSP_UPLOAD_ORIGINS,
     analytics: ANALYTICS_SETTINGS,
+    tossWidget: (process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "").startsWith(
+      "test_",
+    ),
   });
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);

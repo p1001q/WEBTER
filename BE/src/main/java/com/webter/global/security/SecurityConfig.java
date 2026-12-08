@@ -63,7 +63,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/session", "/api/auth/login/google",
 						"/api/policies/current", "/api/policies/*", "/api/categories", "/api/services/**", "/api/users/search", "/api/users/search/service-owner",
 						"/api/teams/**", "/api/collections/**", "/api/community/posts", "/api/community/posts/**",
-						"/api/short-links/*/resolve", "/api/seo/sitemap/counts", "/api/seo/sitemap/*", "/api/notices", "/api/notices/*",
+						"/api/short-links/*/resolve", "/api/hype/carousel", "/api/seo/sitemap/counts", "/api/seo/sitemap/*", "/api/notices", "/api/notices/*",
 						"/api/users/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}/{part:teams|services|collections|followers|following|follow-summary}",
 						"/api/users/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}", "/oauth2/authorization/google",
 						"/login/oauth2/code/google")
@@ -71,7 +71,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/services/*/reviews/guest").anonymous()
 				.requestMatchers(HttpMethod.POST, "/api/services/*/events/VIEW", "/api/services/*/events/LAUNCH",
-						"/api/analytics/events", "/api/collections/*/service-clicks")
+						"/api/analytics/events", "/api/collections/*/service-clicks", "/api/hype/events")
 				.permitAll()
 				.requestMatchers("/api/auth/signup", "/api/auth/username-available")
 				.hasRole(SessionPrincipal.ROLE_SIGNUP_PENDING)

@@ -41,7 +41,7 @@ public class SuspendedWriteInterceptor implements HandlerInterceptor, WebMvcConf
 	private static final String WITHDRAW = "/api/users/me";
 
 	// 비로그인과 같은 공개 수집(분석 이벤트, 컬렉션 이동 집계). 서비스 조회·실행 집계는 서비스가 회원 상태를 따로 검사하므로 예외에 넣지 않는다.
-	private static final Pattern COLLECT = Pattern.compile("/api/(analytics/events|collections/[^/]+/service-clicks)");
+	private static final Pattern COLLECT = Pattern.compile("/api/(analytics/events|collections/[^/]+/service-clicks|hype/events)");
 
 	// 본인 알림 읽음 처리(개별·전체). 알림 삭제·수신 설정은 막는다. 다른 회원 알림은 서비스가 소유자를 확인해 거절한다.
 	private static final Pattern NOTIFICATION_READ = Pattern.compile("/api/notifications/([0-9]+/read|read-all)");

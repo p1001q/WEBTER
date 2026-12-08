@@ -41,6 +41,7 @@ public class CreatorAnalyticsController {
 	private final CreatorReportService reports;
 	private final PeriodComparisonService comparisons;
 	private final LaunchPerformanceService launches;
+	private final com.webter.domain.wallet.service.ReportAccess access;
 
 	@GetMapping("/targets")
 	@Operation(operationId = "CreatorAnalytics_targets",
@@ -62,6 +63,7 @@ public class CreatorAnalyticsController {
 			@RequestParam(required = false) String profileId, @RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
 		UUID viewer = member(principal);
+		access.requireAnalysis(viewer);
 		if ("profile".equalsIgnoreCase(scope)) {
 			return ApiResponse.ok(dashboards.profile(viewer, profileId, from, to));
 		}
@@ -91,6 +93,7 @@ public class CreatorAnalyticsController {
 			@RequestParam(required = false) LocalDate baseFrom, @RequestParam(required = false) LocalDate baseTo,
 			@RequestParam(defaultValue = "false") boolean equalDays, @RequestParam(required = false) Integer trendMonths,
 			@AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(comparisons.compare(member(principal), scope, serviceIds, collectionId, from, to, baseFrom, baseTo,
 				equalDays, trendMonths));
 	}
@@ -104,6 +107,7 @@ public class CreatorAnalyticsController {
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<LaunchPerformanceService.Result> launchPerformance(@RequestParam(required = false) Integer days,
 			@AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(launches.list(member(principal), days));
 	}
 
@@ -114,6 +118,7 @@ public class CreatorAnalyticsController {
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<List<CreatorDashboardService.VersionCompare>> versions(@PathVariable long serviceId,
 			@RequestParam(defaultValue = "14") int window, @AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(dashboards.versions(member(principal), serviceId, window));
 	}
 
@@ -121,16 +126,22 @@ public class CreatorAnalyticsController {
 	@GetMapping("/report")
 	@Operation(operationId = "CreatorAnalytics_report",
 		summary = "분석 리포트 다운로드",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. format=pdf·csv와 대시보드와 같은 대상·기간을 전달한다. baseFrom·baseTo(두 값을 함께)와 equalDays를 주면 /compare와 같은 두 기간 비교 조건이 PDF·CSV 요약, 일평균, 월별 추이, 유입 분류, 규칙 기반 인사이트에 그대로 적용되고, 주지 않으면 직전 동일 길이 비교다. 종료일이 오늘 이후인 진행 중인 기간은 오늘까지만 집계하고 실제 집계 범위를 표시한다. 개인 프로필(scope=profile)에는 두 기간 비교를 적용하지 않는다. 파일을 즉시 생성해 다운로드하며 서버에 보관하지 않는다. 요청 반복·동시 생성·CSV 행 수는 기존 한도를 따른다.",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. format=pdf·csv와 대시보드와 같은 대상·기간을 전달한다. baseFrom·baseTo(두 값을 함께)와 equalDays를 주면 /compare와 같은 두 기간 비교 조건이 PDF·CSV 요약, 일평균, 월별 추이, 유입 분류, 규칙 기반 인사이트에 그대로 적용되고, 주지 않으면 직전 동일 길이 비교다. 종료일이 오늘 이후인 진행 중인 기간은 오늘까지만 집계하고 실제 집계 범위를 표시한다. 개인 프로필(scope=profile)에는 두 기간 비교를 적용하지 않는다. 분석 이벤트 기준 비교는 scope=services와 serviceIds 1개에 eventKey(c-{id} 사용자 지정, v-{id} 자동 기록)를 주면 이벤트 이전·이후 7일(당일 제외), otherEventKey까지 주면 두 이벤트 다음 날부터 7일씩 비교하며 선택한 이벤트·구간 정보가 PDF·CSV에 포함된다(이때 from·to·baseFrom·baseTo는 무시). 비교 구간에 서비스 등록 이전·미완료 기간이 있으면 409다. 파일을 즉시 생성해 다운로드하며 서버에 보관하지 않는다. 요청 반복·동시 생성·CSV 행 수는 기존 한도를 따른다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ResponseEntity<byte[]> report(@RequestParam String format, @RequestParam(defaultValue = "services") String scope,
 			@RequestParam(required = false) List<Long> serviceIds, @RequestParam(required = false) Long collectionId,
 			@RequestParam(required = false) String profileId, @RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) LocalDate baseFrom,
 			@RequestParam(required = false) LocalDate baseTo, @RequestParam(defaultValue = "false") boolean equalDays,
+			@RequestParam(required = false) String eventKey, @RequestParam(required = false) String otherEventKey,
 			@AuthenticationPrincipal SessionPrincipal principal) {
-		var report = reports.build(member(principal), format, scope, serviceIds, collectionId, profileId, from, to, baseFrom, baseTo,
-				equalDays);
+		UUID viewer = member(principal);
+		// 테스트 모드의 테스트 계정만 이용권을 확인하고 같은 생성본은 24시간 재사용한다. 그 밖의 회원은 기존처럼 무료로 즉시 생성한다.
+		String genKey = String.join("|", scope, String.valueOf(serviceIds == null ? List.of() : serviceIds.stream().sorted().toList()),
+				String.valueOf(collectionId), String.valueOf(profileId), String.valueOf(from), String.valueOf(to), String.valueOf(baseFrom),
+				String.valueOf(baseTo), String.valueOf(equalDays), String.valueOf(eventKey), String.valueOf(otherEventKey));
+		var report = access.report(viewer, genKey, format, f -> reports.build(viewer, f, scope, serviceIds, collectionId, profileId, from,
+				to, baseFrom, baseTo, equalDays, eventKey, otherEventKey));
 		return ResponseEntity.ok()
 			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(report.filename()).build().toString())
 			.header("X-Content-Type-Options", "nosniff")

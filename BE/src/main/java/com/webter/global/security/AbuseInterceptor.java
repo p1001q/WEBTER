@@ -41,7 +41,7 @@ public class AbuseInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 			limits.consume("search", ips.hash(request.getRemoteAddr()), limits.limit("search-per-minute", 60), Duration.ofMinutes(1));
 		}
 		else if (method.equals("GET") && (path.equals("/api/services/random") || path.equals("/api/services/tags/popular")
-				|| path.matches("/api/services/[0-9]+/similar") || path.equals("/api/collections"))) {
+				|| path.matches("/api/services/[0-9]+/similar") || path.equals("/api/collections") || path.equals("/api/hype/carousel"))) {
 			// 비회원도 반복 호출할 수 있는 탐색 조회(랜덤·유사·인기 태그·컬렉션 탐색). 정상 화면 이동을 막지 않는 넉넉한 상한이다
 			limits.consume("discovery", ips.hash(request.getRemoteAddr()), limits.limit("discovery-per-minute", 120), Duration.ofMinutes(1));
 		}

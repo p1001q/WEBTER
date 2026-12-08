@@ -25,6 +25,7 @@ import { ReflectionsPanel } from "./ReflectionsPanel";
 import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
 import { SavedFoldersPanel } from "./SavedFoldersPanel";
 import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
+import { WalletPanel } from "./WalletPanel";
 
 /** 마이페이지: 내 서비스·저장한 서비스·내가 쓴 리뷰·프로필 수정 */
 export function MyPageScreen({
@@ -113,6 +114,7 @@ export function MyPageScreen({
             ["saved", "저장한 서비스", saved.length],
             ["collections", "저장한 컬렉션"],
             ["analytics", "성과 분석"],
+            ...(realAuth ? ([["wallet", "웹전"]] as const) : []),
             ["settings", "프로필 설정"],
           ]}
         />
@@ -175,6 +177,7 @@ export function MyPageScreen({
           )}
           {tab === "collections" && <SavedCollectionsPanel />}
           {tab === "analytics" && <CreatorAnalyticsPanel />}
+          {tab === "wallet" && realAuth && <WalletPanel />}
           {tab === "reviews" &&
             (!loaded ? (
               <ReviewListSkeleton />

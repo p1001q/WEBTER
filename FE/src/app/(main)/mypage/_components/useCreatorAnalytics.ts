@@ -19,7 +19,7 @@ import {
 
 export type Scope = "services" | "collection" | "profile";
 export type Preset = "7" | "30" | "90" | "custom";
-export type View = "overview" | "compare" | "launch";
+export type View = "overview" | "compare" | "events" | "launch";
 
 export const errorText = (e: unknown): string => {
   if (e instanceof ApiError) {

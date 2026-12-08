@@ -12,6 +12,7 @@ import {
   ServicesSection,
   TeamsSection,
 } from "./AssetsSection";
+import { AiSection } from "./AiSection";
 import { CommunitySection } from "./CommunitySection";
 import { DashboardSection } from "./DashboardSection";
 import { InquiriesSection } from "./InquiriesSection";
@@ -20,6 +21,7 @@ import { HistorySection, NoticesSection } from "./NoticesHistorySections";
 import { ReportsSection } from "./ReportsSection";
 import { SECTIONS, type Go, type Preset, type Section } from "./sections";
 import { CampaignsSection, TaxonomySection } from "./TaxonomyCampaignsSections";
+import { WalletSection } from "./WalletSection";
 
 const tabs = Object.keys(SECTIONS) as Section[];
 
@@ -75,7 +77,9 @@ function AdminWorkspace() {
           {section === "community" && <CommunitySection {...props} />}
           {section === "inquiries" && <InquiriesSection {...props} />}
           {section === "campaigns" && <CampaignsSection />}
+          {section === "wallet" && <WalletSection />}
           {section === "taxonomy" && <TaxonomySection />}
+          {section === "ai" && <AiSection />}
           {section === "notices" && <NoticesSection />}
           {section === "history" && <HistorySection />}
         </div>
