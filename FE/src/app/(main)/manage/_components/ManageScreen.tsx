@@ -52,7 +52,7 @@ export function ManageScreen() {
               {(
                 [
                   ["services", "내 서비스로 이동"],
-                  ["analytics", "성과 분석으로 이동"],
+                  ["analytics", "리포트로 이동"],
                 ] as const
               ).map(([tab, label]) => (
                 <RouteLink

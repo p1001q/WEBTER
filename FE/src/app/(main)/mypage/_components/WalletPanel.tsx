@@ -400,7 +400,7 @@ function TestSection({
       <Switch
         on={wallet.testMode}
         label="테스트 모드로 분석 권한 확인하기"
-        desc="켜면 성과 분석·리포트에 이용권이 필요해요. 끄면 평소처럼 무료로 쓸 수 있어요."
+        desc="켜면 리포트에 이용권이 필요해요. 끄면 평소처럼 무료로 쓸 수 있어요."
         onChange={(on) =>
           void run("mode", async () => {
             await walletApi.setTestMode(on);
