@@ -215,7 +215,7 @@ export function OnboardingScreen({
   const agreeRows = [
     ["terms", "이용약관 동의", "terms"],
     ["privacy", "개인정보 수집·이용 동의", "privacy"],
-    ["age", "만 14세 이상입니다", null],
+    ["age", "만 18세 이상입니다", null],
   ] as const;
   const inputState = (s: FieldState) =>
     msgState(s) === "err" ? "border-wine!" : s === "ok" ? "border-navy!" : "";
