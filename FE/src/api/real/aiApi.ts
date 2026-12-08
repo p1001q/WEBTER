@@ -47,6 +47,29 @@ export interface LaunchCheckResult {
   cachedAt: string | null;
 }
 
+export interface AutofillResult {
+  name: string;
+  tagline: string;
+  description: string;
+  /** 백엔드 카테고리 코드(허용값만) */
+  categories: string[];
+  tags: string[];
+  images: { url: string }[];
+  sources: { page: boolean; github: boolean; text: boolean; markdown: boolean };
+  notices: string[];
+  cached: boolean;
+  cachedAt: string | null;
+}
+
+export interface AutofillInput {
+  url: string;
+  description?: string;
+  markdown?: string;
+  githubUrl?: string;
+  force?: boolean;
+  serviceId?: string;
+}
+
 export const aiApi = {
   usage: () => getJson<AiUsage>("/api/ai/usage"),
   launchCheck: (input: {
@@ -61,4 +84,19 @@ export const aiApi = {
       force: input.force ?? false,
       serviceId: input.serviceId ? Number(input.serviceId) : undefined,
     }),
+  autofill: (input: AutofillInput) =>
+    postJson<AutofillResult>("/api/ai/autofill", {
+      url: input.url,
+      description: input.description || null,
+      markdown: input.markdown || null,
+      githubUrl: input.githubUrl || null,
+      force: input.force ?? false,
+      serviceId: input.serviceId ? Number(input.serviceId) : undefined,
+    }),
+  /** OG 이미지 후보를 서버가 안전하게 가져와 data 주소로 돌려 준다 */
+  importImage: (url: string, serviceId?: string) =>
+    postJson<{ dataUrl: string; contentType: string }>(
+      "/api/ai/autofill/image",
+      { url, serviceId: serviceId ? Number(serviceId) : undefined },
+    ),
 };
