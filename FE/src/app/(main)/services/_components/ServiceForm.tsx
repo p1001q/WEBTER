@@ -62,6 +62,7 @@ import {
 } from "./serviceFormMapping";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { ImageFields } from "./ImageFields";
+import { ServiceAssist } from "./ServiceAssist";
 import {
   RegistrationDraftGate,
   type DraftSession,
@@ -440,6 +441,12 @@ export function ServiceFormEditor({
                     {urlSt.msg || URL_MSG[urlState]}
                   </FieldMessage>
                 </div>
+                <ServiceAssist
+                  enabled={realAuth}
+                  urlOk={urlState === "ok"}
+                  url={f.url}
+                  serviceId={src?.id}
+                />
                 {!realAuth && (
                   <div
                     className="flex flex-wrap items-center gap-1.5 text-12 text-muted"
