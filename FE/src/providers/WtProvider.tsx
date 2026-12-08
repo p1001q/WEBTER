@@ -148,6 +148,7 @@ export function WtProvider({
   const [todayCount, setTodayCount] = useState(snap.session.todayCount);
 
   const [side, setSide] = useState(false);
+  const [sidebarFolded, setSidebarFolded] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toastState, setToastState] = useState<ToastContent | null>(null);
   const [viewPref, setView] = useState<ViewMode | null>(null);
@@ -670,6 +671,8 @@ export function WtProvider({
     isMobile,
     side,
     setSide,
+    sidebarFolded,
+    setSidebarFolded,
     modal,
     setModal,
     toastState,
@@ -1129,6 +1132,8 @@ export function WtProvider({
       isMobile: store.isMobile,
       side: store.side,
       setSide: store.setSide,
+      sidebarFolded: store.sidebarFolded,
+      setSidebarFolded: store.setSidebarFolded,
       modal: store.modal,
       setModal: store.setModal,
       toastState: store.toastState,
@@ -1148,6 +1153,8 @@ export function WtProvider({
       store.isMobile,
       store.side,
       store.setSide,
+      store.sidebarFolded,
+      store.setSidebarFolded,
       store.modal,
       store.setModal,
       store.toastState,

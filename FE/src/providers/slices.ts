@@ -20,6 +20,8 @@ export const UI_VALUES = [
   "isMobile",
   "side",
   "setSide",
+  "sidebarFolded",
+  "setSidebarFolded",
   "modal",
   "setModal",
   "toastState",

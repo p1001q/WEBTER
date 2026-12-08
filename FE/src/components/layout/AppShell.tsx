@@ -3,6 +3,7 @@ import { OwnAnalyticsHost } from "@/components/analytics/OwnAnalytics";
 import { Analytics } from "@/components/analytics/Analytics";
 import { ANALYTICS_SETTINGS } from "@/lib/analyticsConfig";
 import { ModalHost } from "@/components/modals/ModalHost";
+import { AppBody } from "./AppBody";
 import { Header } from "./Header";
 import { InertWhenOverlay } from "./InertWhenOverlay";
 import { MainNav } from "./MainNav";
@@ -29,7 +30,7 @@ export function AppShell({
           <Header />
         </div>
       </InertWhenOverlay>
-      <div className="app-body">
+      <AppBody>
         <Suspense
           fallback={
             <div
@@ -47,7 +48,7 @@ export function AppShell({
             {children}
           </InertWhenOverlay>
         </div>
-      </div>
+      </AppBody>
       <ScrollDock />
       <ModalHost />
       <ToastHost />

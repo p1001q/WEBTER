@@ -77,7 +77,24 @@ export function Header() {
   );
   // 데스크톱: 로고 아래(사이드바 위) 구간은 점선, 사이드바 오른쪽부터 본문 쪽은 실선과 아주 약한 그림자(본문 쪽으로만)
   return (
-    <header className="relative border-b border-border bg-shell/75 backdrop-blur-md backdrop-saturate-150 @min-[1180px]/shell:border-b-0 @min-[1180px]/shell:before:pointer-events-none @min-[1180px]/shell:before:absolute @min-[1180px]/shell:before:-bottom-0.5 @min-[1180px]/shell:before:left-0 @min-[1180px]/shell:before:w-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:before:border-b-[3px] @min-[1180px]/shell:before:border-dotted @min-[1180px]/shell:before:border-border-strong @min-[1180px]/shell:after:pointer-events-none @min-[1180px]/shell:after:absolute @min-[1180px]/shell:after:right-0 @min-[1180px]/shell:after:bottom-0 @min-[1180px]/shell:after:left-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:after:h-px @min-[1180px]/shell:after:bg-border @min-[1180px]/shell:after:shadow-[0_2px_6px_rgb(36_36_36/0.06)]">
+    <header className="relative border-b border-border bg-shell/75 backdrop-blur-md backdrop-saturate-150 @min-[1180px]/shell:border-b-0 @min-[1180px]/shell:after:pointer-events-none @min-[1180px]/shell:after:absolute @min-[1180px]/shell:after:right-0 @min-[1180px]/shell:after:bottom-0 @min-[1180px]/shell:after:left-[calc(max(0px,(100%-1680px)/2)+256px)] @min-[1180px]/shell:after:h-px @min-[1180px]/shell:after:bg-border @min-[1180px]/shell:after:shadow-[0_2px_6px_rgb(36_36_36/0.06)]">
+      {/* 로고 아래 점선: 누르면 사이드바가 티켓처럼 뜯겨 들어가고, 다시 누르면 붙으며 나온다(데스크톱) */}
+      <button
+        type="button"
+        aria-pressed={wt.sidebarFolded}
+        aria-label={
+          wt.sidebarFolded ? "사이드바 다시 붙이기" : "사이드바 떼어 내기"
+        }
+        title={
+          wt.sidebarFolded
+            ? "눌러서 사이드바 붙이기"
+            : "눌러서 사이드바 떼어 내기"
+        }
+        onClick={() => wt.setSidebarFolded(!wt.sidebarFolded)}
+        className="group absolute -bottom-0.5 left-0 z-10 hidden h-5 w-[calc(max(0px,(100%-1680px)/2)+256px)] cursor-pointer items-end border-0 bg-transparent p-0 @min-[1180px]/shell:flex"
+      >
+        <span className="block w-full border-b-[3px] border-dotted border-border-strong transition-colors group-hover:border-ink/45 group-focus-visible:border-ink/45" />
+      </button>
       <div className="shell-header grid min-h-[calc(var(--spacing-header)-1px)] @min-[1180px]/shell:min-h-(--spacing-header) grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 @max-[860px]/app:grid-cols-[auto_1fr_auto] @max-[860px]/app:gap-x-2 @max-[860px]/app:pt-3 @max-[860px]/app:pb-4 @min-[1180px]/shell:grid-cols-[minmax(240px,1fr)_minmax(0,640px)_minmax(240px,1fr)]">
         <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12 @min-[1180px]/shell:-ml-8 @min-[1180px]/shell:w-56 @min-[1180px]/shell:justify-center">
           <IconButton

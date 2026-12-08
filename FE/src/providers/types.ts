@@ -105,6 +105,9 @@ export interface WtStore {
   isMobile: boolean;
   side: boolean;
   setSide: (v: boolean) => void;
+  /** 데스크톱 사이드바를 떼어 낸(접은) 상태. 로고 아래 점선을 누르면 바뀐다 */
+  sidebarFolded: boolean;
+  setSidebarFolded: (v: boolean) => void;
   modal: ModalState | null;
   /** 함수로 넘기면 지금 열린 모달을 보고 정한다(요청이 끝난 뒤 다른 모달을 닫지 않게) */
   setModal: Dispatch<SetStateAction<ModalState | null>>;

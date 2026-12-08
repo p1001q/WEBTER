@@ -378,6 +378,82 @@
   }
 }
 
+/*
+ * 사이드바 떼어 내기(로고 아래 점선을 누르면 티켓을 뜯듯이 사이드바가 오른쪽부터 토도독 뜯겨 왼쪽으로 들어가고, 본문이 가운데로 이동한다).
+ * 다시 누르면 사이드바가 왼쪽에서 들어온 뒤 왼쪽부터 토도독 붙는다. --tear 는 뜯긴 정도(0 붙음 ~ 1 뜯김)이고
+ * 윗면의 톱니 모양은 오른쪽 톱니부터 차례로 생긴다.
+ */
+@property --tear {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.sidebar-paper {
+  clip-path: polygon(
+    0% 0px,
+    7.1429% clamp(0px, calc((var(--tear) * 18 - 13) * 10px), 10px),
+    14.2857% 0px,
+    21.4286% clamp(0px, calc((var(--tear) * 18 - 11) * 10px), 10px),
+    28.5714% 0px,
+    35.7143% clamp(0px, calc((var(--tear) * 18 - 9) * 10px), 10px),
+    42.8571% 0px,
+    50% clamp(0px, calc((var(--tear) * 18 - 7) * 10px), 10px),
+    57.1429% 0px,
+    64.2857% clamp(0px, calc((var(--tear) * 18 - 5) * 10px), 10px),
+    71.4286% 0px,
+    78.5714% clamp(0px, calc((var(--tear) * 18 - 3) * 10px), 10px),
+    85.7143% 0px,
+    92.8571% clamp(0px, calc((var(--tear) * 18 - 1) * 10px), 10px),
+    100% 0px,
+    100% 100%,
+    0% 100%
+  );
+}
+
+.sidebar-rail {
+  /* 뜯긴 가장자리에만 그림자가 생기게 --tear 에 맞춰 키운다 */
+  filter: drop-shadow(
+    0 calc(var(--tear) * 2px) calc(var(--tear) * 3px)
+      rgb(36 36 36 / calc(var(--tear) * 0.22))
+  );
+  transition:
+    transform 440ms cubic-bezier(0.22, 0.8, 0.3, 1) 0ms,
+    --tear 320ms linear 360ms,
+    visibility 0s linear 0s;
+}
+
+.sidebar-rail[data-folded] {
+  --tear: 1;
+  visibility: hidden;
+  transform: translateX(calc(-100% - max(32px, (100vw - 1680px) / 2 + 32px)));
+  transition:
+    transform 440ms cubic-bezier(0.5, 0, 0.9, 0.4) 240ms,
+    --tear 300ms linear 0ms,
+    visibility 0s linear 700ms;
+}
+
+.app-body {
+  transition: grid-template-columns 520ms cubic-bezier(0.22, 0.8, 0.3, 1) 0ms;
+}
+
+.app-body[data-folded] {
+  transition-delay: 240ms;
+}
+
+@container shell (min-width: 1180px) {
+  .app-body[data-folded] {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-body,
+  .sidebar-rail {
+    transition: none !important;
+  }
+}
+
 @utility shell-header {
   max-width: 1680px;
   margin-inline: auto;
