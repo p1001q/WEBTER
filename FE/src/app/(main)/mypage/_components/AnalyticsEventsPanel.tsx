@@ -103,13 +103,13 @@ export function AnalyticsEventsPanel({
           {
             from: ctx.base.from,
             to: ctx.base.to,
-            label: labels.base,
+            label: labels.base.replace("이벤트 ", ""),
             tone: "base",
           },
           {
             from: ctx.current.from,
             to: ctx.current.to,
-            label: labels.current,
+            label: labels.current.replace("이벤트 ", ""),
             tone: "cur",
           },
         ]

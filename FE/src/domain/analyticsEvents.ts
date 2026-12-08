@@ -136,7 +136,7 @@ export function compareReasonText(reason: string | null): string {
   const subject = REASON_SUBJECT[reason.slice(0, i)];
   const tail = REASON_TAIL[reason.slice(i + 1)];
   return subject && tail
-    ? `${subject}은(는) ${tail}`
+    ? `${subject} 구간: ${tail}`
     : "비교 기간의 실제 데이터가 부족해 비교할 수 없어요.";
 }
 
