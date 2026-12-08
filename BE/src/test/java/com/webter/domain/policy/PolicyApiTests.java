@@ -19,7 +19,7 @@ class PolicyApiTests extends IntegrationTest {
 		mockMvc.perform(get("/api/policies/terms"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.documentType").value("TERMS"))
-			.andExpect(jsonPath("$.data.version").value("draft-1"))
+			.andExpect(jsonPath("$.data.version").value("draft-3"))
 			.andExpect(jsonPath("$.data.title").value("이용약관"))
 			.andExpect(jsonPath("$.data.content").value(org.hamcrest.Matchers.containsString("## 제1조 목적")));
 		mockMvc.perform(get("/api/policies/PRIVACY"))

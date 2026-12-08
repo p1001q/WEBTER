@@ -74,8 +74,8 @@ class RedisSessionTests extends GoogleLoginFlowTests {
 	}
 
 	static final String CONSENTS_JSON = """
-			[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"},
-			 {"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
+			[{"documentType":"TERMS","version":"draft-3"},{"documentType":"PRIVACY","version":"draft-3"},
+			 {"documentType":"AGE_CONFIRMATION","version":"draft-2"}]""";
 
 	@Test
 	void loginSessionLivesInRedisWithConfiguredTimeout() throws Exception {
