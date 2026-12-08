@@ -127,7 +127,10 @@
 
   /* shadow */
   --shadow-card: 0 1px 3px rgb(36 36 36 / 0.06);
-  --shadow-hover: 0 6px 18px rgb(36 36 36 / 0.1);
+  /* 카드 호버: 가까운 짙은 층으로 경계를 또렷하게, 먼 층으로 떠오른 느낌을 준다 */
+  --shadow-hover:
+    0 0 0 1px rgb(36 36 36 / 0.06), 0 2px 5px rgb(36 36 36 / 0.14),
+    0 10px 24px rgb(36 36 36 / 0.16);
   --shadow-pop: 0 12px 32px rgb(36 36 36 / 0.16);
 
   /* control size · layout (h-ctl-md, w-side, max-w-page …) */
