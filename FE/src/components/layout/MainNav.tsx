@@ -26,6 +26,8 @@ const NAV_IDS = NAV.map(([id]) => id);
 const SHOWN = new Set<RouteName | null>([...NAV_IDS, "random"]);
 /** 이 메뉴부터는 앞 묶음과 간격을 둬 구분한다 */
 const GROUP_START: RouteName = "collections";
+/** 스크롤을 올리면 다시 나타나는 화면(랜덤은 제외) */
+const DOCKED = new Set<RouteName | null>(NAV_IDS);
 
 /**
  * 홈·급상승·인기·최신 / 컬렉션·소통터 메인 메뉴. 선택 밑줄(검정)은 화면을 옮겨도 이 컴포넌트가
@@ -107,8 +109,9 @@ export function MainNav() {
     <div className="page-wrap">
       <nav
         ref={root}
-        className="group/mainnav relative flex h-nav w-fit items-center border-b border-border @max-[560px]/app:h-[46px]"
+        className="group/mainnav relative flex h-nav data-[docked]:bg-ivory w-fit items-center border-b border-border @max-[560px]/app:h-[46px]"
         aria-label="메인 메뉴"
+        data-dock-row={DOCKED.has(cur) ? "tabs" : undefined}
         {...ctl.rootProps}
       >
         {NAV.map(([id, label]) => {

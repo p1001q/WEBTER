@@ -7,6 +7,7 @@ import { Header } from "./Header";
 import { InertWhenOverlay } from "./InertWhenOverlay";
 import { MainNav } from "./MainNav";
 import { NetworkBanner } from "./NetworkBanner";
+import { ScrollDock } from "./ScrollDock";
 import { Sidebar } from "./Sidebar";
 import { ToastHost } from "./ToastHost";
 
@@ -24,7 +25,7 @@ export function AppShell({
   return (
     <div className="relative min-h-screen @container/shell">
       <InertWhenOverlay>
-        <div className="sticky top-0 z-30 @container/app">
+        <div id="app-header" className="sticky top-0 z-30 @container/app">
           <Header />
         </div>
       </InertWhenOverlay>
@@ -47,6 +48,7 @@ export function AppShell({
           </InertWhenOverlay>
         </div>
       </div>
+      <ScrollDock />
       <ModalHost />
       <ToastHost />
       <Suspense fallback={null}>
