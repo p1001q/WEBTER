@@ -18,9 +18,12 @@ import { CAT, CATEGORIES } from "@/domain/options";
 import { POLICY } from "@/domain/policy";
 import { scoreOf } from "@/domain/score";
 import { cx } from "@/lib/cx";
+import { sendHypeEvent, useHypeCarousel } from "@/lib/useHypeCarousel";
 import { useWt } from "@/providers/context";
 
-type Kind = "latest" | "trending" | "popular";
+type RankKind = "latest" | "trending" | "popular";
+/** hype: 간절한 공간(하입 광고 탭) */
+type Kind = RankKind | "hype";
 /** 카드 더미에 올리는 서비스 수 */
 const DECK_SIZE = 10;
 const DRAG_START = 6;
@@ -35,8 +38,8 @@ const reducedMotion = () =>
  * 종류(최신·급상승·인기)는 세로로 이어진 세 묶음이라, 바꾸면 현재 묶음이 밀려 나가고 고른 묶음이 그 방향에서 가운데로 들어온다.
  * 카드를 돌리거나 넘기는 동작은 조회 수·이용하기 수를 세지 않는다(가운데 카드를 열거나 이용하기를 눌렀을 때만 기존대로 센다).
  */
-/** 세 묶음이 세로로 이어진 순서. 위에서 아래로 최신 · 급상승 · 인기 */
-const KIND_ORDER: Kind[] = ["latest", "trending", "popular"];
+/** 묶음이 세로로 이어진 순서. 위에서 아래로 간절한 공간 · 최신 · 급상승 · 인기 */
+const KIND_ORDER: Kind[] = ["hype", "latest", "trending", "popular"];
 /** 묶음이 밀려 나가고 들어오는 시간(ms). CSS 의 wtHeroSlide* 와 맞춘다 */
 const SLIDE_MS = 600;
 /** 두 칸을 움직일 때의 시간(ms). 한 칸일 때와 비슷한 속도로 느껴지도록 늘린다 */
@@ -44,7 +47,7 @@ const SLIDE_MS_TWO = 850;
 
 function buildDeck(
   services: Service[],
-  kind: Kind,
+  kind: RankKind,
   cats: readonly string[],
   interests: readonly string[],
 ): Service[] {
@@ -74,9 +77,10 @@ function buildDeck(
   return sorted.slice(0, DECK_SIZE);
 }
 
-export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
+export function HomeHero({ seeds }: { seeds?: Record<RankKind, Service[]> }) {
   const wt = useWt();
-  const [kind, setKind] = useState<Kind>("trending");
+  // 선택 줄에서 사용자가 직접 고른 묶음. 고르기 전에는 간절한 공간(없으면 최신)을 보여 준다
+  const [chosen, setChosen] = useState<Kind | null>(null);
   /** 밀려 나가는 중인 이전 묶음과 움직이는 방향(up: 위로 밀려 나가고 새 묶음은 아래에서 들어옴) */
   const [leaving, setLeaving] = useState<{
     kind: Kind;
@@ -94,12 +98,24 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
   // 사이드바에서 고른 용도(공유 필터). 비면 전체
   const cats = wt.listFilter.cats;
   const catsKey = cats.join(",");
+  const hype = useHypeCarousel(cats);
+  const hypeItems = hype?.items;
+  const hasHype = !!hypeItems?.length;
+  // 고른 카테고리에 적격 활성 하입이 없으면 간절한 공간 탭을 숨기고 최신을 보여 준다(첫 진입 기본값보다 우선)
+  const kind: Kind =
+    chosen === "hype" && !hasHype
+      ? "latest"
+      : (chosen ?? (hasHype ? "hype" : "latest"));
+  const hypeKey = hypeItems?.map((s) => s.id).join(",") ?? "";
+  const hypeIds = hype?.hypeIds;
   const decks = useMemo(() => {
     // 실제 서버 연결에서는 서버가 용도·관심 카테고리를 적용해 정렬한 상위 서비스를 그대로 쓴다
     const make = (k: Kind) =>
-      seeds
-        ? seeds[k].slice(0, DECK_SIZE)
-        : buildDeck(wt.publicServices, k, cats, interests);
+      k === "hype"
+        ? (hypeItems ?? [])
+        : seeds
+          ? seeds[k].slice(0, DECK_SIZE)
+          : buildDeck(wt.publicServices, k, cats, interests);
     return {
       current: make(kind),
       leaving: leaving ? make(leaving.kind) : null,
@@ -107,7 +123,15 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
     };
     // interests·cats 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, seeds, kind, leaving, interestKey, catsKey]);
+  }, [
+    wt.publicServices,
+    seeds,
+    kind,
+    leaving,
+    interestKey,
+    catsKey,
+    hypeItems,
+  ]);
   useEffect(() => {
     if (!leaving) return;
     const t = window.setTimeout(
@@ -116,18 +140,32 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
     );
     return () => window.clearTimeout(t);
   }, [leaving, kind]);
+  // 간절한 공간 탭이 보이는 동안 그 묶음의 노출을 한 번씩 센다(같은 묶음을 다시 그려도 중복해 세지 않는다)
+  const sentKey = useRef("");
+  useEffect(() => {
+    if (kind !== "hype" || !hypeIds || !hypeKey) return;
+    const ids = Object.values(hypeIds);
+    const key = ids.join(",");
+    if (sentKey.current === key) return;
+    sentKey.current = key;
+    sendHypeEvent("IMPRESSION", ids);
+  }, [kind, hypeIds, hypeKey]);
   const change = (next: Kind) => {
     if (next === kind) return;
     const from = KIND_ORDER.indexOf(kind);
     const to = KIND_ORDER.indexOf(next);
+    const gap = Math.abs(to - from);
     setLeaving({
       kind,
       dir: to > from ? "up" : "down",
-      steps: Math.abs(to - from),
-      mid: Math.abs(to - from) > 1 ? KIND_ORDER[1] : null,
+      // 두 칸보다 멀어도 움직이는 거리는 두 칸으로 맞추고, 사이에 지나가는 묶음 하나만 보여 준다
+      steps: Math.min(gap, 2),
+      mid: gap > 1 ? KIND_ORDER[Math.min(from, to) + 1] : null,
     });
-    setKind(next);
+    setChosen(next);
   };
+  // 간절한 공간 여부를 아직 모르는 첫 진입에는 다른 묶음이 먼저 보였다 바뀌지 않게 잠깐 기다린다
+  if (hype?.status === "loading" && chosen === null) return null;
   if (decks.current.length === 0) return null;
   return (
     <section
@@ -142,6 +180,7 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
           value={kind}
           onChange={change}
           options={[
+            ...(hasHype ? ([["hype", "간절한 공간"]] as const) : []),
             ["latest", "최신"],
             ["trending", "급상승"],
             ["popular", "인기"],
@@ -158,6 +197,12 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
           <Icon name="refresh" size={16} />
         </button>
       </div>
+      {kind === "hype" && (
+        <p className="m-0 mb-1 text-center text-12 text-text-3">
+          <b className="font-bold text-ink">광고 · Sponsored</b> 제작자가
+          웹전으로 노출을 신청한 서비스예요
+        </p>
+      )}
       {/* 묶음은 종류별로 따로 마운트되어 서로의 회전 위치·타이머를 건드리지 않는다. 밀려 나가는 묶음은 전환이 끝나면 사라진다 */}
       <div
         className={cx("relative", leaving && "overflow-hidden")}
@@ -208,6 +253,7 @@ export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
             deck={decks.current}
             spinRef={spinRef}
             onSpinning={setSpinning}
+            sponsored={kind === "hype" ? hypeIds : undefined}
           />
         </div>
       </div>
@@ -307,8 +353,11 @@ function HeroDeck({
   deck,
   spinRef,
   onSpinning,
+  sponsored,
 }: {
   deck: Service[];
+  /** 하입 묶음이면 서비스 id → 하입 id. 광고 표시와 상세 이동·이용하기 클릭 집계에 쓴다 */
+  sponsored?: Record<string, number>;
   /** 가운데 묶음의 랜덤 회전을 바깥 버튼이 호출할 수 있게 넘겨준다 */
   spinRef?: { current: (() => void) | null };
   onSpinning?: (spinning: boolean) => void;
@@ -610,8 +659,29 @@ function HeroDeck({
                 style={style}
                 data-slot={k}
               >
-                <div className="hero-pop">
+                <div
+                  className="hero-pop relative"
+                  onClickCapture={
+                    sponsored && k === 0 && sponsored[s.id]
+                      ? (e) => {
+                          const t = e.target as HTMLElement;
+                          const id = sponsored[s.id];
+                          if (
+                            t.closest('button[aria-label$="이용하기 (새 탭)"]')
+                          )
+                            sendHypeEvent("LAUNCH", [id]);
+                          else if (t.closest("a"))
+                            sendHypeEvent("DETAIL", [id]);
+                        }
+                      : undefined
+                  }
+                >
                   <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                  {sponsored && (
+                    <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-11 font-bold text-white">
+                      광고
+                    </span>
+                  )}
                 </div>
                 {k !== 0 && fade >= 0.2 && (
                   <button

@@ -7,6 +7,7 @@ export const MYPAGE_TABS = [
   "saved",
   "collections",
   "analytics",
+  "wallet",
   "settings",
 ] as const;
 export type MyPageTab = (typeof MYPAGE_TABS)[number];
