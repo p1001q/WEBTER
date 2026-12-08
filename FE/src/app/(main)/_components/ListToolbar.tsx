@@ -9,7 +9,7 @@ import { ViewToggle } from "@/components/service/ViewToggle";
 import { filterCount } from "@/domain/filter";
 import { CATEGORIES } from "@/domain/options";
 import { cx } from "@/lib/cx";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { FilterPanel } from "./FilterPanel";
 import type { ListState } from "./useListState";
 
@@ -47,7 +47,7 @@ export function ListToolbar({
   /** 정렬 오른쪽에 붙는 보조 링크(예: 서비스 관리) */
   sortExtra?: ReactNode;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const fc = filterCount(st.f, st.base);
   const filterButton = (
     <Button

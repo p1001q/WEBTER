@@ -3,12 +3,12 @@
 import { collectionApi } from "@/api/collections";
 import { Button } from "@/components/ui/Button";
 import { usePagedList } from "@/lib/usePagedList";
-import { useWt } from "@/providers/context";
+import { useWtSession } from "@/providers/context";
 import { CollectionCard } from "../../../collections/_components/CollectionCard";
 
 /** 이 서비스를 담은 공개 컬렉션(공개·정상 상태만). 없거나 불러오지 못하면 조용히 숨긴다 */
 export function ServiceCollections({ serviceId }: { serviceId: string }) {
-  const wt = useWt();
+  const wt = useWtSession();
   const list = usePagedList(
     (page) => collectionApi.ofService(serviceId, page),
     `${serviceId}|${wt.me?.id ?? ""}`,

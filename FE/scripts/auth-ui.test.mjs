@@ -434,11 +434,21 @@ async function provider(t, fetchSession, extra = {}, mine = []) {
     },
     "@/api/auth/config": { realAuth: true },
     "@/api/auth/authApi": { fetchSession, ...extra },
-    "./context": { WtCtx: { Provider: "WtCtx" } },
+    "./context": {
+      WtCtx: { Provider: "WtCtx" },
+      WtUiCtx: { Provider: "WtUiCtx" },
+      WtSessionCtx: { Provider: "WtSessionCtx" },
+    },
     "./RouteWatcher": { RouteWatcher: "RouteWatcher" },
   });
   const { WtProvider } = h.load("providers/WtProvider.tsx");
-  const render = () => h.render(WtProvider, { snapshot: snap }).props.value;
+  // 프로바이더는 ui·session·data 컨텍스트를 겹쳐 내려 준다. 테스트는 세 값을 합쳐 하나의 store 로 본다
+  const render = () => {
+    const ui = h.render(WtProvider, { snapshot: snap });
+    const session = ui.props.children;
+    const data = session.props.children;
+    return { ...data.props.value, ...ui.props.value, ...session.props.value };
+  };
   assert.equal(render().sessionReady, false);
   await settle();
   return { h, render };

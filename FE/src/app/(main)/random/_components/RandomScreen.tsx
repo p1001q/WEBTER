@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Switch } from "@/components/ui/Switch";
 import { CATEGORIES } from "@/domain/options";
 import { useRandomDiscovery } from "@/lib/useRandomDiscovery";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
 
 /**
@@ -18,7 +18,7 @@ import { ListHead } from "../../_components/ListHead";
  * 공개·운영 중인 서비스 하나를 무작위로 골라 상세로 이동한다. 로그인 없이 쓸 수 있다.
  */
 export function RandomScreen() {
-  const wt = useWt();
+  const wt = useWtUi();
   const { discover, cancel, busy, failed } = useRandomDiscovery();
   const [cat, setCat] = useState<CategoryId | null>(null);
   const [mobileOnly, setMobileOnly] = useState(true);

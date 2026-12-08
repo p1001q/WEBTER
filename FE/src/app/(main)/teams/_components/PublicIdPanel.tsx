@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/field";
 import { POLICY } from "@/domain/policy";
 import { fmtChangeAt, handleCheck } from "@/domain/validation";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { sectionClass, sectionTitleClass } from "../../_components/formStyles";
 
 /** 팀 공개 아이디 변경(팀 소유자 전용). 회원 아이디와 같은 규칙: 14일 안에 2번까지 */
@@ -25,7 +25,7 @@ export function PublicIdPanel({
   team: TeamDetail;
   onChanged: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const change = team.manage?.publicIdChange;
   const [value, setValue] = useState(team.publicId ?? "");
   const [busy, setBusy] = useState(false);

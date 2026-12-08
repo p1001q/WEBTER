@@ -1,7 +1,7 @@
 "use client";
 
 import { SEARCH_EXAMPLES } from "@/domain/options";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 /** 추천 검색어 한 줄. 누르면 그 문구로 검색한다. 입력칸의 포커스가 먼저 빠지지 않게 마우스 누름 기본 동작을 막는다 */
 export function SearchExamples({
@@ -10,7 +10,7 @@ export function SearchExamples({
   /** 검색을 실행하기 전에 알린다(최근 검색어 저장) */
   onPick?: (keyword: string) => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span className="shrink-0 text-13 font-semibold text-muted">

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { useDesktopNavigation } from "./useDesktopNavigation";
 
 /**
@@ -9,7 +9,7 @@ import { useDesktopNavigation } from "./useDesktopNavigation";
  * `contents` 라서 레이아웃에는 영향이 없다.
  */
 export function InertWhenOverlay({ children }: { children: ReactNode }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const desktop = useDesktopNavigation();
   return (
     <div

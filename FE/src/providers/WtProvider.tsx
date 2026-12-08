@@ -67,7 +67,15 @@ import {
   type RouteName,
   type RouteParams,
 } from "@/lib/routes";
-import { WtCtx } from "./context";
+import { WtCtx, WtSessionCtx, WtUiCtx } from "./context";
+import {
+  SESSION_ACTIONS,
+  UI_ACTIONS,
+  dataOf,
+  useStableActions,
+  type WtSession,
+  type WtUi,
+} from "./slices";
 import { isMaker } from "@/domain/maker";
 import {
   decorateMockComments,
@@ -90,6 +98,10 @@ const subscribeResize = (cb: () => void) => {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
 };
+
+/** 로그아웃 상태의 빈 팀 목록·기본 목록 필터. 렌더마다 새로 만들지 않아 구독한 쪽이 불필요하게 다시 그려지지 않는다 */
+const NO_TEAMS: TeamSummary[] = [];
+const DEFAULT_LIST_FILTER: FilterState = { ...FILTER_DEFAULT };
 
 /**
  * 서버 layout 이 받아 둔 snapshot 으로 앱 상태를 시작한다. 초기 상태는 렌더링 첫 순간부터 있으므로
@@ -214,7 +226,7 @@ export function WtProvider({
       live = false;
     };
   }, [meId]);
-  const defaultListFilter = { ...FILTER_DEFAULT };
+  const defaultListFilter = DEFAULT_LIST_FILTER;
   const listFilter =
     editedListFilter?.viewerId === meId
       ? editedListFilter.filter
@@ -555,7 +567,7 @@ export function WtProvider({
         }
       : users,
     services,
-    myTeams: meId ? myTeams : [],
+    myTeams: meId ? myTeams : NO_TEAMS,
     myTeamIds,
     reloadMyTeams,
     reviews: realAuth
@@ -1105,12 +1117,80 @@ export function WtProvider({
     ...(realAuth ? realActions : {}),
   };
 
+  // 화면 상태(ui)·로그인(session)·서버 데이터(data)를 따로 구독하게 나눠 내려 준다
+  const uiActions = useStableActions(store, UI_ACTIONS);
+  const sessionActions = useStableActions(store, SESSION_ACTIONS);
+  const ui = useMemo<WtUi>(
+    () => ({
+      view: store.view,
+      setView: store.setView,
+      listFilter: store.listFilter,
+      setListFilter: store.setListFilter,
+      isMobile: store.isMobile,
+      side: store.side,
+      setSide: store.setSide,
+      modal: store.modal,
+      setModal: store.setModal,
+      toastState: store.toastState,
+      toast: store.toast,
+      offline: store.offline,
+      currentPath: store.currentPath,
+      go: store.go,
+      back: store.back,
+      ...uiActions,
+    }),
+    // 묶음의 값이 그대로면 같은 묶음을 내려 준다(구독한 쪽이 다시 그려지지 않는다)
+    [
+      store.view,
+      store.setView,
+      store.listFilter,
+      store.setListFilter,
+      store.isMobile,
+      store.side,
+      store.setSide,
+      store.modal,
+      store.setModal,
+      store.toastState,
+      store.toast,
+      store.offline,
+      store.currentPath,
+      store.go,
+      store.back,
+      uiActions,
+    ],
+  );
+  const session = useMemo<WtSession>(
+    () => ({
+      me: store.me,
+      sessionReady: store.sessionReady,
+      analyticsSessionVerified: store.analyticsSessionVerified,
+      myTeams: store.myTeams,
+      myTeamIds: store.myTeamIds,
+      reloadMyTeams: store.reloadMyTeams,
+      ...sessionActions,
+    }),
+    [
+      store.me,
+      store.sessionReady,
+      store.analyticsSessionVerified,
+      store.myTeams,
+      store.myTeamIds,
+      store.reloadMyTeams,
+      sessionActions,
+    ],
+  );
+  const data = dataOf(store);
+
   return (
-    <WtCtx.Provider value={store}>
-      <Suspense fallback={null}>
-        <RouteWatcher onChange={onRouteChange} />
-      </Suspense>
-      {children}
-    </WtCtx.Provider>
+    <WtUiCtx.Provider value={ui}>
+      <WtSessionCtx.Provider value={session}>
+        <WtCtx.Provider value={data}>
+          <Suspense fallback={null}>
+            <RouteWatcher onChange={onRouteChange} />
+          </Suspense>
+          {children}
+        </WtCtx.Provider>
+      </WtSessionCtx.Provider>
+    </WtUiCtx.Provider>
   );
 }

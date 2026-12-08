@@ -22,7 +22,7 @@ import {
   neighborSlot,
   nodeIdOfItem,
 } from "@/domain/collectionTree";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { AddServicePanel } from "./AddServicePanel";
 import { NamePrompt } from "./NamePrompt";
 
@@ -45,7 +45,7 @@ export function CollectionManagePanel({
   reload: () => void;
   onDelete: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const m = c.manage!;
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);

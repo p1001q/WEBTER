@@ -18,7 +18,7 @@ import {
   type MySort,
 } from "@/domain/sort";
 import { inListTransition } from "@/lib/listTransition";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { ListToolbar } from "../../_components/ListToolbar";
 import { useListState } from "../../_components/useListState";
 import {
@@ -43,7 +43,7 @@ export function MyServiceList({
   const st = useListState(null, { shared: false, base: FILTER_DEFAULT_ALL });
   const [sort, setSort] = useState<MySort>("new");
   const mine = kind === "mine";
-  const wt = useWt();
+  const wt = useWtUi();
   // 내 서비스·저장한 서비스에서는 사이드바의 용도 선택이 이 목록의 필터로 동작한다(프로필 목록은 자체 필터)
   const bySidebar = true;
   const filtered = applyFilter(

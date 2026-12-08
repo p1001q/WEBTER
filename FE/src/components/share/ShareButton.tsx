@@ -20,7 +20,7 @@ import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { copyText } from "@/lib/copyText";
 import { makeQrPng } from "@/lib/qrImage";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 interface ShareTarget {
   type: ShareTargetType;
@@ -84,7 +84,7 @@ function ShareDialog({
   target: ShareTarget;
   onClose: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [origin] = useState(() => window.location.origin);
   const [manualUrl, setManualUrl] = useState<string | null>(null);
   const [qr, setQr] = useState<{ url: string; blob: Blob } | null>(null);

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { useRecentKeywords } from "./useRecentKeywords";
 
 export function SearchBar({
@@ -24,7 +24,7 @@ export function SearchBar({
   /** Esc 를 눌렀을 때 */
   onEscape?: () => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const recent = useRecentKeywords();
   const [q, setQ] = useState(initial);
   const id = useId();

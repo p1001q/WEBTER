@@ -3,12 +3,12 @@
 import { Icon } from "@/components/ui/Icon";
 import { useRecentKeywords } from "@/components/layout/useRecentKeywords";
 import { shortKeyword } from "@/lib/recentKeywords";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 import { SearchExamples } from "../../_components/SearchExamples";
 
 /** 검색어를 입력하기 전의 화면: 추천 검색어 한 줄, 구분선, 최근 검색어 */
 export function SearchIdlePanel({ still = false }: { still?: boolean }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const recent = useRecentKeywords();
   const search = (keyword: string) => {
     recent.add(keyword);

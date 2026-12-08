@@ -19,7 +19,7 @@ import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { hasLink } from "@/domain/review";
 import { cx } from "@/lib/cx";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 interface Props {
   s: Service;
@@ -58,7 +58,7 @@ export function ReviewForm({
   onCancel,
   submitLabel = "리뷰 남기기",
 }: Props) {
-  const wt = useWt();
+  const wt = useWtUi();
   const id = useId();
   const [rate, setRate] = useState<Rate | null>(
     initial

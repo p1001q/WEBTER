@@ -8,7 +8,7 @@ import {
   PROMO_FORMATS,
   type PromoFormat,
 } from "@/lib/promoImage";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 /**
  * 기본 SNS 홍보 이미지(서비스 전용). 규격(1:1·9:16)마다 고정된 템플릿 하나로 서비스명·소개·썸네일·로고·QR 코드를 자동 구성하고
@@ -26,7 +26,7 @@ export function PromoImagePanel({
   /** 선택한 QR 코드(기본 QR 코드 또는 자신의 캠페인 QR)의 주소 */
   qrUrl: string;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [format, setFormat] = useState<PromoFormat>("square");
   const [made, setMade] = useState<{
     url: string;

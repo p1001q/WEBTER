@@ -12,7 +12,7 @@ import { campaignApi } from "@/api/real/campaignApi";
 import { Button } from "@/components/ui/Button";
 import { copyText } from "@/lib/copyText";
 import { inputClass, selectClass } from "@/components/ui/field";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: "진행 중",
@@ -54,7 +54,7 @@ export function CampaignPanel({
   campaigns: Campaign[] | null;
   onChange: (list: Campaign[]) => void;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<CampaignChannel>("SNS");
   const [endsAt, setEndsAt] = useState("");

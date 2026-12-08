@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { realAuth } from "@/api/auth/config";
 import { postJsonKeepalive, setAnalyticsLink, warmCsrf } from "@/api/auth/http";
-import { useWt } from "@/providers/context";
+import { useWtSession } from "@/providers/context";
 import { Button } from "@/components/ui/Button";
 import {
   classifyReferrer,
@@ -41,7 +41,7 @@ const server = () => null;
 /** 선택 동의 안내와 유입 정보 관리. 외부 운영 분석 동의와 별개다. */
 export function OwnAnalyticsHost() {
   const path = usePathname();
-  const wt = useWt();
+  const wt = useWtSession();
   const memberConsent = wt.me?.analyticsConsent === true;
   const active = OWN_ANALYTICS_ENABLED && realAuth;
   const choice = useSyncExternalStore(

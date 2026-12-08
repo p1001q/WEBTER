@@ -1,11 +1,11 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 /** 서버와 연결되지 않았을 때 헤더 아래에 붙는 안내. 연결이 돌아오거나 다음 요청이 성공하면 사라진다 */
 export function NetworkBanner() {
-  const wt = useWt();
+  const wt = useWtUi();
   if (!wt.offline) return null;
   return (
     <div

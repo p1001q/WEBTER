@@ -12,7 +12,7 @@ import { FieldMessage } from "@/components/ui/FieldMessage";
 import { COMMENT_MAX } from "@/domain/comment";
 import { hasLink } from "@/domain/review";
 import { cx } from "@/lib/cx";
-import { useWt } from "@/providers/context";
+import { useWtSession } from "@/providers/context";
 
 interface Props {
   s: Service;
@@ -37,7 +37,7 @@ export function CommentForm({
   onSubmit,
   onCancel,
 }: Props) {
-  const wt = useWt();
+  const wt = useWtSession();
   const id = useId();
   const [text, setText] = useState(initial?.text ?? "");
   const [anon, setAnon] = useState(initial?.a.kind === "anon");

@@ -10,7 +10,7 @@ import { toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { takeRegistrationResume } from "@/lib/registrationResume";
-import { useWt } from "@/providers/context";
+import { useWtUi } from "@/providers/context";
 
 export interface DraftSession {
   api: RegistrationDraftApi;
@@ -24,7 +24,7 @@ export function RegistrationDraftGate({
   userId: string;
   children: (session: DraftSession) => ReactNode;
 }) {
-  const wt = useWt();
+  const wt = useWtUi();
   const heading = useId();
   const [api] = useState(() => registrationDraftApi(userId));
   const [draft, setDraft] = useState<RegistrationDraft | null>();
