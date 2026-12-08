@@ -31,9 +31,10 @@ import { ContactEmailField } from "@/components/profile/ContactEmailField";
 import { ExternalLinksField } from "@/components/profile/ExternalLinksField";
 import { POLICY } from "@/domain/policy";
 import { linkCheck, normalizeLink, trimLink } from "@/domain/profileLinks";
-import { TEAM_LIMITS, teamNameCheck } from "@/domain/team";
+import { TEAM_LIMITS, isTeamOwner, teamNameCheck } from "@/domain/team";
 import {
   IMAGE_UNREADABLE,
+  fmtChangeAt,
   handleCheck,
   imageError,
   imgSize,
@@ -46,6 +47,7 @@ import {
   sectionClass,
   sectionTitleClass,
   submitBarClass,
+  twoColumnClass,
 } from "../../_components/formStyles";
 
 /**
@@ -66,6 +68,9 @@ export function TeamForm({
   const [name, setName] = useState(team?.name ?? "");
   const [handle, setHandle] = useState("");
   const [handleTaken, setHandleTaken] = useState(false);
+  /** 수정할 때의 공개 아이디(팀 소유자만 바꿀 수 있다) */
+  const [pid, setPid] = useState(team?.publicId ?? "");
+  const [idHint, setIdHint] = useState(false);
   const [bio, setBio] = useState(team?.bio ?? "");
   const [avatar, setAvatar] = useState<string | null>(team?.avatarUrl ?? null);
   const [avErr, setAvErr] = useState("");
@@ -82,6 +87,17 @@ export function TeamForm({
   const submitting = useRef(false);
 
   const nameErr = teamNameCheck(name);
+  const owner = !!team && isTeamOwner(team.role);
+  const idChange = team?.manage?.publicIdChange;
+  const idLocked = !!idChange && idChange.remaining === 0;
+  const idChanged = !!team && pid.toLowerCase() !== team.publicId;
+  const idCheck = handleCheck(pid.toLowerCase(), [], team?.publicId ?? "", {
+    required: true,
+  });
+  const idInvalid = owner && idChanged && idCheck.state === "format";
+  const idNote = idLocked
+    ? `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요. 변경 횟수를 모두 썼어요.${idChange?.nextChangeAt ? `\n${fmtChangeAt(idChange.nextChangeAt)} 이후에 다시 바꿀 수 있어요.` : ""}`
+    : `공개 아이디는 ${POLICY.handleChangeDays}일 안에 ${POLICY.handleChangeMax}번까지 바꿀 수 있어요.${idChange ? ` (남은 횟수 ${idChange.remaining}번)` : ""}${idChanged && idChange ? ` 저장하면 ${idChange.remaining - 1}번이 남아요.` : ""}\n팀 서비스·컬렉션과 구성원 관계는 그대로 유지돼요.\n대문자는 소문자로 바뀌어요.`;
   const handleState = handleCheck(handle.toLowerCase(), [], undefined, {
     required: true,
   });
@@ -93,6 +109,7 @@ export function TeamForm({
   const ok =
     !nameErr &&
     (editing || (handleState.state === "ok" && !handleTaken)) &&
+    !idInvalid &&
     bio.length <= TEAM_LIMITS.bioMax &&
     !emailErr &&
     linkErrs.every((e) => !e) &&
@@ -140,6 +157,8 @@ export function TeamForm({
         })),
         contactEmail: normalizeContactEmail(contactEmail),
       };
+      if (team && owner && idChanged)
+        await teamApi.changePublicId(team.id, pid.toLowerCase());
       const saved = team
         ? await teamApi.update(team.id, profile)
         : await teamApi.create({ ...profile, publicId: handle.toLowerCase() });
@@ -203,26 +222,98 @@ export function TeamForm({
             )}
           </div>
         </div>
-        <div className={fieldClass}>
-          <label className={labelClass} htmlFor={P + "tn"}>
-            팀 이름 <span className={requiredMarkClass}>*</span>
-            <span className={counterClass}>
-              {name.length}/{TEAM_LIMITS.nameMax}
-            </span>
-          </label>
-          <input
-            id={P + "tn"}
-            className={cx(inputClass, touched && nameErr && "border-wine!")}
-            maxLength={TEAM_LIMITS.nameMax}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {touched && nameErr ? (
-            <FieldMessage state="err">{nameErr}</FieldMessage>
-          ) : (
-            <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
-          )}
-        </div>
+        {editing ? (
+          <div className={twoColumnClass}>
+            <div className={fieldClass}>
+              <label className={labelClass} htmlFor={P + "tn"}>
+                팀 이름 <span className={requiredMarkClass}>*</span>
+                <span className={counterClass}>
+                  {name.length}/{TEAM_LIMITS.nameMax}
+                </span>
+              </label>
+              <input
+                id={P + "tn"}
+                className={cx(inputClass, touched && nameErr && "border-wine!")}
+                maxLength={TEAM_LIMITS.nameMax}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              {touched && nameErr ? (
+                <FieldMessage state="err">{nameErr}</FieldMessage>
+              ) : (
+                <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
+              )}
+            </div>
+            <div className={fieldClass}>
+              <label className={labelClass} htmlFor={P + "tid"}>
+                아이디
+                <span className={counterClass}>
+                  {pid.length}/{POLICY.idMax}
+                </span>
+              </label>
+              <div className="relative">
+                <input
+                  id={P + "tid"}
+                  className={cx(
+                    inputClass,
+                    "font-mono",
+                    idInvalid && "border-wine!",
+                  )}
+                  value={pid}
+                  disabled={!owner || idLocked}
+                  onChange={(e) => setPid(e.target.value.toLowerCase())}
+                  onFocus={() => setIdHint(true)}
+                  onBlur={() => setIdHint(false)}
+                />
+                {/* 입력칸을 누르면 위쪽으로 살며시 떠올랐다가, 벗어나면 다시 사라지는 안내 */}
+                <span
+                  role="note"
+                  data-component="handle-change-note"
+                  className={cx(
+                    "pointer-events-none absolute right-0 bottom-[calc(100%+8px)] left-0 z-10 rounded-md border border-border bg-card px-3.5 py-2.5 text-[12.5px] leading-[1.6] whitespace-pre-line text-text-2 shadow-pop transition-[opacity,translate] duration-200 ease-out",
+                    idHint
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-1.5 opacity-0",
+                  )}
+                >
+                  {owner ? idNote : "공개 아이디는 팀 소유자만 바꿀 수 있어요."}
+                </span>
+              </div>
+              {idInvalid && (
+                <FieldMessage state="err">{idCheck.msg}</FieldMessage>
+              )}
+              {owner && idLocked && (
+                <span className={helpClass}>
+                  변경 횟수를 모두 썼어요.
+                  {idChange?.nextChangeAt
+                    ? ` ${fmtChangeAt(idChange.nextChangeAt)} 이후에 다시 바꿀 수 있어요.`
+                    : ""}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className={fieldClass}>
+            <label className={labelClass} htmlFor={P + "tn"}>
+              팀 이름 <span className={requiredMarkClass}>*</span>
+              <span className={counterClass}>
+                {name.length}/{TEAM_LIMITS.nameMax}
+              </span>
+            </label>
+            <input
+              id={P + "tn"}
+              className={cx(inputClass, touched && nameErr && "border-wine!")}
+              maxLength={TEAM_LIMITS.nameMax}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {touched && nameErr ? (
+              <FieldMessage state="err">{nameErr}</FieldMessage>
+            ) : (
+              <span className={helpClass}>팀 이름은 겹쳐도 괜찮아요.</span>
+            )}
+          </div>
+        )}
         {!editing && (
           <div className={fieldClass}>
             <label className={labelClass} htmlFor={P + "th"}>

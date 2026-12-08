@@ -18,7 +18,6 @@ import { InvitePanel } from "./InvitePanel";
 import { JoinCodePanel } from "./JoinCodePanel";
 import { MembersPanel } from "./MembersPanel";
 import { TeamForm } from "./TeamForm";
-import { PublicIdPanel } from "./PublicIdPanel";
 
 type Tab = "info" | "members" | "invite" | "code" | "danger";
 
@@ -66,25 +65,28 @@ function Manage({ team, reload }: { team: TeamDetail; reload: () => void }) {
       <ListHead
         title={`${team.name} 관리`}
         desc="팀 정보, 구성원, 초대와 가입 코드를 관리해요."
-        action={
-          <RouteLink
-            to="team"
-            params={{ id: team.id }}
-            className="mr-4 ml-auto text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
-          >
-            팀 프로필 보기
-          </RouteLink>
-        }
       />
       <div className="mb-5">
-        <Tabs value={tab} onChange={setTab} items={items} />
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={items}
+          trail={
+            <RouteLink
+              to="team"
+              params={{ id: team.id }}
+              className="text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
+            >
+              팀 프로필 보기
+            </RouteLink>
+          }
+        />
       </div>
       {tab === "info" && (
         <div className="flex flex-col gap-6">
           <div className={settingsLayoutClass}>
             <TeamForm team={team} onSaved={reload} />
           </div>
-          {owner && <PublicIdPanel team={team} onChanged={reload} />}
         </div>
       )}
       {tab === "members" && (
