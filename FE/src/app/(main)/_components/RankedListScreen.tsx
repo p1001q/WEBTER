@@ -117,31 +117,20 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
   const st = useListState(null);
   return (
     <>
-      {/* 제목과 필터 줄만 밝은 아이보리 면에 둔다(인기 태그와 목록은 본문색) */}
-      <div className="bg-shell">
-        <div className="page-wrap">
-          <ListHead
-            title={<FlipTitle title={COPY[kind].title} reversed={false} />}
-            desc={COPY[kind].desc}
-            titleAction={
-              kind === "popular" ? (
-                <PeriodControl
-                  value={POLICY.popularDefault}
-                  onChange={() => {}}
-                />
-              ) : undefined
-            }
-          />
-          <ListToolbar
-            st={st}
-            count={0}
-            showCount={false}
-            sidebarCategories
-            flush
-          />
-        </div>
-      </div>
-      <div className="page-wrap pt-6">
+      <div className="page-wrap">
+        <ListHead
+          title={<FlipTitle title={COPY[kind].title} reversed={false} />}
+          desc={COPY[kind].desc}
+          titleAction={
+            kind === "popular" ? (
+              <PeriodControl
+                value={POLICY.popularDefault}
+                onChange={() => {}}
+              />
+            ) : undefined
+          }
+        />
+        <ListToolbar st={st} count={0} showCount={false} sidebarCategories />
         <TagFilterLoading />
         <div role="status" aria-label="서비스 목록을 불러오는 중">
           <ServiceListSkeleton view={st.view} />
@@ -234,30 +223,24 @@ export function RankedListScreen({
   const serverTotal = server.results ? shownCount(server.results) : null;
   return (
     <>
-      {/* 제목과 필터 줄만 밝은 아이보리 면에 둔다(인기 태그와 목록은 본문색) */}
-      <div className="bg-shell">
-        <div className="page-wrap">
-          <ListHead
-            title={
-              <FlipTitle
-                title={title}
-                reversed={reversed}
-                onToggle={() => inListTransition(() => setReversed((v) => !v))}
-              />
-            }
-            desc={desc}
-            titleAction={right ?? undefined}
-          />
-          <ListToolbar
-            st={st}
-            count={realAuth ? (serverTotal ?? items.length) : items.length}
-            showCount={!realAuth || server.status === "ready"}
-            sidebarCategories
-            flush
-          />
-        </div>
-      </div>
-      <div className="page-wrap pt-6">
+      <div className="page-wrap">
+        <ListHead
+          title={
+            <FlipTitle
+              title={title}
+              reversed={reversed}
+              onToggle={() => inListTransition(() => setReversed((v) => !v))}
+            />
+          }
+          desc={desc}
+          titleAction={right ?? undefined}
+        />
+        <ListToolbar
+          st={st}
+          count={realAuth ? (serverTotal ?? items.length) : items.length}
+          showCount={!realAuth || server.status === "ready"}
+          sidebarCategories
+        />
         <TagFilter
           cats={st.f.cats as CategoryId[]}
           selected={st.f.tag}

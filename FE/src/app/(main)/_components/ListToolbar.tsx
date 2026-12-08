@@ -26,7 +26,6 @@ export function ListToolbar({
   hideCategories = false,
   filterRight = false,
   sortExtra,
-  flush = false,
 }: {
   st: ListState;
   count: number;
@@ -47,8 +46,6 @@ export function ListToolbar({
   filterRight?: boolean;
   /** 정렬 오른쪽에 붙는 보조 링크(예: 서비스 관리) */
   sortExtra?: ReactNode;
-  /** 아래 여백 없음(바로 아래에서 다른 영역이 시작할 때) */
-  flush?: boolean;
 }) {
   const wt = useWtUi();
   const fc = filterCount(st.f, st.base);
@@ -77,8 +74,7 @@ export function ListToolbar({
       )}
       <div
         className={cx(
-          flush ? "mb-0" : "mb-6",
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-3 py-3 @max-[1100px]/app:grid-cols-[1fr_auto] @max-[560px]/app:gap-x-2 @max-[560px]/app:gap-y-2 @max-[560px]/app:py-2",
+          "mb-6 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-3 py-3 @max-[1100px]/app:grid-cols-[1fr_auto] @max-[560px]/app:gap-x-2 @max-[560px]/app:gap-y-2 @max-[560px]/app:py-2",
           divider && "border-b border-border",
           sidebarCategories && "@min-[1180px]/shell:grid-cols-[1fr_auto]!",
         )}

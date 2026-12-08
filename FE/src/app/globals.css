@@ -127,10 +127,10 @@
 
   /* shadow */
   --shadow-card: 0 1px 3px rgb(36 36 36 / 0.06);
-  /* 카드 호버: 가까운 짙은 층으로 경계를 또렷하게, 먼 층으로 떠오른 느낌을 준다 */
+  /* 카드 호버: 로고의 진한 주황(#d68303)을 쓴 그림자. 가까운 층으로 경계를 또렷하게, 먼 층으로 떠오른 느낌을 준다 */
   --shadow-hover:
-    0 0 0 1px rgb(36 36 36 / 0.06), 0 2px 5px rgb(36 36 36 / 0.14),
-    0 10px 24px rgb(36 36 36 / 0.16);
+    0 0 0 1px rgb(214 131 3 / 0.22), 0 2px 6px rgb(214 131 3 / 0.2),
+    0 10px 24px rgb(190 105 0 / 0.22);
   --shadow-pop: 0 12px 32px rgb(36 36 36 / 0.16);
 
   /* control size · layout (h-ctl-md, w-side, max-w-page …) */
@@ -646,22 +646,22 @@
   /* 금: 차분한 샴페인 골드 */
   --rank-top: #b3a35a;
   --rank-bottom: #efe0a0;
-  --rank-btn: #bb8a14;
-  --rank-btn-hover: #d4a21f;
+  --rank-btn: #c8981f;
+  --rank-btn-hover: #dcb02f;
 }
 [data-rank="2"] {
   /* 은: 중성적인 은회색 */
   --rank-top: #a6a6a8;
   --rank-bottom: #e1e1e2;
-  --rank-btn: #8d959f;
-  --rank-btn-hover: #a3abb5;
+  --rank-btn: #9aa2ac;
+  --rank-btn-hover: #b0b7bf;
 }
 [data-rank="3"] {
   /* 동: 분홍·주황을 피한 구리·브론즈 */
   --rank-top: #a27048;
   --rank-bottom: #dcbb93;
-  --rank-btn: #b06a2e;
-  --rank-btn-hover: #c9803f;
+  --rank-btn: #bd7a3c;
+  --rank-btn-hover: #d18f50;
 }
 /* 금속 면: 기존 테두리 영역(안쪽 padding 2px + border 2px) 전체를 위(어두움)→아래(밝음) 그라데이션으로 칠한다 */
 .rank-frame::after {
