@@ -148,7 +148,7 @@ export function SettingsPanel() {
     }
     setAvErr("");
     setReadingAvatar(true);
-    const url = await readAsURL(f);
+    const url = await readAsURL(f, { square: true });
     const readable = url && (await imgSize(url))[0] > 0;
     if (avatarRun.current !== run) return;
     setReadingAvatar(false);

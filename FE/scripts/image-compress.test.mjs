@@ -35,3 +35,24 @@ test("줄인 크기는 1픽셀 미만이 되지 않는다", () => {
   assert.equal(p.width, MAX_EDGE);
   assert.equal(p.height, 1);
 });
+
+test("정사각형 이미지는 가운데를 1:1로 잘라 최대 512px로 줄인다", () => {
+  const wide = planCompression(1600, 400, 200_000, "image/png", true);
+  assert.equal(wide.skip, false);
+  assert.deepEqual(wide.crop, { x: 600, y: 0, w: 400, h: 400 });
+  assert.equal(wide.width, 400);
+  assert.equal(wide.height, 400);
+  const tall = planCompression(800, 2000, 3_000_000, "image/jpeg", true);
+  assert.deepEqual(tall.crop, { x: 0, y: 600, w: 800, h: 800 });
+  assert.equal(tall.width, 512);
+  assert.equal(tall.height, 512);
+});
+
+test("이미 작은 정사각형이면 그대로 쓰고, WebP여도 비율이 다르면 자른다", () => {
+  assert.equal(planCompression(300, 300, 50_000, "image/png", true).skip, true);
+  assert.equal(
+    planCompression(1600, 400, 50_000, "image/webp", true).skip,
+    false,
+  );
+  assert.equal(planCompression(1600, 400, 50_000, "image/webp").skip, true);
+});

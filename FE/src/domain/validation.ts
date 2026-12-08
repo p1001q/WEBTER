@@ -206,9 +206,13 @@ const dataUrlOf = (b: Blob) =>
 /**
  * 고른 이미지를 올릴 수 있는 data 주소로 읽는다. 긴 변을 줄이고 WebP 로 바꿔 용량을 줄인 뒤 읽으며,
  * 줄이지 못했는데 서버 한도(imageMaxMB)를 넘으면 읽지 못한 것으로 보고 빈 문자열을 돌려준다.
+ * square 이면 가운데를 1:1로 잘라 프로필·팀 이미지처럼 정사각형으로 쓰게 한다.
  */
-export const readAsURL = async (f: File) => {
-  const blob = await compressImage(f);
+export const readAsURL = async (
+  f: File,
+  options: { square?: boolean } = {},
+) => {
+  const blob = await compressImage(f, options);
   if (blob.size > POLICY.imageMaxMB * 1024 * 1024) return "";
   return dataUrlOf(blob);
 };

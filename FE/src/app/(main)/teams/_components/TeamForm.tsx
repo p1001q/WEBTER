@@ -114,7 +114,7 @@ export function TeamForm({
     if (!f) return;
     const err = imageError(f);
     if (err) return setAvErr(err);
-    const url = await readAsURL(f);
+    const url = await readAsURL(f, { square: true });
     if (url && (await imgSize(url))[0] > 0) {
       setAvErr("");
       setAvatar(url);
