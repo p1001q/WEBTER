@@ -16,6 +16,7 @@ import { cx } from "@/lib/cx";
 import { inListTransition } from "@/lib/listTransition";
 import { useActiveSearchTab } from "@/lib/searchTab";
 import { useRoute } from "@/lib/useRoute";
+import { useCategoryCounts } from "@/lib/useCategoryCounts";
 import { useWt } from "@/providers/context";
 
 const label =
@@ -50,7 +51,7 @@ function CategoryList({
 }: {
   /** 선택된 용도(all·카테고리 id). 용도 목록 화면이 아니면 none */
   value: string;
-  count: (id: string) => number;
+  count: (id: string) => number | null;
   onPick: (id: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -198,7 +199,7 @@ function CategoryList({
           >
             {r.glyph}
             {r.label}
-            <span className={cnt}>{count(r.id)}</span>
+            <span className={cnt}>{count(r.id) ?? ""}</span>
           </button>
         ))}
       </div>
@@ -221,7 +222,7 @@ function CategoryList({
           >
             {r.glyph}
             {r.label}
-            <span className={cnt}>{count(r.id)}</span>
+            <span className={cnt}>{count(r.id) ?? ""}</span>
           </div>
         ))}
       </div>
@@ -252,6 +253,8 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
     (route.name === "profile" && searchTab === "profile-services");
   const picked =
     onList || onMyList || onSearchServices ? wt.listFilter.cats : null;
+  // 실제 서버 연결에서는 서버가 전체 공개 서비스로 센 값을 쓴다(받아 둔 서비스 일부로 세지 않는다)
+  const serverCounts = useCategoryCounts();
   const live = wt.publicServices.filter((s) => s.use === "live");
   const goCat = (id: string) => {
     onNavigate?.();
@@ -272,9 +275,11 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
       <CategoryList
         value={picked ? (picked[0] ?? "all") : "none"}
         count={(id) =>
-          id === "all"
-            ? live.length
-            : live.filter((s) => s.cats.includes(id as CategoryId)).length
+          serverCounts
+            ? serverCounts.count(id)
+            : id === "all"
+              ? live.length
+              : live.filter((s) => s.cats.includes(id as CategoryId)).length
         }
         onPick={goCat}
       />

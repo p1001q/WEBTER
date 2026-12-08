@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { getJson } from "@/api/auth/http";
+import { realAuth } from "@/api/auth/config";
+import {
+  fetchSearchPage,
+  type SearchSort,
+  type ServiceSearchQuery,
+} from "@/api/real/serviceSearchApi";
+import type { CategoryId, Service } from "@/api/types";
+import { FILTER_DEFAULT } from "@/domain/filter";
+import { useWt } from "@/providers/context";
+
+export type HomeKind = "trending" | "popular" | "latest";
+export type HomeRankings = Record<HomeKind, Service[]>;
+
+const SORT: Record<HomeKind, SearchSort> = {
+  trending: "trend",
+  popular: "pop",
+  latest: "new",
+};
+
+interface Loaded {
+  key: string;
+  data?: HomeRankings;
+  failed?: boolean;
+}
+
+/**
+ * 홈의 급상승·인기(이번 달)·최신 상위 서비스. 실제 서버 연결에서는 전체 서비스를 받아 화면에서 정렬하지 않고
+ * 서버가 사이드바에서 고른 용도·관심 카테고리 우선을 적용해 정렬한 첫 페이지를 받는다.
+ * 목업이면 쓰지 않는다(undefined). 조건이 바뀌면 이전 요청의 결과는 버리고, 받는 동안은 status 가 loading 이다.
+ */
+export function useHomeRankings(cats: readonly string[]) {
+  const wt = useWt();
+  const { adoptServices } = wt;
+  const interests = wt.me?.interests;
+  const catsKey = cats.join(",");
+  const interestKey = (interests ?? []).join(",");
+  const [state, setState] = useState<Loaded | null>(null);
+  const key = `${catsKey}|${interestKey}|${wt.me?.id ?? ""}`;
+  const queries = useMemo(
+    () =>
+      (Object.keys(SORT) as HomeKind[]).map(
+        (kind): [HomeKind, ServiceSearchQuery] => [
+          kind,
+          {
+            q: "",
+            filter: { ...FILTER_DEFAULT, cats: cats as CategoryId[] },
+            mobileOnly: false,
+            sort: SORT[kind],
+            period: kind === "popular" ? "m" : undefined,
+            // 관심 카테고리 우선은 인기·급상승에만 쓴다(최신은 등록 순서 그대로)
+            prefer:
+              kind !== "latest" && interests?.length ? interests : undefined,
+          },
+        ],
+      ),
+    // cats·interests 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catsKey, interestKey],
+  );
+  useEffect(() => {
+    if (!realAuth) return;
+    const ctl = new AbortController();
+    Promise.all(
+      queries.map(async ([kind, q]) => {
+        const page = await fetchSearchPage(q, 0, getJson, ctl.signal);
+        adoptServices(page.direct, page.makers);
+        return [kind, page.direct] as const;
+      }),
+    ).then(
+      (entries) => {
+        if (ctl.signal.aborted) return;
+        setState({
+          key,
+          data: Object.fromEntries(entries) as unknown as HomeRankings,
+        });
+      },
+      () => {
+        if (!ctl.signal.aborted) setState({ key, failed: true });
+      },
+    );
+    return () => ctl.abort();
+  }, [queries, key, adoptServices]);
+  if (!realAuth) return undefined;
+  const current = state?.key === key ? state : null;
+  return {
+    status: current?.failed ? "failed" : current?.data ? "ready" : "loading",
+    data: current?.data,
+  } as const;
+}

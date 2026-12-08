@@ -74,7 +74,7 @@ function buildDeck(
   return sorted.slice(0, DECK_SIZE);
 }
 
-export function HomeHero() {
+export function HomeHero({ seeds }: { seeds?: Record<Kind, Service[]> }) {
   const wt = useWt();
   const [kind, setKind] = useState<Kind>("trending");
   /** 밀려 나가는 중인 이전 묶음과 움직이는 방향(up: 위로 밀려 나가고 새 묶음은 아래에서 들어옴) */
@@ -95,7 +95,11 @@ export function HomeHero() {
   const cats = wt.listFilter.cats;
   const catsKey = cats.join(",");
   const decks = useMemo(() => {
-    const make = (k: Kind) => buildDeck(wt.publicServices, k, cats, interests);
+    // 실제 서버 연결에서는 서버가 용도·관심 카테고리를 적용해 정렬한 상위 서비스를 그대로 쓴다
+    const make = (k: Kind) =>
+      seeds
+        ? seeds[k].slice(0, DECK_SIZE)
+        : buildDeck(wt.publicServices, k, cats, interests);
     return {
       current: make(kind),
       leaving: leaving ? make(leaving.kind) : null,
@@ -103,7 +107,7 @@ export function HomeHero() {
     };
     // interests·cats 는 배열이라 내용이 같아도 새로 만들어지므로 문자열 키로 비교한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wt.publicServices, kind, leaving, interestKey, catsKey]);
+  }, [wt.publicServices, seeds, kind, leaving, interestKey, catsKey]);
   useEffect(() => {
     if (!leaving) return;
     const t = window.setTimeout(

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { CategoryId } from "@/api/types";
+import { realAuth } from "@/api/auth/config";
+import { shownCount } from "@/api/real/serviceSearchApi";
+import type { CategoryId, Service } from "@/api/types";
+import { Button } from "@/components/ui/Button";
 import { Footer } from "@/components/layout/Footer";
 import { NoServices } from "@/components/service/NoServices";
 import { ServiceList } from "@/components/service/ServiceList";
@@ -19,6 +22,7 @@ import { ListHead } from "./ListHead";
 import { ListToolbar } from "./ListToolbar";
 import { TagFilter, TagFilterLoading } from "./TagFilter";
 import { useListState } from "./useListState";
+import { useServerSearch } from "../search/_components/useServerSearch";
 
 type Period = "d" | "w" | "m" | "all";
 type Kind = "trending" | "popular" | "latest";
@@ -150,45 +154,72 @@ export function RankedListScreen({
   const [chosen, setChosen] = useState<Period>(
     periodParam ?? POLICY.popularDefault,
   );
-  const list = applyFilter(
-    wt.publicServices,
-    st.f,
-    wt.isMobile && st.mobileOnly,
-  );
   // 정렬 방향: 기본은 내림차순(많은·최근 순), 제목을 누르면 반대로 뒤집는다
   const [reversed, setReversed] = useState(false);
   const { title, desc: baseDesc, reversedDesc } = COPY[kind];
   const desc = reversed ? reversedDesc : baseDesc;
-  let items,
-    right: ReactNode = null,
-    ranked = true;
-  if (kind === "trending") {
-    items = [...list].sort((a, b) => scoreOf(b, "d3") - scoreOf(a, "d3"));
-  } else if (kind === "popular") {
-    items = [...list].sort((a, b) => scoreOf(b, chosen) - scoreOf(a, chosen));
-    right = (
-      <PeriodControl
-        value={chosen}
-        onChange={(p) => inListTransition(() => setChosen(p))}
-      />
-    );
-  } else {
-    items = [...list].sort((a, b) => b.created.localeCompare(a.created));
-    ranked = false;
-  }
   // 관심 카테고리는 우선 정렬에만 사용한다. 탐색 용도 선택은 항상 전체 또는 한 개다.
   const interests = wt.me?.interests ?? [];
-  if (kind !== "latest" && st.f.cats.length === 0 && interests.length) {
-    items.sort(
-      (a, b) =>
-        Number(b.cats.some((c) => interests.includes(c))) -
-        Number(a.cats.some((c) => interests.includes(c))),
+  const preferInterests =
+    kind !== "latest" && st.f.cats.length === 0 && interests.length > 0;
+  // 실제 서버 연결에서는 조건·정렬·방향·관심 카테고리 우선을 서버가 처리하고 「더 보기」로 이어서 받는다.
+  // 일부만 받은 목록을 화면에서 정렬하면 전체 순위가 아니므로 화면은 서버가 준 순서를 그대로 쓴다.
+  const server = useServerSearch(
+    {
+      q: "",
+      filter: st.f,
+      mobileOnly: wt.isMobile && st.mobileOnly,
+      sort: kind === "trending" ? "trend" : kind === "popular" ? "pop" : "new",
+      period: kind === "popular" ? chosen : undefined,
+      reverse: reversed,
+      prefer: preferInterests ? interests : undefined,
+    },
+    realAuth,
+  );
+  let items: Service[],
+    right: ReactNode = null,
+    ranked = true;
+  if (realAuth) {
+    items = server.results?.direct ?? [];
+    if (kind === "popular")
+      right = (
+        <PeriodControl
+          value={chosen}
+          onChange={(p) => inListTransition(() => setChosen(p))}
+        />
+      );
+    if (kind === "latest") ranked = false;
+  } else {
+    const list = applyFilter(
+      wt.publicServices,
+      st.f,
+      wt.isMobile && st.mobileOnly,
     );
+    if (kind === "trending") {
+      items = [...list].sort((a, b) => scoreOf(b, "d3") - scoreOf(a, "d3"));
+    } else if (kind === "popular") {
+      items = [...list].sort((a, b) => scoreOf(b, chosen) - scoreOf(a, chosen));
+      right = (
+        <PeriodControl
+          value={chosen}
+          onChange={(p) => inListTransition(() => setChosen(p))}
+        />
+      );
+    } else {
+      items = [...list].sort((a, b) => b.created.localeCompare(a.created));
+      ranked = false;
+    }
+    if (preferInterests) {
+      items.sort(
+        (a, b) =>
+          Number(b.cats.some((c) => interests.includes(c))) -
+          Number(a.cats.some((c) => interests.includes(c))),
+      );
+    }
+    if (reversed) items.reverse();
   }
-  if (reversed) {
-    items.reverse();
-    ranked = false;
-  }
+  if (reversed) ranked = false;
+  const serverTotal = server.results ? shownCount(server.results) : null;
   return (
     <>
       <div className="page-wrap">
@@ -203,20 +234,54 @@ export function RankedListScreen({
           desc={desc}
           titleAction={right ?? undefined}
         />
-        <ListToolbar st={st} count={items.length} sidebarCategories />
+        <ListToolbar
+          st={st}
+          count={realAuth ? (serverTotal ?? items.length) : items.length}
+          showCount={!realAuth || server.status === "ready"}
+          sidebarCategories
+        />
         <TagFilter
           cats={st.f.cats as CategoryId[]}
           selected={st.f.tag}
           onSelect={(tag) => st.setF((prev) => ({ ...prev, tag }))}
         />
-        {items.length ? (
-          <ServiceList
-            items={items}
-            view={st.view}
-            rankStart={ranked ? 1 : undefined}
-            heading="h2"
+        {realAuth && server.status === "loading" ? (
+          <div role="status" aria-label="서비스 목록을 불러오는 중">
+            <ServiceListSkeleton view={st.view} />
+          </div>
+        ) : realAuth && server.status === "failed" ? (
+          <EmptyState
+            title="서비스 목록을 불러오지 못했어요"
+            desc="잠시 뒤 다시 시도해 주세요."
+            action="다시 시도"
+            onAction={server.retry}
+            icon="filter"
           />
-        ) : wt.publicServices.length === 0 ? (
+        ) : items.length ? (
+          <>
+            <ServiceList
+              items={items}
+              view={st.view}
+              rankStart={ranked ? 1 : undefined}
+              heading="h2"
+            />
+            {realAuth && server.hasMore && (
+              <div className="flex justify-center py-6">
+                <Button
+                  variant="ghost"
+                  disabled={server.more === "loading"}
+                  onClick={server.loadMore}
+                >
+                  {server.more === "loading"
+                    ? "불러오는 중…"
+                    : server.more === "failed"
+                      ? "다시 시도"
+                      : "서비스 더 보기"}
+                </Button>
+              </div>
+            )}
+          </>
+        ) : !realAuth && wt.publicServices.length === 0 ? (
           <NoServices />
         ) : (
           <EmptyState

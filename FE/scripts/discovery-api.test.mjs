@@ -50,3 +50,22 @@ test("정확한 태그 필터는 검색어 q와 별개의 tag 파라미터로 �
   );
   assert.equal(searchParams(query(filter), 0).has("tag"), false);
 });
+
+test("순위 목록 요청은 정렬·기간·방향·관심 카테고리·등록 주체를 서버 조건으로 보낸다", () => {
+  const p = (extra, f = filter) => searchParams({ ...query(f), ...extra }, 0);
+  assert.equal(p({ sort: "trend" }).get("sort"), "TRENDING");
+  const pop = p({ sort: "pop", period: "w" });
+  assert.deepEqual([pop.get("sort"), pop.get("period")], ["POPULAR", "WEEK"]);
+  // 인기순이 아니면 기간을 보내지 않고, 방향·관심 카테고리는 있을 때만 보낸다
+  assert.equal(p({ sort: "new", period: "w" }).has("period"), false);
+  assert.equal(p({}).has("reverse"), false);
+  assert.equal(p({ reverse: true }).get("reverse"), "true");
+  assert.equal(p({ prefer: ["play"] }).get("preferCategory"), "PLAY");
+  // 개인·팀 중 하나만 고르면 서버가 거르고, 둘 다거나 아무것도 없으면 조건이 아니다
+  assert.equal(p({}, { ...filter, owner: ["team"] }).get("ownerKind"), "TEAM");
+  assert.equal(p({}, { ...filter, owner: ["solo"] }).get("ownerKind"), "SOLO");
+  assert.equal(
+    p({}, { ...filter, owner: ["solo", "team"] }).has("ownerKind"),
+    false,
+  );
+});
