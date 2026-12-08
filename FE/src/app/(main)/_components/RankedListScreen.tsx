@@ -92,10 +92,7 @@ function PeriodControl({
 }) {
   return (
     // 제목 줄의 기준선 정렬에 끼지 않게 가운데에 둬서, 기간 토글이 있는 인기 탭도 다른 탭과 헤더 높이가 같다
-    <div
-      data-dock-row="period"
-      className="ml-auto flex items-center gap-2 self-center"
-    >
+    <div className="ml-auto flex items-center gap-2 self-center">
       <SegmentedControl
         className="@max-[560px]/app:[&_button]:min-h-11"
         label="인기 기간"
@@ -133,13 +130,7 @@ export function RankedListLoading({ kind }: { kind: Kind }) {
             ) : undefined
           }
         />
-        <ListToolbar
-          st={st}
-          count={0}
-          showCount={false}
-          sidebarCategories
-          dock
-        />
+        <ListToolbar st={st} count={0} showCount={false} sidebarCategories />
         <TagFilterLoading />
         <div role="status" aria-label="서비스 목록을 불러오는 중">
           <ServiceListSkeleton view={st.view} />
@@ -249,7 +240,6 @@ export function RankedListScreen({
           count={realAuth ? (serverTotal ?? items.length) : items.length}
           showCount={!realAuth || server.status === "ready"}
           sidebarCategories
-          dock
         />
         <TagFilter
           cats={st.f.cats as CategoryId[]}

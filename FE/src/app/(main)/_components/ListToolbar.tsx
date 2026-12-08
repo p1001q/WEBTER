@@ -26,7 +26,6 @@ export function ListToolbar({
   hideCategories = false,
   filterRight = false,
   sortExtra,
-  dock = false,
 }: {
   st: ListState;
   count: number;
@@ -47,8 +46,6 @@ export function ListToolbar({
   filterRight?: boolean;
   /** 정렬 오른쪽에 붙는 보조 링크(예: 서비스 관리) */
   sortExtra?: ReactNode;
-  /** 스크롤을 올리면 필터 버튼과 보기 방식이 다시 나타나게 한다(급상승·인기·최신) */
-  dock?: boolean;
 }) {
   const wt = useWtUi();
   const fc = filterCount(st.f, st.base);
@@ -57,7 +54,6 @@ export function ListToolbar({
       size="sm"
       className="@max-[560px]/app:min-h-11"
       variant={st.open ? "ink" : "ghost"}
-      data-dock-row={dock ? "tools" : undefined}
       aria-expanded={st.open}
       onClick={() => st.setOpen(!st.open)}
     >
@@ -146,10 +142,7 @@ export function ListToolbar({
               {right}
             </div>
           )}
-          <div
-            data-dock-row={dock ? "tools" : undefined}
-            className="@max-[560px]/app:order-2 @max-[560px]/app:self-start @max-[560px]/app:justify-self-end @max-[560px]/app:[&_button]:min-h-11"
-          >
+          <div className="@max-[560px]/app:order-2 @max-[560px]/app:self-start @max-[560px]/app:justify-self-end @max-[560px]/app:[&_button]:min-h-11">
             <ViewToggle value={st.view} onChange={st.setView} />
           </div>
         </div>

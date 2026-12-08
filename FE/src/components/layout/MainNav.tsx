@@ -106,43 +106,48 @@ export function MainNav() {
   }, [place, shown]);
   if (!shown) return null;
   return (
-    <div className="page-wrap">
-      <nav
-        ref={root}
-        className="group/mainnav relative flex h-nav data-[docked]:bg-ivory w-fit items-center border-b border-border @max-[560px]/app:h-[46px]"
-        aria-label="메인 메뉴"
-        data-dock-row={DOCKED.has(cur) ? "tabs" : undefined}
-        {...ctl.rootProps}
-      >
-        {NAV.map(([id, label]) => {
-          const on = active === id;
-          return (
-            <RouteLink
-              key={id}
-              to={id}
-              draggable={false}
-              aria-current={on ? "page" : undefined}
-              onClick={() => press(id)}
-              className={cx(
-                "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
-                on ? "font-bold text-ink" : "font-semibold text-muted",
-                id === GROUP_START && "ml-6 @max-[560px]/app:ml-3",
-              )}
-            >
-              {label}
-              {on && (
-                <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gold group-data-[ready]/mainnav:hidden" />
-              )}
-            </RouteLink>
-          );
-        })}
-        <span
-          ref={bar}
-          aria-hidden="true"
-          className="absolute -bottom-px left-0 h-0.5 bg-gold transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
-          style={{ width: 0 }}
-        />
-      </nav>
+    // 위로 스크롤해 다시 나타나면(data-docked) 검색창 헤더처럼 반투명 배경이 가로로 가득 깔린다
+    <div
+      data-dock-row={DOCKED.has(cur) ? "tabs" : undefined}
+      className="data-[docked]:bg-ivory/75 data-[docked]:backdrop-blur-md data-[docked]:border-b data-[docked]:border-border data-[docked]:backdrop-saturate-150"
+    >
+      <div className="page-wrap">
+        <nav
+          ref={root}
+          className="group/mainnav relative flex h-nav w-fit items-center border-b border-border in-data-[docked]:border-transparent @max-[560px]/app:h-[46px]"
+          aria-label="메인 메뉴"
+          {...ctl.rootProps}
+        >
+          {NAV.map(([id, label]) => {
+            const on = active === id;
+            return (
+              <RouteLink
+                key={id}
+                to={id}
+                draggable={false}
+                aria-current={on ? "page" : undefined}
+                onClick={() => press(id)}
+                className={cx(
+                  "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
+                  on ? "font-bold text-ink" : "font-semibold text-muted",
+                  id === GROUP_START && "ml-6 @max-[560px]/app:ml-3",
+                )}
+              >
+                {label}
+                {on && (
+                  <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gold group-data-[ready]/mainnav:hidden" />
+                )}
+              </RouteLink>
+            );
+          })}
+          <span
+            ref={bar}
+            aria-hidden="true"
+            className="absolute -bottom-px left-0 h-0.5 bg-gold transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+            style={{ width: 0 }}
+          />
+        </nav>
+      </div>
     </div>
   );
 }
