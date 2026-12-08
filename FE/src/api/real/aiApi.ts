@@ -70,6 +70,10 @@ export interface AutofillInput {
   serviceId?: string;
 }
 
+/** 서버가 외부 서비스(PageSpeed·AI)를 기다리므로 기본 10초보다 길게 기다린다(서버 쪽 제한은 각각 80초·40초) */
+const LAUNCH_CHECK_TIMEOUT_MS = 100_000;
+const AUTOFILL_TIMEOUT_MS = 75_000;
+
 export const aiApi = {
   usage: () => getJson<AiUsage>("/api/ai/usage"),
   launchCheck: (input: {
@@ -78,21 +82,29 @@ export const aiApi = {
     force?: boolean;
     serviceId?: string;
   }) =>
-    postJson<LaunchCheckResult>("/api/ai/launch-check", {
-      url: input.url,
-      device: input.device,
-      force: input.force ?? false,
-      serviceId: input.serviceId ? Number(input.serviceId) : undefined,
-    }),
+    postJson<LaunchCheckResult>(
+      "/api/ai/launch-check",
+      {
+        url: input.url,
+        device: input.device,
+        force: input.force ?? false,
+        serviceId: input.serviceId ? Number(input.serviceId) : undefined,
+      },
+      LAUNCH_CHECK_TIMEOUT_MS,
+    ),
   autofill: (input: AutofillInput) =>
-    postJson<AutofillResult>("/api/ai/autofill", {
-      url: input.url,
-      description: input.description || null,
-      markdown: input.markdown || null,
-      githubUrl: input.githubUrl || null,
-      force: input.force ?? false,
-      serviceId: input.serviceId ? Number(input.serviceId) : undefined,
-    }),
+    postJson<AutofillResult>(
+      "/api/ai/autofill",
+      {
+        url: input.url,
+        description: input.description || null,
+        markdown: input.markdown || null,
+        githubUrl: input.githubUrl || null,
+        force: input.force ?? false,
+        serviceId: input.serviceId ? Number(input.serviceId) : undefined,
+      },
+      AUTOFILL_TIMEOUT_MS,
+    ),
   /** OG 이미지 후보를 서버가 안전하게 가져와 data 주소로 돌려 준다 */
   importImage: (url: string, serviceId?: string) =>
     postJson<{ dataUrl: string; contentType: string }>(

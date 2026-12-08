@@ -26,7 +26,9 @@ public final class AutofillSanitizer {
 	public static final int CATEGORY_MAX = 3;
 
 	private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}&&[^\\n\\t]]");
-	private static final Pattern HTML_TAG = Pattern.compile("(?is)</?[a-zA-Z][^>]*>|<!--.*?-->");
+	// 실행·삽입될 수 있는 태그와 주석만 지운다(마크다운 코드 조각의 <a> 같은 표기는 그대로 둔다)
+	private static final Pattern HTML_TAG = Pattern.compile(
+			"(?is)</?(?:script|style|iframe|object|embed|link|meta|base|form|input|button|svg|math|template|frame|frameset|applet)\\b[^>]*>|<!--.*?-->");
 	private static final Pattern UNSAFE_LINK = Pattern
 		.compile("(?i)\\]\\(\\s*(?:javascript|data|vbscript|file):[^)]*\\)");
 

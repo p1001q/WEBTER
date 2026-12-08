@@ -126,3 +126,24 @@ test("목업이거나 주소 확인 전이면 보조 도구를 그리지 않고 
   h.dispose();
   assert.equal(nodes(mock, () => true).length, 0);
 });
+
+// 서버가 PageSpeed·AI 를 기다리는 요청은 기본 10초 제한에 걸리면 서버에서는 성공했는데 화면만 실패한다.
+test("진단·AI 분석 요청은 기본 10초보다 길게 기다린다", async () => {
+  const seen = {};
+  const h = harness({
+    "../auth/http": {
+      getJson: () => Promise.resolve({}),
+      postJson: (path, _body, timeout) => {
+        seen[path] = timeout;
+        return Promise.resolve({});
+      },
+    },
+  });
+  const { aiApi } = h.load("api/real/aiApi.ts");
+  await aiApi.launchCheck({ url: "https://a.example", device: "MOBILE" });
+  await aiApi.autofill({ url: "https://a.example" });
+  await aiApi.importImage("https://a.example/og.png");
+  assert.ok(seen["/api/ai/launch-check"] >= 80_000);
+  assert.ok(seen["/api/ai/autofill"] >= 60_000);
+  assert.equal(seen["/api/ai/autofill/image"], undefined);
+});

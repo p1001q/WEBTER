@@ -106,7 +106,11 @@ export function LaunchCheckModal({
         <SegmentedControl
           label="측정 환경"
           value={device}
-          onChange={setDevice}
+          onChange={(next) => {
+            setDevice(next);
+            // 다른 환경으로 바꾸면 이전 환경의 결과는 치운다(결과와 선택이 어긋나 보이지 않게)
+            setState((s) => (s.kind === "done" ? { kind: "idle" } : s));
+          }}
           options={[
             ["MOBILE", DEVICE_LABEL.MOBILE],
             ["DESKTOP", DEVICE_LABEL.DESKTOP],
