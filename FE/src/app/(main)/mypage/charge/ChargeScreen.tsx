@@ -7,10 +7,9 @@ import type { ChargeOrder } from "@/api/walletTypes";
 import { Footer } from "@/components/layout/Footer";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
+import { ChargeCheckout } from "../_components/ChargeCheckout";
 import { boxClass } from "@/components/ui/box";
-import { loadTossPayments, type TossWidgets } from "@/lib/tossWidget";
 
-const CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";
 const won = (n: number) => n.toLocaleString("ko-KR");
 
 interface Props {
@@ -48,7 +47,10 @@ export function ChargeScreen(props: Props) {
             desc={props.message ?? "결제를 취소했거나 진행하지 못했어요."}
           />
         ) : props.product ? (
-          <Checkout productId={Number(props.product)} />
+          <ChargeCheckout
+            productId={Number(props.product)}
+            footer={<BackLink />}
+          />
         ) : (
           <Result
             tone="wine"
@@ -90,89 +92,6 @@ function Result({
       <p className="m-0 text-14 text-text-2">{desc}</p>
       <div className="flex flex-wrap gap-2">
         {extra}
-        <BackLink />
-      </div>
-    </div>
-  );
-}
-
-function Checkout({ productId }: { productId: number }) {
-  const [order, setOrder] = useState<ChargeOrder | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState<string | null>(null);
-  const widgets = useRef<TossWidgets | null>(null);
-  const started = useRef(false);
-  const customerKey = useRef("");
-  useEffect(() => {
-    // 개발 모드 효과 이중 실행에서도 주문·결제창은 한 번만 만든다
-    if (started.current) return;
-    started.current = true;
-    (async () => {
-      if (!CLIENT_KEY)
-        throw new Error("결제 설정이 없어 테스트 결제를 열 수 없어요.");
-      const made = await walletApi.createOrder(productId);
-      customerKey.current = made.customerKey;
-      setOrder(made.order);
-      const toss = await loadTossPayments(CLIENT_KEY);
-      const w = toss.widgets({ customerKey: made.customerKey });
-      await w.setAmount({ currency: "KRW", value: made.order.amountKrw });
-      await Promise.all([
-        w.renderPaymentMethods({
-          selector: "#payment-method",
-          variantKey: "DEFAULT",
-        }),
-        w.renderAgreement({ selector: "#agreement", variantKey: "AGREEMENT" }),
-      ]);
-      widgets.current = w;
-      setReady(true);
-    })().catch((e: unknown) => setError(toApiError(e).message));
-  }, [productId]);
-  if (error)
-    return <Result tone="wine" title="결제창을 열지 못했어요" desc={error} />;
-  const pay = async () => {
-    if (!order || !widgets.current) return;
-    setPaying(true);
-    setPayError(null);
-    try {
-      await widgets.current.requestPayment({
-        orderId: order.orderId,
-        orderName: order.orderName,
-        successUrl: `${window.location.origin}/mypage/charge`,
-        failUrl: `${window.location.origin}/mypage/charge?failed=1`,
-      });
-    } catch (e) {
-      // 결제 수단 선택이 덜 됐거나 사용자가 결제창을 닫은 경우: 결제창은 그대로 두고 안내만 보여 준다
-      setPayError((e as Error).message || "결제를 진행하지 못했어요.");
-      setPaying(false);
-    }
-  };
-  return (
-    <div className="grid gap-4">
-      {order && (
-        <div className={`${boxClass} px-4 py-3.5`}>
-          <div className="text-13 text-muted">충전 상품</div>
-          <div className="text-20 font-extrabold">
-            {won(order.amountKrw)}원 → 웹전 {won(order.webjeon)}개
-          </div>
-        </div>
-      )}
-      {payError && (
-        <Note tone="wine" role="alert">
-          {payError}
-        </Note>
-      )}
-      <div id="payment-method" />
-      <div id="agreement" />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="lg"
-          disabled={!ready || paying}
-          onClick={() => void pay()}
-        >
-          {paying ? "결제창으로 이동 중" : "테스트 결제하기"}
-        </Button>
         <BackLink />
       </div>
     </div>
