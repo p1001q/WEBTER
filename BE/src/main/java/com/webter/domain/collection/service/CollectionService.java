@@ -343,8 +343,9 @@ public class CollectionService {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT_VALUE);
 		}
 		String made = """
-				(c.owner_user_id = :user OR c.owner_team_id IN
-				   (SELECT m.team_id FROM team_members m WHERE m.user_id = :user AND m.role IN ('OWNER', 'ADMIN')))""";
+				(COALESCE(c.owner_user_id = :user, FALSE) OR COALESCE(c.owner_team_id IN
+				   (SELECT m.team_id FROM team_members m WHERE m.user_id = :user AND m.role IN ('OWNER', 'ADMIN')), FALSE))""";
+		// 개인·팀 소유 컬럼 중 하나는 항상 NULL 이라 각 비교를 FALSE 로 고정해야 NOT 이 NULL 이 되어 행이 빠지지 않는다.
 		// included: 그 회원의 공개 서비스가 담겼지만 그 회원(또는 회원이 관리하는 팀)이 만들지 않은 공개 컬렉션
 		String where = included
 				? PUBLIC_ONLY + " AND NOT " + made + """
