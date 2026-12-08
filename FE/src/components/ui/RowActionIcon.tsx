@@ -16,7 +16,7 @@ export function RowActionIcon({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      data-tip={label}
       className={cx(
         "grid size-7 place-items-center rounded-sm text-muted transition-colors duration-150",
         kind === "edit"
