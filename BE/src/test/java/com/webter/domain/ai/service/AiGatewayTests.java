@@ -50,7 +50,7 @@ class AiGatewayTests extends IntegrationTest {
 		jdbc.update("DELETE FROM ai_daily_usage");
 		jdbc.update("DELETE FROM ai_allowed_users");
 		jdbc.update("UPDATE ai_settings SET ai_enabled = true, allowlist_only = false");
-		jdbc.update("UPDATE ai_settings SET autofill_daily_limit = 2, launch_check_daily_limit = 5, nubi_daily_limit = 20");
+		jdbc.update("UPDATE ai_settings SET autofill_daily_limit = 2, nubi_daily_limit = 20");
 		when(provider.available()).thenReturn(true);
 		when(provider.model()).thenReturn("test-model");
 		when(provider.generateJson(any())).thenReturn(new AiResponse("{\"a\":1}", 1000, 200));
@@ -148,16 +148,6 @@ class AiGatewayTests extends IntegrationTest {
 	}
 
 	@Test
-	void launchCheckDoesNotUseTheAiBudgetButKeepsItsOwnDailyLimit() {
-		usage.succeed(usage.reserve(user, AiFeature.AUTOFILL, new BigDecimal("4.9"), "m"), 1, 1, new BigDecimal("4.9"));
-		for (int i = 0; i < 5; i++) {
-			gateway.execute(user, AiFeature.LAUNCH_CHECK, BigDecimal.ZERO, () -> AiGateway.Outcome.free("ok"));
-		}
-		assertThatThrownBy(() -> gateway.execute(user, AiFeature.LAUNCH_CHECK, BigDecimal.ZERO, () -> AiGateway.Outcome.free("ok")))
-			.isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(AiErrorCode.DAILY_LIMIT));
-	}
-
-	@Test
 	void staleReservationsAreSettledAtTheReservedCostAndDoNotRefundTheCount() {
 		usage.reserve(user, AiFeature.AUTOFILL, new BigDecimal("4.8"), "m");
 		jdbc.update("UPDATE ai_usage_ledger SET created_at = now() - interval '11 minutes'");
@@ -211,13 +201,12 @@ class AiGatewayTests extends IntegrationTest {
 	}
 
 	@Test
-	void masterSwitchOffBlocksGeminiFeaturesButNotLaunchCheck() {
+	void masterSwitchOffBlocksGeminiFeatures() {
 		jdbc.update("UPDATE ai_settings SET ai_enabled = false");
 		assertThat(blocked().getErrorCode()).isEqualTo(AiErrorCode.DISABLED);
 		assertThatThrownBy(() -> gateway.generateJson(user, AiFeature.NUBI, REQUEST))
 			.isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(AiErrorCode.DISABLED));
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_usage_ledger", Integer.class)).isZero();
-		gateway.execute(user, AiFeature.LAUNCH_CHECK, BigDecimal.ZERO, () -> AiGateway.Outcome.free("ok"));
 	}
 
 	@Test

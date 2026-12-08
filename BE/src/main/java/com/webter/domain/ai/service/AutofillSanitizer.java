@@ -29,8 +29,10 @@ public final class AutofillSanitizer {
 	// 실행·삽입될 수 있는 태그와 주석만 지운다(마크다운 코드 조각의 <a> 같은 표기는 그대로 둔다)
 	private static final Pattern HTML_TAG = Pattern.compile(
 			"(?is)</?(?:script|style|iframe|object|embed|link|meta|base|form|input|button|svg|math|template|frame|frameset|applet)\\b[^>]*>|<!--.*?-->");
+	// 마크다운 이미지는 지운다(AI가 외부 이미지를 끼워 넣지 못하게 한다)
+	private static final Pattern IMAGE = Pattern.compile("!\\[[^\\]\\n]*\\]\\([^)\\n]*\\)");
 	private static final Pattern UNSAFE_LINK = Pattern
-		.compile("(?i)\\]\\(\\s*(?:javascript|data|vbscript|file):[^)]*\\)");
+		.compile("(?i)\\]\\(\\s*(?:javascript|data|vbscript|file):(?:[^()\\n]|\\([^()\\n]*\\))*\\)");
 
 	public record Fields(String name, String tagline, String description, List<String> categories, List<String> tags) {
 	}
@@ -57,6 +59,7 @@ public final class AutofillSanitizer {
 	String description(String raw) {
 		String s = CONTROL.matcher(raw == null ? "" : raw).replaceAll(" ");
 		s = HTML_TAG.matcher(s).replaceAll("");
+		s = IMAGE.matcher(s).replaceAll("");
 		s = UNSAFE_LINK.matcher(s).replaceAll("](#)");
 		s = s.replace("\r\n", "\n").replaceAll("[ \\t]+\\n", "\n").replaceAll("\\n{3,}", "\n\n").trim();
 		if (s.length() > DESCRIPTION_MAX) s = cutAtBoundary(s, DESCRIPTION_MAX);

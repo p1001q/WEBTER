@@ -107,10 +107,9 @@ app:
     access-key: ${IMAGE_S3_ACCESS_KEY:}
     secret-key: ${IMAGE_S3_SECRET_KEY:}
   ai:
-    # AI·진단(등록 자동 채우기·Launch Check·누비 공통). 키는 서버 환경변수로만 받는다. 비어 있으면 해당 기능은 꺼진다
+    # AI·진단(등록 자동 채우기·누비 공통). 키는 서버 환경변수로만 받는다. 비어 있으면 해당 기능은 꺼진다
     gemini-api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
-    pagespeed-api-key: ${PAGESPEED_API_KEY:}
     # 비용 예약·누적 계산용 단가(원/100만 토큰)와 월 전체 공유 예산(원). 한국 시간 매월 1일 0시에 초기화된다.
     # 기본 단가는 gemini-3.1-flash-lite 공식 단가(입력 $0.25, 출력·생각 토큰 $1.50 / 100만 토큰)에 환율·세금 여유를 둔 1,800원/달러를 곱한 값이다
     input-price-krw-per-million: ${AI_INPUT_PRICE_KRW_PER_MILLION:450}

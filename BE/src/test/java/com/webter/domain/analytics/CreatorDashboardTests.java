@@ -117,6 +117,7 @@ class CreatorDashboardTests extends DomainFixtureTest {
 		mvc.perform(get("/api/creator-analytics/targets").with(as(owner))).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.services.length()").value(1))
 			.andExpect(jsonPath("$.data.services[0].id").value(mine))
+			.andExpect(jsonPath("$.data.services[0].registeredDate").isNotEmpty())
 			.andExpect(jsonPath("$.data.collections.length()").value(1))
 			.andExpect(jsonPath("$.data.collections[0].id").value(col))
 			.andExpect(jsonPath("$.data.hasTeamAssets").value(true));

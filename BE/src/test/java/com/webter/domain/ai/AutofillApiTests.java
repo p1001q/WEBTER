@@ -69,7 +69,7 @@ class AutofillApiTests extends DomainFixtureTest {
 			<script>ignore()</script></body></html>""";
 
 	static final String AI_JSON = """
-			{"name":"둘이서 한 판","tagline":"링크 하나로 시작하는 2인 보드게임","description":"## 소개\\n링크만 공유하면 시작해요.<script>x</script>",
+			{"name":"둘이서 한 판","tagline":"링크 하나로 시작하는 2인 보드게임","description":"## 소개\\n링크만 공유하면 시작해요.<script>x</script>\\n- ![img](https://x.test/a.png)[링크](javascript:alert(1))",
 			 "categories":["PLAY","NOT_A_CODE","play","LIFE","UTILITY","TOOLS","ETC"],"tags":["#보드게임","보드게임","  2인  ","친구"]}""";
 
 	@BeforeEach
@@ -147,7 +147,7 @@ class AutofillApiTests extends DomainFixtureTest {
 			.andExpect(jsonPath("$.data.name").value("둘이서 한 판"))
 			.andExpect(jsonPath("$.data.tagline").value("링크 하나로 시작하는 2인 보드게임"))
 			// HTML 태그는 제거된다
-			.andExpect(jsonPath("$.data.description").value("## 소개\n링크만 공유하면 시작해요.x"))
+			.andExpect(jsonPath("$.data.description").value("## 소개\n링크만 공유하면 시작해요.x\n- [링크](#)"))
 			// 허용값만, 중복·초과 제거(최대 3개, 대표 먼저)
 			.andExpect(jsonPath("$.data.categories.length()").value(3))
 			.andExpect(jsonPath("$.data.categories[0]").value("PLAY"))

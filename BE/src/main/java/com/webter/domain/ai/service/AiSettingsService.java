@@ -23,8 +23,8 @@ public class AiSettingsService {
 	}
 
 	public AiLimits limits() {
-		return jdbc.sql("SELECT autofill_daily_limit, launch_check_daily_limit, nubi_daily_limit FROM ai_settings WHERE settings_id = 1")
-			.query((rs, i) -> new AiLimits(rs.getInt(1), rs.getInt(2), rs.getInt(3)))
+		return jdbc.sql("SELECT autofill_daily_limit, nubi_daily_limit FROM ai_settings WHERE settings_id = 1")
+			.query((rs, i) -> new AiLimits(rs.getInt(1), rs.getInt(2)))
 			.single();
 	}
 
@@ -32,21 +32,20 @@ public class AiSettingsService {
 	public AiLimits update(UUID adminId, AiLimits next) {
 		guard.require(adminId);
 		AiLimits before = jdbc.sql("""
-				SELECT autofill_daily_limit, launch_check_daily_limit, nubi_daily_limit FROM ai_settings
+				SELECT autofill_daily_limit, nubi_daily_limit FROM ai_settings
 				WHERE settings_id = 1 FOR UPDATE""")
-			.query((rs, i) -> new AiLimits(rs.getInt(1), rs.getInt(2), rs.getInt(3)))
+			.query((rs, i) -> new AiLimits(rs.getInt(1), rs.getInt(2)))
 			.single();
 		jdbc.sql("""
-				UPDATE ai_settings SET autofill_daily_limit = :a, launch_check_daily_limit = :l, nubi_daily_limit = :n,
+				UPDATE ai_settings SET autofill_daily_limit = :a, nubi_daily_limit = :n,
 				updated_at = now(), updated_by = :u WHERE settings_id = 1""")
 			.param("a", next.autofill())
-			.param("l", next.launchCheck())
 			.param("n", next.nubi())
 			.param("u", adminId)
 			.update();
 		audit.record(adminId, "AI_SETTINGS", "DAILY_LIMITS", "UPDATE_LIMITS", "AI 기능별 회원 일일 한도를 변경했어요.",
-				AdminAudit.state("autofill", before.autofill(), "launchCheck", before.launchCheck(), "nubi", before.nubi()),
-				AdminAudit.state("autofill", next.autofill(), "launchCheck", next.launchCheck(), "nubi", next.nubi()));
+				AdminAudit.state("autofill", before.autofill(), "nubi", before.nubi()),
+				AdminAudit.state("autofill", next.autofill(), "nubi", next.nubi()));
 		return next;
 	}
 

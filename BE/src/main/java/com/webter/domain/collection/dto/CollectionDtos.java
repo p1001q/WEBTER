@@ -38,7 +38,7 @@ public final class CollectionDtos {
 	}
 
 	public record ServiceBrief(String id, String name, String tagline, String iconUrl, String thumbnailUrl,
-			AvailabilityStatus availability, ServiceResponse.Owner owner, TeamBrief team) {
+			AvailabilityStatus availability, ServiceResponse.Owner owner, TeamBrief team, Instant createdAt, long likes, List<String> categories) {
 	}
 
 	public record LikeResult(boolean liked, long likeCount) {
