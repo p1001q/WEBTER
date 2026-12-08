@@ -203,7 +203,7 @@ class WalletPassTests extends WalletTestBase {
 		assertThat(pdf.filename()).isEqualTo("report.pdf");
 		assertThat(csv.filename()).isEqualTo("report.csv");
 		assertThat(pdfAgain.bytes()).isEqualTo(pdf.bytes());
-		assertThat(builds.get()).as("한 번만 집계(PDF·CSV 함께)").isEqualTo(2);
+		assertThat(builds.get()).as("형식마다 한 번만 집계, 재다운로드는 재집계 없음").isEqualTo(2);
 		assertThat(passes.overview(u).unusedReportTickets()).isZero();
 		assertThat(balance(u, "TEST")).isEqualTo(90);
 		// 다른 대상·기간은 새 1회권이 필요하다

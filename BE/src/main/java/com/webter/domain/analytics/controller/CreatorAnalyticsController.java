@@ -41,6 +41,7 @@ public class CreatorAnalyticsController {
 	private final CreatorReportService reports;
 	private final PeriodComparisonService comparisons;
 	private final LaunchPerformanceService launches;
+	private final com.webter.domain.wallet.service.ReportAccess access;
 
 	@GetMapping("/targets")
 	@Operation(operationId = "CreatorAnalytics_targets",
@@ -62,6 +63,7 @@ public class CreatorAnalyticsController {
 			@RequestParam(required = false) String profileId, @RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @AuthenticationPrincipal SessionPrincipal principal) {
 		UUID viewer = member(principal);
+		access.requireAnalysis(viewer);
 		if ("profile".equalsIgnoreCase(scope)) {
 			return ApiResponse.ok(dashboards.profile(viewer, profileId, from, to));
 		}
@@ -91,6 +93,7 @@ public class CreatorAnalyticsController {
 			@RequestParam(required = false) LocalDate baseFrom, @RequestParam(required = false) LocalDate baseTo,
 			@RequestParam(defaultValue = "false") boolean equalDays, @RequestParam(required = false) Integer trendMonths,
 			@AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(comparisons.compare(member(principal), scope, serviceIds, collectionId, from, to, baseFrom, baseTo,
 				equalDays, trendMonths));
 	}
@@ -104,6 +107,7 @@ public class CreatorAnalyticsController {
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<LaunchPerformanceService.Result> launchPerformance(@RequestParam(required = false) Integer days,
 			@AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(launches.list(member(principal), days));
 	}
 
@@ -114,6 +118,7 @@ public class CreatorAnalyticsController {
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<List<CreatorDashboardService.VersionCompare>> versions(@PathVariable long serviceId,
 			@RequestParam(defaultValue = "14") int window, @AuthenticationPrincipal SessionPrincipal principal) {
+		access.requireAnalysis(member(principal));
 		return ApiResponse.ok(dashboards.versions(member(principal), serviceId, window));
 	}
 
@@ -130,8 +135,13 @@ public class CreatorAnalyticsController {
 			@RequestParam(required = false) LocalDate baseTo, @RequestParam(defaultValue = "false") boolean equalDays,
 			@RequestParam(required = false) String eventKey, @RequestParam(required = false) String otherEventKey,
 			@AuthenticationPrincipal SessionPrincipal principal) {
-		var report = reports.build(member(principal), format, scope, serviceIds, collectionId, profileId, from, to, baseFrom, baseTo,
-				equalDays, eventKey, otherEventKey);
+		UUID viewer = member(principal);
+		// 테스트 모드의 테스트 계정만 이용권을 확인하고 같은 생성본은 24시간 재사용한다. 그 밖의 회원은 기존처럼 무료로 즉시 생성한다.
+		String genKey = String.join("|", scope, String.valueOf(serviceIds == null ? List.of() : serviceIds.stream().sorted().toList()),
+				String.valueOf(collectionId), String.valueOf(profileId), String.valueOf(from), String.valueOf(to), String.valueOf(baseFrom),
+				String.valueOf(baseTo), String.valueOf(equalDays), String.valueOf(eventKey), String.valueOf(otherEventKey));
+		var report = access.report(viewer, genKey, format, f -> reports.build(viewer, f, scope, serviceIds, collectionId, profileId, from,
+				to, baseFrom, baseTo, equalDays, eventKey, otherEventKey));
 		return ResponseEntity.ok()
 			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(report.filename()).build().toString())
 			.header("X-Content-Type-Options", "nosniff")

@@ -19,7 +19,7 @@ import org.springframework.test.context.TestPropertySource;
  * 웹전 시험의 공통 준비. 시험은 커밋되는 데이터를 쓰므로(동시성 시험) 회원마다 임의 이름을 만들고, 토스는 외부 호출 없이 FakeToss로 대체한다.
  */
 @Import(WalletTestBase.FakeTossConfig.class)
-@TestPropertySource(properties = {"app.wallet.identity-salt=test-wallet-salt"})
+@TestPropertySource(properties = {"app.wallet.identity-salt=test-wallet-salt", "app.analytics.report-min-interval-ms=0"})
 public abstract class WalletTestBase extends IntegrationTest {
 
 	/** 외부 호출 없는 토스. 같은 멱등 키의 승인·취소는 한 번만 처리한 것으로 본다. */

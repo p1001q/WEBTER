@@ -58,6 +58,7 @@ public class AnalyticsEventService {
 	}
 
 	private final JdbcClient jdbc;
+	private final com.webter.domain.wallet.service.ReportAccess reportAccess;
 	private final AnalyticsTargets targets;
 	private final PeriodComparisonService comparisons;
 
@@ -171,7 +172,8 @@ public class AnalyticsEventService {
 	 * 권한이 없으면 예외를 던진다.
 	 */
 	void requireDetailedAnalysisAccess(UUID viewer, long serviceId) {
-		// 기본: 항상 허용
+		// 일반 회원과 테스트 모드가 아닌 계정은 기존처럼 항상 허용한다. 테스트 모드의 테스트 계정은 활성 분석 기간권이 필요하다.
+		reportAccess.requireAnalysis(viewer);
 	}
 
 	Context resolve(UUID viewer, long serviceId, String eventKey, String otherKey) {

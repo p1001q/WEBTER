@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 분석·리포트 권한. 일반 회원과 테스트 모드가 아닌 계정은 기존처럼 제한이 없다(무료).
  * 승인된 테스트 계정이 테스트 모드를 켠 동안만 분석 조회는 활성 기간권, 리포트 생성은 활성 기간권(하루 새 리포트 10개) 또는 리포트 1회권을 요구한다.
- * 같은 대상·기간의 생성본은 24시간 동안 PDF·CSV를 다시 받아도 추가 차감이나 재집계를 하지 않는다. 생성이 실패하면 차감을 되돌린다(미차감).
+ * 같은 대상·기간의 생성본은 24시간 동안 같은 형식을 다시 받을 때 추가 차감이나 재집계를 하지 않고, 다른 형식은 차감 없이 같은 생성본에 붙인다. 생성이 실패하면 차감을 되돌린다(미차감).
  */
 @Service
 @RequiredArgsConstructor
@@ -54,6 +54,13 @@ public class ReportAccess {
 		if (cached.isPresent()) {
 			return cached.get();
 		}
+		// 같은 생성본(24시간 안)의 다른 형식은 차감 없이 만들어 같은 생성본에 붙인다
+		Long existing = readyGeneration(userId, genKey);
+		if (existing != null) {
+			Report extra = build.apply(fmt);
+			store(existing, fmt, extra);
+			return extra;
+		}
 		long generation;
 		try {
 			generation = reserve(userId, genKey);
@@ -69,19 +76,27 @@ public class ReportAccess {
 			throw e;
 		}
 		try {
-			Report pdf = build.apply("pdf");
-			Report csv = build.apply("csv");
+			// 기존 리포트 생성 한도(회원당 간격·횟수)를 지키도록 요청한 형식만 만든다
+			Report made = build.apply(fmt);
 			tx.executeWithoutResult(s -> {
-				store(generation, "pdf", pdf);
-				store(generation, "csv", csv);
+				store(generation, fmt, made);
 				jdbc.sql("UPDATE report_generations SET status = 'READY' WHERE generation_id = :g").param("g", generation).update();
 			});
-			return fmt.equals("pdf") ? pdf : csv;
+			return made;
 		}
 		catch (RuntimeException e) {
 			release(generation);
 			throw e;
 		}
+	}
+
+	private Long readyGeneration(UUID userId, String genKey) {
+		return jdbc.sql("SELECT generation_id FROM report_generations WHERE user_id = :u AND gen_key = :k AND status = 'READY' AND expires_at > now()")
+			.param("u", userId)
+			.param("k", genKey)
+			.query(Long.class)
+			.optional()
+			.orElse(null);
 	}
 
 	private Optional<Report> cached(UUID userId, String genKey, String fmt) {
