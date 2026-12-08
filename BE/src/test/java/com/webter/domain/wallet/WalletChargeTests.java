@@ -171,6 +171,13 @@ class WalletChargeTests extends WalletTestBase {
 	}
 
 	@Test
+	void invalidProductDoesNotEnrollTestAccount() {
+		UUID fresh = newUser();
+		expect(() -> charges.createOrder(fresh, Integer.MAX_VALUE), WalletErrorCode.NOT_FOUND);
+		assertThat(jdbc.queryForObject("select count(*) from wallet_test_accounts where user_id = ?", Integer.class, fresh)).isZero();
+	}
+
+	@Test
 	void unusedOrderCanBeCanceledOnceInFull() {
 		UUID u = testUser();
 		var o = charges.createOrder(u, 1);
