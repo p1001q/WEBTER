@@ -329,7 +329,7 @@ export function WtProvider({
         // 같은 주소로의 replace 는 주소가 바뀌지 않아 표시가 남지 않도록 건너뛴다
         replaced.current =
           path !== window.location.pathname + window.location.search;
-        router.replace(path);
+        router.replace(path, { scroll: false });
       } else router.push(path);
     },
     [router, closeOverlays],
