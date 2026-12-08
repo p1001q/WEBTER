@@ -49,8 +49,12 @@ export function explainNubiError(error: unknown): {
   retryable: boolean;
 } {
   if (error instanceof ApiError) {
+    // 서버가 정한 한도·중단·사용 불가 안내는 그대로 보이고, 일시적인 실패(생성 실패·요청 많음)만 다시 시도하게 한다
     if (error.code?.startsWith("NUBI_"))
-      return { text: error.message, retryable: false };
+      return {
+        text: error.message,
+        retryable: error.code === "NUBI_502_01" || error.code === "NUBI_429_03",
+      };
     if (error.kind === "auth")
       return {
         text: "로그인이 풀렸어요. 다시 로그인해 주세요.",
