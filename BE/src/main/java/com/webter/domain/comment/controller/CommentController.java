@@ -87,8 +87,8 @@ public class CommentController {
 
 	@PutMapping("/{commentId}/reaction")
 	@Operation(operationId = "Comment_react",
-		summary = "댓글·답글 추천",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 본인 댓글과 삭제된 댓글에는 할 수 없고, 이미 추천했으면 그대로 둔다. 갱신된 댓글을 돌려준다.",
+		summary = "댓글 추천",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 답글·본인 댓글·삭제된 댓글에는 할 수 없고, 이미 추천했으면 그대로 둔다. 갱신된 댓글을 돌려준다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CommentView> react(@PathVariable long serviceId, @PathVariable long commentId,
 			@AuthenticationPrincipal SessionPrincipal.Member member) {
@@ -97,7 +97,7 @@ public class CommentController {
 
 	@DeleteMapping("/{commentId}/reaction")
 	@Operation(operationId = "Comment_unreact",
-		summary = "댓글·답글 추천 취소",
+		summary = "댓글 추천 취소",
 		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 추천하지 않은 상태에서 호출해도 결과가 같다. 갱신된 댓글을 돌려준다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<CommentView> unreact(@PathVariable long serviceId, @PathVariable long commentId,

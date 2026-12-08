@@ -41,7 +41,12 @@ test("서버 댓글의 추천 수·내 추천·누를 수 있는지를 화면 �
 });
 
 test("목업 추천은 본인 댓글·삭제 댓글·비회원에게 막히고 회원당 한 번, 재클릭은 취소다", () => {
-  const list = [c("a", "u1"), c("b", "u2"), c("d", "u2", { deleted: true })];
+  const list = [
+    c("a", "u1"),
+    c("b", "u2"),
+    c("d", "u2", { deleted: true }),
+    c("e", "u2", { parent: "b" }),
+  ];
   let r = toggleMockReaction({}, "b", "u1");
   r = toggleMockReaction(r, "b", "u3");
   const view = (me) => decorateMockComments(list, me, r);
@@ -52,6 +57,8 @@ test("목업 추천은 본인 댓글·삭제 댓글·비회원에게 막히고 �
   });
   assert.equal(view("u1")[0].reaction.canReact, false);
   assert.equal(view("u1")[2].reaction.canReact, false);
+  // 답글에는 추천이 없다
+  assert.equal(view("u1")[3].reaction.canReact, false);
   assert.equal(view(null)[1].reaction.canReact, false);
   r = toggleMockReaction(r, "b", "u1");
   assert.equal(view("u1")[1].reaction.count, 1);

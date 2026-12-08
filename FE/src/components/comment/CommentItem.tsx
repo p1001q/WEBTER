@@ -156,7 +156,7 @@ export function CommentItem({
             )}
           </div>
           <p className={text}>{c.text}</p>
-          {c.reaction && (
+          {c.reaction && !isReply && (
             <MiniButton
               className={cx(
                 "self-start",

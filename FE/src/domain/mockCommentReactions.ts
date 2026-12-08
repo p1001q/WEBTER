@@ -3,7 +3,7 @@ import type { Comment } from "@/api/types";
 /** 목업 댓글 추천 저장소: 댓글 id → 추천한 회원 id 목록 */
 export type MockCommentReactions = Record<string, string[]>;
 
-/** 목업 댓글에 조회자 기준의 추천 상태를 붙인다. 본인 댓글·삭제된 댓글·비회원은 누를 수 없다(서버와 같은 규칙) */
+/** 목업 댓글에 조회자 기준의 추천 상태를 붙인다. 답글·본인 댓글·삭제된 댓글·비회원은 누를 수 없다(서버와 같은 규칙) */
 export function decorateMockComments(
   comments: readonly Comment[],
   meId: string | null | undefined,
@@ -17,7 +17,7 @@ export function decorateMockComments(
       reaction: {
         count: c.deleted ? 0 : who.length,
         mine: !!meId && !c.deleted && who.includes(meId),
-        canReact: !!meId && !c.deleted && !mine,
+        canReact: !!meId && !c.deleted && !mine && !c.parent,
       },
     };
   });

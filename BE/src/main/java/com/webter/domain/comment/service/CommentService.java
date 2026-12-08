@@ -81,7 +81,7 @@ public class CommentService {
 			.getFirst();
 	}
 
-	/** 댓글·답글 추천을 설정(on)하거나 취소한다. 본인 댓글·삭제된 댓글에는 할 수 없다. 여러 번 보내도 결과가 같다. */
+	/** 댓글 추천을 설정(on)하거나 취소한다. 답글·본인 댓글·삭제된 댓글에는 할 수 없다. 여러 번 보내도 결과가 같다. */
 	@Transactional
 	public CommentView react(long serviceId, long commentId, UUID viewerId, boolean on) {
 		var context = access.write(serviceId, viewerId);
@@ -89,7 +89,8 @@ public class CommentService {
 		if (comment.getDeletedAt() != null) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND);
 		}
-		if (isAuthor(comment, viewerId)) {
+		// 추천은 댓글에만 있고 답글에는 없다. 본인 댓글에도 누를 수 없다
+		if (comment.getParent() != null || isAuthor(comment, viewerId)) {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		if (on) {
@@ -216,7 +217,7 @@ public class CommentService {
 			deleted ? null : InteractionAuthor.member(comment.getAuthor(), comment.isAnonymous()), comment.getCreatedAt(),
 			deleted ? "" : comment.getContent(), !deleted && comment.getUpdatedAt().isAfter(comment.getCreatedAt()),
 			deleted, mine, canWrite && mine, canWrite && mine, canWrite && !deleted && parent == null, replies,
-			deleted ? 0 : reactionCount, !deleted && reacted, canWrite && !deleted && !mine);
+			deleted ? 0 : reactionCount, !deleted && reacted, canWrite && !deleted && !mine && parent == null);
 	}
 
 	private static long parseId(String value) {

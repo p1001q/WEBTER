@@ -152,7 +152,7 @@ class CommentApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void repliesCanBeReactedToButTombstonesCannotAndDeletedCommentsLoseTheirCount() throws Exception {
+	void repliesCannotBeReactedToAndTombstonesCannotAndDeletedCommentsLoseTheirCount() throws Exception {
 		var owner = createUser("cm_t_owner");
 		var writer = createUser("cm_t_writer");
 		var fan = createUser("cm_t_fan");
@@ -160,9 +160,11 @@ class CommentApiTests extends DomainFixtureTest {
 		String url = "/api/services/" + sid + "/comments";
 		String root = write(url, writer, "{\"text\":\"원댓글\"}");
 		String reply = write(url, owner, "{\"text\":\"답글\",\"parentId\":\"" + root + "\"}");
-		react(url, reply, fan).andExpect(status().isOk()).andExpect(jsonPath("$.data.reactionCount").value(1));
-		mvc.perform(get(url).param("parentId", root).with(as(fan))).andExpect(jsonPath("$.data.items[0].reacted").value(true))
-			.andExpect(jsonPath("$.data.items[0].canReact").value(true));
+		// 추천은 댓글에만 있다. 답글에는 누를 수 없고 답글 목록의 canReact도 false다
+		react(url, reply, fan).andExpect(status().isForbidden());
+		mvc.perform(get(url).param("parentId", root).with(as(fan))).andExpect(jsonPath("$.data.items[0].reacted").value(false))
+			.andExpect(jsonPath("$.data.items[0].canReact").value(false))
+			.andExpect(jsonPath("$.data.items[0].reactionCount").value(0));
 		react(url, root, fan).andExpect(status().isOk());
 		// 답글이 있어 삭제 표시만 남은 댓글은 추천을 열지 않고 추천 수도 보이지 않는다
 		mvc.perform(delete(url + "/" + root).with(as(writer)).with(csrf())).andExpect(status().isOk());
