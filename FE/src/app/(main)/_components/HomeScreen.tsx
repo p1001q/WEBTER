@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import type { Service } from "@/api/types";
 import { Footer } from "@/components/layout/Footer";
+import { NubiHost } from "@/components/nubi/NubiHost";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { NoServices } from "@/components/service/NoServices";
 import type { IconName } from "@/components/ui/Icon";
@@ -162,6 +163,7 @@ export function HomeScreen() {
         <HomeCollections />
       </div>
       <Footer />
+      <NubiHost />
     </>
   );
 }
