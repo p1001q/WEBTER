@@ -379,11 +379,20 @@
 }
 
 /*
- * 사이드바 떼어 내기(로고 아래 점선을 누르면 티켓을 뜯듯이 사이드바가 오른쪽부터 토도독 뜯겨 왼쪽으로 들어가고, 본문이 가운데로 이동한다).
- * 다시 누르면 사이드바가 왼쪽에서 들어온 뒤 왼쪽부터 토도독 붙는다. --tear 는 뜯긴 정도(0 붙음 ~ 1 뜯김)이고
- * 윗면의 톱니 모양은 오른쪽 톱니부터 차례로 생긴다.
+ * 사이드바 떼어 내기(로고 아래 점선을 누르면 티켓을 뜯듯이 사이드바가 오른쪽부터 토도독 뜯기고, 본문이 가운데로 이동한다).
+ * 사이드바는 종이처럼 안의 글자가 종이에 고정된 채로 통째로 움직인다.
+ * - --tear (0 붙음 ~ 1 뜯김): 점선이 오른쪽부터 왼쪽으로 뜯기며 윗면에 잔 톱니가 생기고, 아직 붙어 있는 가장 왼쪽 지점을
+ *   축으로 종이가 아래로 기울어 헤더와 윗면 사이에 삼각형 틈이 벌어진다(축이 오른쪽에서 왼쪽으로 옮겨 간다).
+ * - --fall (0 ~ 1): 다 뜯긴 종이가 왼쪽 아래로 떨어져 나간다.
+ * 다시 붙일 때는 반대로, 종이가 왼쪽 아래에서 올라온 뒤 왼쪽부터 톱니가 붙는다.
  */
 @property --tear {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --fall {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
@@ -392,19 +401,33 @@
 .sidebar-paper {
   clip-path: polygon(
     0% 0px,
-    7.1429% clamp(0px, calc((var(--tear) * 18 - 13) * 10px), 10px),
+    3.5714% clamp(0px, calc((var(--tear) * 32 - 27) * 6px), 5px),
+    7.1429% 0px,
+    10.7143% clamp(0px, calc((var(--tear) * 32 - 25) * 6px), 5px),
     14.2857% 0px,
-    21.4286% clamp(0px, calc((var(--tear) * 18 - 11) * 10px), 10px),
+    17.8571% clamp(0px, calc((var(--tear) * 32 - 23) * 6px), 5px),
+    21.4286% 0px,
+    25% clamp(0px, calc((var(--tear) * 32 - 21) * 6px), 5px),
     28.5714% 0px,
-    35.7143% clamp(0px, calc((var(--tear) * 18 - 9) * 10px), 10px),
+    32.1429% clamp(0px, calc((var(--tear) * 32 - 19) * 6px), 5px),
+    35.7143% 0px,
+    39.2857% clamp(0px, calc((var(--tear) * 32 - 17) * 6px), 5px),
     42.8571% 0px,
-    50% clamp(0px, calc((var(--tear) * 18 - 7) * 10px), 10px),
+    46.4286% clamp(0px, calc((var(--tear) * 32 - 15) * 6px), 5px),
+    50% 0px,
+    53.5714% clamp(0px, calc((var(--tear) * 32 - 13) * 6px), 5px),
     57.1429% 0px,
-    64.2857% clamp(0px, calc((var(--tear) * 18 - 5) * 10px), 10px),
+    60.7143% clamp(0px, calc((var(--tear) * 32 - 11) * 6px), 5px),
+    64.2857% 0px,
+    67.8571% clamp(0px, calc((var(--tear) * 32 - 9) * 6px), 5px),
     71.4286% 0px,
-    78.5714% clamp(0px, calc((var(--tear) * 18 - 3) * 10px), 10px),
+    75% clamp(0px, calc((var(--tear) * 32 - 7) * 6px), 5px),
+    78.5714% 0px,
+    82.1429% clamp(0px, calc((var(--tear) * 32 - 5) * 6px), 5px),
     85.7143% 0px,
-    92.8571% clamp(0px, calc((var(--tear) * 18 - 1) * 10px), 10px),
+    89.2857% clamp(0px, calc((var(--tear) * 32 - 3) * 6px), 5px),
+    92.8571% 0px,
+    96.4286% clamp(0px, calc((var(--tear) * 32 - 1) * 6px), 5px),
     100% 0px,
     100% 100%,
     0% 100%
@@ -412,43 +435,72 @@
 }
 
 .sidebar-rail {
+  transform-origin: calc((1 - var(--tear)) * 100%) 0;
+  transform: translate(calc(var(--fall) * -150%), calc(var(--fall) * 16vh))
+    rotate(calc(var(--tear) * 8deg + var(--fall) * 10deg));
   /* 뜯긴 가장자리에만 그림자가 생기게 --tear 에 맞춰 키운다 */
   filter: drop-shadow(
     0 calc(var(--tear) * 2px) calc(var(--tear) * 3px)
       rgb(36 36 36 / calc(var(--tear) * 0.22))
   );
   transition:
-    transform 440ms cubic-bezier(0.22, 0.8, 0.3, 1) 0ms,
-    --tear 320ms linear 360ms,
+    --fall 460ms cubic-bezier(0.22, 0.8, 0.3, 1) 0ms,
+    --tear 320ms linear 440ms,
     visibility 0s linear 0s;
 }
 
 .sidebar-rail[data-folded] {
   --tear: 1;
+  --fall: 1;
   visibility: hidden;
-  transform: translateX(calc(-100% - max(32px, (100vw - 1680px) / 2 + 32px)));
   transition:
-    transform 440ms cubic-bezier(0.5, 0, 0.9, 0.4) 240ms,
     --tear 300ms linear 0ms,
-    visibility 0s linear 700ms;
+    --fall 480ms cubic-bezier(0.5, 0, 0.9, 0.4) 220ms,
+    visibility 0s linear 720ms;
 }
 
 .app-body {
+  position: relative;
+  /* 떨어지는 사이드바와 숨은 탭 줄이 본문 영역 밖으로 번지지 않게 세로만 자른다 */
+  overflow-y: clip;
   transition: grid-template-columns 520ms cubic-bezier(0.22, 0.8, 0.3, 1) 0ms;
 }
 
+/* 사이드바 뒤 왼쪽 끝까지 이어지는 밝은 띠(사이드바는 화면 왼쪽 끝에서 떨어져 있어서). 떼어 내면 사라진다 */
+.app-body::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -100vw;
+  width: calc(100vw + 32px);
+  background: var(--color-shell);
+  opacity: 0;
+  transition: opacity 200ms linear 0ms;
+  pointer-events: none;
+}
+
 .app-body[data-folded] {
-  transition-delay: 240ms;
+  transition-delay: 220ms;
 }
 
 @container shell (min-width: 1180px) {
+  .app-body::before {
+    opacity: 1;
+  }
+
   .app-body[data-folded] {
     grid-template-columns: 0px minmax(0, 1fr);
+  }
+
+  .app-body[data-folded]::before {
+    opacity: 0;
+    transition-delay: 420ms;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-body,
+  .app-body::before,
   .sidebar-rail {
     transition: none !important;
   }

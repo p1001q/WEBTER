@@ -80,7 +80,7 @@ export function Sidebar() {
       <aside
         data-folded={wt.sidebarFolded ? "" : undefined}
         aria-label="고정 사이드 메뉴"
-        className="sidebar-rail sticky top-header z-20 hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border/70 shadow-[2px_0_6px_rgb(36_36_36/0.04)] before:absolute before:inset-y-0 before:right-full before:-z-10 before:w-screen before:bg-shell @min-[1180px]/shell:flex"
+        className="sidebar-rail sticky top-header z-20 hidden h-[calc(100dvh-var(--spacing-header))] flex-col border-r border-border/70 shadow-[2px_0_6px_rgb(36_36_36/0.04)] @min-[1180px]/shell:flex"
         inert={wt.modal !== null || wt.sidebarFolded}
         aria-hidden={wt.sidebarFolded || undefined}
       >
