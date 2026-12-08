@@ -199,6 +199,9 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
         setSaveBusy(false);
       }
     }, "컬렉션 저장은 로그인한 회원만 할 수 있어요.");
+  // 로그인하지 않았으면 제한 안내 대신 로그인 유도(requireLogin)로 간다. 안내는 로그인한 회원에게만 보인다
+  const likeBlocked = !!wt.me && !c.canLike && !c.liked;
+  const saveBlocked = !!wt.me && !c.canSave && !c.saved;
   return (
     <div className="page-wrap">
       <div className="pt-8 pb-6">
@@ -228,10 +231,10 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             variant={c.liked ? "soft" : "ghost"}
             size="sm"
             disabled={likeBusy}
-            aria-disabled={!c.canLike && !c.liked}
+            aria-disabled={likeBlocked}
             aria-pressed={c.liked}
             onClick={() =>
-              !c.canLike && !c.liked
+              likeBlocked
                 ? wt.toast(
                     "내 컬렉션과 내 팀의 컬렉션에는 좋아요를 누를 수 없어요.",
                   )
@@ -246,10 +249,10 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             variant={c.saved ? "soft" : "ghost"}
             size="sm"
             disabled={saveBusy}
-            aria-disabled={!c.canSave && !c.saved}
+            aria-disabled={saveBlocked}
             aria-pressed={c.saved}
             onClick={() =>
-              !c.canSave && !c.saved
+              saveBlocked
                 ? wt.toast(
                     "내 컬렉션과 내 팀이 관리하는 컬렉션은 저장할 수 없어요.",
                   )

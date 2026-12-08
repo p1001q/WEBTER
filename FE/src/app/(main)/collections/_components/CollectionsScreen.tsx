@@ -55,7 +55,7 @@ export function CollectionsScreen() {
   const [owner, setOwner] = useState<Owner>("USER");
   const list = usePagedList(
     (page) => collectionApi.list(sort, "", page, owner),
-    `${sort}|${owner}`,
+    `${sort}|${owner}|${wt.me?.id ?? ""}`,
   );
   return (
     <>

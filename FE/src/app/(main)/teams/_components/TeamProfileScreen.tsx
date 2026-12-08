@@ -104,7 +104,7 @@ function Profile({
   );
   const collections = usePagedList(
     (page) => collectionApi.ofTeam(team.id, page),
-    `c|${team.id}`,
+    `c|${team.id}|${wt.me?.id ?? ""}`,
   );
   const members = usePagedList(
     (page) =>

@@ -46,6 +46,14 @@ function MakerAvatar({ c }: { c: CollectionSummary }) {
   );
 }
 
+/** 한 동작(좋아요 또는 저장)의 응답 값. from 은 응답을 받을 때의 목록 개수 */
+interface Override {
+  viewer: string | null;
+  from: number;
+  on: boolean;
+  count: number;
+}
+
 /**
  * 컬렉션 한 장. 대표 이미지(없으면 기본 면), 제목·소개, 아래 줄에 만든 쪽(왼쪽)과 좋아요·저장(오른쪽).
  * 카드를 누르면 컬렉션으로 가고, 좋아요·저장은 카드에서 바로 누른다. 마우스를 올리면 서비스 카드처럼
@@ -53,33 +61,49 @@ function MakerAvatar({ c }: { c: CollectionSummary }) {
  */
 export function CollectionCard({ c }: { c: CollectionSummary }) {
   const wt = useWt();
-  const [local, setLocal] = useState<{
-    liked: boolean;
-    likes: number;
-    saved: boolean;
-    saves: number;
-  } | null>(null);
-  const [busy, setBusy] = useState<"like" | "save" | null>(null);
-  const liked = local?.liked ?? c.liked ?? false;
-  const saved = local?.saved ?? c.saved ?? false;
-  const likes = local?.likes ?? c.likeCount;
-  const saves = local?.saves ?? c.saveCount;
-  const base = () => ({ liked, likes, saved, saves });
+  // 좋아요와 저장은 각자 응답만 반영한다(서로의 값을 이전 전체 상태로 덮어쓰지 않는다).
+  // 응답을 받은 회원이 지금 회원과 다르거나 목록이 새로 받은 값과 어긋나면 임시 값은 쓰지 않는다.
+  const viewer = wt.me?.id ?? null;
+  const [likeOv, setLikeOv] = useState<Override | null>(null);
+  const [saveOv, setSaveOv] = useState<Override | null>(null);
+  const [busy, setBusy] = useState<{ like: boolean; save: boolean }>({
+    like: false,
+    save: false,
+  });
+  const useLike = likeOv?.viewer === viewer && likeOv.from === c.likeCount;
+  const useSave = saveOv?.viewer === viewer && saveOv.from === c.saveCount;
+  const liked = useLike ? likeOv.on : (c.liked ?? false);
+  const saved = useSave ? saveOv.on : (c.saved ?? false);
+  const likes = useLike ? likeOv.count : c.likeCount;
+  const saves = useSave ? saveOv.count : c.saveCount;
+  const setBusyKind = (kind: "like" | "save", v: boolean) =>
+    setBusy((b) => ({ ...b, [kind]: v }));
   const toggle = (kind: "like" | "save") =>
     wt.requireLogin(
       async () => {
-        setBusy(kind);
+        if (busy[kind]) return;
+        setBusyKind(kind, true);
         try {
           if (kind === "like") {
             const r = await (liked
               ? collectionApi.unlike(c.id)
               : collectionApi.like(c.id));
-            setLocal({ ...base(), liked: r.liked, likes: r.likeCount });
+            setLikeOv({
+              viewer,
+              from: c.likeCount,
+              on: r.liked,
+              count: r.likeCount,
+            });
           } else {
             const r = await (saved
               ? collectionApi.unsave(c.id)
               : collectionApi.save(c.id));
-            setLocal({ ...base(), saved: r.saved, saves: r.saveCount });
+            setSaveOv({
+              viewer,
+              from: c.saveCount,
+              on: r.saved,
+              count: r.saveCount,
+            });
           }
         } catch (e) {
           wt.toast(
@@ -90,7 +114,7 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
             { err: true },
           );
         } finally {
-          setBusy(null);
+          setBusyKind(kind, false);
         }
       },
       kind === "like"
@@ -165,7 +189,7 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
                   ? "좋아요 취소"
                   : "좋아요"
             }
-            disabled={busy === "like"}
+            disabled={busy.like}
             aria-disabled={likeBlocked}
             onClick={() =>
               likeBlocked
@@ -193,7 +217,7 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
                   ? "저장 해제"
                   : "저장"
             }
-            disabled={busy === "save"}
+            disabled={busy.save}
             aria-disabled={saveBlocked}
             onClick={() =>
               saveBlocked

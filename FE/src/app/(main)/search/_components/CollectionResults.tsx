@@ -4,12 +4,17 @@ import { collectionApi } from "@/api/collections";
 import { Button } from "@/components/ui/Button";
 import { Nubi } from "@/components/ui/Nubi";
 import { usePagedList } from "@/lib/usePagedList";
+import { useWt } from "@/providers/context";
 import { useReportEmpty, useSearchingInfo } from "./searchEmpty";
 import { CollectionCard } from "../../collections/_components/CollectionCard";
 
 /** 컬렉션 검색 결과: 제목·소개·만든 쪽 이름으로 찾는다(공개·정상 컬렉션만) */
 export function CollectionResults({ q }: { q: string }) {
-  const list = usePagedList((page) => collectionApi.list("LATEST", q, page), q);
+  const wt = useWt();
+  const list = usePagedList(
+    (page) => collectionApi.list("LATEST", q, page),
+    `${q}|${wt.me?.id ?? ""}`,
+  );
   const empty = list.status === "ready" && !list.items.length;
   const searching = useSearchingInfo(list.status === "loading");
   useReportEmpty(

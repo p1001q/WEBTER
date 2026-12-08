@@ -11,7 +11,10 @@ const HOME_COUNT = 3;
 
 function Row({ sort, title }: { sort: CollectionSort; title: string }) {
   const wt = useWt();
-  const state = useLoad(() => collectionApi.list(sort, "", 0), sort);
+  const state = useLoad(
+    () => collectionApi.list(sort, "", 0),
+    `${sort}|${wt.me?.id ?? ""}`,
+  );
   // 받지 못했거나 아직 없으면 홈에서는 조용히 건너뛴다(모음터에서 다시 시도할 수 있다)
   if (state.status !== "ready" || state.data.items.length === 0) return null;
   return (
