@@ -229,6 +229,80 @@ const setRef = <V,>(ref: { current: V }, value: V) => {
   ref.current = value;
 };
 
+/** 랜덤으로 한 장이 뽑혔을 때 터지는 생일 폭죽 가루 색: 기본 원색 계열이되 강렬하지 않게 살짝 눌러 둔 색 */
+const CONFETTI_COLORS = [
+  "#e8646a",
+  "#f2a93b",
+  "#f2d04a",
+  "#5ec27f",
+  "#4f9de6",
+  "#9b72e0",
+  "#ee7fb2",
+];
+/** 얇은 직사각형과 꼬부랑 리본 두 모양(테두리 없이 색만) */
+const CURLY = "path('M2 0 C9 6 -1 13 4 24 L8 24 C3 13 13 6 6 0 Z')";
+
+/** 카드 중심(cx, cy)에서 사방으로 퍼지는 폭죽 가루를 layer 안에 터뜨린다. 가루는 끝나면 스스로 사라진다 */
+function burstConfetti(layer: HTMLElement, cx: number, cy: number) {
+  const COUNT = 64;
+  for (let i = 0; i < COUNT; i++) {
+    const el = document.createElement("span");
+    const curly = i % 2 === 1;
+    const color =
+      CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    Object.assign(el.style, {
+      position: "absolute",
+      left: `${cx}px`,
+      top: `${cy}px`,
+      width: curly ? "10px" : `${5 + Math.random() * 3}px`,
+      height: curly ? "24px" : `${12 + Math.random() * 10}px`,
+      marginLeft: "-5px",
+      marginTop: "-10px",
+      background: color,
+      clipPath: curly ? CURLY : "",
+      borderRadius: curly ? "" : "1px",
+      pointerEvents: "none",
+      willChange: "transform, opacity",
+    });
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 150 + Math.random() * 280;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist * 0.85;
+    const spin = (Math.random() - 0.5) * 1100;
+    const fall = 110 + Math.random() * 90;
+    const ms = 1500 + Math.random() * 900;
+    layer.appendChild(el);
+    const anim = el.animate(
+      [
+        {
+          transform: "translate(0px, 0px) rotate(0deg) scale(0.2)",
+          opacity: 0,
+        },
+        {
+          offset: 0.12,
+          opacity: 1,
+          transform: `translate(${dx * 0.4}px, ${dy * 0.4}px) rotate(${spin * 0.2}deg) scale(1)`,
+        },
+        {
+          offset: 0.65,
+          opacity: 1,
+          transform: `translate(${dx}px, ${dy}px) rotate(${spin * 0.7}deg) scale(1)`,
+        },
+        {
+          opacity: 0,
+          transform: `translate(${dx * 1.06}px, ${dy + fall}px) rotate(${spin}deg) scale(1)`,
+        },
+      ],
+      {
+        duration: ms,
+        easing: "cubic-bezier(0.15, 0.7, 0.3, 1)",
+        fill: "forwards",
+      },
+    );
+    anim.onfinish = () => el.remove();
+  }
+}
+
 function HeroDeck({
   deck,
   spinRef,
@@ -250,6 +324,10 @@ function HeroDeck({
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const idle = useRef(0);
+  /** 폭죽 가루가 터지는 층(가운데 카드 바로 뒤) */
+  const confetti = useRef<HTMLDivElement>(null);
+  /** 마지막으로 카드가 멈춘 시각. 이 시각에서 5초가 지나야 저절로 다음 카드로 넘어간다 */
+  const idleSince = useRef(0);
   const drag = useRef<{
     id: number;
     startX: number;
@@ -272,6 +350,29 @@ function HeroDeck({
     setSpinning(false);
   }, []);
   useEffect(() => cancel, [cancel]);
+  /** 랜덤이 한 장에서 멈췄을 때: 가운데 카드가 한 번 두근거리고 그 뒤에서 폭죽 가루가 터진다 */
+  const celebrate = useCallback(() => {
+    if (reducedMotion()) return;
+    const box = stage.current;
+    const card = box?.querySelector<HTMLElement>('[data-slot="0"]');
+    if (!box || !card) return;
+    card.querySelector<HTMLElement>(".hero-pop")?.animate(
+      [
+        { transform: "scale(1)", offset: 0 },
+        { transform: "scale(1.08)", offset: 0.36, easing: "ease-out" },
+        { transform: "scale(1)", offset: 1 },
+      ],
+      { duration: 560, easing: "ease-in-out" },
+    );
+    const layer = confetti.current;
+    if (layer)
+      // 카드는 무대 가운데(left 50%)에 서 있으므로 중심 x 는 층 너비의 절반이다
+      burstConfetti(
+        layer,
+        layer.clientWidth / 2,
+        card.offsetTop + card.offsetHeight / 2,
+      );
+  }, []);
   /** 지금 위치에서 target 까지 부드럽게 돈다. 새 동작이 시작되면 이전 회전은 취소된다 */
   const animateTo = useCallback(
     (target: number, ms: number, ease = easeOutCubic, spin = false) => {
@@ -289,12 +390,17 @@ function HeroDeck({
         if (t < 1) frame.current = requestAnimationFrame(tick);
         else {
           frame.current = 0;
-          if (spin) setSpinning(false);
+          // 어떤 동작이든 멈춘 시각부터 5초를 다시 센다(랜덤을 돌리면 바로 다음 카드로 넘어가지 않는다)
+          setRef(idleSince, performance.now());
+          if (spin) {
+            setSpinning(false);
+            celebrate();
+          }
         }
       };
       frame.current = requestAnimationFrame(tick);
     },
-    [apply, cancel],
+    [apply, cancel, celebrate],
   );
   const snap = useCallback(
     (extra = 0) => animateTo(Math.round(posRef.current + extra), 420),
@@ -319,11 +425,13 @@ function HeroDeck({
   const hovering = useRef(false);
   useEffect(() => {
     if (!spinRef || n < 2 || reducedMotion()) return;
+    setRef(idleSince, performance.now());
     const t = window.setInterval(() => {
       if (document.hidden || hovering.current) return;
       if (drag.current || frame.current) return;
+      if (performance.now() - idleSince.current < 5000) return;
       animateTo(Math.round(posRef.current) + 1, 520);
-    }, 5000);
+    }, 400);
     return () => window.clearInterval(t);
   }, [spinRef, n, animateTo]);
   useEffect(() => {
@@ -427,9 +535,15 @@ function HeroDeck({
       aria-roledescription="카드 목록"
       aria-label="서비스 카드. 좌우로 끌거나 가로로 스크롤하거나 뒤편 카드를 눌러 돌려요"
       onPointerEnter={() => setRef(hovering, true)}
-      onPointerLeave={() => setRef(hovering, false)}
+      onPointerLeave={() => {
+        setRef(hovering, false);
+        setRef(idleSince, performance.now());
+      }}
       onFocus={() => setRef(hovering, true)}
-      onBlur={() => setRef(hovering, false)}
+      onBlur={() => {
+        setRef(hovering, false);
+        setRef(idleSince, performance.now());
+      }}
     >
       <div
         ref={stage}
@@ -496,7 +610,9 @@ function HeroDeck({
                 style={style}
                 data-slot={k}
               >
-                <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                <div className="hero-pop">
+                  <ServiceCard s={s} heading="h2" previewOnly={k !== 0} />
+                </div>
                 {k !== 0 && fade >= 0.2 && (
                   <button
                     type="button"
@@ -509,6 +625,13 @@ function HeroDeck({
               </div>
             );
           })}
+          {/* 폭죽 가루 층: 가운데 카드보다 아주 조금 뒤(Z)에 둬서 카드 뒷면에서 터져 나오게 하고, 옆 카드보다는 앞에 둔다 */}
+          <div
+            ref={confetti}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ transform: "translateZ(-6px)" }}
+          />
         </div>
       </div>
     </div>
