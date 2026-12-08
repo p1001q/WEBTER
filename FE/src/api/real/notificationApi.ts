@@ -86,6 +86,7 @@ export function mapNotification(b: BackendNotification): MappedNotification[] {
         sid: b.serviceId ?? "",
         serviceName: b.serviceName ?? undefined,
         date: ymd(b.createdAt),
+        createdAt: b.createdAt,
         read: b.read,
         reviewId: b.reviewId ?? undefined,
         commentId: b.commentId ?? undefined,
@@ -107,14 +108,30 @@ export function mapNotification(b: BackendNotification): MappedNotification[] {
 /** 알림 화면이 한 번에 받는 건수 */
 const PAGE = 50;
 
+export interface NotificationPage {
+  items: MappedNotification[];
+  nextCursor: string | null;
+}
+
 export const notificationApi = {
-  /** 최신 알림 한 페이지 */
-  list: async () => {
+  /** 알림 한 페이지(최신순). cursor 가 없으면 처음, unread 이면 읽지 않은 알림만 */
+  list: async (
+    options: { cursor?: string | null; unread?: boolean } = {},
+  ): Promise<NotificationPage> => {
+    const q = new URLSearchParams({ limit: String(PAGE) });
+    if (options.unread) q.set("unread", "true");
+    if (options.cursor) q.set("cursor", options.cursor);
     const page = await getJson<CursorPage<BackendNotification>>(
-      `/api/notifications?limit=${PAGE}`,
+      `/api/notifications?${q.toString()}`,
     );
-    return page.items.flatMap(mapNotification);
+    return {
+      items: page.items.flatMap(mapNotification),
+      nextCursor: page.nextCursor,
+    };
   },
+  /** 서버 기준 읽지 않은 알림 전체 개수 */
+  unreadCount: async () =>
+    (await getJson<{ count: number }>("/api/notifications/unread-count")).count,
   read: (id: string) => putJson<null>(`/api/notifications/${id}/read`),
   readAll: () => putJson<null>("/api/notifications/read-all"),
   remove: (id: string) => deleteJson<null>(`/api/notifications/${id}`),

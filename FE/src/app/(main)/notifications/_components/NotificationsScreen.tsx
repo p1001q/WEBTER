@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { NotificationRow } from "@/components/notification/NotificationRow";
 import { NotificationSettingsPanel } from "@/components/notification/NotificationSettingsPanel";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -22,7 +23,9 @@ export function NotificationsScreen() {
   const sorted = [...wt.notifications].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
-  const unreadCount = sorted.filter((n) => !n.read).length;
+  const unreadCount = wt.unreadNotificationCount;
+  const paging = wt.notificationPaging;
+  const more = filter === "unread" ? paging.hasMoreUnread : paging.hasMore;
   const list = filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
   const text =
     "inline-flex h-8 items-center px-2 text-14 text-muted transition-[color,font-weight] hover:font-semibold disabled:cursor-default disabled:opacity-40 disabled:hover:font-normal";
@@ -84,7 +87,7 @@ export function NotificationsScreen() {
               <button
                 type="button"
                 className={cx(text, "hover:text-[#c2332f]")}
-                disabled={sorted.length === 0}
+                disabled={sorted.length === 0 && unreadCount === 0}
                 onClick={() => wt.clearNotifications()}
               >
                 모두 삭제
@@ -137,7 +140,7 @@ export function NotificationsScreen() {
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : more ? null : (
             <div className={boxClass}>
               <EmptyState
                 title={
@@ -148,6 +151,27 @@ export function NotificationsScreen() {
                 desc="내 서비스에 리뷰나 댓글이 달리거나 팔로우한 제작자가 새 서비스를 공개하면 여기에 알려 드려요."
                 icon="info"
               />
+            </div>
+          )}
+          {wt.notificationsReady && (more || paging.error) && (
+            <div className="flex flex-wrap items-center justify-center gap-3 py-5">
+              {paging.error && (
+                <p className="m-0 text-14 text-wine" role="alert">
+                  {paging.error}
+                </p>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={paging.pending}
+                onClick={() => paging.loadMore(filter === "unread")}
+              >
+                {paging.pending
+                  ? "불러오는 중…"
+                  : paging.error
+                    ? "다시 시도"
+                    : "알림 더 보기"}
+              </Button>
             </div>
           )}
         </div>
