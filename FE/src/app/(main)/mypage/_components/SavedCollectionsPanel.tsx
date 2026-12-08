@@ -38,7 +38,10 @@ export function SavedCollectionsPanel() {
             {list.map((s) => (
               <li key={s.id} className="min-w-0">
                 {s.accessible && s.summary ? (
-                  <CollectionCard c={s.summary} />
+                  <CollectionCard
+                    c={s.summary}
+                    onSavedChange={() => setVersion((v) => v + 1)}
+                  />
                 ) : (
                   <Note tone="butter" className="h-full flex-col items-start">
                     지금은 볼 수 없는 컬렉션이에요. 다시 공개되면 그대로 보여요.

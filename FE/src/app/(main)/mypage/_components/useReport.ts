@@ -100,12 +100,14 @@ export function useReport() {
   }, [key, ready]);
 
   const download = async () => {
+    if (!data || loadedKey !== key) return;
     setExporting(true);
     setExportError(null);
     try {
       await downloadReport({
         serviceIds: scope === "each" && ids ? [ids] : undefined,
-        ...presetRange(days),
+        from: data.period.from,
+        to: data.period.to,
       });
     } catch (e) {
       setExportError(errorText(e));

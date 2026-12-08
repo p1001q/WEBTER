@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { toApiError } from "@/api/errors";
 import { walletApi } from "@/api/real/walletApi";
 import type { ChargeOrder } from "@/api/walletTypes";
 import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { boxClass } from "@/components/ui/box";
-import { loadTossPayments, type TossWidgets } from "@/lib/tossWidget";
+import {
+  loadTossPayments,
+  type TossWidgetControl,
+  type TossWidgets,
+} from "@/lib/tossWidget";
 
 const CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";
 const won = (n: number) => n.toLocaleString("ko-KR");
@@ -30,30 +34,58 @@ export function ChargeCheckout({
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const widgets = useRef<TossWidgets | null>(null);
-  const started = useRef(false);
+  const orderRequest = useRef<ReturnType<typeof walletApi.createOrder> | null>(
+    null,
+  );
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const paymentId = `payment-${id}`;
+  const agreementId = `agreement-${id}`;
   useEffect(() => {
-    // 개발 모드 효과 이중 실행에서도 주문·결제창은 한 번만 만든다
-    if (started.current) return;
-    started.current = true;
+    let active = true;
+    const controls: TossWidgetControl[] = [];
+    const keep = (control: TossWidgetControl) => {
+      if (active) controls.push(control);
+      else control.destroy();
+    };
     (async () => {
       if (!CLIENT_KEY)
         throw new Error("결제 설정이 없어 테스트 결제를 열 수 없어요.");
-      const made = await walletApi.createOrder(productId);
+      orderRequest.current ??= walletApi.createOrder(productId);
+      const made = await orderRequest.current;
+      if (!active) return;
       setOrder(made.order);
       const toss = await loadTossPayments(CLIENT_KEY);
+      if (!active) return;
       const w = toss.widgets({ customerKey: made.customerKey });
       await w.setAmount({ currency: "KRW", value: made.order.amountKrw });
+      if (!active) return;
       await Promise.all([
-        w.renderPaymentMethods({
-          selector: "#payment-method",
-          variantKey: "DEFAULT",
-        }),
-        w.renderAgreement({ selector: "#agreement", variantKey: "AGREEMENT" }),
+        w
+          .renderPaymentMethods({
+            selector: `#${paymentId}`,
+            variantKey: "DEFAULT",
+          })
+          .then(keep),
+        w
+          .renderAgreement({
+            selector: `#${agreementId}`,
+            variantKey: "AGREEMENT",
+          })
+          .then(keep),
       ]);
+      if (!active) return;
       widgets.current = w;
       setReady(true);
-    })().catch((e: unknown) => setError(toApiError(e).message));
-  }, [productId]);
+    })().catch((e: unknown) => {
+      controls.splice(0).forEach((control) => control.destroy());
+      if (active) setError(toApiError(e).message);
+    });
+    return () => {
+      active = false;
+      widgets.current = null;
+      controls.forEach((control) => control.destroy());
+    };
+  }, [productId, paymentId, agreementId]);
   if (error)
     return (
       <div className="grid gap-3">
@@ -95,8 +127,8 @@ export function ChargeCheckout({
           {payError}
         </Note>
       )}
-      <div id="payment-method" />
-      <div id="agreement" />
+      <div id={paymentId} />
+      <div id={agreementId} />
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"

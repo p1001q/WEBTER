@@ -1,15 +1,19 @@
 /* 토스페이먼츠 결제위젯 v2 SDK 로더와 사용하는 부분의 타입 */
 
+export interface TossWidgetControl {
+  destroy(): void;
+}
+
 export interface TossWidgets {
   setAmount(amount: { currency: "KRW"; value: number }): Promise<void>;
   renderPaymentMethods(o: {
     selector: string;
     variantKey?: string;
-  }): Promise<unknown>;
+  }): Promise<TossWidgetControl>;
   renderAgreement(o: {
     selector: string;
     variantKey?: string;
-  }): Promise<unknown>;
+  }): Promise<TossWidgetControl>;
   requestPayment(o: {
     orderId: string;
     orderName: string;

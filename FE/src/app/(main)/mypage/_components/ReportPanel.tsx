@@ -209,7 +209,10 @@ export function ReportPanel() {
           className={cx("flex flex-col gap-5", r.loading && "opacity-60")}
           aria-busy={r.loading}
         >
-          <Metrics data={r.data} registered={registered} />
+          <Metrics
+            data={r.data}
+            registered={earliestRegistered(r.data.targets)}
+          />
         </div>
       )}
       <ReportEvents
