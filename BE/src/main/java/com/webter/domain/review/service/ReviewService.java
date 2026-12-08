@@ -76,6 +76,15 @@ public class ReviewService {
 		return new CursorPage<>(items, positions.size() > limit ? page.getLast().encode(scope) : null);
 	}
 
+	/** 목록 밖에 있는 리뷰 한 건(알림·내 활동 링크로 이동할 때). 공개된 본문 리뷰만 돌려주고 그 밖에는 없는 것과 같다. */
+	@Transactional(readOnly = true)
+	public ReviewView one(long serviceId, long reviewId, UUID viewerId) {
+		WebService service = access.read(serviceId);
+		Review review = findWritten(service, reviewId);
+		boolean canWrite = access.canWrite(viewerId);
+		return view(review, viewerId, canWrite && access.isMaker(service, viewerId), canWrite, summary(review, viewerId));
+	}
+
 	@Transactional(readOnly = true)
 	public ReviewView mine(long serviceId, UUID viewerId) {
 		WebService service = access.read(serviceId);

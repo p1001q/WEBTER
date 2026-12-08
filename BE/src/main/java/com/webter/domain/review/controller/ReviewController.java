@@ -50,6 +50,15 @@ public class ReviewController {
 		return ApiResponse.ok(reviews.list(serviceId, viewerId(member), sort, cursor, limit));
 	}
 
+	@GetMapping("/reviews/{reviewId}")
+	@Operation(operationId = "Review_get",
+		summary = "리뷰 한 건 조회",
+		description = "로그인 없이 호출할 수 있다. 목록 페이지 밖의 리뷰로 이동할 때 쓴다. 공개된 본문 리뷰만 조회되고 그 밖에는 404다.")
+	public ApiResponse<ReviewView> get(@PathVariable long serviceId, @PathVariable long reviewId,
+			@AuthenticationPrincipal SessionPrincipal.Member member) {
+		return ApiResponse.ok(reviews.one(serviceId, reviewId, viewerId(member)));
+	}
+
 	@GetMapping("/reviews/me")
 	@Operation(operationId = "Review_mine",
 		summary = "해당 서비스의 내 리뷰 조회",
