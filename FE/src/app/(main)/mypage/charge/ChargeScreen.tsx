@@ -101,6 +101,7 @@ function Checkout({ productId }: { productId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
   const widgets = useRef<TossWidgets | null>(null);
   const started = useRef(false);
   const customerKey = useRef("");
@@ -133,6 +134,7 @@ function Checkout({ productId }: { productId: number }) {
   const pay = async () => {
     if (!order || !widgets.current) return;
     setPaying(true);
+    setPayError(null);
     try {
       await widgets.current.requestPayment({
         orderId: order.orderId,
@@ -141,8 +143,8 @@ function Checkout({ productId }: { productId: number }) {
         failUrl: `${window.location.origin}/mypage/charge?failed=1`,
       });
     } catch (e) {
-      // 결제창을 닫는 등 사용자가 중단한 경우
-      setError((e as Error).message || "결제를 진행하지 못했어요.");
+      // 결제 수단 선택이 덜 됐거나 사용자가 결제창을 닫은 경우: 결제창은 그대로 두고 안내만 보여 준다
+      setPayError((e as Error).message || "결제를 진행하지 못했어요.");
       setPaying(false);
     }
   };
@@ -155,6 +157,11 @@ function Checkout({ productId }: { productId: number }) {
             {won(order.amountKrw)}원 → 웹전 {won(order.webjeon)}개
           </div>
         </div>
+      )}
+      {payError && (
+        <Note tone="wine" role="alert">
+          {payError}
+        </Note>
       )}
       <div id="payment-method" />
       <div id="agreement" />
