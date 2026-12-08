@@ -648,7 +648,6 @@
   --rank-bottom: #efe0a0;
   --rank-btn-top: #c9b96f;
   --rank-btn-bottom: #ecdd9f;
-  --rank-btn-ink: #4a3f14;
 }
 [data-rank="2"] {
   /* 은: 중성적인 은회색 */
@@ -656,7 +655,6 @@
   --rank-bottom: #e1e1e2;
   --rank-btn-top: #bcbcbf;
   --rank-btn-bottom: #e8e8e9;
-  --rank-btn-ink: #323236;
 }
 [data-rank="3"] {
   /* 동: 분홍·주황을 피한 구리·브론즈 */
@@ -664,7 +662,6 @@
   --rank-bottom: #dcbb93;
   --rank-btn-top: #bf9166;
   --rank-btn-bottom: #e4c6a1;
-  --rank-btn-ink: #3d2713;
 }
 /* 금속 면: 기존 테두리 영역(안쪽 padding 2px + border 2px) 전체를 위(어두움)→아래(밝음) 그라데이션으로 칠한다 */
 .rank-frame::after {
@@ -691,10 +688,12 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-/* 이용하기 버튼: 같은 명암 구조의 밝은 무광 금속 면. 밝아진 만큼 글씨는 금속색에 맞춘 진한 색을 쓴다. 호버해도 색이 바뀌지 않는다 */
+/* 이용하기 버튼: 같은 명암 구조의 밝은 무광 금속 면. 호버해도 색이 바뀌지 않는다 */
 .rank-launch {
   position: relative;
-  color: var(--rank-btn-ink);
+  color: #fff;
+  /* 밝은 금속 위에서도 흰 글씨가 읽히도록 아주 약한 그림자를 준다 */
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
   background: linear-gradient(
     180deg,
     var(--rank-btn-top) 0%,
