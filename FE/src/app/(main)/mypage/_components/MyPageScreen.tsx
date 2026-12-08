@@ -8,6 +8,7 @@ import { CommentListSkeleton } from "@/components/comment/CommentListSkeleton";
 import { ReviewListSkeleton } from "@/components/review/ReviewListSkeleton";
 import { ServiceListSkeleton } from "@/components/service/ServiceListSkeleton";
 import { Avatar } from "@/components/ui/Avatar";
+import { ProfileHeaderLayout } from "@/components/profile/ProfileHeaderLayout";
 import { CopyHandle } from "@/components/ui/CopyHandle";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RouteLink } from "@/components/ui/RouteLink";
@@ -79,23 +80,27 @@ export function MyPageScreen({
   return (
     <>
       <div className="page-wrap">
-        <div className="flex flex-wrap items-center gap-6 pt-8 pb-6">
-          <Avatar user={me} size={80} />
-          <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
-            <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
-              {me.nick}
-              <CopyHandle handle={me.handle} />
-              <RouteLink
-                to="profile"
-                params={{ id: me.id }}
-                className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
-              >
-                내 프로필 보기
-              </RouteLink>
-            </h1>
-            {me.bio && <p className="m-0 text-text-2">{me.bio}</p>}
-          </div>
-        </div>
+        <ProfileHeaderLayout
+          avatar={<Avatar user={me} size={96} />}
+          title={
+            <>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
+                  {me.nick}
+                  <CopyHandle handle={me.handle} />
+                  <RouteLink
+                    to="profile"
+                    params={{ id: me.id }}
+                    className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
+                  >
+                    내 프로필 보기
+                  </RouteLink>
+                </h1>
+              </div>
+              {me.bio && <p className="m-0 text-text-2">{me.bio}</p>}
+            </>
+          }
+        />
         <Tabs<Tab>
           // 리뷰와 댓글은 한 탭("리뷰·댓글")으로 묶고, 안에서 하위 탭으로 나눈다
           value={tab === "comments" ? "reviews" : tab}

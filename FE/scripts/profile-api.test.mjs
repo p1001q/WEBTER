@@ -2,12 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { harness, nodes } from "./helpers/uiHarness.mjs";
 
-/** 프로필 상단은 팔로우 영역(FollowSection)이 그려 주므로, 그 안쪽 내용을 펼쳐서 돌려준다 */
+/** 프로필 상단은 팔로우 영역(FollowSection)이 그려 주고, 공통 레이아웃(ProfileHeaderLayout)의 칸(props)에 담겨 있다. 그 안쪽 내용을 펼쳐서 돌려준다 */
+const SLOTS = ["avatar", "stats", "title", "links", "side"];
 const expandHeader = (tree) => {
   const follow = nodes(tree, (n) => n.type === "FollowSection")[0];
-  return follow
+  const header = follow
     ? follow.props.render({ counts: null, action: null, own: false })
     : tree;
+  const layout = nodes(header, (n) => n.type === "ProfileHeaderLayout")[0];
+  return layout
+    ? { type: "div", props: { children: SLOTS.map((k) => layout.props[k]) } }
+    : header;
 };
 
 const calls = [];

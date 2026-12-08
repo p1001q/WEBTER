@@ -31,6 +31,11 @@ import { linkCheck, normalizeLink, trimLink } from "@/domain/profileLinks";
 import { setActiveSearchTab } from "@/lib/searchTab";
 import { useWt } from "@/providers/context";
 import { TeamBadges } from "./TeamBadges";
+import {
+  PROFILE_SHARE_CLASS,
+  PROFILE_STAT,
+  ProfileHeaderLayout,
+} from "@/components/profile/ProfileHeaderLayout";
 import { MyServiceList } from "../../../mypage/_components/MyServiceList";
 
 /** 제작자 프로필: 소개·연락 이메일·외부 링크·등록한 서비스 */
@@ -57,7 +62,7 @@ export function ProfileScreen({
   const fromState = Object.hasOwn(wt.users, id) ? wt.users[id] : undefined;
   const u = (loaded ? fromState : undefined) ?? initialUser ?? fromState;
   useOwnPageview("PROFILE", u && !u.profileModerated ? u.id : null);
-  // 팀원으로 속한 팀(제재된 팀 제외)
+  // 소속 팀(제재된 팀 제외)
   const teams = useLoad(() => teamApi.userTeams(id), id);
   const [tab, setTab] = useState<"services" | "collections">("services");
   const [svScope, setSvScope] = useState<"all" | "personal" | "team">("all");
@@ -110,11 +115,30 @@ export function ProfileScreen({
     ([kind, url]) => trimLink(url) && !linkCheck(kind, url),
   );
   const shownCollections = collections.items;
-  const stat =
-    "inline-flex items-center gap-1.5 text-15 font-extrabold text-ink";
+  const stat = PROFILE_STAT;
+  // 소속 팀이 있을 때만 헤더 오른쪽에 세로 구분선과 함께 보여 준다
+  const side =
+    teams.status === "ready" && teams.data.length > 0 ? (
+      <TeamBadges teams={teams.data} />
+    ) : undefined;
   const header = (counts: React.ReactNode, action: React.ReactNode) => (
-    <>
-      <div className="col-start-2 row-start-1 flex min-w-0 translate-y-3 flex-col gap-2">
+    <ProfileHeaderLayout
+      avatar={<Avatar user={u} size={96} />}
+      avatarFooter={
+        !u.profileModerated ? (
+          <ShareButton
+            iconOnly
+            className={PROFILE_SHARE_CLASS}
+            target={{
+              type: "profile",
+              id: u.id,
+              path: pathFor("profile", { id: u.id }),
+              title: u.nick,
+            }}
+          />
+        ) : undefined
+      }
+      stats={
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-text-3">
           <span
             className={stat}
@@ -139,31 +163,39 @@ export function ProfileScreen({
             </>
           )}
         </div>
-      </div>
-      <div className="col-start-2 row-start-2 flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
-            {u.nick}
-            <CopyHandle handle={u.handle} />
-            {isMe && (
-              <RouteLink
-                to="mypage"
-                params={{ tab: "settings" }}
-                className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
-              >
-                프로필 설정
-              </RouteLink>
+      }
+      title={
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="m-0 flex flex-wrap items-baseline gap-2.5 text-28 font-extrabold tracking-[-0.02em]">
+              {u.nick}
+              <CopyHandle handle={u.handle} />
+              {isMe && (
+                <RouteLink
+                  to="mypage"
+                  params={{ tab: "settings" }}
+                  className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
+                >
+                  프로필 설정
+                </RouteLink>
+              )}
+            </h1>
+            {!isMe && action}
+          </div>
+          <p className="m-0 min-h-[1.5em] text-text-2">
+            {u.bio || <span className="text-text-3">-</span>}
+          </p>
+          <div className="min-h-6">
+            {u.contactEmail?.trim() ? (
+              <CopyContactEmail email={u.contactEmail.trim()} />
+            ) : (
+              <span className="text-text-3">-</span>
             )}
-          </h1>
-          {!isMe && action}
-        </div>
-        {u.bio && <p className="m-0 text-text-2">{u.bio}</p>}
-        {u.contactEmail?.trim() && (
-          <CopyContactEmail email={u.contactEmail.trim()} />
-        )}
-      </div>
-      <div className="col-start-2 row-start-3 min-w-0">
-        {links.length > 0 && (
+          </div>
+        </>
+      }
+      links={
+        links.length > 0 ? (
           <div
             className="flex flex-wrap gap-1.5"
             aria-label="외부 링크"
@@ -183,42 +215,36 @@ export function ProfileScreen({
               </a>
             ))}
           </div>
-        )}
-      </div>
-    </>
+        ) : (
+          <span className="inline-flex h-8 items-center text-text-3">-</span>
+        )
+      }
+      side={side}
+    />
   );
   return (
     <>
       <div className="page-wrap">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-3 pt-8 pb-6">
-          <div className="col-start-1 row-start-2 translate-y-1.5 self-center">
-            <Avatar user={u} size={96} />
-          </div>
-          {!u.profileModerated && (
-            <div className="col-start-1 row-start-3 flex justify-center self-center">
-              <ShareButton
-                iconOnly
-                className="size-9! rounded-full! border-0! bg-transparent! p-0! text-text-3! hover:bg-light! hover:text-ink!"
-                target={{
-                  type: "profile",
-                  id: u.id,
-                  path: pathFor("profile", { id: u.id }),
-                  title: u.nick,
-                }}
-              />
-            </div>
-          )}
-          {u.profileModerated ? (
-            header(null, null)
-          ) : (
-            <FollowSection
-              kind="user"
-              id={u.id}
-              render={({ counts, action }) => header(counts, action)}
-            />
-          )}
-          <div className="col-start-2 row-start-4 flex gap-2 justify-self-end">
-            {!u.profileModerated && !isMe && (
+        {u.profileModerated ? (
+          header(null, null)
+        ) : (
+          <FollowSection
+            kind="user"
+            id={u.id}
+            render={({ counts, action }) => header(counts, action)}
+          />
+        )}
+        <hr className="m-0 h-px border-0 bg-border" />
+        <Tabs<"services" | "collections">
+          value={tab}
+          onChange={setTab}
+          items={[
+            ["services", "서비스"],
+            ["collections", "컬렉션"],
+          ]}
+          asideFlush
+          aside={
+            !u.profileModerated && !isMe ? (
               <ReportButton
                 target={{
                   targetType: "PROFILE",
@@ -228,17 +254,8 @@ export function ProfileScreen({
               >
                 프로필 신고
               </ReportButton>
-            )}
-          </div>
-        </div>
-        <hr className="m-0 h-px border-0 bg-border" />
-        <Tabs<"services" | "collections">
-          value={tab}
-          onChange={setTab}
-          items={[
-            ["services", "서비스"],
-            ["collections", "컬렉션"],
-          ]}
+            ) : undefined
+          }
         />
         {tab === "services" && (
           <section aria-label="서비스">
@@ -253,9 +270,6 @@ export function ProfileScreen({
               ]}
             />
             <div className="pt-5">
-              {svScope === "team" && teams.status === "ready" && (
-                <TeamBadges teams={teams.data} />
-              )}
               {scoped.status === "loading" ? (
                 <p className="text-muted" aria-busy="true">
                   불러오는 중…

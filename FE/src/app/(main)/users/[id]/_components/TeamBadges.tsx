@@ -82,17 +82,13 @@ function TeamBadge({ team }: { team: TeamSummary }) {
   );
 }
 
-/** 팀원으로 속한 팀들을 아이콘으로 한 줄에 늘어놓는다(GitHub 조직 목록처럼) */
+/** 소속 팀들을 아이콘으로 늘어놓는다(GitHub 조직 목록처럼). 프로필 헤더 오른쪽에 둔다 */
 export function TeamBadges({ teams }: { teams: TeamSummary[] }) {
   if (!teams.length) return null;
   return (
-    <section
-      className="mb-5"
-      aria-label="팀원으로 속한 팀"
-      data-component="profile-teams"
-    >
-      <h2 className="m-0 mb-2.5 text-14 font-bold">팀원으로 속한 팀</h2>
-      <div className="flex flex-wrap gap-2">
+    <section aria-label="소속 팀" data-component="profile-teams">
+      <h2 className="m-0 mb-2.5 text-14 font-bold">소속 팀</h2>
+      <div className="flex max-w-[260px] flex-wrap gap-2">
         {teams.map((t) => (
           <TeamBadge key={t.id} team={t} />
         ))}

@@ -18,6 +18,8 @@ interface TabsProps<T extends string> {
   onChange: (v: T) => void;
   /** 탭 줄 오른쪽 끝에 두는 동작(밑줄 링크 등) */
   aside?: ReactNode;
+  /** 마지막 탭 바로 뒤에 세로 구분선과 함께 두는 동작(탭이 아닌 이동 버튼 등) */
+  trail?: ReactNode;
   /** 해당 탭 앞에 여백을 추가해 탭 묶음을 구분한다. */
   groupStarts?: readonly T[];
   /** 해당 탭 앞에 세로 구분선을 둬 묶음을 나눈다 */
@@ -37,6 +39,7 @@ export function Tabs<T extends string>({
   items,
   onChange,
   aside,
+  trail,
   groupStarts,
   dividerStarts,
   sub = false,
@@ -169,6 +172,15 @@ export function Tabs<T extends string>({
           style={{ width: 0 }}
         />
       </div>
+      {trail && (
+        <>
+          <span
+            aria-hidden="true"
+            className="-ml-2 h-5 w-px shrink-0 self-center bg-border-strong"
+          />
+          <div className="-ml-2 shrink-0">{trail}</div>
+        </>
+      )}
       {aside && (
         <div className={cx("ml-auto shrink-0", !asideFlush && "pr-4")}>
           {aside}
