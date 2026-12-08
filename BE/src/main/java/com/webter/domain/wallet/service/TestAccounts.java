@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 테스트 충전·이용권 검증을 승인받은 계정. 승인은 운영진만 하고 조치 이력을 남긴다. */
+/** 테스트 충전·이용권 검증을 쓰는 계정. 회원이 테스트 충전을 시작하면 스스로 등록되고, 운영진은 승인·철회하며 조치 이력을 남긴다. */
 @Service
 @RequiredArgsConstructor
 public class TestAccounts {
@@ -39,6 +39,15 @@ public class TestAccounts {
 			.query(UUID.class)
 			.optional()
 			.orElseThrow(() -> new BusinessException(WalletErrorCode.TEST_ACCOUNT_REQUIRED));
+	}
+
+	/**
+	 * 테스트 충전을 시작하는 회원을 별도 테스트 지갑을 쓰는 계정으로 등록한다. 회원이 직접 충전을 시작하면 등록되고(승인자 없음),
+	 * 이미 등록돼 있으면 그대로 둔다. 테스트 지갑은 운영 지갑과 분리돼 있어 하입(실제 노출)에는 쓸 수 없다.
+	 */
+	@Transactional
+	public void enroll(UUID userId) {
+		jdbc.sql("INSERT INTO wallet_test_accounts (user_id) VALUES (:u) ON CONFLICT DO NOTHING").param("u", userId).update();
 	}
 
 	public void require(UUID userId) {

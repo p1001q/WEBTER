@@ -54,14 +54,14 @@ public class WalletController {
 
 	@GetMapping
 	@Operation(operationId = "Wallet_overview", summary = "내 웹전 지갑 조회",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 운영 지갑 잔액, 승인된 테스트 계정이면 테스트 지갑 잔액과 충전 상품·상품 가격을 돌려준다.",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 운영 지갑 잔액, 테스트 충전을 시작한 계정이면 테스트 지갑 잔액을, 모든 회원에게 충전 상품과 상품 가격을 돌려준다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<Overview> overview(Authentication auth) {
 		var me = CurrentViewer.require(auth);
 		var s = settings.get();
 		var summary = wallets.summary(me);
-		return ApiResponse.ok(new Overview(summary, charges.enabled() && summary.testAccount(),
-				summary.testAccount() ? settings.products().stream().filter(WalletSettingsService.Product::onSale).toList() : List.of(),
+		return ApiResponse.ok(new Overview(summary, charges.enabled(),
+				settings.products().stream().filter(WalletSettingsService.Product::onSale).toList(),
 				new Prices(s.reportTicketPrice(), s.dayPassPrice(), s.monthPassPrice(), s.hypePrice(), s.reportTicketOnSale(),
 						s.dayPassOnSale(), s.monthPassOnSale(), s.hypeOnSale())));
 	}
@@ -102,7 +102,7 @@ public class WalletController {
 
 	@PostMapping("/charge-orders")
 	@Operation(operationId = "Wallet_createOrder", summary = "테스트 충전 주문 생성",
-		description = "승인된 테스트 계정만 쓴다. 상품으로 주문을 만들고 토스페이먼츠 결제창에 넘길 주문번호·금액을 돌려준다. 금액은 서버의 상품 값만 쓴다.",
+		description = "모든 회원이 쓸 수 있고, 처음 주문하면 별도 테스트 지갑을 쓰는 계정으로 등록된다. 상품으로 주문을 만들고 토스페이먼츠 결제창에 넘길 주문번호·금액을 돌려준다. 금액은 서버의 상품 값만 쓴다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ResponseEntity<ApiResponse<CheckoutOrder>> createOrder(@Valid @RequestBody CreateOrder body, Authentication auth) {
 		var me = CurrentViewer.require(auth);

@@ -53,7 +53,7 @@ public class ChargeService {
 		if (!toss.enabled()) {
 			throw new BusinessException(WalletErrorCode.CHARGE_DISABLED);
 		}
-		testAccounts.require(userId);
+		testAccounts.enroll(userId);
 		var product = settings.product(productId);
 		if (!product.onSale()) {
 			throw new BusinessException(WalletErrorCode.NOT_ON_SALE);
