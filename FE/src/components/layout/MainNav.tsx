@@ -106,10 +106,14 @@ export function MainNav() {
   }, [place, shown]);
   if (!shown) return null;
   return (
-    // 위로 스크롤해 다시 나타나면(data-docked) 검색창 헤더처럼 반투명 배경이 가로로 가득 깔린다
+    // 메인 화면에서는 헤더 아래에 붙어(sticky) 있다가, 아래로 스크롤하면 접혀 들어가고 위로 스크롤하면 나온다(scrollDock).
+    // 다시 나타난 동안(data-docked)에는 검색창 헤더처럼 반투명 배경이 가로로 가득 깔린다
     <div
-      data-dock-row={DOCKED.has(cur) ? "tabs" : undefined}
-      className="data-[docked]:bg-ivory/75 data-[docked]:backdrop-blur-md data-[docked]:border-b data-[docked]:border-border data-[docked]:backdrop-saturate-150"
+      data-dock={DOCKED.has(cur) ? "" : undefined}
+      className={cx(
+        DOCKED.has(cur) &&
+          "sticky top-header z-[15] @max-[560px]/app:top-14 data-[docked]:border-b data-[docked]:border-border data-[docked]:bg-ivory/75 data-[docked]:backdrop-blur-md data-[docked]:backdrop-saturate-150",
+      )}
     >
       <div className="page-wrap">
         <nav
