@@ -97,7 +97,7 @@ export function ManageScreen() {
             <div
               className={cx(
                 rowGrid,
-                "bg-[#fbfaf7] px-5 py-3 text-[12.5px] font-bold text-muted @max-[860px]/app:hidden",
+                "bg-[#fbfaf7] px-5 py-3 text-14 font-bold text-muted @max-[860px]/app:hidden",
               )}
               role="row"
             >
