@@ -144,6 +144,7 @@ public class AnalyticsEventService {
 	/** 화면용 비교. 비교할 수 없으면 comparison 없이 이유와 구간 상태만 내려간다. */
 	@Transactional(readOnly = true)
 	public EventCompare compare(UUID viewer, long serviceId, String eventKey, String otherKey) {
+		requireDetailedAnalysisAccess(viewer, serviceId);
 		Context ctx = resolve(viewer, serviceId, eventKey, otherKey);
 		if (!ctx.comparable()) {
 			return new EventCompare(ctx, null);
@@ -156,11 +157,21 @@ public class AnalyticsEventService {
 	/** 리포트용 구간 해석. 비교할 수 없는 이벤트는 거절한다(없는 데이터를 0건으로 채운 리포트를 만들지 않는다). */
 	@Transactional(readOnly = true)
 	public Context resolveForReport(UUID viewer, long serviceId, String eventKey, String otherKey) {
+		requireDetailedAnalysisAccess(viewer, serviceId);
 		Context ctx = resolve(viewer, serviceId, eventKey, otherKey);
 		if (!ctx.comparable()) {
 			throw new BusinessException(AnalyticsEventErrorCode.COMPARE_NOT_AVAILABLE);
 		}
 		return ctx;
+	}
+
+	/**
+	 * 상세 비교·리포트(이벤트 기준 /compare, /report의 eventKey 경로)의 분석 이용 권한 확장 지점이다. 이벤트 CRUD는 무료라 거치지 않는다.
+	 * 현재는 기존 분석과 같이 항상 허용한다(동작 변경 없음). 분석 이용권을 도입할 때 이 메서드 안에서 이용권 검사를 한 줄로 호출하고
+	 * 권한이 없으면 예외를 던진다.
+	 */
+	void requireDetailedAnalysisAccess(UUID viewer, long serviceId) {
+		// 기본: 항상 허용
 	}
 
 	Context resolve(UUID viewer, long serviceId, String eventKey, String otherKey) {
