@@ -66,7 +66,7 @@ export function TagFilter({
 function TagFilterSlot({ children }: { children?: ReactNode }) {
   return (
     <div
-      className="mb-5 flex h-9 flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="-mt-2 mb-5 flex h-9 flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="group"
       aria-label="태그"
     >
