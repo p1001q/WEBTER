@@ -35,9 +35,9 @@ class AuthApiTests extends IntegrationTest {
 			{"username":"%s","nickname":"%s","interests":%s,"consents":%s}""";
 
 	private static final String CONSENTS = """
-			[{"documentType":"TERMS","version":"draft-1"},
-			 {"documentType":"PRIVACY","version":"draft-2"},
-			 {"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
+			[{"documentType":"TERMS","version":"draft-3"},
+			 {"documentType":"PRIVACY","version":"draft-3"},
+			 {"documentType":"AGE_CONFIRMATION","version":"draft-2"}]""";
 
 	@Autowired
 	MockMvc mockMvc;
@@ -86,9 +86,9 @@ class AuthApiTests extends IntegrationTest {
 	void currentPoliciesArePublic() throws Exception {
 		mockMvc.perform(get("/api/policies/current"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data[?(@.documentType=='TERMS')].version").value("draft-1"))
-			.andExpect(jsonPath("$.data[?(@.documentType=='PRIVACY')].version").value("draft-2"))
-			.andExpect(jsonPath("$.data[?(@.documentType=='AGE_CONFIRMATION')].version").value("draft-1"));
+			.andExpect(jsonPath("$.data[?(@.documentType=='TERMS')].version").value("draft-3"))
+			.andExpect(jsonPath("$.data[?(@.documentType=='PRIVACY')].version").value("draft-3"))
+			.andExpect(jsonPath("$.data[?(@.documentType=='AGE_CONFIRMATION')].version").value("draft-2"));
 	}
 
 	@Test
@@ -199,13 +199,13 @@ class AuthApiTests extends IntegrationTest {
 	@Test
 	void requiredConsentsMustAllBeCurrent() throws Exception {
 		String missingAge = """
-				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"}]""";
+				[{"documentType":"TERMS","version":"draft-3"},{"documentType":"PRIVACY","version":"draft-3"}]""";
 		String duplicated = """
-				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"TERMS","version":"draft-1"},
-				 {"documentType":"PRIVACY","version":"draft-2"},{"documentType":"AGE_CONFIRMATION","version":"draft-1"}]""";
+				[{"documentType":"TERMS","version":"draft-3"},{"documentType":"TERMS","version":"draft-3"},
+				 {"documentType":"PRIVACY","version":"draft-3"},{"documentType":"AGE_CONFIRMATION","version":"draft-2"}]""";
 		String notForSignup = """
-				[{"documentType":"TERMS","version":"draft-1"},{"documentType":"PRIVACY","version":"draft-2"},
-				 {"documentType":"AGE_CONFIRMATION","version":"draft-1"},
+				[{"documentType":"TERMS","version":"draft-3"},{"documentType":"PRIVACY","version":"draft-3"},
+				 {"documentType":"AGE_CONFIRMATION","version":"draft-2"},
 				 {"documentType":"SERVICE_REGISTRATION","version":"draft-1"}]""";
 		for (String consents : List.of("[]", missingAge, duplicated, notForSignup)) {
 			mockMvc.perform(post("/api/auth/signup").with(pending("sub-consent"))
@@ -215,7 +215,7 @@ class AuthApiTests extends IntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("USER_400_01"));
 		}
-		String oldVersion = CONSENTS.replaceFirst("draft-1", "draft-0");
+		String oldVersion = CONSENTS.replaceFirst("draft-3", "draft-0");
 		mockMvc.perform(post("/api/auth/signup").with(pending("sub-consent"))
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -229,7 +229,7 @@ class AuthApiTests extends IntegrationTest {
 	@Test
 	void changedTermsRejectOldConsentAndAllowExplicitRetry() throws Exception {
 		policyDocumentRepository.saveAndFlush(PolicyDocument.builder()
-			.documentType(DocumentType.TERMS).version("draft-2").title("변경 약관").content("변경 내용").build());
+			.documentType(DocumentType.TERMS).version("draft-4").title("변경 약관").content("변경 내용").build());
 		mockMvc.perform(post("/api/auth/signup").with(pending("sub-new-terms")).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body("updated_terms", "동의", "[]", CONSENTS)))
@@ -239,11 +239,11 @@ class AuthApiTests extends IntegrationTest {
 		assertThat(count("oauth_identities")).isZero();
 		mockMvc.perform(get("/api/policies/current"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data[?(@.documentType=='TERMS')].version").value("draft-2"));
+			.andExpect(jsonPath("$.data[?(@.documentType=='TERMS')].version").value("draft-4"));
 
 		mockMvc.perform(post("/api/auth/signup").with(pending("sub-new-terms")).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(body("updated_terms", "동의", "[]", CONSENTS.replaceFirst("draft-1", "draft-2"))))
+			.content(body("updated_terms", "동의", "[]", CONSENTS.replaceFirst("draft-3", "draft-4"))))
 			.andExpect(status().isCreated());
 		assertThat(count("users")).isEqualTo(1);
 		assertThat(count("user_consents")).isEqualTo(3);
