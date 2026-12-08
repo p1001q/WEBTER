@@ -25,6 +25,7 @@ import {
   type Sample,
   type Vec,
 } from "@/lib/nubi/physics";
+import { emergenceFrame, type SourceRect } from "@/lib/nubi/emergence";
 import { nubiStore } from "@/lib/nubi/singleton";
 import { NubiChatPanel } from "./NubiChatPanel";
 import { NubiFigure } from "./NubiFigure";
@@ -34,7 +35,6 @@ const FAREWELL =
   "필요하면 위쪽 로고의 마침표를 눌러 다시 불러 주세요. 그럼 안녕!";
 const FAREWELL_MS = 2300;
 const SWIM_MS = 1100;
-const EMERGE_MS = 750;
 const MARGIN = 16;
 const DRAG_START = 6;
 
@@ -129,7 +129,8 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
     let jelly: Jelly = createJelly();
     let mode: Mode = "idle";
     let modeAt = 0;
-    let emerge: { from: Vec; scale: number } | null = null;
+    let emerge: SourceRect | null = null;
+    let emergeScale = 1;
     let exit: { from: Vec; dir: 1 | -1 } | null = null;
     let pointer: Vec | null = null;
     let gaze: Vec = { x: 0, y: 0 };
@@ -139,7 +140,6 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
     let blinkQueue = 0;
     let blinkStart = 0;
     let lastCalm = store.getState().calm?.at ?? 0;
-    let appear = 0;
     let frame = 0;
     let last = performance.now();
     const t0 = last;
@@ -174,15 +174,13 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
       from: { x: number; y: number; width: number; height: number },
       now: number,
     ) {
-      emerge = {
-        from: {
-          x: from.x + from.width / 2 - size / 2,
-          y: from.y + from.height / 2 - size / 2,
-        },
-        scale: Math.max(0.2, from.width / size),
-      };
-      pos = emerge.from;
-      appear = 1;
+      emerge = { ...from, x: from.x - view.left, y: from.y - view.top };
+      const initial = emergenceFrame(emerge, home(), size, 0);
+      pos = initial.pos;
+      emergeScale = initial.scale;
+      vel = { x: 0, y: 0 };
+      prevVel = vel;
+      jelly = createJelly();
       setMode("emerge", now);
       store.consumeSummon();
     }
@@ -249,25 +247,22 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
           persist();
         }
       } else if (mode === "emerge" && emerge) {
-        const k = Math.min(1, (now - modeAt) / (reduced ? 1 : EMERGE_MS));
-        const e = 1 - Math.pow(1 - k, 3);
-        const to = home();
-        pos = {
-          x: emerge.from.x + (to.x - emerge.from.x) * e,
-          y:
-            emerge.from.y +
-            (to.y - emerge.from.y) * e -
-            Math.sin(Math.PI * e) * 70,
-        };
-        vel = {
-          x: (to.x - emerge.from.x) * 2.2 * (1 - e),
-          y: (to.y - emerge.from.y) * 2.2 * (1 - e),
-        };
-        if (k >= 1) {
+        const previous = pos;
+        const pose = emergenceFrame(
+          emerge,
+          home(),
+          size,
+          reduced ? Infinity : now - modeAt,
+        );
+        pos = pose.pos;
+        emergeScale = pose.scale;
+        vel = { x: (pos.x - previous.x) / dt, y: (pos.y - previous.y) / dt };
+        if (pose.done) {
           emerge = null;
+          emergeScale = 1;
           setMode("idle", now);
           vel = { x: 0, y: 0 };
-          jelly = { ...jelly, vy: jelly.vy + 2.5 };
+          jelly = { ...jelly, vy: jelly.vy + (reduced ? 0 : 1.2) };
         }
       } else if (mode === "exit" && exit) {
         const k = Math.min(1, (now - modeAt) / (reduced ? 1 : SWIM_MS));
@@ -345,7 +340,7 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
 
       const face: Face =
         mode === "drag" ? "grabbed" : isAngry(st.anger) ? "angry" : "normal";
-      const idleMove = !reduced && mode !== "exit";
+      const idleMove = !reduced && mode !== "exit" && mode !== "emerge";
       const breath = idleMove ? Math.sin(t * 3.6) * 0.025 : 0;
       const swim = mode === "exit" && !reduced;
       apply({
@@ -374,16 +369,9 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
       // 둥둥: 놓인 자리 주변의 작은 흔들림(저장 위치에는 반영하지 않는다)
       const driftX = idleMove && mode === "idle" ? Math.sin(t * 0.9) * 3.5 : 0;
       const driftY = idleMove && mode === "idle" ? Math.cos(t * 1.3) * 3 : 0;
-      const scale =
-        mode === "emerge" && emerge
-          ? emerge.scale +
-            (1 - emerge.scale) * Math.min(1, (now - modeAt) / EMERGE_MS)
-          : 1;
-      const pop = appear ? Math.min(1, (now - t0) / 380) : 1;
-      box!.style.transform = `translate3d(${view.left + pos.x + driftX}px, ${view.top + pos.y + driftY}px, 0) scale(${scale * (0.6 + 0.4 * pop)})`;
-      box!.style.opacity = String(
-        mode === "exit" && reduced ? 0 : Math.min(1, pop * 1.4),
-      );
+      const scale = mode === "emerge" ? emergeScale : 1;
+      box!.style.transform = `translate3d(${view.left + pos.x + driftX}px, ${view.top + pos.y + driftY}px, 0) scale(${scale})`;
+      box!.style.opacity = mode === "exit" && reduced ? "0" : "1";
       layoutPanel();
     }
     function setChatOpenSafe(v: boolean) {
@@ -412,8 +400,15 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
         setChatOpenSafe(false);
       }
       if (!down.moved) return;
-      down.samples.push({ x: e.clientX, y: e.clientY, t: now });
-      if (down.samples.length > 12) down.samples.shift();
+      // 브라우저가 묶어 전달한 움직임도 원래 입력 간격으로 기록한다.
+      const batch = e.getCoalescedEvents?.() ?? [];
+      for (const sample of batch.length ? batch : [e]) {
+        const t = now - Math.max(0, e.timeStamp - sample.timeStamp);
+        down.samples.push({ x: sample.clientX, y: sample.clientY, t });
+      }
+      // 표본 개수가 아니라 시간을 기준으로 보관해 고주사율 마우스의 속도도 놓치지 않는다.
+      while (down.samples.length > 2 && now - down.samples[1].t > 120)
+        down.samples.shift();
       pos = clampTo(
         { x: e.clientX - down.offset.x, y: e.clientY - down.offset.y },
         {
@@ -430,7 +425,16 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
       down = null;
       const now = performance.now();
       if (d.moved) {
-        const v = reduced ? { x: 0, y: 0 } : releaseVelocity(d.samples, now);
+        const lastSample = d.samples[d.samples.length - 1];
+        if (
+          e.type === "pointerup" &&
+          (lastSample.x !== e.clientX || lastSample.y !== e.clientY)
+        )
+          d.samples.push({ x: e.clientX, y: e.clientY, t: now });
+        const v =
+          reduced || e.type === "pointercancel"
+            ? { x: 0, y: 0 }
+            : releaseVelocity(d.samples, now);
         vel = v;
         prevVel = v;
         setMode("fling", now);
@@ -447,6 +451,12 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
     };
     const downHandler = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (phaseRef.current !== "live" || mode === "emerge" || down) return;
+      // 움직이는 누비를 다시 잡으면 그 위치에서 마우스에 붙는다.
+      if (mode === "fling" || mode === "settle") {
+        vel = { x: 0, y: 0 };
+        setMode("idle", performance.now());
+      }
       down = {
         id: e.pointerId,
         start: { x: e.clientX, y: e.clientY },
@@ -515,7 +525,13 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
         onKeyDown={keyDown}
         data-component="nubi"
         className="fixed top-0 left-0 z-50 cursor-grab touch-none outline-offset-4 select-none focus-visible:outline-2 focus-visible:outline-navy active:cursor-grabbing"
-        style={{ width: 104, height: 104, willChange: "transform" }}
+        style={{
+          width: 104,
+          height: 104,
+          willChange: "transform",
+          transformOrigin: "0 0",
+          opacity: 0,
+        }}
       >
         <NubiFigure />
       </div>

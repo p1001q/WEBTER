@@ -10,10 +10,10 @@ export interface Box {
 }
 
 /** 놓을 때 속도 추정에 쓰는 최근 구간(ms) */
-export const VELOCITY_WINDOW_MS = 90;
+export const VELOCITY_WINDOW_MS = 100;
 /** 놓았을 때 이 속도(px/s) 미만이면 관성을 주지 않는다 */
-export const FLING_MIN = 120;
-export const MAX_SPEED = 2400;
+export const FLING_MIN = 60;
+export const MAX_SPEED = 3800;
 
 export interface Sample {
   x: number;
@@ -21,15 +21,18 @@ export interface Sample {
   t: number;
 }
 
-/** 최근 포인터 기록에서 놓는 속도(px/s)를 구한다 */
+/** 최근 움직임과 놓는 시각으로 속도를 구한다. 잠깐 멈춘 뒤 놓으면 이전 속도를 버린다. */
 export function releaseVelocity(samples: readonly Sample[], now: number): Vec {
+  const last = samples[samples.length - 1];
+  if (!last || now - last.t > 70) return { x: 0, y: 0 };
+  // 오래 잡고 있다 짧게 던진 경우 pointerdown 표본을 섞으면 속도가 거의 0으로 희석된다.
+  // 최근 움직임 구간 안의 표본끼리만 계산한다.
   const recent = samples.filter((s) => now - s.t <= VELOCITY_WINDOW_MS);
   if (recent.length < 2) return { x: 0, y: 0 };
   const a = recent[0];
-  const b = recent[recent.length - 1];
-  const dt = (b.t - a.t) / 1000;
-  if (dt <= 0) return { x: 0, y: 0 };
-  const v = { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt };
+  const dt = (now - a.t) / 1000;
+  if (dt <= 0 || a === last) return { x: 0, y: 0 };
+  const v = { x: (last.x - a.x) / dt, y: (last.y - a.y) / dt };
   const speed = Math.hypot(v.x, v.y);
   if (speed < FLING_MIN) return { x: 0, y: 0 };
   const k = speed > MAX_SPEED ? MAX_SPEED / speed : 1;
@@ -62,7 +65,11 @@ export interface InertiaOptions {
   spring: number;
   damping: number;
 }
-export const FREE: InertiaOptions = { friction: 2.6, spring: 90, damping: 15 };
+export const FREE: InertiaOptions = {
+  friction: 1.25,
+  spring: 42,
+  damping: 6.5,
+};
 /** 대화를 시작해 자리를 잡는 중: 급정지하지 않고 짧게 감속한다 */
 export const SETTLE: InertiaOptions = { friction: 7, spring: 120, damping: 17 };
 
@@ -75,29 +82,28 @@ export function stepInertia(
   dt: number,
   b: ReturnType<typeof bounds>,
   options: InertiaOptions = FREE,
-  overshoot = 0.35,
 ): { body: Body; rest: boolean } {
-  const step = Math.min(dt, 1 / 30);
   const vel = { ...body.vel };
   const pos = { ...body.pos };
+  // 작은 고정 상한으로 나눠 30/60/144Hz에서도 같은 감속·복귀를 유지한다.
+  const duration = Math.max(0, Math.min(dt, 0.1));
+  const steps = Math.max(1, Math.ceil(duration * 120));
+  const step = duration / steps;
   const decay = Math.exp(-options.friction * step);
-  vel.x *= decay;
-  vel.y *= decay;
-  const inside = clampTo(pos, b);
-  const reach = 90;
-  // 안쪽으로 되돌리는 힘: 화면 밖으로 나간 만큼 비례
-  for (const axis of ["x", "y"] as const) {
-    const out = pos[axis] - inside[axis];
-    if (out !== 0) {
-      vel[axis] += (-options.spring * out - options.damping * vel[axis]) * step;
+  const travel = options.friction > 0 ? (1 - decay) / options.friction : step;
+  for (let i = 0; i < steps; i++) {
+    const inside = clampTo(pos, b);
+    for (const axis of ["x", "y"] as const) {
+      const out = pos[axis] - inside[axis];
+      if (out !== 0) {
+        // 위치를 강제로 자르지 않고 바깥으로 나간 거리만큼 힘을 주어 되돌린다.
+        vel[axis] +=
+          (-options.spring * out - options.damping * vel[axis]) * step;
+      }
+      pos[axis] += vel[axis] * travel;
+      vel[axis] *= decay;
     }
-    // 너무 멀리 나가지 않게 한다
-    const limit = reach * overshoot + 20;
-    if (Math.abs(out) > limit)
-      pos[axis] = inside[axis] + Math.sign(out) * limit;
   }
-  pos.x += vel.x * step;
-  pos.y += vel.y * step;
   const after = clampTo(pos, b);
   const gap = Math.hypot(pos.x - after.x, pos.y - after.y);
   const speed = Math.hypot(vel.x, vel.y);
