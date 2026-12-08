@@ -1,6 +1,7 @@
 package com.webter.domain.webservice.repository;
 
 import com.webter.domain.webservice.dto.ScorePeriod;
+import com.webter.domain.webservice.dto.OwnerKind;
 import com.webter.domain.webservice.dto.ServiceSearchCondition;
 import com.webter.domain.webservice.dto.ServiceSort;
 import com.webter.domain.webservice.service.SearchExpressions;
@@ -65,6 +66,28 @@ public class ServiceQueryRepository {
 
 	}
 
+	/** 운영 중인 공개 서비스의 전체 수와 카테고리별 수(서비스 하나가 여러 카테고리에 속하면 각각에 센다). */
+	public CategoryCounts categoryCounts() {
+		Long total = jdbc.queryForObject(
+				"SELECT count(*) FROM services s WHERE s.visibility_status = 'PUBLIC' AND s.availability_status = 'AVAILABLE'",
+				new MapSqlParameterSource(), Long.class);
+		java.util.Map<String, Long> byCategory = new java.util.LinkedHashMap<>();
+		jdbc.query("""
+				SELECT cat.code, count(DISTINCT s.service_id) AS total FROM services s
+				JOIN service_categories sc ON sc.service_id = s.service_id
+				JOIN categories cat ON cat.category_id = sc.category_id
+				WHERE s.visibility_status = 'PUBLIC' AND s.availability_status = 'AVAILABLE'
+				GROUP BY cat.code ORDER BY cat.code """.strip(), new MapSqlParameterSource(),
+				rs -> {
+					byCategory.put(rs.getString("code"), rs.getLong("total"));
+				});
+		return new CategoryCounts(total == null ? 0 : total, byCategory);
+	}
+
+	public record CategoryCounts(long total, java.util.Map<String, Long> byCategory) {
+
+	}
+
 	/** 조건에 맞는 공개 서비스의 id를 정렬 순서대로 한 페이지 돌려준다. */
 	public IdPage findPublicIds(ServiceSearchCondition c, Instant now) {
 		MapSqlParameterSource params = new MapSqlParameterSource();
@@ -98,6 +121,9 @@ public class ServiceQueryRepository {
 		if (c.ownerUserId() != null) {
 			where.add("s.team_id IS NULL AND s.owner_id = :ownerUser");
 			params.addValue("ownerUser", c.ownerUserId());
+		}
+		if (c.ownerKind() != null) {
+			where.add(c.ownerKind() == OwnerKind.TEAM ? "s.team_id IS NOT NULL" : "s.team_id IS NULL");
 		}
 		if (!c.availabilities().isEmpty()) {
 			where.add("s.availability_status IN (:availabilities)");
@@ -142,6 +168,16 @@ public class ServiceQueryRepository {
 		}
 		else if (c.sort() == ServiceSort.RELEVANCE && relevance != null) {
 			order = "(" + relevance + ") DESC, " + order;
+		}
+		if (c.reverse()) {
+			order = order.replace(" DESC", " ASC");
+		}
+		if (!c.preferCategories().isEmpty()) {
+			// 관심 카테고리를 먼저(뒤집으면 나중에). 정렬 안에서 서로의 순서는 그대로다
+			params.addValue("prefer", c.preferCategories());
+			order = "CASE WHEN EXISTS (SELECT 1 FROM service_categories psc JOIN categories pc ON pc.category_id = psc.category_id"
+					+ " WHERE psc.service_id = s.service_id AND pc.code IN (:prefer)) THEN " + (c.reverse() ? "1 ELSE 0" : "0 ELSE 1")
+					+ " END, " + order;
 		}
 		order = groupOrder + order;
 
