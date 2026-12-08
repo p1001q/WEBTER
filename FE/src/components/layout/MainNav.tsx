@@ -72,9 +72,8 @@ export function MainNav() {
   const go = useCallback(
     (id: RouteName) => {
       press(id);
-      // 스크롤을 내린 채 눌러도 화면이 뚝 끊기지 않게, 전환은 스크롤을 리셋하지 않고 화면을 위로 부드럽게 올린다
-      router.push(pathFor(id), { scroll: false });
-      scrollToTop();
+      // 스크롤을 내린 채 눌러도 화면이 뚝 끊기지 않게, 먼저 맨 위로 부드럽게 올라간 뒤 화면을 전환한다
+      void scrollToTop().then(() => router.push(pathFor(id)));
     },
     [router, press],
   );
@@ -133,18 +132,20 @@ export function MainNav() {
                 to={id}
                 draggable={false}
                 aria-current={on ? "page" : undefined}
-                scroll={false}
                 onClick={(e) => {
                   press(id);
-                  // 새 탭·창으로 여는 클릭은 그대로 두고, 같은 창의 전환일 때만 위로 올린다
+                  // 새 탭·창으로 여는 클릭은 그대로 두고, 같은 창에서 스크롤이 내려가 있을 때만 올라간 뒤 전환한다
                   if (
+                    window.scrollY > 0 &&
                     e.button === 0 &&
                     !e.metaKey &&
                     !e.ctrlKey &&
                     !e.shiftKey &&
                     !e.altKey
-                  )
-                    scrollToTop();
+                  ) {
+                    e.preventDefault();
+                    void scrollToTop().then(() => router.push(pathFor(id)));
+                  }
                 }}
                 className={cx(
                   "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
