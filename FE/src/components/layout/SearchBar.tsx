@@ -56,7 +56,7 @@ export function SearchBar({
     <form
       className={cx(
         // 아래쪽 두꺼운 테두리가 있는 블록 모양. 포커스를 받아도 색이 바뀌거나 빛나지 않는다
-        "flex min-w-0 items-center gap-3 overflow-hidden rounded-pill bg-white pl-5 shadow-[inset_0_1px_0_#fff,0_5px_0_#f1ece0] @max-[560px]/app:pl-[18px]",
+        "flex min-w-0 items-center gap-3 overflow-hidden rounded-pill bg-white pl-5 shadow-[inset_0_1px_0_#fff,0_0_0_1px_#e8e2d4,0_5px_0_#f1ece0] @max-[560px]/app:pl-[18px]",
         sm ? "h-[50px]" : "h-[60px] @max-[560px]/app:h-[52px]",
       )}
       onSubmit={submit}

@@ -22,6 +22,8 @@
   /* 본문 바탕은 살짝 어두운 아이보리, 로고 헤더·사이드바(셸)는 그보다 밝은 크림으로 한 덩어리로 보이게 한다 */
   --color-ivory: #fbf9f6;
   --color-shell: #fffefc;
+  /* 입력칸 안쪽: 흰 카드보다 아주 살짝 어두운 따뜻한 아이보리 */
+  --color-field: #faf7f0;
   --color-butter: #f2db94;
   --color-butter-50: #fbf3d9;
   --color-butter-ink: #8a6a12;

@@ -37,7 +37,9 @@ const SIDE_COLOR: Record<string, string> = {
 const itemClass = (on: boolean) =>
   cx(
     itemBase,
-    on ? "bg-card font-bold shadow-card" : "font-medium hover:bg-ink/5",
+    on
+      ? "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]"
+      : "font-medium hover:bg-ink/5",
   );
 
 /**
@@ -154,7 +156,7 @@ function CategoryList({
       itemBase,
       "relative z-10 transition-colors duration-200",
       on
-        ? "font-bold group-[:not([data-ready])]/cats:bg-card group-[:not([data-ready])]/cats:shadow-card"
+        ? "font-bold group-[:not([data-ready])]/cats:bg-card group-[:not([data-ready])]/cats:shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]"
         : "font-medium hover:bg-ink/5",
     );
   const rows = [
@@ -176,7 +178,7 @@ function CategoryList({
       ref={root}
       role="group"
       aria-label="서비스 용도"
-      className="group/cats relative @min-[1180px]/shell:min-h-0 @min-[1180px]/shell:flex-1 @min-[1180px]/shell:overflow-y-auto"
+      className="group/cats relative -mx-2 px-2 @min-[1180px]/shell:min-h-0 @min-[1180px]/shell:flex-1 @min-[1180px]/shell:overflow-y-auto"
       {...ctl.rootProps}
       onPointerMove={(e) => {
         ctl.rootProps.onPointerMove(e);
@@ -186,7 +188,7 @@ function CategoryList({
       <span
         ref={pill}
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 rounded-md bg-card opacity-0 shadow-card transition-[transform,height,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none data-[ghost]:transition-none"
+        className="absolute inset-x-2 top-0 rounded-md bg-card opacity-0 shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)] transition-[transform,height,opacity] duration-[320ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none data-[ghost]:transition-none"
       />
       <div data-layer="base" className="relative z-10">
         {rows.map((r) => (
@@ -208,7 +210,7 @@ function CategoryList({
         ref={overlay}
         data-layer="color"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-card opacity-0"
+        className="pointer-events-none absolute inset-x-2 top-0 z-20 bg-card opacity-0"
       >
         {rows.map((r) => (
           <div
