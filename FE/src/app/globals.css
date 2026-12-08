@@ -646,25 +646,22 @@
   /* 금: 차분한 샴페인 골드 */
   --rank-top: #b3a35a;
   --rank-bottom: #efe0a0;
-  --rank-btn-top: #8a7830;
-  --rank-btn-bottom: #a8903f;
-  --rank-btn-edge: #75662a;
+  --rank-btn: #bb8a14;
+  --rank-btn-hover: #d4a21f;
 }
 [data-rank="2"] {
   /* 은: 중성적인 은회색 */
   --rank-top: #a6a6a8;
   --rank-bottom: #e1e1e2;
-  --rank-btn-top: #77777b;
-  --rank-btn-bottom: #939397;
-  --rank-btn-edge: #636367;
+  --rank-btn: #8d959f;
+  --rank-btn-hover: #a3abb5;
 }
 [data-rank="3"] {
   /* 동: 분홍·주황을 피한 구리·브론즈 */
   --rank-top: #a27048;
   --rank-bottom: #dcbb93;
-  --rank-btn-top: #7f5535;
-  --rank-btn-bottom: #a0724a;
-  --rank-btn-edge: #6a4629;
+  --rank-btn: #b06a2e;
+  --rank-btn-hover: #c9803f;
 }
 /* 금속 면: 기존 테두리 영역(안쪽 padding 2px + border 2px) 전체를 위(어두움)→아래(밝음) 그라데이션으로 칠한다 */
 .rank-frame::after {
@@ -691,18 +688,42 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-/* 이용하기 버튼: 같은 명암 구조의 무광 금속 면. 호버해도 색이 바뀌지 않는다 */
+/* 이용하기 버튼도 순위 색을 쓰고, 카드에 올리면 빛이 한 번 지나간다 */
 .rank-launch {
   position: relative;
+  overflow: hidden;
+  background: var(--rank-btn);
+}
+.rank-launch:hover {
+  background: var(--rank-btn-hover);
+}
+.rank-launch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
-    180deg,
-    var(--rank-btn-top) 0%,
-    var(--rank-btn-bottom) 100%
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
   );
-  box-shadow:
-    inset 0 0 0 1px var(--rank-btn-edge),
-    inset 0 1px 0 1px rgb(255 255 255 / 0.28);
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.28);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+[data-rank]:hover .rank-launch::after,
+[data-rank][data-hover] .rank-launch::after {
+  animation: wtRankLaunchShine 0.9s ease-out 1 both;
+}
+@keyframes wtRankLaunchShine {
+  to {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rank]:hover .rank-launch::after,
+  [data-rank][data-hover] .rank-launch::after {
+    animation: none;
+  }
 }
 
 /* 홈 카드 탐색: 카드는 위치(transform)가 바뀌면 부드럽게 옮겨 가고, 새로 나타나는 카드는 작게 시작해 커진다 */

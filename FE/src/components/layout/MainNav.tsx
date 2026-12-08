@@ -2,6 +2,7 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -27,6 +28,8 @@ const NAV_IDS = NAV.map(([id]) => id);
 const SHOWN = new Set<RouteName | null>([...NAV_IDS, "random"]);
 /** 이 메뉴부터는 앞 묶음과 간격을 둬 구분한다 */
 const GROUP_START: RouteName = "collections";
+/** 홈 | 급상승·인기·최신 | 모음터·소통터로 묶음 사이에 세로 구분선을 둔다 */
+const SPLIT_BEFORE = new Set<RouteName>(["trending", GROUP_START]);
 /** 스크롤을 올리면 다시 나타나는 화면(랜덤은 제외) */
 /** 올라가는 동작이 끝나기 이만큼 전에 화면 전환을 시작해, 다 올라간 뒤의 텀을 줄인다(ms) */
 const NAV_LEAD_MS = 110;
@@ -129,39 +132,50 @@ export function MainNav() {
           {NAV.map(([id, label]) => {
             const on = active === id;
             return (
-              <RouteLink
-                key={id}
-                to={id}
-                draggable={false}
-                aria-current={on ? "page" : undefined}
-                onClick={(e) => {
-                  press(id);
-                  // 새 탭·창으로 여는 클릭은 그대로 두고, 같은 창에서 스크롤이 내려가 있을 때만 올라간 뒤 전환한다
-                  if (
-                    window.scrollY > 0 &&
-                    e.button === 0 &&
-                    !e.metaKey &&
-                    !e.ctrlKey &&
-                    !e.shiftKey &&
-                    !e.altKey
-                  ) {
-                    e.preventDefault();
-                    void scrollToTop(NAV_LEAD_MS).then(() =>
-                      router.push(pathFor(id)),
-                    );
-                  }
-                }}
-                className={cx(
-                  "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
-                  on ? "font-bold text-ink" : "font-semibold text-muted",
-                  id === GROUP_START && "ml-6 @max-[560px]/app:ml-3",
+              <Fragment key={id}>
+                {SPLIT_BEFORE.has(id) && (
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      "h-5 w-px shrink-0 self-center bg-border-strong",
+                      id === GROUP_START
+                        ? "mx-3 @max-[560px]/app:mx-1.5"
+                        : "mx-2 @max-[560px]/app:mx-1",
+                    )}
+                  />
                 )}
-              >
-                {label}
-                {on && (
-                  <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gold group-data-[ready]/mainnav:hidden" />
-                )}
-              </RouteLink>
+                <RouteLink
+                  to={id}
+                  draggable={false}
+                  aria-current={on ? "page" : undefined}
+                  onClick={(e) => {
+                    press(id);
+                    // 새 탭·창으로 여는 클릭은 그대로 두고, 같은 창에서 스크롤이 내려가 있을 때만 올라간 뒤 전환한다
+                    if (
+                      window.scrollY > 0 &&
+                      e.button === 0 &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      void scrollToTop(NAV_LEAD_MS).then(() =>
+                        router.push(pathFor(id)),
+                      );
+                    }
+                  }}
+                  className={cx(
+                    "relative flex h-nav w-[92px] flex-col items-center justify-center text-[17px] transition-colors duration-200 hover:text-ink @max-[560px]/app:h-[46px] @max-[560px]/app:w-[60px] @max-[560px]/app:text-15",
+                    on ? "font-bold text-ink" : "font-semibold text-muted",
+                  )}
+                >
+                  {label}
+                  {on && (
+                    <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gold group-data-[ready]/mainnav:hidden" />
+                  )}
+                </RouteLink>
+              </Fragment>
             );
           })}
           <span
