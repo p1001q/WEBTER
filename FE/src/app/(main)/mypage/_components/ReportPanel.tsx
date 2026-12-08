@@ -26,6 +26,7 @@ import {
 } from "@/domain/creatorReport";
 import { cx } from "@/lib/cx";
 import { ReportChart } from "./ReportChart";
+import { ReportCampaigns } from "./ReportCampaigns";
 import { ReportEvents } from "./ReportEvents";
 import { useReport, type ReportScope } from "./useReport";
 
@@ -214,6 +215,13 @@ export function ReportPanel() {
             registered={earliestRegistered(r.data.targets)}
           />
         </div>
+      )}
+      {r.scope === "each" && r.serviceId && r.data && (
+        <ReportCampaigns
+          serviceId={r.serviceId}
+          from={r.data.period.from}
+          to={r.data.period.to}
+        />
       )}
       <ReportEvents
         key={`${r.scope}:${r.serviceId}`}
