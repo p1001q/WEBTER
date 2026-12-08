@@ -91,6 +91,15 @@ class ReportPlusUpgradeMigrationTests {
 		fromV18.stop();
 	}
 
+	/** 클래스패스에 있는 가장 높은 마이그레이션 버전(새 마이그레이션이 늘어도 이 시험을 고치지 않게 한다). */
+	static org.flywaydb.core.api.MigrationVersion latest(org.flywaydb.core.Flyway flyway) {
+		return java.util.Arrays.stream(flyway.info().all())
+			.map(org.flywaydb.core.api.MigrationInfo::getVersion)
+			.filter(java.util.Objects::nonNull)
+			.max(java.util.Comparator.naturalOrder())
+			.orElseThrow();
+	}
+
 	static long count(JdbcTemplate jdbc, String sql) {
 		return jdbc.queryForObject(sql, Long.class);
 	}
@@ -98,7 +107,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromV34KeepsLaunchRecordsWithoutInventingSnapshots() {
 		var flyway = flyway(v34Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
+		assertThat(flyway.info().current().getVersion()).isEqualTo(latest(flyway));
 		flyway.validate();
 		assertThat(count(v34, "SELECT count(*) FROM community_launches WHERE post_id = " + post)).isEqualTo(1);
 		assertThat(v34.queryForObject("SELECT recipient_count FROM community_launches WHERE post_id = " + post, Integer.class)).isEqualTo(3);
@@ -151,7 +160,7 @@ class ReportPlusUpgradeMigrationTests {
 	@Test
 	void upgradeFromP0KeepsDataAndReachesLatest() {
 		var flyway = flyway(v18Source, null);
-		assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("39");
+		assertThat(flyway.info().current().getVersion()).isEqualTo(latest(flyway));
 		flyway.validate();
 		assertThat(count(v18, "SELECT count(*) FROM users")).isEqualTo(1);
 		assertThat(count(v18, "SELECT count(*) FROM services")).isEqualTo(1);
