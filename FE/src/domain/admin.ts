@@ -78,6 +78,7 @@ export const AUDIT_TARGET_LABEL: Record<string, string> = {
   NOTICE: "공지",
   CAMPAIGN: "캠페인",
   INQUIRY: "문의",
+  AI_SETTINGS: "AI 설정",
 };
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -111,6 +112,10 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   QR_ENABLE: "캠페인 QR 코드 비활성화 해제",
   INQUIRY_START: "문의 처리 시작",
   INQUIRY_ANSWER: "문의 답변",
+  UPDATE_LIMITS: "AI 회원 일일 한도 변경",
+  UPDATE_ACCESS: "AI 사용 설정 변경",
+  ALLOW_USER: "AI 허용 계정 추가",
+  REVOKE_USER: "AI 허용 계정 제거",
 };
 
 export const auditTargetName = (type: string) =>
@@ -135,6 +140,12 @@ const STATE_KEY_LABEL: Record<string, string> = {
   notify: "알림",
   scope: "범위",
   adminDisabled: "운영진 비활성화",
+  autofill: "등록 자동 채우기 한도",
+  launchCheck: "Launch Check 한도",
+  nubi: "누비 한도",
+  enabled: "AI 사용",
+  allowlistOnly: "허용 계정만",
+  allowed: "허용 계정",
 };
 
 const stateValue = (value: unknown) =>

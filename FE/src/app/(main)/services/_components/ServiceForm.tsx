@@ -62,6 +62,8 @@ import {
 } from "./serviceFormMapping";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { ImageFields } from "./ImageFields";
+import { ServiceAssist } from "./ServiceAssist";
+import { mergeIntoEmpty } from "./autofillView";
 import {
   RegistrationDraftGate,
   type DraftSession,
@@ -440,6 +442,19 @@ export function ServiceFormEditor({
                     {urlSt.msg || URL_MSG[urlState]}
                   </FieldMessage>
                 </div>
+                <ServiceAssist
+                  enabled={realAuth}
+                  urlOk={urlState === "ok"}
+                  url={f.url}
+                  serviceId={src?.id}
+                  form={f}
+                  onApply={(patch) => {
+                    setF((x) => mergeIntoEmpty(x, patch));
+                    wt.toast(
+                      "AI 제안을 양식에 반영했어요. 내용을 확인하고 필요하면 고쳐 주세요.",
+                    );
+                  }}
+                />
                 {!realAuth && (
                   <div
                     className="flex flex-wrap items-center gap-1.5 text-12 text-muted"

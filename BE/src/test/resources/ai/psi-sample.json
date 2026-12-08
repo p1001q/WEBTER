@@ -1,0 +1,142 @@
+{
+ "lighthouseResult": {
+  "fetchTime": "2026-12-08T16:54:10.714Z",
+  "lighthouseVersion": "13.7.0",
+  "configSettings": {
+   "formFactor": "mobile"
+  },
+  "environment": {
+   "networkUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+  },
+  "categories": {
+   "performance": {
+    "score": 1,
+    "auditRefs": [
+     {
+      "id": "first-contentful-paint",
+      "weight": 10
+     },
+     {
+      "id": "largest-contentful-paint",
+      "weight": 25
+     },
+     {
+      "id": "total-blocking-time",
+      "weight": 30
+     },
+     {
+      "id": "cumulative-layout-shift",
+      "weight": 25
+     },
+     {
+      "id": "speed-index",
+      "weight": 10
+     },
+     {
+      "id": "cache-insight",
+      "weight": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "weight": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "weight": 0
+     }
+    ]
+   },
+   "accessibility": {
+    "score": 0.96,
+    "auditRefs": [
+     {
+      "id": "landmark-one-main",
+      "weight": 3
+     }
+    ]
+   },
+   "best-practices": {
+    "score": 1,
+    "auditRefs": []
+   },
+   "seo": {
+    "score": 0.8,
+    "auditRefs": [
+     {
+      "id": "meta-description",
+      "weight": 1
+     },
+     {
+      "id": "link-text",
+      "weight": 1
+     }
+    ]
+   }
+  },
+  "audits": {
+   "first-contentful-paint": {
+    "title": "First Contentful Paint",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "0.9 초"
+   },
+   "largest-contentful-paint": {
+    "title": "Largest Contentful Paint",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "0.9 초"
+   },
+   "total-blocking-time": {
+    "title": "Total Blocking Time",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "0 밀리초"
+   },
+   "cumulative-layout-shift": {
+    "title": "Cumulative Layout Shift",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "0"
+   },
+   "speed-index": {
+    "title": "Speed Index",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "0.9 초"
+   },
+   "cache-insight": {
+    "title": "효율적인 캐시 수명 사용",
+    "score": 0,
+    "scoreDisplayMode": "metricSavings",
+    "displayValue": "예상 절감 용량: 2KiB"
+   },
+   "network-dependency-tree-insight": {
+    "title": "네트워크 종속 항목 트리",
+    "score": 0,
+    "scoreDisplayMode": "numeric"
+   },
+   "render-blocking-insight": {
+    "title": "렌더링 차단 요청",
+    "score": 0,
+    "scoreDisplayMode": "metricSavings",
+    "displayValue": "예상 절감 시간: 150밀리초"
+   },
+   "landmark-one-main": {
+    "title": "문서에 주요 랜드마크가 없습니다.",
+    "score": 0,
+    "scoreDisplayMode": "binary"
+   },
+   "meta-description": {
+    "title": "문서에 메타 설명이 없음",
+    "score": 0,
+    "scoreDisplayMode": "binary"
+   },
+   "link-text": {
+    "title": "링크에 설명 텍스트가 없음",
+    "score": 0,
+    "scoreDisplayMode": "binary",
+    "displayValue": "링크 1개 찾음"
+   }
+  }
+ }
+}

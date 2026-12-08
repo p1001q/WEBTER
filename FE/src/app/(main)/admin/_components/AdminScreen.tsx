@@ -12,6 +12,7 @@ import {
   ServicesSection,
   TeamsSection,
 } from "./AssetsSection";
+import { AiSection } from "./AiSection";
 import { CommunitySection } from "./CommunitySection";
 import { DashboardSection } from "./DashboardSection";
 import { InquiriesSection } from "./InquiriesSection";
@@ -76,6 +77,7 @@ function AdminWorkspace() {
           {section === "inquiries" && <InquiriesSection {...props} />}
           {section === "campaigns" && <CampaignsSection />}
           {section === "taxonomy" && <TaxonomySection />}
+          {section === "ai" && <AiSection />}
           {section === "notices" && <NoticesSection />}
           {section === "history" && <HistorySection />}
         </div>

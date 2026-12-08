@@ -59,9 +59,10 @@ async function send<T>(
   path: string,
   init: RequestInit = {},
   cancel?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<T> {
   let res: Response;
-  const guard = withTimeout(cancel);
+  const guard = withTimeout(cancel, timeoutMs);
   try {
     // 세션 쿠키를 주고받는다. 백엔드의 CORS 허용 도메인에 이 사이트가 들어 있어야 한다
     res = await fetch(`${API_BASE}${path}`, {
@@ -125,24 +126,31 @@ async function mutate<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   json?: unknown,
+  timeoutMs?: number,
 ): Promise<T> {
   const csrf = await send<{ headerName: string; token: string }>(
     "/api/auth/csrf",
   );
   const link = REACTION_PATH.test(path) ? analyticsLink() : null;
-  return send<T>(path, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      [csrf.headerName]: csrf.token,
-      ...(link ? { "X-Analytics-Session": link.sessionId } : {}),
+  return send<T>(
+    path,
+    {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        [csrf.headerName]: csrf.token,
+        ...(link ? { "X-Analytics-Session": link.sessionId } : {}),
+      },
+      body: json === undefined ? undefined : JSON.stringify(json),
     },
-    body: json === undefined ? undefined : JSON.stringify(json),
-  });
+    undefined,
+    timeoutMs,
+  );
 }
 
-export const postJson = <T>(path: string, json?: unknown) =>
-  mutate<T>("POST", path, json);
+/** `timeoutMs` 는 외부 서비스를 기다리는 긴 요청(AI 분석·진단 측정)에만 늘려 쓴다. 기본은 10초 */
+export const postJson = <T>(path: string, json?: unknown, timeoutMs?: number) =>
+  mutate<T>("POST", path, json, timeoutMs);
 let csrfCache: { headerName: string; token: string; at: number } | null = null;
 const CSRF_TTL_MS = 2 * 60 * 1000;
 
