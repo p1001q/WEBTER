@@ -212,7 +212,8 @@ export function ServiceDetailScreen({
               {typeof c === "string" ? (
                 <GradeBadge
                   grade={agg.grade}
-                  className="my-1 h-auto! px-3.5 py-1.5 text-[17px]! @max-[560px]/app:text-[15px]!"
+                  size="lg"
+                  className="my-1 h-auto! py-1.5 text-[22px]! font-extrabold! @max-[560px]/app:text-[18px]!"
                 />
               ) : (
                 <>

@@ -59,7 +59,7 @@ export function RatingVote({ s }: { s: Service }) {
   const rating = useServiceRating(s);
   return (
     <div
-      className="flex justify-self-end gap-3 self-start @max-[860px]/app:justify-self-start"
+      className="mr-7 flex justify-self-end gap-3 self-start @max-[860px]/app:mr-0 @max-[860px]/app:justify-self-start"
       data-component="rating-vote"
     >
       {(
@@ -73,7 +73,7 @@ export function RatingVote({ s }: { s: Service }) {
           type="button"
           aria-pressed={rating.current === rate}
           aria-label={label}
-          title={rating.disabledReason ?? label}
+          data-tip={rating.disabledReason ?? label}
           aria-disabled={!!rating.disabledReason}
           onClick={() =>
             rating.disabledReason
@@ -81,7 +81,7 @@ export function RatingVote({ s }: { s: Service }) {
               : rating.select(rate)
           }
           className={cx(
-            "grid size-12 place-items-center rounded-full transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-35",
+            "grid size-14 place-items-center rounded-full transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-35",
             rating.current === rate
               ? rate === "up"
                 ? "bg-like-50 text-like"
@@ -89,7 +89,7 @@ export function RatingVote({ s }: { s: Service }) {
               : "text-muted hover:text-ink",
           )}
         >
-          <Icon name={icon} size={28} fill={rating.current === rate} />
+          <Icon name={icon} size={34} fill={rating.current === rate} />
         </button>
       ))}
     </div>

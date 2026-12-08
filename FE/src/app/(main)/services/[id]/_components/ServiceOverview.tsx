@@ -146,7 +146,7 @@ export function ServiceOverview({
             aria-pressed={recommended}
             aria-disabled={!!rating.disabledReason}
             aria-label={`좋아요 ${fmt(count)}개`}
-            title={rating.disabledReason ?? `좋아요 ${fmt(count)}`}
+            data-tip={rating.disabledReason ?? `좋아요 ${fmt(count)}`}
             onClick={() =>
               rating.disabledReason
                 ? wt.toast(rating.disabledReason)
@@ -164,7 +164,7 @@ export function ServiceOverview({
             aria-pressed={saved}
             aria-label={saved ? "저장됨" : "저장"}
             aria-disabled={isOwner}
-            title={
+            data-tip={
               isOwner
                 ? `${ownServiceLabel(s)}는 저장할 수 없어요`
                 : saved
@@ -183,13 +183,15 @@ export function ServiceOverview({
             type="button"
             className={cx(iconAction, "text-text-3 hover:text-ink")}
             aria-label="링크 복사"
-            title="링크 복사"
+            data-tip="링크 복사"
             onClick={() => wt.copyLink(s)}
           >
             <Icon name="copy" size={22} />
           </button>
           <ShareButton
             iconOnly
+            iconSize={20}
+            iconStroke={2}
             className="h-11! w-full! rounded-md! border-0! bg-transparent! p-0! text-text-3! hover:bg-ink/5! hover:text-ink!"
             target={{
               type: "service",
@@ -210,7 +212,7 @@ export function ServiceOverview({
               type="button"
               className={cx(iconAction, "text-text-3 hover:text-ink")}
               aria-label="소스 보기"
-              title="소스 보기"
+              data-tip="소스 보기"
               onClick={() => wt.openSource(s)}
             >
               <Icon name="code" size={22} />

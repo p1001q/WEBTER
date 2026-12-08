@@ -36,9 +36,14 @@ interface Props {
 }
 
 const RATES: [Rate, string, IconName, string][] = [
-  ["up", "좋아요", "heart", "border-like bg-like-50 text-like"],
-  ["down", "아쉬워요", "heartBroken", "border-sorry bg-sorry-50 text-sorry"],
-  ["none", "미설정", "minus", "border-ink bg-light"],
+  ["up", "좋아요", "heart", "border-transparent bg-like-50 text-like"],
+  [
+    "down",
+    "아쉬워요",
+    "heartBroken",
+    "border-transparent bg-sorry-50 text-sorry",
+  ],
+  ["none", "미설정", "minus", "border-transparent bg-light"],
 ];
 const MAX = 500;
 
@@ -166,14 +171,18 @@ export function ReviewForm({
       </label>
       <textarea
         id={id}
-        className={cx(composerTextareaClass, link && "text-wine")}
+        className={cx(
+          composerTextareaClass,
+          "placeholder:text-[#aaa6a0]!",
+          link && "text-wine",
+        )}
         maxLength={MAX}
         rows={4}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={
           role === "guest"
-            ? "서비스를 이용해 본 경험을 남겨 주세요. 제작자들에게 큰 도움이 됩니다!\n이 서비스는 비회원 리뷰를 허용해요. 같은 IP에서 서비스당 1개, 작성 후 수정할 수 없어요. 좋아요·아쉬워요는 로그인 후 남길 수 있어요."
+            ? "서비스를 이용해 본 경험을 남겨 주세요. 제작자들에게 큰 도움이 됩니다!\n-\n이 서비스는 비회원 리뷰를 허용해요. 같은 IP에서 서비스당 1개, 작성 후 수정할 수 없어요."
             : "서비스를 이용해 본 경험을 남겨 주세요. 제작자들에게 큰 도움이 됩니다!"
         }
       />

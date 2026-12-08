@@ -49,10 +49,14 @@ export function ShareButton({
   target,
   iconOnly = false,
   className,
+  iconSize = 15,
+  iconStroke,
 }: {
   target: ShareTarget;
   iconOnly?: boolean;
   className?: string;
+  iconSize?: number;
+  iconStroke?: number;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -61,11 +65,11 @@ export function ShareButton({
         variant="ghost"
         size="sm"
         aria-label={`${LABEL[target.type]} 공유`}
-        title="공유"
+        data-tip="공유"
         className={className}
         onClick={() => setOpen(true)}
       >
-        <Icon name="external" size={15} />
+        <Icon name="external" size={iconSize} stroke={iconStroke} />
         {iconOnly ? null : "공유"}
       </Button>
       {open && <ShareDialog target={target} onClose={() => setOpen(false)} />}

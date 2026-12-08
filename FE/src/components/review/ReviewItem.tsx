@@ -27,13 +27,13 @@ const RATE = {
     label: "좋아요",
     icon: "heart",
     ink: "text-like",
-    tint: "bg-like-50",
+    tint: "bg-like-50/55",
   },
   down: {
     label: "아쉬워요",
     icon: "heartBroken",
     ink: "text-sorry",
-    tint: "bg-sorry-50",
+    tint: "bg-sorry-50/55",
   },
   none: {
     label: "미설정",
@@ -71,7 +71,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
       ref={revealRef}
       id={"review-" + r.id}
       className={cx(
-        "mb-2 flex gap-3 rounded-lg px-4 py-4",
+        "flex gap-3 px-4 py-4",
         r.a.kind === "maker" ? "" : rate.tint,
         (r.fresh || focused) && "animate-fresh",
       )}
