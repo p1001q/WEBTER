@@ -109,7 +109,7 @@ export function ProfileScreen({
     "inline-flex items-center gap-1.5 text-15 font-extrabold text-ink";
   const header = (counts: React.ReactNode, action: React.ReactNode) => (
     <>
-      <div className="col-start-2 row-start-1 flex min-w-0 translate-y-2 flex-col gap-2">
+      <div className="col-start-2 row-start-1 flex min-w-0 translate-y-3 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-text-3">
           <span
             className={stat}
@@ -186,7 +186,7 @@ export function ProfileScreen({
     <>
       <div className="page-wrap">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-3 pt-8 pb-6">
-          <div className="col-start-1 row-start-2 translate-y-2 self-center">
+          <div className="col-start-1 row-start-2 translate-y-1.5 self-center">
             <Avatar user={u} size={96} />
           </div>
           {!u.profileModerated && (
