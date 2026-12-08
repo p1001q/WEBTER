@@ -87,51 +87,130 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   required: ["ACCOUNT_SECURITY", "INQUIRY_ANSWER", "OPERATION_NOTICE"],
 };
 
-// 백엔드가 없는 미리보기에서만 쓰는 메모리 상태
-const mockFollows = new Set<string>();
+// 백엔드가 없는 미리보기에서만 쓰는 메모리 상태(새로고침하면 처음으로 돌아간다)
 const mockRedeploy = new Set<string>();
 let mockSettings: NotificationSettings = structuredClone(DEFAULT_SETTINGS);
+
+/**
+ * 목업 팔로우 관계: 팔로우하는 회원 id → 대상(`user:id`·`team:id`) 목록(팔로우한 순서).
+ * 요약 숫자·목록·팔로우 상태가 모두 이 한 곳에서 나오고, 조회하는 회원(viewer)별로 다르다.
+ */
+const mockFollows = new Map<string, string[]>();
+
+/** 목업이 현재 회원과 대상 표시 정보를 알려 주는 방법(서버 연결에서는 쓰지 않는다) */
+export interface MockFollowContext {
+  viewer: string | null;
+  profile: (kind: "user" | "team", id: string) => FollowProfile | null;
+}
+
+const targetKey = (kind: "user" | "team", id: string) => `${kind}:${id}`;
+const followersOf = (key: string) =>
+  [...mockFollows.entries()]
+    .filter(([, targets]) => targets.includes(key))
+    .map(([who]) => who);
 
 const query = (cursor?: string) =>
   `limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
 
-const mockSummary = (key: string, team: boolean): FollowSummary => ({
-  followerCount: mockFollows.has(key) ? 1 : 0,
-  followingCount: team ? null : 0,
-  viewerFollowing: mockFollows.has(key),
+const MOCK_PAGE = 20;
+const pageOf = (items: FollowProfile[], cursor?: string): FollowPage => {
+  const from = cursor ? Number(cursor) || 0 : 0;
+  const next = from + MOCK_PAGE;
+  return {
+    items: items.slice(from, next),
+    nextCursor: next < items.length ? String(next) : null,
+  };
+};
+
+const mockSummary = (
+  kind: "user" | "team",
+  id: string,
+  viewer: string | null,
+): FollowSummary => ({
+  followerCount: followersOf(targetKey(kind, id)).length,
+  followingCount: kind === "team" ? null : (mockFollows.get(id)?.length ?? 0),
+  viewerFollowing:
+    !!viewer && !!mockFollows.get(viewer)?.includes(targetKey(kind, id)),
 });
 
-/** 제작자 팔로우. kind 는 개인 제작자(user)와 팀(team) */
+/** 제작자 팔로우. kind 는 개인 제작자(user)와 팀(team). 목업은 조회하는 회원 정보를 `mock` 으로 받는다 */
 export const followApi = {
-  summary: (kind: "user" | "team", id: string): Promise<FollowSummary> =>
+  summary: (
+    kind: "user" | "team",
+    id: string,
+    mock?: MockFollowContext,
+  ): Promise<FollowSummary> =>
     realAuth
       ? getJson<FollowSummary>(`/api/${kind}s/${id}/follow-summary`)
-      : Promise.resolve(mockSummary(`${kind}:${id}`, kind === "team")),
-  follow: (kind: "user" | "team", id: string): Promise<FollowSummary> => {
+      : Promise.resolve(mockSummary(kind, id, mock?.viewer ?? null)),
+  follow: (
+    kind: "user" | "team",
+    id: string,
+    mock?: MockFollowContext,
+  ): Promise<FollowSummary> => {
     if (realAuth) return postJson<FollowSummary>(`/api/${kind}s/${id}/follow`);
-    mockFollows.add(`${kind}:${id}`);
-    return Promise.resolve(mockSummary(`${kind}:${id}`, kind === "team"));
+    const viewer = mock?.viewer ?? null;
+    const key = targetKey(kind, id);
+    if (viewer && viewer !== id) {
+      const mine = mockFollows.get(viewer) ?? [];
+      if (!mine.includes(key)) mockFollows.set(viewer, [...mine, key]);
+    }
+    return Promise.resolve(mockSummary(kind, id, viewer));
   },
-  unfollow: (kind: "user" | "team", id: string): Promise<FollowSummary> => {
+  unfollow: (
+    kind: "user" | "team",
+    id: string,
+    mock?: MockFollowContext,
+  ): Promise<FollowSummary> => {
     if (realAuth)
       return deleteJson<FollowSummary>(`/api/${kind}s/${id}/follow`);
-    mockFollows.delete(`${kind}:${id}`);
-    return Promise.resolve(mockSummary(`${kind}:${id}`, kind === "team"));
+    const viewer = mock?.viewer ?? null;
+    if (viewer) {
+      const key = targetKey(kind, id);
+      mockFollows.set(
+        viewer,
+        (mockFollows.get(viewer) ?? []).filter((k) => k !== key),
+      );
+    }
+    return Promise.resolve(mockSummary(kind, id, viewer));
   },
   /** 팔로워(user·team 모두) */
   followers: (
     kind: "user" | "team",
     id: string,
     cursor?: string,
+    mock?: MockFollowContext,
   ): Promise<FollowPage> =>
     realAuth
       ? getJson<FollowPage>(`/api/${kind}s/${id}/followers?${query(cursor)}`)
-      : Promise.resolve({ items: [], nextCursor: null }),
+      : Promise.resolve(
+          pageOf(
+            followersOf(targetKey(kind, id))
+              .reverse()
+              .flatMap((who) => mock?.profile("user", who) ?? []),
+            cursor,
+          ),
+        ),
   /** 개인 제작자가 팔로우하는 제작자·팀 */
-  following: (id: string, cursor?: string): Promise<FollowPage> =>
+  following: (
+    id: string,
+    cursor?: string,
+    mock?: MockFollowContext,
+  ): Promise<FollowPage> =>
     realAuth
       ? getJson<FollowPage>(`/api/users/${id}/following?${query(cursor)}`)
-      : Promise.resolve({ items: [], nextCursor: null }),
+      : Promise.resolve(
+          pageOf(
+            [...(mockFollows.get(id) ?? [])].reverse().flatMap((key) => {
+              const [kind, target] = key.split(":") as [
+                "user" | "team",
+                string,
+              ];
+              return mock?.profile(kind, target) ?? [];
+            }),
+            cursor,
+          ),
+        ),
 };
 
 /** 운영 중지 서비스의 재배포 요청 */

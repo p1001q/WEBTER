@@ -4,9 +4,11 @@ import { ScrollPanel } from "@/components/ui/ScrollPanel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { listScrollClass } from "@/components/ui/listPanel";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
-import { useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { CursorListControls } from "@/components/ui/CursorListControls";
+import { byReaction } from "@/domain/mockCommentReactions";
 import { useCursorList } from "@/lib/useCursorList";
 import { includeFresh } from "@/lib/revealFresh";
 import type { Comment, Service } from "@/api/types";
@@ -17,6 +19,13 @@ import { useWt } from "@/providers/context";
 import { CommentForm } from "./CommentForm";
 import { CommentListSkeleton } from "./CommentListSkeleton";
 import { CommentItem } from "./CommentItem";
+
+/** 화면 정렬 이름 → 서버 정렬 */
+const SERVER_SORT = {
+  recommended: "RECOMMENDED",
+  latest: "LATEST",
+  oldest: "OLDEST",
+} as const;
 
 /** 서비스 상세의 댓글 탭: 작성 폼(회원만)과 댓글·답글 목록 */
 export function CommentSection({
@@ -33,35 +42,76 @@ export function CommentSection({
   );
   const all = wt.comments.filter((c) => c.sid === s.id);
   const loadComments = wt.loadComments;
+  const serverSort = SERVER_SORT[order];
   const load = useCallback(
-    (cursor?: string) => loadComments(s.id, undefined, cursor),
-    [loadComments, s.id],
+    (cursor?: string) => loadComments(s.id, undefined, cursor, serverSort),
+    [loadComments, s.id, serverSort],
   );
   const page = useCursorList(
-    `${s.id}:${wt.me?.id ?? "guest"}`,
+    `${s.id}:${serverSort}:${wt.me?.id ?? "guest"}`,
     wt.commentRevision(s.id),
     realAuth && wt.sessionReady,
     load,
   );
   const byId = new Map(all.filter((c) => !c.parent).map((c) => [c.id, c]));
-  const loaded = realAuth
+  // 알림·내 활동 링크가 가리키는 댓글·답글이 불러온 목록 밖에 있으면 그 한 건(답글이면 원 댓글)만 받아 놓는다
+  const focusId = /^comment-(\d+)$/.exec(
+    useSearchParams().get("focus") ?? "",
+  )?.[1];
+  const [pinnedTop, setPinnedTop] = useState<string>();
+  const located = useRef<string>(undefined);
+  const { locateComment, toast } = wt;
+  useEffect(() => {
+    if (!realAuth || !focusId || !wt.sessionReady || page.loading || page.error)
+      return;
+    if (located.current === focusId) return;
+    const known = wt.comments.find((c) => c.id === focusId);
+    if (
+      known &&
+      (page.ids.includes(known.parent ?? known.id) || known.parent)
+    ) {
+      // 이미 받은 댓글·답글이면 더 받지 않는다(답글은 원 댓글이 목록에 있어야 한다)
+      if (page.ids.includes(known.parent ?? known.id)) return;
+    }
+    located.current = focusId;
+    void locateComment(s.id, focusId).then((top) => {
+      if (top) setPinnedTop(top);
+      else toast("이 댓글은 삭제되었거나 비공개라 더 이상 볼 수 없어요.");
+    });
+  }, [
+    focusId,
+    locateComment,
+    page.error,
+    page.ids,
+    page.loading,
+    s.id,
+    toast,
+    wt.comments,
+    wt.sessionReady,
+  ]);
+  const baseLoaded = realAuth
     ? includeFresh(byId, page.ids)
     : all.filter((c) => !c.parent);
-  // 불러온 댓글을 최신순·과거순으로 보여 준다(답글은 항상 등록순)
+  const pinnedComment = pinnedTop ? byId.get(pinnedTop) : undefined;
+  const loaded =
+    pinnedComment && !baseLoaded.some((c) => c.id === pinnedComment.id)
+      ? [pinnedComment, ...baseLoaded]
+      : baseLoaded;
   const repliesOf = new Map<string, Comment[]>();
   for (const c of all)
     if (c.parent)
       repliesOf.set(c.parent, [...(repliesOf.get(c.parent) ?? []), c]);
-  // 추천순은 답글이 많이 달린(이야기가 활발한) 댓글을 먼저, 같으면 최신순이다
-  const tops = [...loaded].sort((a, b) =>
-    order === "oldest"
-      ? a.date.localeCompare(b.date)
-      : order === "latest"
-        ? b.date.localeCompare(a.date)
-        : (repliesOf.get(b.id)?.length ?? b.replyCount ?? 0) -
-            (repliesOf.get(a.id)?.length ?? a.replyCount ?? 0) ||
-          b.date.localeCompare(a.date),
-  );
+  // 실제 서버는 서비스의 전체 댓글을 정렬해 준 순서를 그대로 쓴다. 목업은 화면에 있는 댓글을 같은 규칙으로 정렬한다
+  // (추천순은 추천 수, 같으면 최신 작성순. 답글 수는 정렬 기준이 아니다. 답글은 항상 등록순)
+  const tops = realAuth
+    ? loaded
+    : [...loaded].sort((a, b) =>
+        order === "oldest"
+          ? a.date.localeCompare(b.date)
+          : order === "latest"
+            ? b.date.localeCompare(a.date)
+            : byReaction(a, b),
+      );
   return (
     <div data-component="comment-section">
       <div className="flex justify-start pb-2 pt-4">
@@ -98,6 +148,16 @@ export function CommentSection({
         </ScrollPanel>
       ) : !page.error ? (
         <PanelEmpty>아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</PanelEmpty>
+      ) : realAuth ? (
+        // 첫 조회가 실패하면 빈 목록 대신 오류와 다시 시도를 보인다
+        <CursorListControls
+          label="댓글 더 보기"
+          error={page.error}
+          hasMore={false}
+          pending={page.loading || page.morePending}
+          loadMore={page.loadMore}
+          retry={page.retry}
+        />
       ) : null}
       {wt.me ? (
         <div className="mt-4" data-component="comment-form">

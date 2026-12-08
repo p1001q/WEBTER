@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -50,6 +51,26 @@ export function ImageFields({
   /** 썸네일로 고른 미리보기 이미지(주소). 따로 올리거나 지우면 선택이 풀린다 */
   const [thumbSrc, setThumbSrc] = useState<string | null>(null);
   const [thumbBusy, setThumbBusy] = useState(false);
+  // 썸네일을 바꾸는 비동기 작업(미리보기로 만들기·직접 올리기)의 순서표. 삭제·다른 선택·화면 이탈로 번호가 바뀌면
+  // 이전 작업의 결과는 반영하지 않는다
+  const thumbJob = useRef(0);
+  const pendingUrl = useRef<string | null>(null);
+  const latestPv = useRef(f.pv);
+  useEffect(() => {
+    latestPv.current = f.pv;
+  }, [f.pv]);
+  useEffect(
+    () => () => {
+      thumbJob.current++;
+    },
+    [],
+  );
+  /** 진행 중인 썸네일 작업을 취소한다 */
+  const cancelThumb = () => {
+    thumbJob.current++;
+    pendingUrl.current = null;
+    setThumbBusy(false);
+  };
   const chooseThumb = async (url: string) => {
     if (thumbBusy) return;
     if (thumbSrc === url && f.thumbImg) {
@@ -57,20 +78,28 @@ export function ImageFields({
       set("thumbImg", null);
       return;
     }
+    const job = ++thumbJob.current;
+    pendingUrl.current = url;
     setThumbBusy(true);
     try {
       const data = await thumbFromPreview(url);
+      // 그 사이 원본을 지웠거나 다른 썸네일을 고르거나 올렸다면 이 결과는 버린다
+      if (job !== thumbJob.current || !latestPv.current.includes(url)) return;
       setF((x) => ({ ...x, thumbImg: data }));
       setThumbSrc(url);
       setImgErr((x) => ({ ...x, thumb: null }));
     } catch {
+      if (job !== thumbJob.current) return;
       setImgErr((x) => ({
         ...x,
         thumb:
           "이 이미지로는 썸네일을 만들 수 없어요. 썸네일을 따로 올려 주세요.",
       }));
     } finally {
-      setThumbBusy(false);
+      if (job === thumbJob.current) {
+        pendingUrl.current = null;
+        setThumbBusy(false);
+      }
     }
   };
   const pvBoxes = useRef<(HTMLDivElement | null)[]>([]);
@@ -120,8 +149,11 @@ export function ImageFields({
       setImgErr((x) => ({ ...x, [kind]: er }));
       return;
     }
+    // 직접 올리는 썸네일은 진행 중인 미리보기 썸네일 작업보다 우선한다
+    const job = kind === "thumb" ? (cancelThumb(), thumbJob.current) : 0;
     const url = await readAsURL(file);
     const [w, h] = url ? await imgSize(url) : [0, 0];
+    if (kind === "thumb" && job !== thumbJob.current) return;
     if (!w) {
       setImgErr((x) => ({ ...x, [kind]: IMAGE_UNREADABLE }));
       return;
@@ -207,6 +239,7 @@ export function ImageFields({
                 className={removeImageClass}
                 aria-label="썸네일 삭제"
                 onClick={() => {
+                  cancelThumb();
                   setThumbSrc(null);
                   set("thumbImg", null);
                 }}
@@ -294,7 +327,8 @@ export function ImageFields({
                 aria-label={`미리보기 ${i + 1} 삭제`}
                 onClick={() => {
                   // 썸네일로 고른 이미지를 지우면 그 이미지로 만든 썸네일도 함께 사라진다
-                  if (thumbSrc === u) {
+                  if (thumbSrc === u || pendingUrl.current === u) {
+                    cancelThumb();
                     setThumbSrc(null);
                     set("thumbImg", null);
                   }

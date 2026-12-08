@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import type { ReviewSort } from "@/api/real/interactionApi";
 import { CursorListControls } from "@/components/ui/CursorListControls";
@@ -25,6 +26,7 @@ import { useWt } from "@/providers/context";
 import { GRADE_INK } from "./GradeBadge";
 import { RatingVote, RetryMyReview } from "./RatingVote";
 import { ReviewListSkeleton } from "./ReviewListSkeleton";
+import { byRecommendation } from "@/domain/mockReviewAccess";
 import { RatioBar } from "./RatioBar";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
@@ -59,11 +61,43 @@ export function ReviewSection({
   const byId = new Map(
     wt.reviews.filter((r) => r.sid === s.id).map((r) => [r.id, r]),
   );
-  const list = realAuth ? includeFresh(byId, page.ids) : [...byId.values()];
+  // 알림·내 활동 링크가 가리키는 리뷰가 불러온 목록 밖에 있으면 그 한 건만 받아 맨 위에 놓는다
+  const focusId = /^review-(\d+)$/.exec(
+    useSearchParams().get("focus") ?? "",
+  )?.[1];
+  const [pinned, setPinned] = useState<string>();
+  const located = useRef<string>(undefined);
+  const { locateReview, toast } = wt;
+  useEffect(() => {
+    if (!realAuth || !focusId || !wt.sessionReady || page.loading || page.error)
+      return;
+    if (page.ids.includes(focusId) || located.current === focusId) return;
+    located.current = focusId;
+    void locateReview(s.id, focusId).then((ok) => {
+      if (ok) setPinned(focusId);
+      else toast("이 리뷰는 삭제되었거나 비공개라 더 이상 볼 수 없어요.");
+    });
+  }, [
+    focusId,
+    locateReview,
+    page.error,
+    page.ids,
+    page.loading,
+    s.id,
+    toast,
+    wt.sessionReady,
+  ]);
+  const base = realAuth ? includeFresh(byId, page.ids) : [...byId.values()];
+  const pinnedReview = pinned ? byId.get(pinned) : undefined;
+  const list =
+    pinnedReview && !base.some((r) => r.id === pinnedReview.id)
+      ? [pinnedReview, ...base]
+      : base;
   // 목업은 화면에 있는 리뷰를 직접 정렬한다(서버 연동은 서버가 정렬해 준 순서를 그대로 쓴다)
-  const shown =
-    realAuth || sort === "RECOMMENDED"
-      ? list
+  const shown = realAuth
+    ? list
+    : sort === "RECOMMENDED"
+      ? [...list].sort(byRecommendation)
       : [...list].sort((a, b) =>
           sort === "OLDEST"
             ? a.date.localeCompare(b.date)
@@ -264,6 +298,16 @@ export function ReviewSection({
             ? "아직 리뷰가 없어요. 리뷰가 등록되면 답글을 남길 수 있어요."
             : "아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요."}
         </PanelEmpty>
+      ) : realAuth ? (
+        // 첫 조회가 실패하면 빈 목록 대신 오류와 다시 시도를 보인다
+        <CursorListControls
+          label="리뷰 더 보기"
+          error={page.error}
+          hasMore={false}
+          pending={page.loading || page.morePending}
+          loadMore={page.loadMore}
+          retry={page.retry}
+        />
       ) : null}
     </div>
   );

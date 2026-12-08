@@ -68,7 +68,7 @@ export function ProfileScreen({
   // 이 회원이 만든 공개 컬렉션과 이 회원이 소유자·관리자인 팀의 공개 컬렉션
   const collections = usePagedList(
     (page) => collectionApi.ofUser(id, page, coScope),
-    `c|${id}|${coScope}`,
+    `c|${id}|${coScope}|${wt.me?.id ?? ""}`,
   );
   const scoped = usePagedList(
     async (page) => {
@@ -99,7 +99,12 @@ export function ProfileScreen({
       />
     );
   const list = wt.publicServices.filter((s) => s.owner === u.id);
-  const recommendations = list.reduce((total, s) => total + wt.agg(s).up, 0);
+  // 실제 서버 연결에서는 서버가 공개 개인·팀 서비스와 좋아요 관계로 센 공식 집계를 쓴다(받아 온 목록 일부로 다시 세지 않는다)
+  const serviceCount = realAuth && u.stats ? u.stats.serviceCount : list.length;
+  const recommendations =
+    realAuth && u.stats
+      ? u.stats.receivedLikes
+      : list.reduce((total, s) => total + wt.agg(s).up, 0);
   const isMe = !!wt.me && wt.me.id === u.id;
   const links = u.links.filter(
     ([kind, url]) => trimLink(url) && !linkCheck(kind, url),
@@ -114,10 +119,10 @@ export function ProfileScreen({
           <span
             className={stat}
             title="등록한 서비스"
-            aria-label={`등록한 서비스 ${list.length}개`}
+            aria-label={`등록한 서비스 ${serviceCount}개`}
           >
             <Icon name="layers" size={18} className="text-text-3" />
-            {fmtNum(list.length)}
+            {fmtNum(serviceCount)}
           </span>
           <span
             className={stat}

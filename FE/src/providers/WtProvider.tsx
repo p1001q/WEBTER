@@ -69,6 +69,16 @@ import {
 } from "@/lib/routes";
 import { WtCtx } from "./context";
 import { isMaker } from "@/domain/maker";
+import {
+  decorateMockComments,
+  toggleMockReaction,
+  type MockCommentReactions,
+} from "@/domain/mockCommentReactions";
+import {
+  decorateMockReviews,
+  toggleMockVote,
+  type MockVotes,
+} from "@/domain/mockReviewAccess";
 import { RouteWatcher } from "./RouteWatcher";
 import { useRealInteractions } from "./useRealInteractions";
 import { useRealNotifications } from "./useRealNotifications";
@@ -103,6 +113,9 @@ export function WtProvider({
 
   const [services, setServices] = useState<Service[]>(snap.services);
   const [reviews, setReviews] = useState<Review[]>(snap.reviews);
+  // 목업의 리뷰 추천(이 탭에서만 유지된다). 실제 서버에서는 쓰지 않는다
+  const [mockVotes, setMockVotes] = useState<MockVotes>({});
+  const [mockReactions, setMockReactions] = useState<MockCommentReactions>({});
   const [comments, setComments] = useState<Comment[]>(snap.comments);
   const [notifications, setNotifications] = useState<Notification[]>(
     snap.notifications,
@@ -545,9 +558,30 @@ export function WtProvider({
     myTeams: meId ? myTeams : [],
     myTeamIds,
     reloadMyTeams,
-    reviews,
-    comments,
+    reviews: realAuth
+      ? reviews
+      : decorateMockReviews(reviews, services, meId, myTeamIds, mockVotes),
+    comments: realAuth
+      ? comments
+      : decorateMockComments(comments, meId, mockReactions),
     notifications: realAuth ? realNotifications.notifications : notifications,
+    unreadNotificationCount: realAuth
+      ? realNotifications.unreadTotal
+      : notifications.filter((n) => !n.read).length,
+    notificationPaging: realAuth
+      ? {
+          hasMore: realNotifications.hasMore,
+          hasMoreUnread: realNotifications.hasMoreUnread,
+          pending: realNotifications.morePending,
+          error: realNotifications.moreError,
+          loadMore: (unreadOnly) => void realNotifications.loadMore(unreadOnly),
+        }
+      : {
+          hasMore: false,
+          hasMoreUnread: false,
+          pending: false,
+          loadMore: () => {},
+        },
     readNotification: realAuth
       ? realNotifications.read
       : (id) =>
@@ -1048,7 +1082,26 @@ export function WtProvider({
     loadComments: realActions.loadComments,
     loadMypage: realActions.loadMypage,
     loadProfile: realActions.loadProfile,
-    voteOnReview: realActions.voteOnReview,
+    locateReview: realAuth ? realActions.locateReview : async () => true,
+    locateComment: realAuth
+      ? realActions.locateComment
+      : async (_sid, id) => id,
+    reactToComment: realAuth
+      ? realActions.reactToComment
+      : async (comment) => {
+          // 목업은 서버를 부르지 않고 이 탭의 추천 저장소만 바꾼다
+          if (!meId || comment.reaction?.canReact === false) return false;
+          setMockReactions((r) => toggleMockReaction(r, comment.id, meId));
+          return true;
+        },
+    voteOnReview: realAuth
+      ? realActions.voteOnReview
+      : async (review, vote) => {
+          // 목업은 서버를 부르지 않고 이 탭의 추천 저장소만 바꾼다
+          if (!meId || review.permissions?.canVote === false) return false;
+          setMockVotes((v) => toggleMockVote(v, review.id, meId, vote));
+          return true;
+        },
     ...(realAuth ? realActions : {}),
   };
 

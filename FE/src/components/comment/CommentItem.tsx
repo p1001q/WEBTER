@@ -38,6 +38,7 @@ export function CommentItem({
   const wt = useWt();
   const revealRef = useRevealWhenFresh(c.id, c.fresh);
   const [replying, setReplying] = useState(false);
+  const [reacting, setReacting] = useState(false);
   const isReply = !!c.parent;
   const mine =
     c.permissions?.mine ?? (!!wt.me && !c.deleted && c.a.uid === wt.me.id);
@@ -46,11 +47,13 @@ export function CommentItem({
   const canReply =
     !isReply && !c.deleted && (!wt.me || (c.permissions?.canReply ?? true));
   const focused = useFocusTarget("comment-" + c.id);
-  // 알림으로 넘어온 경우 답글에 포커스할 수 있게 댓글의 답글을 미리 펼친다
+  // 알림으로 넘어온 경우, 가리키는 답글이 이 댓글의 답글일 때만 이 댓글의 답글을 펼친다
   const focusParam = useSearchParams().get("focus");
-  const [showReplies, setShowReplies] = useState(
-    !!focusParam && !c.parent && (c.replyCount ?? 0) > 0,
-  );
+  const focusedReplyId = wt.comments.find(
+    (x) => !!c.id && x.parent === c.id && "comment-" + x.id === focusParam,
+  )?.id;
+  const [opened, setOpened] = useState<boolean | null>(null);
+  const showReplies = opened ?? !!focusedReplyId;
   const loadComments = wt.loadComments;
   const load = useCallback(
     (cursor?: string) => loadComments(s.id, c.id, cursor),
@@ -71,9 +74,13 @@ export function CommentItem({
       .filter((comment) => comment.parent === c.id)
       .map((comment) => [comment.id, comment]),
   );
-  const loadedReplies = realAuth
-    ? includeFresh(byId, page.ids)
-    : (replies ?? []);
+  const repliesBase = realAuth ? includeFresh(byId, page.ids) : (replies ?? []);
+  // 첫 답글 페이지 밖의 답글로 이동한 경우 그 한 건을 맨 위에 놓는다
+  const pinnedReply = focusedReplyId ? byId.get(focusedReplyId) : undefined;
+  const loadedReplies =
+    realAuth && pinnedReply && !repliesBase.some((r) => r.id === pinnedReply.id)
+      ? [pinnedReply, ...repliesBase]
+      : repliesBase;
   const u = c.a.uid ? wt.users[c.a.uid] : undefined;
   const showUser = c.a.kind === "member" && !!u;
   const isMaker = c.a.kind === "member" && c.a.uid === s.owner;
@@ -149,6 +156,33 @@ export function CommentItem({
             )}
           </div>
           <p className={text}>{c.text}</p>
+          {c.reaction && (
+            <MiniButton
+              className={cx(
+                "self-start",
+                c.reaction.mine && "bg-navy-50 text-navy",
+              )}
+              disabled={reacting || (!!wt.me && !c.reaction.canReact)}
+              aria-pressed={c.reaction.mine}
+              aria-label={`댓글 추천 ${c.reaction.count}`}
+              title={
+                wt.me && mine ? "내 댓글에는 추천을 누를 수 없어요." : undefined
+              }
+              onClick={() =>
+                wt.requireLogin(async () => {
+                  setReacting(true);
+                  try {
+                    await wt.reactToComment(c);
+                  } finally {
+                    setReacting(false);
+                  }
+                }, "댓글을 추천하려면 로그인이 필요해요.")
+              }
+            >
+              <Icon name="thumbUp" size={13} />
+              추천 {c.reaction.count}
+            </MiniButton>
+          )}
         </>
       )}
       {canReply && (
@@ -170,7 +204,7 @@ export function CommentItem({
         <MiniButton
           className="self-start"
           aria-expanded={showReplies}
-          onClick={() => setShowReplies((open) => !open)}
+          onClick={() => setOpened(!showReplies)}
         >
           {showReplies ? "답글 접기" : `답글 ${c.replyCount}개 보기`}
         </MiniButton>
@@ -208,7 +242,7 @@ export function CommentItem({
                   const ok = await wt.addComment(s, v, c.id);
                   if (ok) {
                     setReplying(false);
-                    setShowReplies(realAuth);
+                    setOpened(realAuth);
                   }
                   return ok;
                 }}

@@ -10,7 +10,7 @@ import {
   type ReflectionEntry,
 } from "@/api/real/reflectionApi";
 import { toApiError } from "@/api/errors";
-import type { Service } from "@/api/types";
+import type { Service, User } from "@/api/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
@@ -40,6 +40,17 @@ const authorUser = (a: PublicReflectionSummary["author"]) => ({
   avatarImg: a.avatarUrl,
 });
 
+/** 목업 사용자 정보를 일지 작성자 표시로 바꾼다(없으면 null) */
+const mockAuthor = (u?: User) =>
+  u
+    ? {
+        id: u.id,
+        nickname: u.nick,
+        username: u.handle,
+        avatarUrl: u.avatarImg ?? null,
+      }
+    : null;
+
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -54,6 +65,8 @@ export function ServiceReflections({ s }: { s: Service }) {
   const me = wt.me;
   const canWriteHere =
     !!me && reflectionServices([s], me.id, wt.myTeams).length > 0;
+  const users = wt.users;
+  const authorOf = useCallback((id: string) => mockAuthor(users[id]), [users]);
   const [page, setPage] = useState(0);
   const [state, setState] = useState<State>({ status: "loading" });
   const [reload, setReload] = useState(0);
@@ -61,7 +74,12 @@ export function ServiceReflections({ s }: { s: Service }) {
   useEffect(() => {
     let alive = true;
     serviceReflectionApi
-      .list(s.id, page, me ? { id: me.id, canWrite: canWriteHere } : undefined)
+      .list(
+        s.id,
+        page,
+        me ? { id: me.id, canWrite: canWriteHere } : undefined,
+        authorOf,
+      )
       .then(
         (data) => {
           if (alive) setState({ status: "ready", data });
@@ -74,7 +92,7 @@ export function ServiceReflections({ s }: { s: Service }) {
     return () => {
       alive = false;
     };
-  }, [s.id, page, reload, me, canWriteHere]);
+  }, [s.id, page, reload, me, canWriteHere, authorOf]);
   const refresh = useCallback(() => {
     setState({ status: "loading" });
     setReload((n) => n + 1);
@@ -206,24 +224,29 @@ function ReflectionDetail({
 }) {
   const wt = useWt();
   const me = wt.me;
+  const users = wt.users;
   const [entry, setEntry] = useState<PublicReflectionEntry | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<ReflectionEntry | null>(null);
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     let alive = true;
-    serviceReflectionApi.get(s.id, id, me ? { id: me.id } : undefined).then(
-      (data) => {
-        if (alive) setEntry(data);
-      },
-      (e: unknown) => {
-        if (alive) setError(toApiError(e).message);
-      },
-    );
+    serviceReflectionApi
+      .get(s.id, id, me ? { id: me.id } : undefined, (a) =>
+        mockAuthor(users[a]),
+      )
+      .then(
+        (data) => {
+          if (alive) setEntry(data);
+        },
+        (e: unknown) => {
+          if (alive) setError(toApiError(e).message);
+        },
+      );
     return () => {
       alive = false;
     };
-  }, [s.id, id, me]);
+  }, [s.id, id, me, users]);
   const edit = async () => {
     if (!me || opening) return;
     setOpening(true);

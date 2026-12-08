@@ -8,6 +8,7 @@ import { useLoad } from "@/lib/useLoad";
 import { fmtNum } from "@/domain/format";
 import { useWt } from "@/providers/context";
 import { FollowListModal } from "./FollowListModal";
+import { mockFollowContext } from "./mockFollowContext";
 
 /**
  * 제작자 프로필·팀 프로필의 팔로우 영역: 팔로워(·팔로잉) 인원, 목록 열기, 팔로우 버튼.
@@ -31,7 +32,7 @@ export function FollowSection({
 }) {
   const wt = useWt();
   const state = useLoad(
-    () => followApi.summary(kind, id),
+    () => followApi.summary(kind, id, mockFollowContext(wt)),
     `${kind}|${id}|${wt.me?.id ?? ""}`,
   );
   const [override, setOverride] = useState<{
@@ -56,8 +57,8 @@ export function FollowSection({
       if (busy) return;
       setBusy(true);
       const run = summary.viewerFollowing
-        ? followApi.unfollow(kind, id)
-        : followApi.follow(kind, id);
+        ? followApi.unfollow(kind, id, mockFollowContext(wt))
+        : followApi.follow(kind, id, mockFollowContext(wt));
       run
         .then(
           (next) => setOverride({ key, value: next }),

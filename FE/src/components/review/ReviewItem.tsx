@@ -141,32 +141,26 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
         </div>
         <p className={text}>{r.text}</p>
         {r.votes && (
-          <div className="flex gap-2" role="group" aria-label="리뷰 도움 평가">
-            {(["up", "down"] as const).map((vote) => (
-              <MiniButton
-                key={vote}
-                disabled={voting || (!!wt.me && !r.permissions?.canVote)}
-                aria-pressed={r.votes?.mine === vote}
-                aria-label={vote === "up" ? "도움돼요" : "도움 안 돼요"}
-                className={cx(r.votes?.mine === vote && "bg-navy-50 text-navy")}
-                onClick={() =>
-                  wt.requireLogin(async () => {
-                    setVoting(true);
-                    try {
-                      await wt.voteOnReview(r, vote);
-                    } finally {
-                      setVoting(false);
-                    }
-                  }, "리뷰가 도움이 됐는지 평가하려면 로그인이 필요해요.")
-                }
-              >
-                <Icon
-                  name={vote === "up" ? "thumbUp" : "thumbDown"}
-                  size={14}
-                />
-                {vote === "up" ? "도움돼요" : "도움 안 돼요"} {r.votes?.[vote]}
-              </MiniButton>
-            ))}
+          <div className="flex gap-2" role="group" aria-label="리뷰 추천">
+            <MiniButton
+              disabled={voting || (!!wt.me && !r.permissions?.canVote)}
+              aria-pressed={r.votes.mine === "up"}
+              aria-label={`추천 ${r.votes.up}`}
+              className={cx(r.votes.mine === "up" && "bg-navy-50 text-navy")}
+              onClick={() =>
+                wt.requireLogin(async () => {
+                  setVoting(true);
+                  try {
+                    await wt.voteOnReview(r, "up");
+                  } finally {
+                    setVoting(false);
+                  }
+                }, "리뷰를 추천하려면 로그인이 필요해요.")
+              }
+            >
+              <Icon name="thumbUp" size={14} />
+              추천 {r.votes.up}
+            </MiniButton>
           </div>
         )}
         {r.reply && (
@@ -186,17 +180,15 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
               <span className="ml-auto flex gap-0.5">
                 {canReply && (
                   <>
-                    {r.permissions && (
-                      <MiniButton
-                        onClick={() => {
-                          setReply(r.reply!.text);
-                          setReplying(true);
-                        }}
-                      >
-                        <Icon name="edit" size={13} />
-                        제작자 답변 수정
-                      </MiniButton>
-                    )}
+                    <MiniButton
+                      onClick={() => {
+                        setReply(r.reply!.text);
+                        setReplying(true);
+                      }}
+                    >
+                      <Icon name="edit" size={13} />
+                      제작자 답변 수정
+                    </MiniButton>
                     <MiniButton
                       disabled={replyBusy}
                       onClick={async () => {

@@ -58,7 +58,6 @@ export function MakerLink({
 
 /** 서비스 상세의 제작자 카드 본문. 팀이면 팀 이름·공개 아이디와 구성원 안내를 보여 준다 */
 export function MakerCardBody({ s }: { s: Service }) {
-  const wt = useWt();
   if (s.team) {
     const t = s.team;
     const head = (
@@ -89,7 +88,21 @@ export function MakerCardBody({ s }: { s: Service }) {
       </div>
     );
   }
+  return <PersonalMakerCard s={s} />;
+}
+
+/**
+ * 개인 제작자 카드. 서비스 응답의 제작자 정보에는 소개·사진이 없을 수 있어, 카드가 보일 때 공개 프로필을 한 번 받아 채운다
+ * (프로필을 먼저 방문해 이미 받았다면 다시 받지 않는다). 받지 못해도 있는 정보로 그대로 보여 준다.
+ */
+function PersonalMakerCard({ s }: { s: Service }) {
+  const wt = useWt();
+  const { loadProfile } = wt;
   const owner = wt.users[s.owner];
+  const needsProfile = !!owner && !owner.profileLoaded;
+  useEffect(() => {
+    if (needsProfile) void loadProfile(s.owner).catch(() => {});
+  }, [needsProfile, loadProfile, s.owner]);
   if (!owner) return null;
   return (
     <div className="flex flex-col gap-3">
