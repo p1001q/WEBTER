@@ -4,7 +4,16 @@ type PolicyOptions = {
   apiBase?: string;
   uploadOrigins?: string;
   analytics?: { gaId: string; clarityId: string; enabled: boolean };
+  /** 토스페이먼츠 테스트 결제위젯 허용(테스트 클라이언트 키가 설정된 환경만) */
+  tossWidget?: boolean;
 };
+
+/** 결제위젯이 쓰는 토스 도메인 */
+const TOSS_ORIGINS = [
+  "https://*.tosspayments.com",
+  "https://*.toss.im",
+  "https://*.toss.im:*",
+];
 
 /** 설정값이 CSP 지시어를 추가하지 못하도록 HTTP(S) origin만 사용한다. */
 function originOf(value: string, development: boolean): string {
@@ -29,6 +38,7 @@ export function securityHeaders({
   apiBase,
   uploadOrigins,
   analytics,
+  tossWidget,
 }: PolicyOptions): Record<string, string> {
   if (!/^[A-Za-z0-9+/=_-]{22,}$/.test(nonce))
     throw new Error("CSP nonce 형식이 올바르지 않습니다.");
@@ -37,6 +47,7 @@ export function securityHeaders({
   void analytics; // Vendor connections are allowed only by the disposable frame response.
   for (const value of (uploadOrigins ?? "").split(",").filter((v) => v.trim()))
     connections.add(originOf(value.trim(), development));
+  if (tossWidget) TOSS_ORIGINS.forEach((o) => connections.add(o));
   if (development) {
     connections.add("ws:");
     connections.add("wss:");
@@ -54,7 +65,7 @@ export function securityHeaders({
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-src 'self'",
+    `frame-src 'self'${tossWidget ? ` ${TOSS_ORIGINS.join(" ")}` : ""}`,
     `frame-ancestors ${development ? "'self'" : "'none'"}`,
   ];
   return {

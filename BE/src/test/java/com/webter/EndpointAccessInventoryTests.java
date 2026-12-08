@@ -56,7 +56,7 @@ class EndpointAccessInventoryTests extends DomainFixtureTest {
 			"GET /api/community/posts", "GET /api/community/posts/{id}", "GET /api/community/posts/{id}/opinions",
 			"GET /api/short-links/{code}/resolve", "GET /api/seo/sitemap/counts", "GET /api/seo/sitemap/{kind}",
 			"GET /api/notices", "GET /api/notices/{id}",
-			"POST /api/analytics/events");
+			"POST /api/analytics/events", "GET /api/hype/carousel", "POST /api/hype/events");
 
 	@Autowired
 	MockMvc mvc;

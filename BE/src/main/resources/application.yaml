@@ -121,6 +121,13 @@ app:
     max-calls-per-minute: ${AI_MAX_CALLS_PER_MINUTE:30}
     request-timeout-seconds: ${AI_REQUEST_TIMEOUT_SECONDS:40}
     cache-hours: ${AI_CACHE_HOURS:24}
+  wallet:
+    # 웹전 보상 중복 지급 방지용 해시(HMAC) 비밀값. 비어 있으면 보상을 지급하지 않는다. 운영은 SSM 런타임 값(변수 이름만 기록)
+    identity-salt: ${WALLET_IDENTITY_SALT:}
+  toss:
+    # 토스페이먼츠 테스트 결제(서버 승인). 키가 test_ 로 시작하지 않으면 결제 기능이 꺼진다(실제 현금 결제 없음)
+    secret-key: ${TOSS_SECRET_KEY:}
+    base-url: ${TOSS_API_BASE_URL:https://api.tosspayments.com}
   auth:
     # 로그인 후 돌아갈 프론트엔드 주소와 이 서버의 외부 주소(구글 리디렉션 URI의 기준). 모두 origin(스킴+호스트+포트)만 쓴다.
     frontend-origin: ${AUTH_FRONTEND_ORIGIN:http://localhost:3000}

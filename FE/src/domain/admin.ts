@@ -79,6 +79,10 @@ export const AUDIT_TARGET_LABEL: Record<string, string> = {
   CAMPAIGN: "캠페인",
   INQUIRY: "문의",
   AI_SETTINGS: "AI 설정",
+  WALLET: "웹전",
+  WALLET_SETTINGS: "웹전 설정",
+  WALLET_PRODUCT: "충전 상품",
+  HYPE: "하입",
 };
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -116,6 +120,15 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   UPDATE_ACCESS: "AI 사용 설정 변경",
   ALLOW_USER: "AI 허용 계정 추가",
   REVOKE_USER: "AI 허용 계정 제거",
+  WALLET_GRANT: "웹전 지급",
+  WALLET_REVOKE: "웹전 회수",
+  WALLET_SETTINGS_UPDATE: "웹전 보상·가격 변경",
+  WALLET_PRODUCT_UPDATE: "테스트 충전 상품 변경",
+  TEST_ACCOUNT_APPROVE: "테스트 계정 승인",
+  TEST_ACCOUNT_REVOKE: "테스트 계정 철회",
+  PURCHASE_RESTORE: "이용권 구매 복원",
+  HYPE_STOP: "하입 강제 중단",
+  HYPE_RESTORE: "하입 복원(WEBTER 귀책)",
 };
 
 export const auditTargetName = (type: string) =>

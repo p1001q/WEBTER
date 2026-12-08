@@ -91,6 +91,8 @@ public class ServiceCommandService {
 
 	private final RedeployService redeploys;
 
+	private final com.webter.domain.wallet.service.WalletRewards rewards;
+
 	/**
 	 * 서비스를 등록한다. 이미지는 저장소에서 확인해야 하므로(외부 호출) 트랜잭션 밖에서 먼저 확인한 뒤 저장한다.
 	 */
@@ -153,6 +155,8 @@ public class ServiceCommandService {
 		teamEmptiness.refresh(teamId);
 		// 최초 공개이므로 이 제작자(개인이면 본인, 팀이면 그 팀)의 팔로워에게 한 번 알린다
 		followNotifier.serviceFirstPublished(saved);
+		// 첫 적격 서비스 등록 보상(공개·운영 중으로 새로 등록한 등록자 기준, 커밋 뒤 한 번만 지급)
+		rewards.afterServiceRegistered(userId);
 		return saved.getId();
 	}
 
