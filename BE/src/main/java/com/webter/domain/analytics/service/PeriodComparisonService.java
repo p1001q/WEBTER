@@ -56,7 +56,12 @@ public class PeriodComparisonService {
 
 	/** mode: PREVIOUS(직전 동일 길이) 또는 CUSTOM(두 기간 직접 선택). base는 기준(A), current는 현재(B)다. */
 	public record Extras(String mode, boolean equalDays, boolean overlapping, PeriodInfo base, PeriodInfo current,
-			List<MonthPoint> monthly, Insights insights) {
+			List<MonthPoint> monthly, Insights insights, AnalyticsEventService.Context event) {
+
+		/** 분석 이벤트 기준 비교일 때 선택한 이벤트와 비교 구간 정보를 붙인다(리포트·화면 공통). */
+		public Extras withEvent(AnalyticsEventService.Context ctx) {
+			return new Extras(mode, equalDays, overlapping, base, current, monthly, insights, ctx);
+		}
 	}
 
 	public record Comparison(Dashboard dashboard, Extras compare, List<SumRow> rows) {
@@ -145,7 +150,7 @@ public class PeriodComparisonService {
 		var extras = new Extras(custom ? "CUSTOM" : "PREVIOUS", equalDays, overlapping,
 				new PeriodInfo(bReqFrom, bReqTo, base.from(), base.to(), base.days(), days(bReqFrom, bReqTo), bReqTo.isAfter(today), baseTrim),
 				new PeriodInfo(reqFrom, reqTo, cur.from(), cur.to(), cur.days(), days(reqFrom, reqTo), reqTo.isAfter(today), curTrim),
-				monthly, insights);
+				monthly, insights, null);
 		return new Comparison(d, extras, rows);
 	}
 

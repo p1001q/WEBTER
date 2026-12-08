@@ -16,12 +16,8 @@ import {
   LIMITED_REASON,
   PRESETS,
   SOURCE_CATEGORY_LABEL,
-  avgText,
-  compareCellText,
-  compareChangeText,
   compareRangeError,
   fmtCount,
-  isRateRow,
   kstMonth,
   kstToday,
   monthError,
@@ -34,6 +30,7 @@ import {
   type Comparison,
 } from "@/domain/creatorAnalytics";
 import { cx } from "@/lib/cx";
+import { CompareRowsTable } from "./CompareRowsTable";
 import { Legend, MonthlyTrendChart } from "./CreatorCharts";
 
 type Mode = "previous" | "months" | "custom";
@@ -329,55 +326,11 @@ export function PeriodComparePanel({ target }: { target: DashboardQuery }) {
           ) : (
             <section className={card} aria-label="기간 비교 지표">
               <h3 className={h3}>지표 비교</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] border-collapse text-13">
-                  <thead>
-                    <tr className="text-left text-muted">
-                      <th className="py-1.5 pr-3">지표</th>
-                      <th className="py-1.5 pr-3 text-right">
-                        {custom ? "기간 B" : "현재"}
-                      </th>
-                      <th className="py-1.5 pr-3 text-right">
-                        {custom ? "기간 A" : "직전"}
-                      </th>
-                      <th className="py-1.5 pr-3 text-right">변화</th>
-                      <th className="py-1.5 pr-3 text-right">
-                        일평균(현재 / 비교)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.rows.map((r) => (
-                      <tr key={r.name} className="border-t border-border">
-                        <td className="py-1.5 pr-3" title={r.definition}>
-                          {r.name}
-                          {r.basis && (
-                            <span className="ml-1.5 text-12 text-muted">
-                              ({r.basis})
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">
-                          {compareCellText(r.cur, r.curKind, isRateRow(r.name))}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">
-                          {compareCellText(
-                            r.prev,
-                            r.prevKind,
-                            isRateRow(r.name),
-                          )}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">
-                          {compareChangeText(r)}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums text-muted">
-                          {avgText(r.curAvg)} / {avgText(r.prevAvg)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <CompareRowsTable
+                rows={data.rows}
+                curLabel={custom ? "기간 B" : "현재"}
+                prevLabel={custom ? "기간 A" : "직전"}
+              />
               <p className="m-0 mt-2 text-12 text-muted">
                 지표 이름에 마우스를 올리면 정의가 보여요. 비율은 %p 차이로
                 비교하고, 기준값이 0이거나 값이 없으면 변화율을 계산하지 않아요.

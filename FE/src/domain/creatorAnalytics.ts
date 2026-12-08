@@ -3,6 +3,8 @@
  * 값이 null이면 "값 없음"이고 0은 실제 0건이다. 미수집·집계 중·계산 불가를 0으로 바꿔 보이지 않는다.
  */
 
+import type { EventContext } from "./analyticsEvents";
+
 export type Status =
   "READY" | "AGGREGATING" | "NOT_COLLECTED" | "PARTIAL" | "UNAVAILABLE";
 
@@ -631,6 +633,8 @@ export interface Comparison {
     current: ComparePeriodInfo;
     monthly: MonthPoint[];
     insights: Insights;
+    /** 분석 이벤트 기준 비교일 때만 있다 */
+    event?: EventContext | null;
   };
   rows: CompareRow[];
 }
@@ -754,6 +758,9 @@ export interface CompareQueryInput {
   baseTo?: string;
   equalDays?: boolean;
   trendMonths?: number;
+  /** 분석 이벤트 기준 리포트: 이벤트 키(c-{id}·v-{id}). otherEventKey까지 있으면 두 이벤트 이후 비교 */
+  eventKey?: string;
+  otherEventKey?: string;
 }
 
 /** 월별 추이 한 점의 값 문구(값이 없으면 상태 문구) */

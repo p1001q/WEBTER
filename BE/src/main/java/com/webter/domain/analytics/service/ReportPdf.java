@@ -88,6 +88,7 @@ final class ReportPdf {
 
 	private void services(Dashboard d, List<SumRow> summary) {
 		meta(d);
+		eventSection();
 		summaryTable(summary);
 		section("일별 추이 (공식 조회·이용하기 클릭)", 190);
 		var daily = d.series().daily();
@@ -371,15 +372,66 @@ final class ReportPdf {
 
 	private void summaryTable(List<SumRow> rows) {
 		boolean custom = CreatorReportService.custom(x);
-		section(custom ? "요약 지표와 두 기간 비교" : "요약 지표와 직전 기간 비교", 40 + 15 * Math.min(rows.size(), 8));
+		boolean byEvent = CreatorReportService.eventBased(x);
+		section(byEvent ? "요약 지표와 이벤트 기준 비교" : custom ? "요약 지표와 두 기간 비교" : "요약 지표와 직전 기간 비교", 40 + 15 * Math.min(rows.size(), 8));
 		float[] xs = { M, 235, 285, 335, 395, 480 };
-		headerRow(new String[] { "지표", custom ? "기간 B" : "현재 기간", custom ? "기간 A" : "직전 기간", "변화", "일평균(현재/비교)", "상태" }, xs);
+		headerRow(new String[] { "지표", byEvent ? shortLabel(CreatorReportService.curLabel(x)) : custom ? "기간 B" : "현재 기간",
+				byEvent ? shortLabel(CreatorReportService.prevLabel(x)) : custom ? "기간 A" : "직전 기간", "변화", "일평균(현재/비교)", "상태" }, xs);
 		for (SumRow r : rows) {
 			ensure(16);
 			dataRow(new String[] { clip(r.name(), 190), show(r.cur()), show(r.prev()), change(r),
 					r.curAvg() == null && r.prevAvg() == null ? "-" : avgText(r.curAvg()) + " / " + avgText(r.prevAvg()), clip(r.status(), 70) }, xs);
 		}
 		note("변화율은 기준값이 0이거나 값이 없으면 계산하지 않고(기준 0·비교 불가로 표시) 비율 지표는 %p 차이로 표시합니다. 미수집·보관 범위 밖·계산 불가·분모 0은 실제 0건과 다른 상태이며 해당 칸에 문구로 표시합니다. 관찰된 차이이며 원인을 단정하지 않습니다.");
+	}
+
+	/** 표 머리글 폭에 맞춰 "이벤트 " 접두어를 줄인다. */
+	private static String shortLabel(String s) {
+		return s.replace("이벤트 ", "");
+	}
+
+	/** 선택한 분석 이벤트와 비교 구간(이벤트 기준 비교일 때만). */
+	private void eventSection() {
+		if (!CreatorReportService.eventBased(x)) {
+			return;
+		}
+		var ev = x.event();
+		section("분석 이벤트", 120);
+		String one = ev.event().date() + "  " + ev.event().title() + "  [" + CreatorReportService.eventKindLabel(ev.event()) + "]";
+		for (String l : wrap((ev.other() != null ? "이벤트 A  " : "이벤트  ") + one, 515, 10)) {
+			ensure(14);
+			text(M, y, l, 10, INK);
+			y -= 14;
+		}
+		if (ev.event().description() != null) {
+			for (String l : wrap("설명  " + ev.event().description().replace('\n', ' '), 500, 9)) {
+				ensure(13);
+				text(M + 10, y, l, 9, MUTE);
+				y -= 12;
+			}
+		}
+		if (ev.other() != null) {
+			String two = ev.other().date() + "  " + ev.other().title() + "  [" + CreatorReportService.eventKindLabel(ev.other()) + "]";
+			for (String l : wrap("이벤트 B  " + two, 515, 10)) {
+				ensure(14);
+				text(M, y, l, 10, INK);
+				y -= 14;
+			}
+			if (ev.other().description() != null) {
+				for (String l : wrap("설명  " + ev.other().description().replace('\n', ' '), 500, 9)) {
+					ensure(13);
+					text(M + 10, y, l, 9, MUTE);
+					y -= 12;
+				}
+			}
+		}
+		ensure(28);
+		text(M, y, clip(CreatorReportService.prevLabel(x) + "  " + ev.base().from() + " ~ " + ev.base().to(), 515), 9, INK);
+		y -= 13;
+		text(M, y, clip(CreatorReportService.curLabel(x) + "  " + ev.current().from() + " ~ " + ev.current().to(), 515), 9, INK);
+		y -= 13;
+		note("PAIR".equals(ev.mode()) ? "두 이벤트 각각의 다음 날부터 " + ev.windowDays() + "일을 같은 길이로 비교합니다. 날짜는 회원이 기록한 값이며 외부 서비스의 실제 변경 시각을 보증하지 않습니다. 관찰된 차이이며 이벤트 때문이라고 단정할 수 없습니다."
+				: "이벤트 당일을 제외한 이전 " + ev.windowDays() + "일과 이후 " + ev.windowDays() + "일을 비교합니다. 날짜는 회원이 기록한 값이며 외부 서비스의 실제 변경 시각을 보증하지 않습니다. 관찰된 차이이며 이벤트 때문이라고 단정할 수 없습니다.");
 	}
 
 	private static String avgText(Double v) {

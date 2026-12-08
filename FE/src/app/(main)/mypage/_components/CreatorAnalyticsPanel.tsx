@@ -7,6 +7,7 @@ import { Note } from "@/components/ui/Note";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PRESETS, kstToday } from "@/domain/creatorAnalytics";
 import { cx } from "@/lib/cx";
+import { AnalyticsEventsPanel } from "./AnalyticsEventsPanel";
 import { CampaignMetricsPanel } from "./CampaignMetricsPanel";
 import { LaunchPerformancePanel } from "./LaunchPerformancePanel";
 import { PeriodComparePanel } from "./PeriodComparePanel";
@@ -103,12 +104,15 @@ export function CreatorAnalyticsPanel() {
         options={[
           ["overview", "기본 성과"],
           ["compare", "기간 비교"],
+          ["events", "분석 이벤트"],
           ["launch", "출시 성과"],
         ]}
       />
 
       {view === "launch" ? (
         <LaunchPerformancePanel />
+      ) : view === "events" ? (
+        <AnalyticsEventsPanel services={targets.services} />
       ) : !hasTargets ? (
         <EmptyState
           title="분석할 개인 서비스·컬렉션이 없어요"
