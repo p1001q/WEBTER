@@ -59,6 +59,8 @@ public class SignupService {
 
 	private final PublicHandles handles;
 
+	private final com.webter.domain.wallet.service.WalletRewards rewards;
+
 	@Transactional
 	public User signup(SessionPrincipal.PendingSignup pending, SignupRequest request) {
 		List<PolicyDocument> agreed = validateConsents(request.consents());
@@ -87,6 +89,8 @@ public class SignupService {
 				interests.save(UserInterest.builder().user(user).category(category).sortOrder(order++).build());
 			}
 			interests.flush();
+			// 신규 가입 보상(커밋 뒤 별도 트랜잭션으로 지급해 가입을 막지 않는다)
+			rewards.afterSignup(user.getId(), pending.googleSubject());
 			return user;
 		}
 		catch (DataIntegrityViolationException e) {
