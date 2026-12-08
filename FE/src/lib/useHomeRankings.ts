@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "@/api/auth/http";
 import { realAuth } from "@/api/auth/config";
 import {
@@ -35,6 +35,11 @@ interface Loaded {
 export function useHomeRankings(cats: readonly string[]) {
   const wt = useWt();
   const { adoptServices } = wt;
+  // adoptServices 는 렌더마다 새로 만들어진다. 효과의 의존 목록에 넣으면 서비스를 받아 상태가 바뀔 때마다 요청이 취소·재요청되는 반복이 생기므로 최신 함수를 ref 로 들고 쓴다
+  const adopt = useRef(adoptServices);
+  useEffect(() => {
+    adopt.current = adoptServices;
+  });
   const interests = wt.me?.interests;
   const catsKey = cats.join(",");
   const interestKey = (interests ?? []).join(",");
@@ -67,7 +72,7 @@ export function useHomeRankings(cats: readonly string[]) {
     Promise.all(
       queries.map(async ([kind, q]) => {
         const page = await fetchSearchPage(q, 0, getJson, ctl.signal);
-        adoptServices(page.direct, page.makers);
+        adopt.current(page.direct, page.makers);
         return [kind, page.direct] as const;
       }),
     ).then(
@@ -83,7 +88,7 @@ export function useHomeRankings(cats: readonly string[]) {
       },
     );
     return () => ctl.abort();
-  }, [queries, key, adoptServices]);
+  }, [queries, key]);
   if (!realAuth) return undefined;
   const current = state?.key === key ? state : null;
   return {
