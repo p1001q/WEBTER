@@ -1,7 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import { attachLogo } from "@/lib/logoController";
+import { nubiStore } from "@/lib/nubi/singleton";
+import { useWt } from "@/providers/context";
 import {
   LOGO_COLORS,
   LOGO_LETTERS,
@@ -17,7 +20,34 @@ import {
 export function InteractiveLogo() {
   const ref = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/:/g, "");
-  useEffect(() => (ref.current ? attachLogo(ref.current) : undefined), []);
+  const wt = useWt();
+  const onHome = usePathname() === "/";
+  const memberId = wt.sessionReady ? (wt.me?.id ?? null) : undefined;
+  // 최신 값을 핸들러가 읽도록 ref 로 둔다(로고는 한 번만 붙인다)
+  const live = useRef({ member: false, onHome });
+  useEffect(() => {
+    live.current = { member: !!memberId, onHome };
+  }, [memberId, onHome]);
+  // 이 탭의 누비 상태를 로그인 회원에 맞춘다. 로그아웃하면 대화·위치·숨김 상태를 비운다
+  useEffect(() => {
+    if (memberId !== undefined) nubiStore.bind(memberId);
+  }, [memberId]);
+  useEffect(
+    () =>
+      ref.current
+        ? attachLogo(ref.current, {
+            // 회원이 홈에서, 누비를 숨겨 둔 때에만 부를 수 있다(중복 호출 없음)
+            canSummon: () =>
+              live.current.member &&
+              live.current.onHome &&
+              nubiStore.getState().hidden,
+            onSummon: (rect) => nubiStore.summon(rect, live.current.onHome),
+            restoreAt: () => nubiStore.getState().restoreAt,
+            clearRestore: () => nubiStore.setRestoreAt(null),
+          })
+        : undefined,
+    [],
+  );
   return (
     <svg
       ref={ref}
