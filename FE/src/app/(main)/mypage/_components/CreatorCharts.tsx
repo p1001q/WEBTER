@@ -1,5 +1,6 @@
 import type { DayRow, Marker, MonthPoint } from "@/domain/creatorAnalytics";
 import { fmtCount } from "@/domain/creatorAnalytics";
+import { markLabel, type EventMark } from "@/domain/analyticsEvents";
 
 const NAVY = "#35445c";
 const WINE = "#823f43";
@@ -15,12 +16,25 @@ function niceMax(v: number) {
  * 일별 추이 선 그래프(조회·이용하기 클릭). 버전 변경 시점은 세로 점선으로 표시한다.
  * 점선은 WEBTER에 기록된 시점이며 외부 서비스의 실제 배포 시각이 아니다.
  */
+export interface ChartBand {
+  from: string;
+  to: string;
+  label: string;
+  tone: "base" | "cur";
+}
+
 export function DailyLineChart({
   rows,
   markers,
+  events = [],
+  bands = [],
 }: {
   rows: DayRow[];
   markers: Marker[];
+  /** 분석 이벤트(같은 날짜는 하나로 묶인 표시). 직접 기록은 실선, 자동 기록만 있는 날은 점선이다. */
+  events?: EventMark[];
+  /** 비교 구간 강조(이전·이후 7일 등) */
+  bands?: ChartBand[];
 }) {
   const W = 720;
   const H = 220;
@@ -85,6 +99,35 @@ export function DailyLineChart({
           </text>
         ) : null,
       )}
+      {bands.map((b) => {
+        const a = rows.findIndex((r) => r.day >= b.from);
+        let z = -1;
+        rows.forEach((r, i) => {
+          if (r.day <= b.to) z = i;
+        });
+        if (a < 0 || z < a) return null;
+        const half = (W - L - R) / Math.max(n - 1, 1) / 2;
+        return (
+          <g key={`${b.from}-${b.to}`}>
+            <rect
+              x={x(a) - half}
+              y={T}
+              width={x(z) - x(a) + half * 2}
+              height={H - T - B}
+              fill={b.tone === "base" ? NAVY : WINE}
+              fillOpacity={0.07}
+            />
+            <text
+              x={x(a) - half + 4}
+              y={H - B - 5}
+              fontSize="10"
+              fill={b.tone === "base" ? NAVY : WINE}
+            >
+              {b.label}
+            </text>
+          </g>
+        );
+      })}
       {rows.map((r, i) =>
         r.detailStatus === "NOT_COLLECTED" ? null : (
           <rect
@@ -124,6 +167,44 @@ export function DailyLineChart({
             />
             <text x={x(i) + 3} y={T + 9} fontSize="10" fill="#6b6b6b">
               {m.version}
+            </text>
+          </g>
+        );
+      })}
+      {events.map((m, k) => {
+        const i = index.get(m.date);
+        if (i === undefined) return null;
+        const px = x(i);
+        const anchor = px > W - 120 ? "end" : "start";
+        return (
+          <g key={`ev${m.date}`}>
+            <title>
+              {m.items.map((e) => `${m.date} ${e.title}`).join("\n")}
+            </title>
+            <line
+              x1={px}
+              x2={px}
+              y1={T}
+              y2={H - B}
+              stroke={m.hasCustom ? "#1f2328" : "#6b6b6b"}
+              strokeWidth={m.hasCustom ? 1.5 : 1}
+              strokeDasharray={m.hasCustom ? undefined : "4 3"}
+            />
+            <circle
+              cx={px}
+              cy={T + 3}
+              r={m.items.length > 1 ? 5 : 3.5}
+              fill={m.hasCustom ? "#1f2328" : "#fff"}
+              stroke={m.hasCustom ? "#1f2328" : "#6b6b6b"}
+            />
+            <text
+              x={anchor === "end" ? px - 8 : px + 8}
+              y={T + 7 + (k % 3) * 11}
+              textAnchor={anchor}
+              fontSize="10"
+              fill="#1f2328"
+            >
+              {markLabel(m)}
             </text>
           </g>
         );
