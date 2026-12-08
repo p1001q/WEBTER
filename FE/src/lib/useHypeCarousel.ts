@@ -82,8 +82,8 @@ export function useHypeCarousel(cats: readonly string[]) {
     if (!realAuth) return undefined;
     return {
       status: current?.failed ? "failed" : current?.items ? "ready" : "loading",
-      items: current?.items ?? [],
+      items: (current?.items ?? []).map((item) => wt.svc(item.id) ?? item),
       hypeIds: current?.hypeIds ?? {},
     } as const;
-  }, [current]);
+  }, [current, wt]);
 }

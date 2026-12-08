@@ -6,6 +6,7 @@ const h = harness({});
 const A = h.load("lib/nubi/anger.ts");
 const { isApology } = h.load("lib/nubi/apology.ts");
 const P = h.load("lib/nubi/physics.ts");
+const E = h.load("lib/nubi/emergence.ts");
 const { createNubiStore, MAX_INPUT } = h.load("lib/nubi/store.ts");
 
 // ---- 연타·화남 ----
@@ -124,6 +125,43 @@ test("장난은 화난 상태의 비사과 질문에만 40% 확률로, 사과가
 
 // ---- 물리 ----
 const box = { width: 1000, height: 700 };
+test("로고에서 나오는 첫 프레임의 몸 위치·크기가 로고 몸과 일치한다", () => {
+  const from = { x: 80, y: 50, width: 40, height: 40 };
+  for (const size of [64, 104]) {
+    const f = E.emergenceFrame(from, { x: 800, y: 500 }, size, 0);
+    const unit = size / 650;
+    assert.ok(Math.abs(f.pos.x + 280 * unit * f.scale - 100) < 0.001);
+    assert.ok(Math.abs(f.pos.y + (size / 2) * f.scale - 70) < 0.001);
+    assert.ok(Math.abs(510 * unit * f.scale - from.width) < 0.001);
+  }
+});
+
+test("로고 자리에서 먼저 커지고 나서 기억한 위치로 연속해서 이동한다", () => {
+  const from = { x: 80, y: 50, width: 40, height: 40 };
+  const to = { x: 1400, y: 700 };
+  const first = E.emergenceFrame(from, to, 104, 0);
+  const growing = E.emergenceFrame(from, to, 104, 350);
+  assert.ok(growing.scale > first.scale);
+  assert.ok(
+    Math.abs(growing.pos.x + (280 / 650) * 104 * growing.scale - 100) < 0.001,
+  );
+  assert.ok(growing.pos.y < 100, "커지는 동안 로고 근처에 머문다");
+  let prev = first.pos;
+  for (let elapsed = 16; elapsed <= 2400; elapsed += 16) {
+    const f = E.emergenceFrame(from, to, 104, elapsed);
+    assert.ok(
+      Math.hypot(f.pos.x - prev.x, f.pos.y - prev.y) < 40,
+      "프레임 사이 순간이동 없음",
+    );
+    prev = f.pos;
+  }
+  const end = E.emergenceFrame(from, to, 104, 2500);
+  assert.equal(end.done, true);
+  assert.equal(end.scale, 1);
+  assert.ok(Math.hypot(end.pos.x - to.x, end.pos.y - to.y) < 0.001);
+  assert.deepEqual(E.emergenceFrame(from, to, 104, Infinity), end);
+});
+
 test("놓는 속도는 최근 구간으로 추정하고 느리면 관성이 없다", () => {
   const fast = [
     { x: 0, y: 0, t: 0 },
@@ -165,6 +203,93 @@ test("관성은 감속해 멈추고 화면 밖으로 나가면 안쪽으로 돌�
     body.pos.x <= b.maxX + 0.01 && body.pos.x >= b.minX,
     "안쪽에 자리 잡는다",
   );
+});
+
+test("오래 잡고 있다 짧게 던져도 마지막 움직임의 속도를 유지한다", () => {
+  const samples = [
+    { x: 0, y: 0, t: 0 },
+    { x: 40, y: 0, t: 2000 },
+    { x: 80, y: 0, t: 2020 },
+    { x: 120, y: 0, t: 2040 },
+  ];
+  assert.deepEqual(P.releaseVelocity(samples, 2040), { x: 2000, y: 0 });
+  const reverse = samples.map((s) => ({ ...s, x: -s.x, y: s.x / 2 }));
+  assert.deepEqual(P.releaseVelocity(reverse, 2040), { x: -2000, y: 1000 });
+});
+
+test("멈춘 뒤 놓으면 과거 속도를 버리고 그 자리에 머문다", () => {
+  const samples = [
+    { x: 0, y: 0, t: 0 },
+    { x: 80, y: 0, t: 40 },
+    { x: 160, y: 0, t: 80 },
+  ];
+  assert.equal(P.releaseVelocity(samples, 80).x, 2000);
+  assert.ok(P.releaseVelocity(samples, 110).x < 2000);
+  assert.deepEqual(P.releaseVelocity(samples, 160), { x: 0, y: 0 });
+  const start = {
+    pos: { x: 300, y: 300 },
+    vel: P.releaseVelocity(samples, 200),
+  };
+  const stopped = P.stepInertia(start, 1 / 60, P.bounds(box, 104));
+  assert.deepEqual(stopped.body.pos, start.pos);
+  assert.equal(stopped.rest, true);
+});
+
+test("속도에 비례해 미끄러지고 화면·마우스 주사율에 영향받지 않는다", () => {
+  const b = P.bounds({ width: 10000, height: 10000 }, 104);
+  const travel = (speed, hz) => {
+    let body = { pos: { x: 300, y: 300 }, vel: { x: speed, y: 0 } };
+    for (let i = 0; i < hz; i++) body = P.stepInertia(body, 1 / hz, b).body;
+    return body.pos.x - 300;
+  };
+  const slow = travel(400, 60),
+    fast = travel(1600, 60);
+  assert.ok(slow > 200, "가볍게 놓아도 미끄러진다");
+  assert.ok(Math.abs(fast / slow - 4) < 0.01);
+  assert.ok(Math.abs(travel(1600, 30) - travel(1600, 144)) < 1);
+  const samples = (hz) =>
+    Array.from({ length: hz / 10 + 1 }, (_, i) => ({
+      x: (i * 2000) / hz,
+      y: 0,
+      t: (i * 1000) / hz,
+    }));
+  assert.ok(
+    Math.abs(
+      P.releaseVelocity(samples(1000), 100).x -
+        P.releaseVelocity(samples(100), 100).x,
+    ) < 1,
+  );
+});
+
+test("세게 던지면 네 가장자리 밖으로 몸 전체가 나갔다가 안으로 복귀한다", () => {
+  const size = 104,
+    b = P.bounds(box, size, 16);
+  for (const [axis, direction] of [
+    ["x", -1],
+    ["x", 1],
+    ["y", -1],
+    ["y", 1],
+  ]) {
+    let body = { pos: { x: 450, y: 300 }, vel: { x: 0, y: 0 } };
+    body.pos[axis] =
+      direction < 0
+        ? b[axis === "x" ? "minX" : "minY"]
+        : b[axis === "x" ? "maxX" : "maxY"];
+    body.vel[axis] = direction * P.MAX_SPEED;
+    const edge = direction < 0 ? -size : box[axis === "x" ? "width" : "height"];
+    let outside = false,
+      rest = false;
+    for (let i = 0; i < 1200 && !rest; i++) {
+      const r = P.stepInertia(body, 1 / 120, b);
+      body = r.body;
+      rest = r.rest;
+      outside ||= direction < 0 ? body.pos[axis] < edge : body.pos[axis] > edge;
+      assert.ok(Number.isFinite(body.pos[axis]));
+    }
+    assert.ok(outside, `${axis} ${direction}: 몸 전체가 화면 밖을 통과한다`);
+    assert.equal(rest, true);
+    assert.deepEqual(body.pos, P.clampTo(body.pos, b));
+  }
 });
 
 test("대화를 시작하면 급정지 없이 짧게 감속한다", () => {

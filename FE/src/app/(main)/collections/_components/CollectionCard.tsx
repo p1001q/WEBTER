@@ -59,7 +59,13 @@ interface Override {
  * 카드를 누르면 컬렉션으로 가고, 좋아요·저장은 카드에서 바로 누른다. 마우스를 올리면 서비스 카드처럼
  * 카드가 떠오르고 사진이 살짝 확대되며 서비스 수가 나타난다.
  */
-export function CollectionCard({ c }: { c: CollectionSummary }) {
+export function CollectionCard({
+  c,
+  onSavedChange,
+}: {
+  c: CollectionSummary;
+  onSavedChange?: (saved: boolean) => void;
+}) {
   const wt = useWt();
   // 좋아요와 저장은 각자 응답만 반영한다(서로의 값을 이전 전체 상태로 덮어쓰지 않는다).
   // 응답을 받은 회원이 지금 회원과 다르거나 목록이 새로 받은 값과 어긋나면 임시 값은 쓰지 않는다.
@@ -104,6 +110,7 @@ export function CollectionCard({ c }: { c: CollectionSummary }) {
               on: r.saved,
               count: r.saveCount,
             });
+            onSavedChange?.(r.saved);
           }
         } catch (e) {
           wt.toast(

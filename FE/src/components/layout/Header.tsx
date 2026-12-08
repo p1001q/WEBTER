@@ -195,7 +195,9 @@ export function Header() {
                   )}
                   <div className={popSep} />
                   {item("grid", "서비스 관리", () => wt.go("manage"))}
-                  {item("grid", "컬렉션 관리", () => wt.go("collectionsMine"))}
+                  {item("grid", "컬렉션 관리", () =>
+                    wt.go("mypage", { tab: "collections", sub: "mine" }),
+                  )}
                   {item("info", "1:1 문의", () => wt.go("support"))}
                   <div className={popSep} />
                   {item("logout", "로그아웃", () => {

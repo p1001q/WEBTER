@@ -162,8 +162,19 @@ class WalletChargeTests extends WalletTestBase {
 		var o = charges.createOrder(u, 1);
 		expect(() -> charges.confirm(other, pk(o), o.orderId(), 1000), WalletErrorCode.NOT_FOUND);
 		expect(() -> charges.cancel(other, o.orderId()), WalletErrorCode.NOT_FOUND);
-		expect(() -> charges.createOrder(newUser(), 1), WalletErrorCode.TEST_ACCOUNT_REQUIRED);
+		// 테스트 계정이 아닌 회원도 충전을 시작하면 테스트 지갑 계정으로 등록되고 주문이 만들어진다
+		UUID fresh = newUser();
+		assertThat(jdbc.queryForObject("select count(*) from wallet_test_accounts where user_id = ?", Integer.class, fresh)).isZero();
+		charges.createOrder(fresh, 1);
+		assertThat(jdbc.queryForObject("select count(*) from wallet_test_accounts where user_id = ?", Integer.class, fresh)).isEqualTo(1);
 		assertThat(charges.get(u, o.orderId()).status()).isEqualTo("PENDING");
+	}
+
+	@Test
+	void invalidProductDoesNotEnrollTestAccount() {
+		UUID fresh = newUser();
+		expect(() -> charges.createOrder(fresh, Integer.MAX_VALUE), WalletErrorCode.NOT_FOUND);
+		assertThat(jdbc.queryForObject("select count(*) from wallet_test_accounts where user_id = ?", Integer.class, fresh)).isZero();
 	}
 
 	@Test

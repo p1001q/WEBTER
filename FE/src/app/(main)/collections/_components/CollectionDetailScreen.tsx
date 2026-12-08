@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import { collectionApi } from "@/api/collections";
-import type {
-  CollectionDetail,
-  CollectionNode,
-  ServiceBrief,
-} from "@/api/collectionTypes";
+import type { CollectionDetail, ServiceBrief } from "@/api/collectionTypes";
 import { failureText, toApiError } from "@/api/errors";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
@@ -26,9 +22,13 @@ import { realAuth } from "@/api/auth/config";
 import { recordCollectionServiceClick } from "@/api/real/collectionClick";
 import { useOwnPageview } from "@/components/analytics/useOwnAnalytics";
 import { useWt } from "@/providers/context";
-import { CollectionManagePanel } from "./CollectionManagePanel";
+import { CollectionFlatManager } from "./CollectionFlatManager";
+import { flattenItems } from "@/domain/collectionTree";
+import { ID_BY_CODE } from "@/api/real/codes";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ViewToggle } from "@/components/service/ViewToggle";
 
-/** 컬렉션 상세: 계층(컬렉션 → 분류 → 서비스)과 좋아요. 관리 권한자에게는 편집·정렬 도구가 더해진다 */
+/** 컬렉션 상세: 서비스 목록과 좋아요. 관리 도구는 관리 버튼을 누른 뒤에만 표시한다 */
 export function CollectionDetailScreen({
   id,
   initialCollection,
@@ -61,7 +61,9 @@ export function CollectionDetailScreen({
 function ServiceRow({
   s,
   collectionId,
+  card = false,
 }: {
+  card?: boolean;
   s: ServiceBrief;
   collectionId: string;
 }) {
@@ -72,12 +74,22 @@ function ServiceRow({
       onClick={() => {
         if (realAuth) recordCollectionServiceClick(collectionId, s.id);
       }}
-      className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 hover:border-border-strong"
+      className={`flex min-w-0 gap-3 rounded-lg border border-border bg-card p-4 hover:border-border-strong ${card ? "h-full flex-col items-start" : "items-center"}`}
     >
-      <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-light">
+      <span
+        className={
+          card
+            ? "grid aspect-[16/9] w-full shrink-0 place-items-center overflow-hidden rounded-md bg-light"
+            : "grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-light"
+        }
+      >
         {s.iconUrl || s.thumbnailUrl ? (
           <SafeImg
-            src={(s.iconUrl ?? s.thumbnailUrl)!}
+            src={
+              (card
+                ? (s.thumbnailUrl ?? s.iconUrl)
+                : (s.iconUrl ?? s.thumbnailUrl))!
+            }
             className="size-full object-cover"
             fallback={<Icon name="grid" size={18} />}
           />
@@ -101,48 +113,30 @@ function ServiceRow({
   );
 }
 
-/** 읽기 전용 계층 표시. 분류 이름은 깊이에 따라 제목 크기와 들여쓰기를 달리한다 */
-function TreeView({
-  node,
-  collectionId,
-}: {
-  node: CollectionNode;
-  collectionId: string;
-}) {
-  return (
-    <div className={node.id ? "mt-6 border-l-2 border-border pl-4" : ""}>
-      {node.name && (
-        <h3
-          className={`m-0 mb-3 font-extrabold ${node.depth === 2 ? "text-18" : "text-16"}`}
-        >
-          {node.name}
-        </h3>
-      )}
-      {node.items.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {node.items.map(
-            (i) =>
-              i.service && (
-                <li key={i.itemId}>
-                  <ServiceRow s={i.service} collectionId={collectionId} />
-                </li>
-              ),
-          )}
-        </ul>
-      )}
-      {node.children.map((child) => (
-        <TreeView key={child.id} node={child} collectionId={collectionId} />
-      ))}
-    </div>
-  );
-}
-
 function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
   const wt = useWt();
   useOwnPageview("COLLECTION", c.visibility === "PUBLIC" ? c.id : null);
   const [likeBusy, setLikeBusy] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [sort, setSort] = useState<"latest" | "oldest" | "popular">("latest");
+  const [view, setView] = useState<"card" | "list">("card");
+  const items = flattenItems(c.tree)
+    .flatMap((i) => (i.service ? [i.service] : []))
+    .filter(
+      (s) =>
+        !wt.listFilter.cats.length ||
+        s.categories?.some((cat) =>
+          wt.listFilter.cats.includes(ID_BY_CODE[cat] ?? cat),
+        ),
+    )
+    .sort((a, b) =>
+      sort === "popular"
+        ? (b.likes ?? 0) - (a.likes ?? 0)
+        : (sort === "latest" ? -1 : 1) *
+          (a.createdAt ?? "").localeCompare(b.createdAt ?? ""),
+    );
   const visible = c.serviceCount;
   const maker = c.team ? (
     c.team.moderated ? (
@@ -273,6 +267,15 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
             }}
           />
           {c.manage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setManaging((v) => !v)}
+            >
+              {managing ? "관리 닫기" : "컬렉션 관리"}
+            </Button>
+          )}
+          {c.manage && managing && (
             <RouteLink
               to="collectionEdit"
               params={{ id: c.id }}
@@ -305,25 +308,49 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           <MarkdownContent images={false}>{c.description}</MarkdownContent>
         </section>
       )}
-      {c.manage && (
-        <CollectionManagePanel
+      {c.manage && managing && (
+        <CollectionFlatManager
           c={c}
           reload={reload}
           onDelete={() => setDeleting(true)}
         />
       )}
       <section className="mt-6 mb-10" aria-label="포함한 서비스">
-        {!c.manage &&
-          (c.tree.items.length === 0 && c.tree.children.length === 0 ? (
-            <p className="text-muted">아직 담긴 서비스가 없어요.</p>
-          ) : (
-            <TreeView node={c.tree} collectionId={c.id} />
-          ))}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            label="정렬"
+            value={sort}
+            onChange={setSort}
+            options={[
+              ["latest", "최신순"],
+              ["oldest", "과거순"],
+              ["popular", "인기순"],
+            ]}
+          />
+          <ViewToggle value={view} onChange={setView} />
+        </div>
+        {items.length === 0 ? (
+          <p className="text-muted">조건에 맞는 서비스가 없어요.</p>
+        ) : (
+          <ul
+            className={`m-0 grid list-none gap-4 p-0 ${view === "card" ? "grid-cols-3 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1" : "grid-cols-1"}`}
+          >
+            {items.map((service) => (
+              <li key={service.id} className="min-w-0">
+                <ServiceRow
+                  s={service}
+                  collectionId={c.id}
+                  card={view === "card"}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {deleting && (
         <ConfirmDeleteModal
           title="컬렉션을 삭제할까요?"
-          body="컬렉션과 분류, 담은 서비스 연결이 삭제돼요. 원래 서비스는 그대로 남아요. 보유 한도는 다시 비워져요."
+          body="컬렉션과 담은 서비스 연결이 삭제돼요. 원래 서비스는 그대로 남아요. 보유 한도는 다시 비워져요."
           onClose={() => setDeleting(false)}
           onConfirm={async () => {
             try {

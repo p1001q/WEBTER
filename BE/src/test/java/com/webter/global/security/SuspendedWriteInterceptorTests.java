@@ -25,9 +25,6 @@ class SuspendedWriteInterceptorTests {
 		assertThat(SuspendedWriteInterceptor.allowed("DELETE", "/api/services/5/reactions/SAVE")).isTrue();
 		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/collections/3/like")).isTrue();
 		assertThat(SuspendedWriteInterceptor.allowed("PUT", "/api/collections/3/save")).isTrue();
-		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/users/me/folders")).isTrue();
-		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/users/me/folders/4/items")).isTrue();
-		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/users/me/folders/4/copy-to-collection")).isFalse();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/users/me/reflections")).isTrue();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/inquiries")).isFalse();
 		assertThat(SuspendedWriteInterceptor.allowed("POST", "/api/inquiries/attachments")).isFalse();

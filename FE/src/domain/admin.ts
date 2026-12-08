@@ -154,7 +154,6 @@ const STATE_KEY_LABEL: Record<string, string> = {
   scope: "범위",
   adminDisabled: "운영진 비활성화",
   autofill: "등록 자동 채우기 한도",
-  launchCheck: "Launch Check 한도",
   nubi: "누비 한도",
   enabled: "AI 사용",
   allowlistOnly: "허용 계정만",

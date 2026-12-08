@@ -42,7 +42,8 @@ public class CreatorDashboardService {
 	static final int CLICK_RETENTION_DAYS = 90;
 	public static final List<Integer> VERSION_WINDOWS = List.of(7, 14, 30);
 
-	public record TargetService(long id, String name, String visibility) {
+	/** registeredDate는 서비스 등록일(KST)이다. 그 이전 날짜에는 실제 성과 데이터가 없어 0건이 아니라 "집계 없음"이다. */
+	public record TargetService(long id, String name, String visibility, LocalDate registeredDate) {
 	}
 
 	public record TargetCollection(long id, String title, String visibility, int serviceCount, int othersServiceCount) {
@@ -119,10 +120,10 @@ public class CreatorDashboardService {
 	public Targets targets(UUID viewer) {
 		requireMember(viewer);
 		List<TargetService> services = jdbc.sql("""
-				SELECT service_id, name, visibility_status FROM services WHERE owner_id = :u AND team_id IS NULL
+				SELECT service_id, name, visibility_status, (created_at AT TIME ZONE 'Asia/Seoul')::date FROM services WHERE owner_id = :u AND team_id IS NULL
 				ORDER BY created_at DESC, service_id DESC""")
 			.param("u", viewer)
-			.query((rs, i) -> new TargetService(rs.getLong(1), rs.getString(2), rs.getString(3)))
+			.query((rs, i) -> new TargetService(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDate.class)))
 			.list();
 		List<TargetCollection> collections = jdbc.sql("""
 				SELECT c.collection_id, c.title, c.visibility, count(i.service_id),

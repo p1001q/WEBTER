@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 /**
  * Gemini 기반 기능(AUTOFILL·NUBI) 사용 가능 여부. 운영진이 정하는 마스터 스위치(기본 꺼짐)와 허용 계정 모드로 정한다.
  * 스위치가 꺼져 있으면 아무도 쓸 수 없고, 켜져 있고 허용 계정 모드이면 허용 목록의 계정만 쓴다.
- * Launch Check(PageSpeed)처럼 Gemini를 쓰지 않는 기능은 이 검사를 받지 않는다.
  * 공급자를 바꿀 때는 이 정책을 새 공급자 조건에 맞게 조정한다.
  */
 @Service
@@ -29,7 +28,6 @@ public class AiAccess {
 	}
 
 	public boolean allowed(UUID userId, AiFeature feature) {
-		if (!gated(feature)) return true;
 		Settings s = settings();
 		if (!s.enabled()) return false;
 		if (!s.allowlistOnly()) return true;
@@ -44,10 +42,6 @@ public class AiAccess {
 		if (!allowed(userId, feature)) {
 			throw new BusinessException(AiErrorCode.DISABLED);
 		}
-	}
-
-	static boolean gated(AiFeature feature) {
-		return feature != AiFeature.LAUNCH_CHECK;
 	}
 
 }

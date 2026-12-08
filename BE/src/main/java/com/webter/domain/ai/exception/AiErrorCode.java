@@ -22,8 +22,6 @@ public enum AiErrorCode implements ErrorCode {
 
 	PROVIDER_FAILED(HttpStatus.BAD_GATEWAY, "AI_502_01",
 			"AI 분석에 실패했어요. 횟수는 차감되지 않았어요. 다시 시도하거나 직접 입력해 주세요."),
-	CHECK_FAILED(HttpStatus.BAD_GATEWAY, "AI_502_02",
-			"Launch Check를 실행하지 못했어요. 횟수는 차감되지 않았어요. 잠시 후 다시 시도해 주세요. 서비스 등록에는 영향이 없어요."),
 	DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "AI_503_02", "현재 사용할 수 없어요. 직접 입력해 계속 등록할 수 있어요."),
 	UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AI_503_01", "지금은 이 기능을 사용할 수 없어요. 직접 입력해 계속 등록할 수 있어요.");
 

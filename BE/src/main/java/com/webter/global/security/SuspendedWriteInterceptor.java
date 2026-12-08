@@ -47,12 +47,12 @@ public class SuspendedWriteInterceptor implements HandlerInterceptor, WebMvcConf
 	private static final Pattern NOTIFICATION_READ = Pattern.compile("/api/notifications/([0-9]+/read|read-all)");
 
 	// 개인 식별 정보를 만들지 않는 동작: 서비스 조회·이용하기 집계, 반응(저장·추천 등), 컬렉션 좋아요·저장,
-	// 본인만 보는 저장 폴더(컬렉션으로 복사 제외)·개인 기록, 알림 설정·삭제, 분석 동의. 사용자 결정으로 정지 회원도 허용한다.
+	// 본인만 보는 개인 기록, 알림 설정·삭제, 분석 동의. 사용자 결정으로 정지 회원도 허용한다.
 	private static final Pattern EVENTS = Pattern.compile("/api/services/[0-9]+/events/(VIEW|LAUNCH)");
 	private static final Pattern REACTIONS = Pattern.compile("/api/services/[0-9]+/reactions/[A-Za-z_]+");
 	private static final Pattern COLLECTION_REACTIONS = Pattern.compile("/api/collections/[0-9]+/(like|save)");
 	private static final Pattern PRIVATE_SPACE = Pattern
-		.compile("/api/users/me/(folders(/(?!.*copy-to-collection).*)?|reflections(/.*)?)");
+		.compile("/api/users/me/reflections(/.*)?");
 	private static final Pattern PREFERENCES = Pattern
 		.compile("/api/(users/me/analytics-consent|notifications/settings/[A-Za-z_]+|notifications(/[0-9]+)?)");
 

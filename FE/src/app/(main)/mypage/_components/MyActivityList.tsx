@@ -10,7 +10,7 @@ import { fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 import { inListTransition } from "@/lib/listTransition";
 
-type Order = "latest" | "oldest";
+type Order = "latest" | "oldest" | "recommended";
 
 const text =
   "m-0 mt-1.5 text-14 leading-[1.7] whitespace-pre-line text-[#3a3a3a] [overflow-wrap:anywhere]";
@@ -44,6 +44,8 @@ type Row = {
   to: "reviews" | "comments";
   body: string;
   rate?: string;
+  /** 리뷰가 받은 추천 수(댓글은 없다) */
+  recommends?: number;
   tags: React.ReactNode;
 };
 
@@ -75,6 +77,7 @@ export function MyActivityList({
             to: "reviews" as const,
             body: r.text,
             rate: r.a.kind === "maker" ? undefined : r.rate || "none",
+            recommends: r.votes?.up ?? 0,
             tags: (
               <>
                 {r.a.kind === "anon" && <Tag icon="eyeOff">익명</Tag>}
@@ -102,14 +105,21 @@ export function MyActivityList({
           };
         });
   const sorted = [...rows].sort((a, b) =>
-    order === "latest"
-      ? b.date.localeCompare(a.date)
-      : a.date.localeCompare(b.date),
+    order === "oldest"
+      ? a.date.localeCompare(b.date)
+      : order === "recommended"
+        ? (b.recommends ?? 0) - (a.recommends ?? 0) ||
+          b.date.localeCompare(a.date)
+        : b.date.localeCompare(a.date),
   );
-  const groups: { date: string; rows: Row[] }[] = [];
+  // 추천순은 날짜와 상관없는 순서라 날짜 제목 없이 한 묶음으로 보인다
+  const groups: { date: string | null; rows: Row[] }[] = [];
   for (const r of sorted) {
     const last = groups[groups.length - 1];
-    if (last && last.date === r.date) last.rows.push(r);
+    if (order === "recommended") {
+      if (last) last.rows.push(r);
+      else groups.push({ date: null, rows: [r] });
+    } else if (last && last.date === r.date) last.rows.push(r);
     else groups.push({ date: r.date, rows: [r] });
   }
   return (
@@ -119,17 +129,27 @@ export function MyActivityList({
           label="정렬"
           value={order}
           onChange={(v) => inListTransition(() => setOrder(v))}
-          options={[
-            ["latest", "최신순"],
-            ["oldest", "과거순"],
-          ]}
+          options={
+            kind === "reviews"
+              ? [
+                  ["latest", "최신순"],
+                  ["oldest", "과거순"],
+                  ["recommended", "추천순"],
+                ]
+              : [
+                  ["latest", "최신순"],
+                  ["oldest", "과거순"],
+                ]
+          }
         />
       </div>
       {groups.map((g) => (
-        <section key={g.date} className="mb-6">
-          <h3 className="m-0 mb-1 border-b border-border pb-2 text-15 font-bold">
-            {fmtDate(g.date)}
-          </h3>
+        <section key={g.date ?? "all"} className="mb-6">
+          {g.date && (
+            <h3 className="m-0 mb-1 border-b border-border pb-2 text-15 font-bold">
+              {fmtDate(g.date)}
+            </h3>
+          )}
           <ul className="m-0 list-none p-0">
             {g.rows.map((r) => {
               const rate = r.rate ? RATE[r.rate] : null;
@@ -163,6 +183,16 @@ export function MyActivityList({
                           </span>
                         )}
                         {r.service.name}
+                        {r.recommends !== undefined && (
+                          <span
+                            className="inline-flex items-center gap-1 text-12 font-medium text-text-3 tabular-nums"
+                            aria-label={`추천 ${r.recommends}`}
+                            title="받은 추천"
+                          >
+                            <Icon name="thumbUp" size={13} stroke={2} />
+                            {r.recommends}
+                          </span>
+                        )}
                       </span>
                       <span className={cx(text, "flex items-start gap-1.5")}>
                         <span className="mt-[3px] inline-flex shrink-0 gap-1">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ChargeModal } from "./ChargeModal";
 import { toApiError } from "@/api/errors";
 import { walletApi } from "@/api/real/walletApi";
 import {
@@ -11,7 +12,7 @@ import {
   type WalletKind,
   type WalletTx,
 } from "@/api/walletTypes";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { Switch } from "@/components/ui/Switch";
@@ -54,10 +55,21 @@ function WalletBody({
   data: WalletData;
   reload: () => Promise<void>;
 }) {
-  const { wallet } = data.overview;
+  const { wallet, chargeEnabled, products } = data.overview;
+  // 충전 모달(상품을 미리 골라서 열 수도 있다). 열려 있는 동안 undefined 가 아니다
+  const [charge, setCharge] = useState<{ product?: number } | null>(null);
+  const canCharge = chargeEnabled && products.length > 0;
   return (
     <div className="grid gap-8">
       <section aria-label="웹전 잔액" className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 text-18 font-bold">내 웹전</h2>
+          {canCharge && (
+            <Button size="sm" onClick={() => setCharge({})}>
+              충전하기
+            </Button>
+          )}
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Balance label="내 웹전" value={wallet.operatingBalance} />
           {wallet.testBalance !== null && (
@@ -70,8 +82,21 @@ function WalletBody({
         </p>
       </section>
       <HypeSection data={data} reload={reload} />
-      {wallet.testAccount && <TestSection data={data} reload={reload} />}
+      {wallet.testAccount && (
+        <TestSection
+          data={data}
+          reload={reload}
+          onCharge={(product) => setCharge({ product })}
+        />
+      )}
       <History testAccount={wallet.testAccount} />
+      {charge && (
+        <ChargeModal
+          products={products}
+          initialProductId={charge.product}
+          onClose={() => setCharge(null)}
+        />
+      )}
     </div>
   );
 }
@@ -319,9 +344,11 @@ function HypeSection({
 function TestSection({
   data,
   reload,
+  onCharge,
 }: {
   data: WalletData;
   reload: () => Promise<void>;
+  onCharge: (productId: number) => void;
 }) {
   const { wallet, products, prices, chargeEnabled } = data.overview;
   const keys = useRequestKeys();
@@ -358,9 +385,9 @@ function TestSection({
     <section aria-label="테스트 계정" className="grid gap-4">
       <h2 className="m-0 text-18 font-bold">테스트 계정</h2>
       <Note tone="butter">
-        승인된 테스트 계정 전용이에요. 토스페이먼츠 테스트 결제로 테스트 웹전을
-        충전하며 실제 결제는 일어나지 않아요. 테스트 웹전은 분석 이용권 검증에만
-        쓰고, 내 웹전을 늘리거나 하입을 사는 데는 쓸 수 없어요.
+        토스페이먼츠 테스트 결제로 테스트 웹전을 충전하며 실제 결제는 일어나지
+        않아요. 테스트 웹전은 분석 이용권 검증에만 쓰고, 내 웹전을 늘리거나
+        하입을 사는 데는 쓸 수 없어요.
       </Note>
       {message && (
         <Note
@@ -387,13 +414,9 @@ function TestSection({
         {chargeEnabled && products.length ? (
           <div className="flex flex-wrap gap-2">
             {products.map((p) => (
-              <a
-                key={p.id}
-                className={buttonClass({ variant: "ghost" })}
-                href={`/mypage/charge?product=${p.id}`}
-              >
+              <Button key={p.id} variant="ghost" onClick={() => onCharge(p.id)}>
                 {won(p.amountKrw)}원 → {won(p.webjeon)}웹전
-              </a>
+              </Button>
             ))}
           </div>
         ) : (
