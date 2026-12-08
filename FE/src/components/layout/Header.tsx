@@ -88,7 +88,7 @@ export function Header() {
           >
             <Icon name="menu" size={22} />
           </IconButton>
-          <Wordmark className="@min-[1180px]/shell:text-[32px]" />
+          <Wordmark interactive className="@min-[1180px]/shell:text-[32px]" />
         </div>
         <div className="w-full max-w-[640px] justify-self-center @max-[860px]/app:order-last @max-[860px]/app:col-span-3 @max-[860px]/app:max-w-none">
           <Suspense fallback={<SearchBar size="sm" />}>
