@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("app.ai")
 public record AiProperties(String geminiApiKey, String model, BigDecimal inputPriceKrwPerMillion,
 		BigDecimal outputPriceKrwPerMillion, BigDecimal monthlyBudgetKrw, int maxConcurrent, int maxCallsPerMinute,
-		int requestTimeoutSeconds, String pagespeedApiKey, int cacheHours) {
+		int requestTimeoutSeconds, int cacheHours) {
 
 	public AiProperties {
 		if (model == null || model.isBlank()) model = "gemini-3.1-flash-lite";
@@ -25,10 +25,6 @@ public record AiProperties(String geminiApiKey, String model, BigDecimal inputPr
 
 	public boolean geminiConfigured() {
 		return geminiApiKey != null && !geminiApiKey.isBlank();
-	}
-
-	public boolean pagespeedConfigured() {
-		return pagespeedApiKey != null && !pagespeedApiKey.isBlank();
 	}
 
 }

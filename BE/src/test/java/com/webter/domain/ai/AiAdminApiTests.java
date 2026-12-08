@@ -36,7 +36,7 @@ class AiAdminApiTests extends DomainFixtureTest {
 		member = createUser("ai_member");
 		em.flush();
 		jdbc.update("update users set role = 'ADMIN' where user_id = ?", admin.getId());
-		jdbc.update("update ai_settings set autofill_daily_limit = 5, launch_check_daily_limit = 5, nubi_daily_limit = 20");
+		jdbc.update("update ai_settings set autofill_daily_limit = 5, nubi_daily_limit = 20");
 		em.clear();
 	}
 
@@ -45,36 +45,36 @@ class AiAdminApiTests extends DomainFixtureTest {
 				AuthorityUtils.createAuthorityList(role)));
 	}
 
-	static final String BODY = "{\"autofill\":%d,\"launchCheck\":%d,\"nubi\":%d}";
+	static final String BODY = "{\"autofill\":%d,\"nubi\":%d}";
 
 	@Test
 	void defaultsAreFiveFiveTwentyAndOnlyAdminsCanReadOrChange() throws Exception {
 		mvc.perform(get("/api/admin/ai/settings")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/admin/ai/settings").with(as(member, "ROLE_USER"))).andExpect(status().isForbidden());
 		mvc.perform(put("/api/admin/ai/settings").with(as(member, "ROLE_USER")).with(csrf())
-			.contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(1, 1, 1))).andExpect(status().isForbidden());
+			.contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(1, 1))).andExpect(status().isForbidden());
 		mvc.perform(get("/api/admin/ai/settings").with(as(admin, "ROLE_ADMIN")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.limits.autofill").value(5))
-			.andExpect(jsonPath("$.data.limits.launchCheck").value(5))
+			.andExpect(jsonPath("$.data.limits.launchCheck").doesNotExist())
 			.andExpect(jsonPath("$.data.limits.nubi").value(20))
 			.andExpect(jsonPath("$.data.budget.budgetKrw").value(20000));
 	}
 
 	@Test
 	void adminChangeIsValidatedAppliedAndAudited() throws Exception {
-		for (String bad : new String[] { BODY.formatted(-1, 5, 20), BODY.formatted(101, 5, 20), BODY.formatted(5, 5, 201),
+		for (String bad : new String[] { BODY.formatted(-1, 20), BODY.formatted(101, 20), BODY.formatted(5, 201),
 				"{\"autofill\":5}" }) {
 			mvc.perform(put("/api/admin/ai/settings").with(as(admin, "ROLE_ADMIN")).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content(bad)).andExpect(status().isBadRequest());
 		}
 		mvc.perform(put("/api/admin/ai/settings").with(as(admin, "ROLE_ADMIN")).with(csrf())
-			.contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(3, 0, 30)))
+			.contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(3, 30)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.limits.autofill").value(3))
-			.andExpect(jsonPath("$.data.limits.launchCheck").value(0));
-		assertThat(jdbc.queryForObject("select autofill_daily_limit || '/' || launch_check_daily_limit || '/' || nubi_daily_limit from ai_settings", String.class))
-			.isEqualTo("3/0/30");
+			.andExpect(jsonPath("$.data.limits.nubi").value(30));
+		assertThat(jdbc.queryForObject("select autofill_daily_limit || '/' || nubi_daily_limit from ai_settings", String.class))
+			.isEqualTo("3/30");
 		var audit = jdbc.queryForMap("select action_type, actor_id, before_state::text b, after_state::text a from moderation_actions where target_type = 'AI_SETTINGS'");
 		assertThat(audit.get("action_type")).isEqualTo("UPDATE_LIMITS");
 		assertThat(audit.get("actor_id")).isEqualTo(admin.getId());
@@ -115,7 +115,8 @@ class AiAdminApiTests extends DomainFixtureTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.autofill.limit").value(4))
 			.andExpect(jsonPath("$.data.autofill.remaining").value(4))
-			.andExpect(jsonPath("$.data.launchCheck.limit").value(5));
+			.andExpect(jsonPath("$.data.launchCheck").doesNotExist())
+			.andExpect(jsonPath("$.data.launchCheckAvailable").doesNotExist());
 	}
 
 }

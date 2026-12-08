@@ -31,14 +31,13 @@ public class AiUsageController {
 
 	@GetMapping("/usage")
 	@Operation(operationId = "Ai_usage", summary = "내 AI 기능 오늘 사용량",
-		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 등록 자동 채우기·Launch Check의 오늘 한도와 사용 횟수를 조회한다.",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 등록 자동 채우기의 오늘 한도와 사용 횟수를 조회한다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<MyUsageView> usage(Authentication auth) {
 		var id = CurrentViewer.require(auth);
 		var limits = settings.limits();
 		return ApiResponse.ok(new MyUsageView(feature(id, AiFeature.AUTOFILL, limits.autofill()),
-				feature(id, AiFeature.LAUNCH_CHECK, limits.launchCheck()), properties.geminiConfigured() && access.allowed(id, AiFeature.AUTOFILL),
-				properties.pagespeedConfigured()));
+				properties.geminiConfigured() && access.allowed(id, AiFeature.AUTOFILL)));
 	}
 
 	private FeatureUsage feature(java.util.UUID id, AiFeature feature, int limit) {

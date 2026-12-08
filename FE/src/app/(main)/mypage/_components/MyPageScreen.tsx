@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { realAuth } from "@/api/auth/config";
-import { folderApi } from "@/api/folders";
 import { Footer } from "@/components/layout/Footer";
 import { CommentListSkeleton } from "@/components/comment/CommentListSkeleton";
 import { ReviewListSkeleton } from "@/components/review/ReviewListSkeleton";
@@ -17,22 +16,26 @@ import { cx } from "@/lib/cx";
 import { useStartRegistration } from "@/lib/useStartRegistration";
 import { useWt } from "@/providers/context";
 import { MYPAGE_TABS, type MyPageTab as Tab } from "../tabs";
+import type { CollectionsSub } from "../collectionsSub";
 import { isMaker } from "@/domain/maker";
 import { MyActivityList } from "./MyActivityList";
 import { MyServiceList } from "./MyServiceList";
 import { SettingsPanel } from "./SettingsPanel";
 import { ReflectionsPanel } from "./ReflectionsPanel";
+import { MyCollectionsPanel } from "./MyCollectionsPanel";
 import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
-import { SavedFoldersPanel } from "./SavedFoldersPanel";
-import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
+import { ReportPanel } from "./ReportPanel";
 import { WalletPanel } from "./WalletPanel";
 
 /** 마이페이지: 내 서비스·저장한 서비스·내가 쓴 리뷰·프로필 수정 */
 export function MyPageScreen({
   tab: tabParam,
   reflectionService,
+  collectionsSub: subParam = "mine",
 }: {
   tab: Tab;
+  /** 저장한 컬렉션 탭의 하위 탭 */
+  collectionsSub?: CollectionsSub;
   /** 서비스 상세에서 일지 작성으로 넘어올 때 미리 선택할 서비스 id */
   reflectionService?: string;
 }) {
@@ -51,10 +54,16 @@ export function MyPageScreen({
     if (t === "reflections") setHasReflections(true);
     wt.go("mypage", { tab: t }, { replace: true });
   };
-  const [prevParam, setPrevParam] = useState(tabParam);
-  if (prevParam !== tabParam) {
-    setPrevParam(tabParam);
+  const [colSub, setColSub] = useState<CollectionsSub>(subParam);
+  const goColSub = (sub: CollectionsSub) => {
+    setColSub(sub);
+    wt.go("mypage", { tab: "collections", sub }, { replace: true });
+  };
+  const [prevParam, setPrevParam] = useState(`${tabParam}:${subParam}`);
+  if (prevParam !== `${tabParam}:${subParam}`) {
+    setPrevParam(`${tabParam}:${subParam}`);
     setTab(tabParam);
+    setColSub(subParam);
     if (tabParam === "reflections") setHasReflections(true);
   }
   const me = wt.me!;
@@ -106,14 +115,14 @@ export function MyPageScreen({
           // 리뷰와 댓글은 한 탭("리뷰·댓글")으로 묶고, 안에서 하위 탭으로 나눈다
           value={tab === "comments" ? "reviews" : tab}
           onChange={goTab}
-          dividerStarts={["saved", "analytics", "settings"]}
+          dividerStarts={["saved", "wallet", "settings"]}
           items={[
             ["services", "내 서비스", mine.length],
             ["reflections", "개발 일지"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
             ["saved", "저장한 서비스", saved.length],
             ["collections", "저장한 컬렉션"],
-            ["analytics", "성과 분석"],
+            ["analytics", "리포트"],
             ...(realAuth ? ([["wallet", "웹전"]] as const) : []),
             ["settings", "프로필 설정"],
           ]}
@@ -127,6 +136,19 @@ export function MyPageScreen({
               items={[
                 ["reviews", "내가 쓴 리뷰", myReviews.length],
                 ["comments", "내가 쓴 댓글", myComments.length],
+              ]}
+            />
+          </div>
+        )}
+        {tab === "collections" && (
+          <div className="mt-2">
+            <Tabs<CollectionsSub>
+              sub
+              value={colSub}
+              onChange={goColSub}
+              items={[
+                ["mine", "내 컬렉션"],
+                ["others", "남의 컬렉션"],
               ]}
             />
           </div>
@@ -155,9 +177,7 @@ export function MyPageScreen({
                 icon="plus"
               />
             ))}
-          {tab === "saved" && folderApi && loaded && <SavedFoldersPanel />}
           {tab === "saved" &&
-            !folderApi &&
             (!loaded ? (
               <ServiceListSkeleton view="card" />
             ) : saved.length ? (
@@ -172,11 +192,13 @@ export function MyPageScreen({
                 icon="bookmark"
               />
             ))}
-          {tab === "saved" && folderApi && !loaded && (
-            <ServiceListSkeleton view="card" />
-          )}
-          {tab === "collections" && <SavedCollectionsPanel />}
-          {tab === "analytics" && <CreatorAnalyticsPanel />}
+          {tab === "collections" &&
+            (colSub === "mine" ? (
+              <MyCollectionsPanel />
+            ) : (
+              <SavedCollectionsPanel />
+            ))}
+          {tab === "analytics" && <ReportPanel />}
           {tab === "wallet" && realAuth && <WalletPanel />}
           {tab === "reviews" &&
             (!loaded ? (

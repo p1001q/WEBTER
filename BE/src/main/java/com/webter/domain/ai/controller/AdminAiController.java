@@ -48,11 +48,11 @@ public class AdminAiController {
 
 	@PutMapping("/settings")
 	@Operation(operationId = "AdminAi_updateSettings", summary = "AI 기능별 회원 일일 한도 변경",
-		description = "운영진 전용. 등록 자동 채우기·Launch Check·누비의 회원 일일 한도를 바꾸고 변경 이력을 남긴다.",
+		description = "운영진 전용. 등록 자동 채우기·누비의 회원 일일 한도를 바꾸고 변경 이력을 남긴다.",
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<AdminSettingsView> update(Authentication auth, @Valid @RequestBody LimitsRequest body) {
 		AiLimits next = settings.update(CurrentViewer.id(auth),
-				new AiLimits(body.autofill(), body.launchCheck(), body.nubi()));
+				new AiLimits(body.autofill(), body.nubi()));
 		return ApiResponse.ok(view(next));
 	}
 
@@ -88,7 +88,7 @@ public class AdminAiController {
 		var access = settings.access();
 		AccessView accessView = new AccessView(access.enabled(), access.allowlistOnly(), settings.allowedUsers().stream()
 			.map(u -> new AllowedUserView(u.userId(), u.username(), u.nickname())).toList());
-		return new AdminSettingsView(new LimitsView(limits.autofill(), limits.launchCheck(), limits.nubi()),
+		return new AdminSettingsView(new LimitsView(limits.autofill(), limits.nubi()),
 				new BudgetView(s.month(), s.budgetKrw(), s.spentKrw(), s.reservedKrw(), s.successCount(), s.failedCount()), accessView);
 	}
 

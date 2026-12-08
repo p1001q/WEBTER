@@ -111,6 +111,9 @@ class CollectionApiTests extends DomainFixtureTest {
 		mvc.perform(get("/api/collections/" + col)).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.serviceCount").value(1)).andExpect(jsonPath("$.data.manage").doesNotExist())
 			.andExpect(jsonPath("$.data.tree.items[0].service.name").value("테스트 서비스"))
+			.andExpect(jsonPath("$.data.tree.items[0].service.createdAt").isNotEmpty())
+			.andExpect(jsonPath("$.data.tree.items[0].service.likes").value(0))
+			.andExpect(jsonPath("$.data.tree.items[0].service.categories").isArray())
 			.andExpect(jsonPath("$.data.owner.username").value("col_owner"));
 		mvc.perform(get("/api/collections")).andExpect(jsonPath("$.data.total").value(1));
 		mvc.perform(get("/api/collections").param("q", "COL_OWNER")).andExpect(jsonPath("$.data.total").value(1));

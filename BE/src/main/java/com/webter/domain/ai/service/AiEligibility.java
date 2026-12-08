@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * 등록 도우미(자동 채우기·Launch Check)를 쓸 수 있는 제작자인지 확인한다. 서비스 등록 권한이 있는 회원(제한 없는 활성 계정)이어야 하고,
+ * 등록 도우미(자동 채우기)를 쓸 수 있는 제작자인지 확인한다. 서비스 등록 권한이 있는 회원(제한 없는 활성 계정)이어야 하고,
  * 기존 서비스를 수정하는 화면이면 그 서비스의 관리 권한(개인 등록자, 팀 구성원, 운영진)도 필요하다. 권한이 없으면 서비스 존재 여부를 알리지 않는다.
  */
 @Component

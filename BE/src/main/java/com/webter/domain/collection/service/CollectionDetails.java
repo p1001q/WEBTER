@@ -72,7 +72,9 @@ class CollectionDetails {
 		}
 		List<ItemRow> items = jdbc.sql("""
 				SELECT i.item_id, i.node_id, i.position, s.service_id, s.visibility_status, s.name, s.tagline, s.icon_url,
-				       s.thumbnail_url, s.availability_status, s.team_id,
+				       s.thumbnail_url, s.availability_status, s.team_id, s.created_at AS service_created_at,
+				       (SELECT count(*) FROM service_reactions r WHERE r.service_id = s.service_id AND r.reaction_type = 'LIKE') AS service_likes,
+				       ARRAY(SELECT cat.code FROM service_categories sc JOIN categories cat ON cat.category_id = sc.category_id WHERE sc.service_id = s.service_id ORDER BY sc.sort_order) AS service_categories,
 				       o.user_id AS u_id, o.username, o.nickname, o.visibility_status AS u_vis,
 				       t.team_id AS t_id, t.public_id, t.name AS t_name, t.avatar_url, t.visibility_status AS t_vis
 				FROM collection_items i JOIN services s ON s.service_id = i.service_id
@@ -95,7 +97,9 @@ class CollectionDetails {
 									rs.getString("avatar_url"), rs.getString("t_vis"));
 					brief = new ServiceBrief(String.valueOf(rs.getLong("service_id")), rs.getString("name"),
 							rs.getString("tagline"), rs.getString("icon_url"), rs.getString("thumbnail_url"),
-							AvailabilityStatus.valueOf(rs.getString("availability_status")), owner, team);
+							AvailabilityStatus.valueOf(rs.getString("availability_status")), owner, team,
+							rs.getTimestamp("service_created_at").toInstant(), rs.getLong("service_likes"),
+							java.util.Arrays.asList((String[]) rs.getArray("service_categories").getArray()));
 				}
 				return new ItemRow(rs.getLong("item_id"), (Long) rs.getObject("node_id"), rs.getInt("position"), brief);
 			})

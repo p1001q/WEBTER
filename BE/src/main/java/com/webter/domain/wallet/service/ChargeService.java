@@ -53,13 +53,13 @@ public class ChargeService {
 		if (!toss.enabled()) {
 			throw new BusinessException(WalletErrorCode.CHARGE_DISABLED);
 		}
-		testAccounts.require(userId);
 		var product = settings.product(productId);
 		if (!product.onSale()) {
 			throw new BusinessException(WalletErrorCode.NOT_ON_SALE);
 		}
 		String orderId = newOrderId();
 		tx.executeWithoutResult(s -> {
+			testAccounts.enroll(userId);
 			long wallet = ledger.walletId(userId, Kind.TEST);
 			jdbc.sql("""
 					INSERT INTO wallet_charge_orders (order_id, user_id, wallet_id, product_id, amount_krw, webjeon)

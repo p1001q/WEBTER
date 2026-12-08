@@ -45,7 +45,7 @@ export function MyServiceList({
   const mine = kind === "mine";
   const wt = useWtUi();
   // 내 서비스·저장한 서비스에서는 사이드바의 용도 선택이 이 목록의 필터로 동작한다(프로필 목록은 자체 필터)
-  const bySidebar = true;
+  const bySidebar = kind !== "profile";
   const filtered = applyFilter(
     items,
     bySidebar ? { ...st.f, cats: wt.listFilter.cats } : st.f,

@@ -107,18 +107,18 @@ class WalletAdminApiTests extends WalletTestBase {
 	}
 
 	@Test
-	void memberWalletApiShowsOnlyOwnWalletAndGatesTestFeatures() throws Exception {
+	void anyMemberSeesChargeProductsAndStartingACharge_enrollsTheTestWallet() throws Exception {
 		UUID member = newUser();
+		// 테스트 계정이 아니어도 충전 상품은 보이고, 테스트 지갑 잔액·테스트 거래·테스트 모드는 아직 쓸 수 없다
 		send(get("/api/wallet"), member, false, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.wallet.testAccount").value(false))
-			.andExpect(jsonPath("$.data.wallet.testBalance").doesNotExist()).andExpect(jsonPath("$.data.chargeEnabled").value(false));
-		send(post("/api/wallet/charge-orders"), member, false, "{\"productId\":1}").andExpect(status().isForbidden());
+			.andExpect(jsonPath("$.data.wallet.testBalance").doesNotExist()).andExpect(jsonPath("$.data.chargeEnabled").value(true))
+			.andExpect(jsonPath("$.data.products").isNotEmpty());
 		send(get("/api/wallet/transactions?wallet=TEST"), member, false, null).andExpect(status().isForbidden());
 		send(put("/api/wallet/test-mode"), member, false, "{\"enabled\":true}").andExpect(status().isForbidden());
-		approveTest(member);
-		send(get("/api/wallet"), member, false, null).andExpect(jsonPath("$.data.wallet.testAccount").value(true))
-			.andExpect(jsonPath("$.data.chargeEnabled").value(true));
+		// 충전을 시작하면 별도 테스트 지갑을 쓰는 계정으로 등록된다
 		send(post("/api/wallet/charge-orders"), member, false, "{\"productId\":1}").andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.order.amountKrw").value(1000));
+		send(get("/api/wallet"), member, false, null).andExpect(jsonPath("$.data.wallet.testAccount").value(true));
 		send(put("/api/wallet/test-mode"), member, false, "{\"enabled\":true}").andExpect(status().isOk()).andExpect(jsonPath("$.data.testMode").value(true));
 	}
 

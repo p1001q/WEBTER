@@ -36,6 +36,9 @@ export interface CollectionSummary extends CollectionMaker {
 }
 
 export interface ServiceBrief extends CollectionMaker {
+  createdAt?: string;
+  likes?: number;
+  categories?: string[];
   id: string;
   name: string;
   tagline: string;

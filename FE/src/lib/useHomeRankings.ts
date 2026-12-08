@@ -93,6 +93,13 @@ export function useHomeRankings(cats: readonly string[]) {
   const current = state?.key === key ? state : null;
   return {
     status: current?.failed ? "failed" : current?.data ? "ready" : "loading",
-    data: current?.data,
+    data: current?.data
+      ? (Object.fromEntries(
+          Object.entries(current.data).map(([kind, items]) => [
+            kind,
+            items.map((item) => wt.svc(item.id) ?? item),
+          ]),
+        ) as HomeRankings)
+      : undefined,
   } as const;
 }
