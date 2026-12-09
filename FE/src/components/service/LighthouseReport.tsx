@@ -19,6 +19,60 @@ const GAUGES = [
   ["seo", "검색엔진 최적화"],
 ] as const;
 
+/** 숫자 하나만 담은 작은 점수 아이콘(Lighthouse 와 같은 색 기준) */
+export function ScoreDial({
+  value,
+  size = 44,
+  label,
+}: {
+  value: number;
+  size?: number;
+  label: string;
+}) {
+  const t = tone(value);
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg
+      viewBox="0 0 80 80"
+      width={size}
+      height={size}
+      role="img"
+      aria-label={`${label} ${value}점`}
+    >
+      <circle
+        cx="40"
+        cy="40"
+        r={r}
+        fill={t.tint}
+        stroke="#e8e8e8"
+        strokeWidth="6"
+      />
+      <circle
+        cx="40"
+        cy="40"
+        r={r}
+        fill="none"
+        stroke={t.ring}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeDasharray={`${(c * value) / 100} ${c}`}
+        transform="rotate(-90 40 40)"
+      />
+      <text
+        x="40"
+        y="51"
+        textAnchor="middle"
+        fontSize="30"
+        fontWeight="600"
+        fill={t.ink}
+      >
+        {value}
+      </text>
+    </svg>
+  );
+}
+
 function Gauge({ label, value }: { label: string; value: number | null }) {
   const t = tone(value);
   const r = 34;

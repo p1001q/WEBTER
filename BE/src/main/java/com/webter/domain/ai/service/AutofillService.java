@@ -125,7 +125,7 @@ public class AutofillService {
 			.limit(MAX_IMAGE_CANDIDATES).map(ImageCandidate::new).toList();
 		Result result = new Result(fields.name(), fields.tagline(), fields.description(), fields.categories(),
 				fields.tags(), images, new Sources(page != null, readme != null, description != null, markdown != null),
-				List.copyOf(notices), false, null);
+				List.copyOf(notices), false, null, ReadinessScorer.score(page));
 		cache.put(key, AiFeature.AUTOFILL, JSON.writeValueAsString(result));
 		return result;
 	}

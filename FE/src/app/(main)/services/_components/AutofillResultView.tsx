@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { boxClass } from "@/components/ui/box";
 import { CATEGORIES } from "@/domain/options";
 import { cx } from "@/lib/cx";
+import { ScoreDial } from "@/components/service/LighthouseReport";
 import type { FormState } from "./serviceFormState";
 import {
   categoryIds,
@@ -233,8 +234,32 @@ export function AutofillResultView({
         고쳐 주세요. 서비스 이용 가격·유형·버전 정보 같은 항목은 직접 입력해야
         해요.
       </p>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={onBack}>
+      <div className="flex flex-wrap items-center gap-2">
+        {result.readiness && (
+          <div
+            className="mr-auto flex items-center gap-2"
+            title={
+              result.readiness.missing.length
+                ? `부족한 항목: ${result.readiness.missing.join(", ")}`
+                : undefined
+            }
+          >
+            <ScoreDial
+              value={result.readiness.score}
+              size={40}
+              label="배포 페이지 정보 점수"
+            />
+            <span className="grid text-12 leading-[1.45] text-muted">
+              <b className="text-13 text-ink">배포 페이지 정보 점수</b>
+              높을수록 잘 갖춰져 있다는 뜻이에요
+            </span>
+          </div>
+        )}
+        <Button
+          variant="ghost"
+          onClick={onBack}
+          className={result.readiness ? "" : "ml-auto"}
+        >
           자료 다시 입력
         </Button>
         <Button variant="ghost" onClick={onRetryForce}>

@@ -19,6 +19,7 @@ import {
   labelClass,
   textareaClass,
 } from "@/components/ui/field";
+import { cx } from "@/lib/cx";
 import { githubCheck } from "@/domain/validation";
 import { AutofillResultView } from "./AutofillResultView";
 import {
@@ -89,6 +90,20 @@ export function AutofillModal({
   onApply: (patch: Partial<FormState>) => void;
 }) {
   const hid = useId();
+  // 도움말은 열린 뒤 3초가 지나면 저절로 닫힌다
+  const [tip, setTip] = useState(false);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showTip = () => {
+    setTip(true);
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => setTip(false), 3000);
+  };
+  useEffect(
+    () => () => {
+      if (tipTimer.current) clearTimeout(tipTimer.current);
+    },
+    [],
+  );
   const [source, setSource] = useState<Source>("text");
   const [description, setDescription] = useState("");
   const [markdown, setMarkdown] = useState("");
@@ -199,17 +214,24 @@ export function AutofillModal({
     <Modal onClose={onClose} labelledBy={hid} width={680} locked={running}>
       <h3 id={hid} className="flex items-center gap-2">
         AI 자동 채우기
-        <span className="group relative inline-grid">
+        <span className="relative inline-grid">
           <button
             type="button"
             aria-label="서비스 링크만으로 자동 채우기가 잘 안 되는 이유"
+            aria-expanded={tip}
             className="grid size-5 cursor-help place-items-center rounded-full border border-border-strong bg-transparent p-0 text-muted"
+            onMouseEnter={showTip}
+            onFocus={showTip}
+            onClick={showTip}
           >
             <Icon name="help" size={12} />
           </button>
           <span
             role="tooltip"
-            className="pointer-events-none invisible absolute top-full left-0 z-10 mt-2 w-[380px] max-w-[80vw] [text-wrap:pretty] [word-break:keep-all] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 opacity-0 shadow-pop transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            className={cx(
+              "pointer-events-none absolute top-full left-0 z-10 mt-2 w-[380px] max-w-[80vw] [text-wrap:pretty] [word-break:keep-all] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 shadow-pop transition-opacity",
+              tip ? "visible opacity-100" : "invisible opacity-0",
+            )}
           >
             <b className="mb-1 block text-12 text-ink">
               링크만으로 잘 안 채워지는 이유
