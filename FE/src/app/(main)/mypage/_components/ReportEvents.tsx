@@ -26,44 +26,30 @@ const range = (r: { from: string; to: string }) =>
   `${r.from.slice(5)} ~ ${r.to.slice(5)}`;
 
 function CompareTable({ result }: { result: EventComparison }) {
+  const card = cx(boxClass, "px-4 py-3.5 shadow-card");
+  const one = (r: EventComparison["rows"][number]) => (
+    <div key={r.key} className={card}>
+      <div className="text-13 text-muted">{r.label}</div>
+      <div className="mt-1 text-[26px] font-extrabold tracking-[-0.02em] tabular-nums">
+        {r.change}
+      </div>
+      <div className="mt-0.5 text-12 text-text-3 tabular-nums">
+        이전 {r.before} → 이후 {r.after}
+      </div>
+    </div>
+  );
   return (
-    <div className={cx(boxClass, "overflow-x-auto shadow-card")}>
-      <table className="w-full border-collapse text-14">
-        <thead>
-          <tr className="text-left text-12 font-semibold text-muted">
-            <th className="px-4 py-2.5 font-semibold">지표</th>
-            <th className="px-3 py-2.5 text-right font-semibold">
-              이전 {EVENT_WINDOW_DAYS}일
-              <span className="block font-normal">{range(result.before)}</span>
-            </th>
-            <th className="px-3 py-2.5 text-right font-semibold">
-              이후 {EVENT_WINDOW_DAYS}일
-              <span className="block font-normal">{range(result.after)}</span>
-            </th>
-            <th className="px-4 py-2.5 text-right font-semibold">변화</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.rows.map((r, i) => (
-            <tr
-              key={r.key}
-              className={cx(
-                "border-t border-light",
-                i === 4 && "border-border",
-              )}
-            >
-              <th className="px-4 py-2.5 text-left font-medium">{r.label}</th>
-              <td className="px-3 py-2.5 text-right tabular-nums">
-                {r.before}
-              </td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{r.after}</td>
-              <td className="px-4 py-2.5 text-right text-text-2 tabular-nums">
-                {r.change}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="grid gap-3">
+      <p className="m-0 text-12 text-muted">
+        이전 {EVENT_WINDOW_DAYS}일({range(result.before)}) · 이후{" "}
+        {EVENT_WINDOW_DAYS}일({range(result.after)}) 비교
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {result.rows.slice(0, 4).map(one)}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {result.rows.slice(4).map(one)}
+      </div>
     </div>
   );
 }
