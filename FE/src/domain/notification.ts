@@ -59,6 +59,10 @@ export function notificationText(
       return n.team
         ? `팔로우한 ${team} 팀이 새 서비스 ${service}을(를) 공개했어요.`
         : `팔로우한 ${actor} 님이 새 서비스 ${service}을(를) 공개했어요.`;
+    case "service-news":
+      return n.targetKind === "VERSION"
+        ? `구독한 서비스 ${service}에 새 버전이 추가됐어요${n.title ? `: ${n.title}` : "."}`
+        : `구독한 서비스 ${service}에 새 제작 일지가 공개됐어요${n.title ? `: ${n.title}` : "."}`;
     case "redeploy-request":
       return n.team
         ? `${team} 팀의 운영 중지 서비스 ${service}에 다시 쓰고 싶다는 요청이 들어왔어요.`
@@ -91,6 +95,7 @@ export function notificationText(
 /** 눌렀을 때 서버가 접근 가능 여부를 최신 상태로 다시 확인하는 알림 종류(대상이 비공개·삭제·권한 변경될 수 있다) */
 export const ACCESS_CHECKED_KINDS: ReadonlySet<Notification["kind"]> = new Set([
   "follow-service",
+  "service-news",
   "redeploy-request",
   "redeploy-done",
   "community-launch",
@@ -164,6 +169,14 @@ export function notificationTarget(n: Notification): {
     case "follow-service":
     case "redeploy-done":
       return { to: "detail", params: { id: n.sid } };
+    case "service-news":
+      return {
+        to: "detail",
+        params: {
+          id: n.sid,
+          tab: n.targetKind === "VERSION" ? undefined : "reflections",
+        },
+      };
     case "redeploy-request":
       return { to: "manage", params: {} };
     // 소통터 글·건의로 이동한다. 대상 ID가 없으면 소통터 목록으로 간다

@@ -13,6 +13,7 @@ import { Gallery } from "@/components/service/Gallery";
 import { ServiceList } from "@/components/service/ServiceList";
 import { StatusBadge } from "@/components/service/StatusBadge";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { ServiceNewsToggle } from "@/components/service/ServiceNewsToggle";
 import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
@@ -274,6 +275,7 @@ export function ServiceDetailScreen({
                 <div className={helpClass}>제작자</div>
                 <MakerCardBody s={s} />
               </div>
+              {!isOwner && <ServiceNewsToggle sid={s.id} />}
               {!isOwner && (
                 <ReportButton
                   className="self-start"
