@@ -99,7 +99,13 @@ public class AutofillService {
 			var hit = cache.find(key);
 			if (hit.isPresent()) {
 				try {
-					return JSON.readValue(hit.get().json(), Result.class).asCached(hit.get().createdAt().toString());
+					Result cachedResult = JSON.readValue(hit.get().json(), Result.class)
+						.asCached(hit.get().createdAt().toString());
+					if (cachedResult.readiness() == null) {
+						// 점수 기능 이전에 저장된 결과: AI 호출 없이 배포 페이지만 다시 읽어 점수를 채운다
+						cachedResult = cachedResult.withReadiness(ReadinessScorer.score(fetchPage(url, new ArrayList<>())));
+					}
+					return cachedResult;
 				}
 				catch (RuntimeException ex) {
 					// 읽을 수 없는 캐시는 없는 것으로 본다

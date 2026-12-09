@@ -27,6 +27,11 @@ public final class AutofillDtos {
 			List<String> tags, List<ImageCandidate> images, Sources sources, List<String> notices, boolean cached,
 			String cachedAt, Readiness readiness) {
 
+		public Result withReadiness(Readiness r) {
+			return new Result(name, tagline, description, categories, tags, images, sources, notices, cached,
+					cachedAt, r);
+		}
+
 		public Result asCached(String when) {
 			return new Result(name, tagline, description, categories, tags, images, sources, notices, true, when,
 					readiness);
