@@ -48,4 +48,10 @@ class PublicDnsResolverTests {
 		for (String url : java.util.List.of("http://example.com", "https://user@example.com", "https://example.com:8443", "https://example.com:/"))
 			assertThatThrownBy(() -> ServiceUrlPolicy.validateServiceUrl(url)).isInstanceOf(com.webter.global.exception.BusinessException.class);
 	}
+
+	@org.junit.jupiter.api.Test
+	void koreanHostIsConvertedToPunycodeBeforeLookup() throws Exception {
+		org.assertj.core.api.Assertions.assertThat(PublicDnsResolver.asciiHost("건설올인원.kr")).isEqualTo("xn--z69a950boud0sah0a.kr");
+		org.assertj.core.api.Assertions.assertThat(PublicDnsResolver.asciiHost("example.com")).isEqualTo("example.com");
+	}
 }
