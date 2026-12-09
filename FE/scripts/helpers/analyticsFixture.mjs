@@ -53,6 +53,8 @@ export const envelope = (data) => ({
   data,
 });
 export function fixtureData(path) {
+  if (path === "/api/services/category-counts")
+    return { total: 1, byCategory: { TOOLS: 1 } };
   if (path === "/api/services") return pageOf([fixtureService]);
   if (path === "/api/services/123") return fixtureService;
   if (path.endsWith("/reactions")) return { liked: false, saved: false };
