@@ -9,7 +9,17 @@ public final class PublicDnsResolver implements DnsResolver {
 
 	@Override
 	public InetAddress[] resolve(String host) throws UnknownHostException {
-		return checkedAddresses(InetAddress.getAllByName(host));
+		return checkedAddresses(InetAddress.getAllByName(asciiHost(host)));
+	}
+
+	/** HTTP 클라이언트는 호스트를 한글(유니코드)로 넘기지만 JVM의 DNS 조회는 퓨니코드만 이해하므로 조회 전에 바꾼다. */
+	static String asciiHost(String host) throws UnknownHostException {
+		try {
+			return java.net.IDN.toASCII(host, java.net.IDN.ALLOW_UNASSIGNED);
+		}
+		catch (IllegalArgumentException ex) {
+			throw new UnknownHostException(host);
+		}
 	}
 
 	static InetAddress[] checkedAddresses(InetAddress[] addresses) throws UnknownHostException {
