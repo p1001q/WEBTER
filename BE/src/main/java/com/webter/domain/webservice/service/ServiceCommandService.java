@@ -89,6 +89,8 @@ public class ServiceCommandService {
 
 	private final FollowNotifier followNotifier;
 
+	private final com.webter.domain.servicenews.service.ServiceNewsService serviceNews;
+
 	private final RedeployService redeploys;
 
 	private final com.webter.domain.wallet.service.WalletRewards rewards;
@@ -258,7 +260,10 @@ public class ServiceCommandService {
 			}
 			rows.add(new VersionRow(versionId, r.version().trim(), r.title().trim(), r.content().trim()));
 		}
-		writes.replaceVersions(id, rows);
+		// 새로 추가된 버전만 새소식 구독자에게 알린다(고치거나 그대로 다시 저장한 기록은 알리지 않는다)
+		for (VersionRow added : writes.replaceVersions(id, rows)) {
+			serviceNews.versionAdded(id, added.id(), added.version(), added.title(), viewer.userId());
+		}
 	}
 
 	// 이미 서비스에 연결된 이미지(수정 때 다시 확인하지 않는다). 관리 권한이 없으면 서비스가 없는 것처럼 404로 답한다.
