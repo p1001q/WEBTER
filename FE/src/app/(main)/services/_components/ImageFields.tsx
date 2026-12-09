@@ -10,6 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 import { FieldMessage } from "@/components/ui/FieldMessage";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { boxClass } from "@/components/ui/box";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -184,48 +185,67 @@ export function ImageFields({
         </span>
       </span>
       <div className="grid grid-cols-[120px_1fr] gap-4 @max-[560px]/app:grid-cols-1">
-        <div className="relative aspect-square @max-[560px]/app:w-[120px]">
-          {f.iconImg ? (
-            <>
-              <div
-                className="relative grid size-full shrink-0 place-items-center overflow-hidden border border-ink/6"
-                style={{ borderRadius: 24 }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={f.iconImg}
-                  alt="아이콘 미리보기"
-                  className="size-full object-cover"
+        <div className="flex flex-col gap-2">
+          <div className="relative aspect-square @max-[560px]/app:w-[120px]">
+            {f.iconImg ? (
+              <>
+                <div
+                  className="relative grid size-full shrink-0 place-items-center overflow-hidden border border-ink/6"
+                  style={{ borderRadius: 24 }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={f.iconImg}
+                    alt="아이콘 미리보기"
+                    className="size-full object-cover"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={removeImageClass}
+                  aria-label="아이콘 삭제"
+                  onClick={() => {
+                    set("iconImg", null);
+                    setImgErr((x) => ({ ...x, iconWarn: null }));
+                  }}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </>
+            ) : (
+              <label className={cx(dropClass(!!imgErr.icon), "size-full")}>
+                <Icon name="upload" size={20} />
+                <b className="text-13">아이콘</b>
+                <span className="text-11">
+                  정사각형
+                  <br />
+                  {POLICY.iconMinPx}px 이상
+                </span>
+                <input
+                  type="file"
+                  accept={IMG_ACCEPT}
+                  onChange={(e) => pick("icon", e)}
                 />
-              </div>
-              <button
-                type="button"
-                className={removeImageClass}
-                aria-label="아이콘 삭제"
-                onClick={() => {
-                  set("iconImg", null);
-                  setImgErr((x) => ({ ...x, iconWarn: null }));
-                }}
+              </label>
+            )}
+          </div>
+          {f.thumbImg &&
+            !f.pv.includes(f.thumbImg) &&
+            f.pv.length < POLICY.maxPreviewImages && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  setF((x) =>
+                    x.thumbImg && x.pv.length < POLICY.maxPreviewImages
+                      ? { ...x, pv: [...x.pv, x.thumbImg] }
+                      : x,
+                  )
+                }
               >
-                <Icon name="close" size={14} />
-              </button>
-            </>
-          ) : (
-            <label className={cx(dropClass(!!imgErr.icon), "size-full")}>
-              <Icon name="upload" size={20} />
-              <b className="text-13">아이콘</b>
-              <span className="text-11">
-                정사각형
-                <br />
-                {POLICY.iconMinPx}px 이상
-              </span>
-              <input
-                type="file"
-                accept={IMG_ACCEPT}
-                onChange={(e) => pick("icon", e)}
-              />
-            </label>
-          )}
+                썸네일을 미리보기에 추가
+              </Button>
+            )}
         </div>
         <div className="relative aspect-[16/10]">
           {f.thumbImg ? (
