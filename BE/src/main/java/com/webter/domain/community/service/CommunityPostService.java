@@ -125,7 +125,9 @@ public class CommunityPostService {
 				+ (term == null ? "0" : Integer.toHexString(term.hashCode()));
 		Position after = Position.decode(cursor, scope);
 		String where = " WHERE p.visibility_status = 'PUBLIC'" + (board == null ? "" : " AND p.board = :board")
-				+ (term == null ? "" : " AND (p.title ILIKE :q ESCAPE '\\' OR p.body ILIKE :q ESCAPE '\\')");
+				+ (term == null ? "" : " AND (p.title ILIKE :q ESCAPE '\\' OR p.body ILIKE :q ESCAPE '\\'"
+						// 작성자 닉네임도 찾되, 비공개 처리된 작성자의 닉네임은 검색 대상이 아니다
+						+ " OR (u.visibility_status = 'PUBLIC' AND u.nickname ILIKE :q ESCAPE '\\'))");
 		String seek = byReactions ? """
 				 WHERE (c.reactions < :rank OR (c.reactions = :rank AND (c.created_at < :date
 				        OR (c.created_at = :date AND c.post_id < :id))))

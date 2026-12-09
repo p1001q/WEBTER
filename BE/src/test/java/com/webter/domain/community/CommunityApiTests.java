@@ -176,6 +176,21 @@ class CommunityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void searchAlsoMatchesPublicAuthorNicknamesWithOr() throws Exception {
+		jdbc.update("update users set nickname = '김밥러' where user_id = ?", author.getId());
+		jdbc.update("update users set nickname = '김밥집사장' where user_id = ?", fan.getId());
+		newPost(author, "USER", "달력 앱");
+		newPost(fan, "USER", "김밥 레시피");
+		newPost(other, "USER", "무관한 글");
+		// 제목·본문 일치 또는 작성자 닉네임 일치
+		mvc.perform(get("/api/community/posts").param("q", "김밥")).andExpect(jsonPath("$.data.items.length()").value(2));
+		mvc.perform(get("/api/community/posts").param("q", "사장")).andExpect(jsonPath("$.data.items.length()").value(1));
+		// 비공개 처리된 작성자의 닉네임으로는 찾을 수 없다(제목·본문 일치는 그대로)
+		jdbc.update("update users set visibility_status = 'HIDDEN' where user_id = ?", author.getId());
+		mvc.perform(get("/api/community/posts").param("q", "김밥")).andExpect(jsonPath("$.data.items.length()").value(1));
+	}
+
+	@Test
 	void listSupportsSearchSortAndCursor() throws Exception {
 		long a = newPost(author, "USER", "달력 앱");
 		long b = newPost(fan, "USER", "100% 할인 앱_테스트");
@@ -191,7 +206,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		// 검색: 제목, % 와 _ 는 문자 그대로
 		mvc.perform(get("/api/community/posts").param("q", "달력")).andExpect(jsonPath("$.data.items.length()").value(1));
 		mvc.perform(get("/api/community/posts").param("q", "%")).andExpect(jsonPath("$.data.items.length()").value(1));
-		mvc.perform(get("/api/community/posts").param("q", "_")).andExpect(jsonPath("$.data.items.length()").value(1));
+		mvc.perform(get("/api/community/posts").param("q", "앱_")).andExpect(jsonPath("$.data.items.length()").value(1));
 		// 게시판 유형으로 나뉜다
 		mvc.perform(get("/api/community/posts").param("board", "DEVELOPER")).andExpect(jsonPath("$.data.items.length()").value(1));
 		// 커서

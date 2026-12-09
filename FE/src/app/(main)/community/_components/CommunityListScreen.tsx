@@ -131,8 +131,8 @@ export function CommunityListScreen({ board }: { board: Board }) {
                 className="min-w-0 flex-1 bg-transparent py-2 pr-9 text-15 text-ink outline-none placeholder:text-placeholder"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="제목·본문 검색"
-                aria-label="제목·본문 검색"
+                placeholder="제목·본문·작성자 검색"
+                aria-label="제목·본문·작성자 검색"
                 autoComplete="off"
                 maxLength={60}
               />
