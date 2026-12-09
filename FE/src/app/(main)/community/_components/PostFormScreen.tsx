@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/field";
 import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Note } from "@/components/ui/Note";
+import { Switch } from "@/components/ui/Switch";
 import {
   BOARD_DESC,
   BOARD_LABEL,
@@ -74,6 +75,7 @@ function Form({
   const [images, setImages] = useState<string[]>(post?.images ?? []);
   const [survey, setSurvey] = useState(post?.surveyUrl ?? "");
   const [error, setError] = useState("");
+  const [poll, setPoll] = useState(true);
   const [busy, setBusy] = useState(false);
   const editing = post !== null;
   // 투표가 시작된 개발자 글은 제목·본문·이미지를 바꿀 수 없다
@@ -108,6 +110,7 @@ function Form({
         ? await communityApi.update(post.id, input)
         : await communityApi.create(board, {
             ...input,
+            ...(board === "DEVELOPER" ? { pollEnabled: poll } : {}),
           });
       wt.toast(post ? "글을 수정했어요." : "글을 올렸어요.");
       wt.go("communityPost", { id: saved.id });
@@ -229,6 +232,14 @@ function Form({
               설문 결과는 웹터가 모으지 않아요. https 주소만 넣을 수 있어요.
             </p>
           </label>
+        )}
+        {!editing && board === "DEVELOPER" && (
+          <Switch
+            on={poll}
+            onChange={setPoll}
+            label="‘써보고 싶나요?’ 투표 붙이기"
+            desc="켜면 글에 사용 의향 투표가 붙어요. 글을 올린 뒤에는 바꿀 수 없어요."
+          />
         )}
         <FieldMessage state="err">{error}</FieldMessage>
         <div className="flex gap-2">

@@ -230,7 +230,10 @@ export const communityApi = {
     realAuth
       ? getJson<PostDetail>(`${base}/posts/${id}`)
       : Promise.reject(new ApiError("notFound")),
-  create: (board: Board, input: PostInput & { opinionEnabled?: boolean }) =>
+  create: (
+    board: Board,
+    input: PostInput & { opinionEnabled?: boolean; pollEnabled?: boolean },
+  ) =>
     realAuth
       ? postJson<PostDetail>(`${base}/posts`, { board, ...input })
       : previewOnly<PostDetail>(),
