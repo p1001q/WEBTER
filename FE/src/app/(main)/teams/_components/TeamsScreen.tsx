@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { teamApi } from "@/api/teams";
 import type { TeamSummary } from "@/api/teamTypes";
 import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
-import { buttonClass } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
@@ -12,6 +13,7 @@ import { canManageTeam, ROLE_LABEL } from "@/domain/team";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
+import { TeamCreateModal, TeamJoinModal } from "./TeamModals";
 
 function TeamRow({ t }: { t: TeamSummary }) {
   return (
@@ -52,8 +54,30 @@ function TeamRow({ t }: { t: TeamSummary }) {
 export function TeamsScreen() {
   const wt = useWt();
   const state = useLoad(() => teamApi.myTeams(), wt.me?.id ?? "");
+  // 가입 코드 입력·팀 만들기는 이 화면 위의 모달에서 하고, 끝나면 목록을 다시 받는다
+  const [modal, setModal] = useState<"join" | "new" | null>(null);
   return (
     <>
+      {modal === "join" && (
+        <TeamJoinModal
+          onClose={() => setModal(null)}
+          onDone={() => {
+            setModal(null);
+            state.reload();
+          }}
+        />
+      )}
+      {modal === "new" && (
+        <TeamCreateModal
+          onClose={() => setModal(null)}
+          onDone={(t) => {
+            setModal(null);
+            void wt.reloadMyTeams();
+            wt.toast(`${t.name} 팀을 만들었어요.`);
+            state.reload();
+          }}
+        />
+      )}
       <LoadView state={state} retry={state.retry}>
         {(data) => (
           <div className="page-wrap">
@@ -64,15 +88,16 @@ export function TeamsScreen() {
             {/* 버튼은 제목 아래에, 소속·생성 한도는 같은 줄 오른쪽에 글자로만 보인다 */}
             <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="flex gap-2">
-                <RouteLink
-                  to="teamJoin"
-                  className={buttonClass({ variant: "ghost", size: "sm" })}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setModal("join")}
                 >
                   가입 코드 입력
-                </RouteLink>
-                <RouteLink to="teamNew" className={buttonClass({ size: "sm" })}>
+                </Button>
+                <Button size="sm" onClick={() => setModal("new")}>
                   팀 만들기
-                </RouteLink>
+                </Button>
               </div>
               <p className="m-0 ml-auto text-13 text-muted">
                 소속 팀 {data.items.length}/{data.teamLimit}개 · 오늘 만든 팀{" "}
@@ -91,7 +116,7 @@ export function TeamsScreen() {
                 title="아직 속한 팀이 없어요"
                 desc="팀을 만들거나 가입 코드로 팀에 가입할 수 있어요."
                 action="팀 만들기"
-                onAction={() => wt.go("teamNew")}
+                onAction={() => setModal("new")}
               />
             )}
           </div>
