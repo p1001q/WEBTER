@@ -95,7 +95,7 @@ export function CommunityListScreen({ board }: { board: Board }) {
             sub
             asideFlush
             value={shownBoard}
-            groupStarts={["SUGGESTION"]}
+            dividerStarts={["SUGGESTION"]}
             items={BOARDS.map((b) => [b, BOARD_LABEL[b]] as const)}
             onChange={(b) => {
               // 화면 이동이 끝나기 전에도 밑줄이 바로 미끄러지도록 누른 게시판을 먼저 보여 준다
