@@ -41,12 +41,12 @@ class NotificationDispatchTests extends DomainFixtureTest {
 	NotificationDispatcher dispatcher;
 
 	@Test
-	void settingsListTheEightOptionalTypesDefaultOnAndRejectRequiredOnes() throws Exception {
+	void settingsListTheNineOptionalTypesDefaultOnAndRejectRequiredOnes() throws Exception {
 		User user = createUser("np_user");
 		em.flush();
 		mvc.perform(get("/api/notifications/settings").with(as(user)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.optional.length()").value(8))
+			.andExpect(jsonPath("$.data.optional.length()").value(9))
 			.andExpect(jsonPath("$.data.optional[?(@.enabled == false)]").isEmpty())
 			.andExpect(jsonPath("$.data.required.length()").value(3));
 		mvc.perform(put("/api/notifications/settings/COMMUNITY_LAUNCH").with(as(user)).with(csrf())

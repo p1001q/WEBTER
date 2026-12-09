@@ -6,7 +6,7 @@ import java.util.Set;
 
 /**
  * 알림 종류의 선택형/필수 구분(정책 Q101·Q102·Q355).
- * 선택형 8종은 회원이 종류별로 끌 수 있고 기본값은 켜짐이다. 그 밖의 종류(계정 보안·신고/제재·비공개 문의 답변·필수 운영 안내와
+ * 선택형 9종은 회원이 종류별로 끌 수 있고 기본값은 켜짐이다. 그 밖의 종류(계정 보안·신고/제재·비공개 문의 답변·필수 운영 안내와
  * 기존 리뷰·댓글·팀 알림)는 수신 설정의 영향을 받지 않는다.
  */
 public final class NotificationPolicy {
@@ -15,7 +15,7 @@ public final class NotificationPolicy {
 	public static final Set<NotificationType> OPTIONAL = EnumSet.of(NotificationType.FOLLOWED_MAKER_SERVICE,
 			NotificationType.COMMUNITY_LAUNCH, NotificationType.REDEPLOY_REQUESTED, NotificationType.REDEPLOY_COMPLETED,
 			NotificationType.POST_NEW_OPINION, NotificationType.SUGGESTION_STATUS, NotificationType.NOTICE_GENERAL,
-			NotificationType.SERVICE_NEWS);
+			NotificationType.SERVICE_NEWS, NotificationType.NEW_FOLLOWER);
 
 	/** 설정 화면에 안내만 하는 필수 신규 3종(끌 수 없다). */
 	public static final Set<NotificationType> REQUIRED = EnumSet.of(NotificationType.ACCOUNT_SECURITY,

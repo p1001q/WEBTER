@@ -60,6 +60,8 @@ public enum NotificationType {
 	NOTICE_GENERAL,
 	/** [선택] 구독한 서비스의 제작 일지 신규 공개·버전 추가(발행은 서비스 새소식 기능). 대상 구분은 target_kind REFLECTION·VERSION */
 	SERVICE_NEWS,
+	/** [선택] 누가 나를 팔로우함(행위자는 팔로우한 회원). 같은 회원이 해제 후 다시 팔로우해도 다시 알리지 않는다 */
+	NEW_FOLLOWER,
 	/** [필수] 계정 보안 안내 */
 	ACCOUNT_SECURITY,
 	/** [필수] 비공개 문의에 대한 답변 */
