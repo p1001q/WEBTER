@@ -21,6 +21,7 @@ public enum ServiceErrorCode implements ErrorCode {
 	REGISTRATION_AGREEMENT_REQUIRED(HttpStatus.BAD_REQUEST, "SERVICE_400_09", "등록 확인에 동의해 주세요."),
 	INVALID_VERSION(HttpStatus.BAD_REQUEST, "SERVICE_400_10", "버전 기록의 버전·제목·내용을 모두 입력해 주세요."),
 	URL_UNREACHABLE(HttpStatus.BAD_REQUEST, "SERVICE_400_11", "서비스 주소에 접속할 수 없습니다. 배포 상태를 확인해 주세요."),
+	FAMOUS_HOST_URL(HttpStatus.BAD_REQUEST, "SERVICE_400_20", "네이버·구글·유튜브처럼 널리 알려진 대형 서비스의 대표 주소는 등록할 수 없습니다. 직접 만든 서비스의 주소를 입력해 주세요."),
 	UNSAFE_URL(HttpStatus.BAD_REQUEST, "SERVICE_400_12", "위험한 사이트로 확인된 주소는 등록할 수 없습니다."),
 	URL_CHECK_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_503_01", "주소 보안 검사를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요."),
 	NOT_SERVICE_MANAGER(HttpStatus.FORBIDDEN, "SERVICE_403_01", "이 서비스를 관리할 권한이 없습니다."),

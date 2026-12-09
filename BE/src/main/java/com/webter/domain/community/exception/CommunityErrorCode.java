@@ -25,7 +25,7 @@ public enum CommunityErrorCode implements ErrorCode {
 	SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY_404_04", "공개된 서비스를 찾을 수 없어요."),
 
 	SELF_REACTION(HttpStatus.CONFLICT, "COMMUNITY_409_01", "내 글에는 할 수 없어요."),
-	POST_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "COMMUNITY_429_01", "게시글은 3분에 한 번만 올릴 수 있어요. 잠시 후 다시 올려 주세요."),
+	POST_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "COMMUNITY_429_01", "게시글은 10초에 한 번만 올릴 수 있어요. 잠시 후 다시 올려 주세요."),
 	POLL_LOCKED_EDIT(HttpStatus.CONFLICT, "COMMUNITY_409_03", "투표가 시작된 뒤에는 제목·본문·이미지를 바꿀 수 없어요."),
 	POLL_CLOSED(HttpStatus.CONFLICT, "COMMUNITY_409_04", "투표가 종료되었어요."),
 	WRONG_BOARD(HttpStatus.CONFLICT, "COMMUNITY_409_05", "이 게시판에서는 할 수 없는 동작이에요."),

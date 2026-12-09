@@ -65,7 +65,7 @@ server:
   port: ${PORT:8080}
   servlet:
     session:
-      timeout: ${SESSION_TIMEOUT:30m}
+      timeout: ${SESSION_TIMEOUT:3h}
       tracking-modes: cookie
       cookie:
         name: WEBTER_SESSION

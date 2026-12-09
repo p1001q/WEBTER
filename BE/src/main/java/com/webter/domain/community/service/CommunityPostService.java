@@ -42,14 +42,14 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 소통터 게시글(정책 Q109~149·Q353). To.제작자·To.사용자·웹터 공개 건의가 같은 구조를 쓴다. 비회원은 열람만 하고,
  * 쓰기는 가입을 마친 비정지 회원이 개인 명의로만 한다. 게시판 유형은 만든 뒤 바꿀 수 없고(DB 트리거로도 막는다), 임시저장·팀 명의는
- * 없다. 게시글은 도배를 막기 위해 회원당 일정 간격(기본 3분)으로만 올릴 수 있고, 하루 개수 제한은 없다(공개 건의도 같은 간격을 쓴다).
+ * 없다. 게시글은 도배를 막기 위해 회원당 일정 간격(기본 10초)으로만 올릴 수 있고, 하루 개수 제한은 없다(공개 건의도 같은 간격을 쓴다).
  */
 @Service
 @RequiredArgsConstructor
 public class CommunityPostService {
 
 	/** 게시글 등록 간격(초)의 기본값. 도배를 막기 위해 같은 회원은 이 간격 안에 다시 올릴 수 없다 */
-	public static final int DEFAULT_COOLDOWN_SECONDS = 180;
+	public static final int DEFAULT_COOLDOWN_SECONDS = 10;
 
 	@Value("${app.community.post-cooldown-seconds:" + DEFAULT_COOLDOWN_SECONDS + "}")
 	private int cooldownSeconds;
