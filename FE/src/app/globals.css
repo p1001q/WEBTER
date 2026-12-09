@@ -1017,7 +1017,7 @@
   }
 }
 .nubi-bob {
-  animation: nubiBob 0.9s ease-in-out 2;
+  animation: nubiBob 0.55s ease-in-out 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .nubi-bob {

@@ -33,8 +33,8 @@ export const REST: Pose = {
   heat: 0,
 };
 
-const GAZE_X = 15;
-const GAZE_Y = 11;
+const GAZE_X = 22;
+const GAZE_Y = 16;
 const TAIL_ROOT = { x: 745, y: 365 };
 
 /** 누비 SVG 의 부분을 찾아 두고 자세(Pose)를 속성으로 반영하는 함수를 돌려준다. */
@@ -72,7 +72,7 @@ export function createRig(svg: SVGSVGElement) {
     body?.setAttribute("transform", `${lift} ${squash}`);
     face?.setAttribute(
       "transform",
-      `${lift} ${squash} translate(${p.gaze.x * 5} ${p.gaze.y * 4})`,
+      `${lift} ${squash} translate(${p.gaze.x * 7} ${p.gaze.y * 5})`,
     );
     hair?.setAttribute(
       "transform",

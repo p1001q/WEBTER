@@ -42,7 +42,7 @@ export function LaunchCheckModal({
   };
   const shown = report && report.device === device ? report : null;
   return (
-    <Modal onClose={onClose} labelledBy={hid} width={720} locked={busy}>
+    <Modal onClose={onClose} labelledBy={hid} width={720}>
       <h3 id={hid}>Launch Check</h3>
       <div className="grid gap-4">
         <p className="m-0">
@@ -103,7 +103,7 @@ export function LaunchCheckModal({
           )
         )}
         <div className="flex justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="ghost" onClick={onClose}>
             닫기
           </Button>
         </div>

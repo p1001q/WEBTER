@@ -102,13 +102,28 @@ public class QualityReportService {
 			}
 			catch (MeasureException ex) {
 				save(serviceId, viewer, url, device, null, ex.getMessage());
-				throw new BusinessException(QualityErrorCode.MEASURE_FAILED);
+				throw new BusinessException(failureCode(ex.getMessage()));
 			}
 			return save(serviceId, viewer, url, device, m, null);
 		}
 		finally {
 			running.remove(key);
 		}
+	}
+
+	/** 측정 실패 사유를 사용자가 할 수 있는 조치가 보이는 오류로 바꾼다. */
+	private static QualityErrorCode failureCode(String reason) {
+		if (reason == null) {
+			return QualityErrorCode.MEASURE_FAILED;
+		}
+		if (reason.equals("PSI_RUNTIME_ERROR") || reason.equals("PSI_NO_SCORES") || reason.equals("PSI_HTTP_400")
+				|| reason.equals("PSI_HTTP_404")) {
+			return QualityErrorCode.MEASURE_UNREACHABLE;
+		}
+		if (reason.equals("PSI_HTTP_429") || reason.startsWith("PSI_HTTP_5") || reason.equals("PSI_CONNECTION")) {
+			return QualityErrorCode.MEASURE_BUSY;
+		}
+		return QualityErrorCode.MEASURE_FAILED;
 	}
 
 	private String serviceUrl(long serviceId, UUID viewer) {

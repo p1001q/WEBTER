@@ -320,7 +320,7 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
         const dx = pointer.x - cx;
         const dy = pointer.y - cy;
         const d = Math.hypot(dx, dy) || 1;
-        const reach = Math.min(1, d / 160);
+        const reach = Math.min(1, d / 120);
         target = { x: (dx / d) * reach, y: (dy / d) * reach };
       }
       const g = 1 - Math.exp(-dt * 14);

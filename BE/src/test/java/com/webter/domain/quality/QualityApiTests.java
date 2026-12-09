@@ -102,7 +102,7 @@ class QualityApiTests extends DomainFixtureTest {
 	void failedMeasurementsStoreNoScoresAndDoNotUseTheDailyLimit() throws Exception {
 		when(pageSpeed.run(anyString(), anyString())).thenThrow(new MeasureException("PSI_HTTP_429"));
 		mvc.perform(post(url()).with(as(maker)).with(csrf())).andExpect(status().isBadGateway())
-			.andExpect(jsonPath("$.code").value("QUALITY_502_01"));
+			.andExpect(jsonPath("$.code").value("QUALITY_502_02"));
 		assertThat(jdbc.queryForObject("select count(*) from service_quality_reports where service_id = ? and status = 'FAILED' and performance_score is null and failure_code = 'PSI_HTTP_429'",
 			Long.class, sid)).isEqualTo(1);
 		mvc.perform(get(url()).with(as(maker))).andExpect(jsonPath("$.data.latest.status").value("FAILED"))

@@ -16,6 +16,10 @@ public enum QualityErrorCode implements ErrorCode {
 	SERVICE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "QUALITY_429_02", "이 서비스의 오늘 측정 횟수를 모두 썼어요. 내일 다시 측정할 수 있어요."),
 	SYSTEM_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "QUALITY_429_03", "지금은 측정 요청이 많아요. 잠시 뒤에 다시 시도해 주세요."),
 	IN_PROGRESS(HttpStatus.CONFLICT, "QUALITY_409_01", "이미 측정하고 있어요. 끝날 때까지 기다려 주세요."),
+	MEASURE_UNREACHABLE(HttpStatus.UNPROCESSABLE_ENTITY, "QUALITY_422_01",
+			"Google이 이 주소를 열어 측정하지 못했어요. 로그인이 필요하거나 외부에서 접근할 수 없는 주소, 또는 응답이 없는 주소일 수 있어요. 누구나 열 수 있는 배포 주소인지 확인해 주세요."),
+	MEASURE_BUSY(HttpStatus.BAD_GATEWAY, "QUALITY_502_02",
+			"측정 서비스(Google PageSpeed)가 지금 요청을 처리하지 못해요. 잠시 뒤에 다시 시도해 주세요."),
 	MEASURE_FAILED(HttpStatus.BAD_GATEWAY, "QUALITY_502_01", "측정하지 못했어요. 점수는 표시하지 않아요. 잠시 뒤에 다시 시도해 주세요.");
 
 	private final HttpStatus status;

@@ -105,26 +105,24 @@ export function NubiWelcome() {
         <div key={step} className="nubi-bob size-[120px]">
           <NubiFigure />
         </div>
-        <div className="grid max-w-[340px] gap-1 rounded-[14px] border border-border bg-shell px-4 py-3 text-center text-15 font-semibold shadow-[0_6px_22px_rgba(36,36,36,.12)]">
-          <span key={step} className="animate-pop">
+        <div className="relative max-w-[340px] rounded-[14px] border border-border bg-shell px-4 py-3 text-center text-15 font-semibold shadow-[0_6px_22px_rgba(36,36,36,.12)]">
+          {/* 누비를 가리키는 말풍선 꼬리 */}
+          <span
+            aria-hidden="true"
+            className="absolute -top-[7px] left-1/2 size-3.5 -translate-x-1/2 rotate-45 rounded-[3px] border-t border-l border-border bg-shell"
+          />
+          <span key={step} className="relative block animate-pop">
             {LINES[step]}
           </span>
-          <label className="mt-2 flex cursor-pointer items-center justify-center gap-1.5 text-12 font-normal text-muted">
-            <input
-              type="checkbox"
-              checked={never}
-              onChange={(e) => setNever(e.target.checked)}
-            />
-            다음부터 보지 않기
-          </label>
-          <button
-            type="button"
-            onClick={close}
-            className="mx-auto mt-1 cursor-pointer border-0 bg-transparent p-0 text-12 font-normal text-muted underline underline-offset-2 hover:text-ink"
-          >
-            닫기
-          </button>
         </div>
+        <label className="flex cursor-pointer items-center justify-center gap-1.5 text-12 text-muted">
+          <input
+            type="checkbox"
+            checked={never}
+            onChange={(e) => setNever(e.target.checked)}
+          />
+          다음부터 보지 않기
+        </label>
       </div>
     </div>,
     document.body,
