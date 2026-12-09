@@ -138,7 +138,7 @@ export function DemoRemote() {
   };
 
   return (
-    <div className="fixed right-4 bottom-4 z-[80] text-13">
+    <div className="fixed right-4 bottom-16 z-[90] text-13">
       {open ? (
         <div className="grid max-h-[80vh] w-[260px] gap-3 overflow-y-auto rounded-lg border border-border bg-shell p-3 shadow-lg">
           <div className="flex items-center justify-between">
