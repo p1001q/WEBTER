@@ -1,66 +1,129 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { nubiStore } from "@/lib/nubi/singleton";
 import { useWt } from "@/providers/context";
 import { NubiFigure } from "./NubiFigure";
 
-const SEEN = "webter:nubi:welcomed:";
+const FOREVER = "webter:nubi:welcome-off:";
+const SESSION = "webter:nubi:welcomed";
 const LINES = [
   "안녕하세요! 웹터에 오신 걸 환영해요!",
   "웹터에 대해 궁금한 점이 있으면 절 눌러주세요!",
   "그럼, 즐거운 서핑 시간 되시길!",
 ];
 const STEP_MS = 1500;
+const SIZE = 120;
 
-/** 처음 방문한 브라우저에서 한 번만, 화면 가운데에서 누비가 인사하고 사라진다(이후 누비는 평소 자리에 있다) */
+/** 환영 인사가 떠 있는 동안 평소 누비를 가리라고 호스트에 알린다 */
+export const NUBI_WELCOME_EVENT = "webter:nubi-welcome";
+
+/**
+ * 회원에게 보이는 누비 안내. 접속한 탭마다 한 번, 화면 가운데에서 누비가 인사한다(이때 평소 누비는 가려 둔다).
+ * "다음부터 보지 않기"를 켜면 그 회원에게는 더 뜨지 않는다. 인사가 끝나면 평소 누비가 가운데에서 꿍실꿍실 제자리로 이동한다.
+ */
 export function NubiWelcome() {
   const wt = useWt();
   const userId = wt.me?.id;
   const [step, setStep] = useState<number | null>(null);
+  const [never, setNever] = useState(false);
+  const neverRef = useRef(false);
+  useEffect(() => {
+    neverRef.current = never;
+  });
+
   useEffect(() => {
     if (!userId) return;
-    // 회원마다 한 번. 주소에 ?nubiWelcome=1 을 붙이면 다시 볼 수 있다
+    // 주소에 ?nubiWelcome=1 을 붙이면 설정과 상관없이 다시 볼 수 있다
     const force = new URLSearchParams(location.search).has("nubiWelcome");
     try {
-      if (!force && localStorage.getItem(SEEN + userId)) return;
+      if (!force && localStorage.getItem(FOREVER + userId)) return;
+      if (!force && sessionStorage.getItem(SESSION + userId)) return;
     } catch {
       return;
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const start = setTimeout(() => {
-      // 실제로 보여 줄 때 기록한다(보기 전에 새로 고침해도 놓치지 않게)
       try {
-        localStorage.setItem(SEEN + userId, "1");
+        sessionStorage.setItem(SESSION + userId, "1");
       } catch {
         // 기록하지 못해도 인사는 보여 준다
       }
+      window.dispatchEvent(
+        new CustomEvent(NUBI_WELCOME_EVENT, { detail: true }),
+      );
       setStep(0);
     }, 800);
     return () => clearTimeout(start);
   }, [userId]);
+
+  const close = () => {
+    if (step === null) return;
+    if (neverRef.current && userId) {
+      try {
+        localStorage.setItem(FOREVER + userId, "1");
+      } catch {
+        // 저장하지 못하면 다음에 다시 보인다
+      }
+    }
+    setStep(null);
+    window.dispatchEvent(
+      new CustomEvent(NUBI_WELCOME_EVENT, { detail: false }),
+    );
+    // 평소 누비가 가운데에서 나와 제자리로 이동한다
+    nubiStore.summon({
+      x: window.innerWidth / 2 - SIZE / 2,
+      y: window.innerHeight / 2 - SIZE / 2,
+      width: SIZE,
+      height: SIZE,
+    });
+  };
+
+  // 줄이 하나씩 나타나고, 다 나온 뒤에는 확인할 시간을 두었다가 스스로 닫힌다
   useEffect(() => {
     if (step === null) return;
-    const t = setTimeout(
-      () => setStep((s) => (s === null ? null : s + 1)),
-      STEP_MS,
-    );
+    const wait = step < LINES.length ? STEP_MS : 6000;
+    const t = setTimeout(() => {
+      if (step < LINES.length) setStep(step + 1);
+      else close();
+    }, wait);
     return () => clearTimeout(t);
+    // close 는 렌더마다 새로 만들어지므로 step 이 바뀔 때만 다시 건다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
-  if (step === null || step > LINES.length) return null;
+
+  if (step === null) return null;
   return createPortal(
     <div
-      className="pointer-events-none fixed inset-0 z-[60] grid place-items-center"
+      className="fixed inset-0 z-[60] grid place-items-center bg-ink/10"
+      role="dialog"
+      aria-label="누비 환영 인사"
       aria-live="polite"
     >
       <div className="flex animate-pop flex-col items-center gap-3">
         <div className="nubi-bob size-[120px]">
           <NubiFigure />
         </div>
-        <div className="grid max-w-[320px] gap-1 rounded-[14px] border border-border bg-shell px-4 py-3 text-center text-15 font-semibold shadow-[0_6px_22px_rgba(36,36,36,.12)]">
+        <div className="grid max-w-[340px] gap-1 rounded-[14px] border border-border bg-shell px-4 py-3 text-center text-15 font-semibold shadow-[0_6px_22px_rgba(36,36,36,.12)]">
           {LINES.slice(0, Math.min(step + 1, LINES.length)).map((l) => (
             <span key={l}>{l}</span>
           ))}
+          <label className="mt-2 flex cursor-pointer items-center justify-center gap-1.5 text-12 font-normal text-muted">
+            <input
+              type="checkbox"
+              checked={never}
+              onChange={(e) => setNever(e.target.checked)}
+            />
+            다음부터 보지 않기
+          </label>
+          <button
+            type="button"
+            onClick={close}
+            className="mx-auto mt-1 cursor-pointer border-0 bg-transparent p-0 text-12 font-normal text-muted underline underline-offset-2 hover:text-ink"
+          >
+            닫기
+          </button>
         </div>
       </div>
     </div>,

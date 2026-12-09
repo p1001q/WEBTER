@@ -28,7 +28,7 @@ import {
 import { emergenceFrame, type SourceRect } from "@/lib/nubi/emergence";
 import { nubiStore } from "@/lib/nubi/singleton";
 import { NubiChatPanel } from "./NubiChatPanel";
-import { NubiWelcome } from "./NubiWelcome";
+import { NUBI_WELCOME_EVENT, NubiWelcome } from "./NubiWelcome";
 import { NubiFigure } from "./NubiFigure";
 import { createRig, type Face } from "./nubiRig";
 
@@ -76,6 +76,18 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [phase, setPhase] = useState<"live" | "farewell" | "swim">("live");
   const wrap = useRef<HTMLDivElement>(null);
+  // 환영 인사가 떠 있는 동안에는 평소 누비를 가려 화면에 누비가 둘이 되지 않게 한다
+  useEffect(() => {
+    const onWelcome = (e: Event) => {
+      const el = wrap.current;
+      if (el)
+        el.style.visibility = (e as CustomEvent<boolean>).detail
+          ? "hidden"
+          : "visible";
+    };
+    window.addEventListener(NUBI_WELCOME_EVENT, onWelcome);
+    return () => window.removeEventListener(NUBI_WELCOME_EVENT, onWelcome);
+  }, []);
   const panel = useRef<HTMLDivElement>(null);
   const chatRef = useRef(false);
   const phaseRef = useRef(phase);
