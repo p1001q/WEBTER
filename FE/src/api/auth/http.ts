@@ -127,17 +127,60 @@ const DEMO_KEEP =
 function demoBlank<T>(path: string, init: RequestInit, data: T): T {
   if (typeof window === "undefined" || (init.method ?? "GET") !== "GET")
     return data;
-  if (demoGet(DEMO_KEYS.blank) !== "1") return data;
+  if (demoGet(DEMO_KEYS.blank) !== "1" || demoGet(DEMO_KEYS.admin) !== "1")
+    return data;
   if (DEMO_KEEP.test(path)) return data;
-  if (Array.isArray(data)) return [] as unknown as T;
-  if (
-    data &&
-    typeof data === "object" &&
-    Array.isArray((data as { items?: unknown }).items)
-  ) {
-    return { ...data, items: [], nextCursor: null, total: 0 } as T;
+  return blankValue(data, "") as T;
+}
+
+/** 서비스의 이름·사진·설명 같은 소개 정보는 남기고, 이용자가 만든 반응 데이터만 비운다 */
+const KEEP_LISTS = new Set([
+  "categories",
+  "tags",
+  "devices",
+  "languages",
+  "previewImages",
+  "images",
+  "links",
+  "interests",
+  "mappedCategories",
+]);
+const COUNT_KEYS = new Set([
+  "views",
+  "clicks",
+  "likes",
+  "saves",
+  "total",
+  "count",
+  "replyCount",
+  "opinionCount",
+  "reactionCount",
+  "serviceCount",
+  "unreadCount",
+  "reviewCount",
+  "commentCount",
+  "saveCount",
+  "likeCount",
+  "followerCount",
+  "followingCount",
+  "threeDays",
+  "week",
+  "month",
+  "day",
+]);
+function blankValue(v: unknown, key: string): unknown {
+  if (Array.isArray(v)) return KEEP_LISTS.has(key) ? v : [];
+  if (!v || typeof v !== "object") {
+    return typeof v === "number" && COUNT_KEYS.has(key) ? 0 : v;
   }
-  return data;
+  const o = v as Record<string, unknown>;
+  if (Array.isArray(o.items))
+    return { ...o, items: [], nextCursor: null, total: 0 };
+  // 리뷰 평가 집계({up, down, none})와 점수 집계는 0으로
+  if ("up" in o && "down" in o) return { ...o, up: 0, down: 0, none: 0 };
+  return Object.fromEntries(
+    Object.entries(o).map(([k, val]) => [k, blankValue(val, k)]),
+  );
 }
 
 /** `cancel` 을 넘기면 화면이 바뀔 때 요청을 취소할 수 있다 */
