@@ -20,8 +20,8 @@ export function MyCollectionsPanel() {
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Note className="m-0 min-w-0 flex-1">
-              개인 컬렉션 {data.personalCount}/{data.personalLimit}개 · 팀
-              컬렉션은 팀마다 {data.teamLimit}개까지(공개·비공개 합산)
+              컬렉션은 하루에 {data.personalLimit}개까지 만들 수 있어요(오늘{" "}
+              {data.personalCount}개)
             </Note>
             <RouteLink
               to="collectionNew"

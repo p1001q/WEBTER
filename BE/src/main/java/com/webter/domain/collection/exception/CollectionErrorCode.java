@@ -18,7 +18,7 @@ public enum CollectionErrorCode implements ErrorCode {
 	CANNOT_SAVE(HttpStatus.FORBIDDEN, "COLLECTION_403_04", "자기 컬렉션나 소속 팀의 관리 컬렉션은 저장할 수 없습니다."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "COLLECTION_404_01", "컬렉션을 찾을 수 없습니다."),
 	NODE_OR_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "COLLECTION_404_02", "분류 또는 포함 서비스를 찾을 수 없습니다."),
-	COLLECTION_LIMIT(HttpStatus.CONFLICT, "COLLECTION_409_01", "보유할 수 있는 컬렉션 수를 넘었습니다. 개인 5개, 팀 10개입니다."),
+	COLLECTION_LIMIT(HttpStatus.CONFLICT, "COLLECTION_409_01", "오늘 만들 수 있는 컬렉션 수(50개)를 넘었습니다. 내일 다시 만들어 주세요."),
 	ITEM_LIMIT(HttpStatus.CONFLICT, "COLLECTION_409_02", "한 컬렉션에는 서비스를 최대 200개까지 담을 수 있습니다."),
 	ITEM_DUPLICATED(HttpStatus.CONFLICT, "COLLECTION_409_03", "이미 이 컬렉션에 담긴 서비스입니다."),
 	NODE_LIMIT(HttpStatus.CONFLICT, "COLLECTION_409_04", "분류는 한 컬렉션에 최대 50개입니다.");

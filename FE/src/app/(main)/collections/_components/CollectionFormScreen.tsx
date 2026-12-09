@@ -249,10 +249,9 @@ function Form({
                 ))}
               </select>
               <span className={helpClass}>
-                개인은 {COLLECTION_LIMITS.personal}개, 팀은{" "}
-                {COLLECTION_LIMITS.team}개까지(공개·비공개 합산) 만들 수 있어요.
-                팀 컬렉션은 팀 소유자·팀 관리자만 만들 수 있고, 만든 뒤에는 소유
-                주체를 바꿀 수 없어요.
+                컬렉션은 하루에 50개까지 만들 수 있어요. 팀 컬렉션은 팀
+                소유자·팀 관리자만 만들 수 있고, 만든 뒤에는 소유 주체를 바꿀 수
+                없어요.
               </span>
             </div>
           )}
