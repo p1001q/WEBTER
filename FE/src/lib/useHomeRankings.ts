@@ -70,13 +70,27 @@ export function useHomeRankings(cats: readonly string[]) {
   useEffect(() => {
     if (!realAuth) return;
     const ctl = new AbortController();
-    Promise.all(
-      queries.map(async ([kind, q]) => {
-        const page = await fetchSearchPage(q, 0, getJson, ctl.signal);
-        adopt.current(page.direct, page.makers);
-        return [kind, page.direct] as const;
-      }),
-    ).then(
+    // 일시적인 실패(서버 재시작·네트워크 끊김)는 잠깐 뒤 두 번까지 다시 시도한다
+    const load = () =>
+      Promise.all(
+        queries.map(async ([kind, q]) => {
+          const page = await fetchSearchPage(q, 0, getJson, ctl.signal);
+          adopt.current(page.direct, page.makers);
+          return [kind, page.direct] as const;
+        }),
+      );
+    const run = async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await load();
+        } catch (e) {
+          if (ctl.signal.aborted || attempt >= 2) throw e;
+          await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+          if (ctl.signal.aborted) throw e;
+        }
+      }
+    };
+    run().then(
       (entries) => {
         if (ctl.signal.aborted) return;
         setState({
@@ -85,7 +99,9 @@ export function useHomeRankings(cats: readonly string[]) {
         });
       },
       () => {
-        if (!ctl.signal.aborted) setState({ key, failed: true });
+        // 이전에 받은 목록이 있으면 비우지 않고 그대로 보여 준다
+        if (!ctl.signal.aborted)
+          setState((prev) => ({ key, failed: true, data: prev?.data }));
       },
     );
     return () => ctl.abort();
@@ -93,6 +109,7 @@ export function useHomeRankings(cats: readonly string[]) {
   const current = state?.key === key ? state : null;
   // 조건이 바뀌어 새로 받는 동안에는 이전 목록을 그대로 두어(스켈레톤으로 비우지 않아) 화면이 깜빡이지 않게 한다
   const received = current ? current.data : state?.data;
+  const failed = !!current?.failed && !received;
   const svc = wt.svc;
   // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다. svc 는 서비스가 바뀔 때만 바뀌므로 그때만 다시 만든다
   const data = useMemo(
@@ -108,7 +125,7 @@ export function useHomeRankings(cats: readonly string[]) {
   );
   if (!realAuth) return undefined;
   return {
-    status: current?.failed ? "failed" : data ? "ready" : "loading",
+    status: failed ? "failed" : data ? "ready" : "loading",
     /** 새 조건의 결과를 받는 중이라 이전 목록을 보여 주고 있다 */
     refreshing: !current && !!data,
     data,

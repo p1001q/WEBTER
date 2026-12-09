@@ -28,6 +28,8 @@ import { ReportPanel } from "./ReportPanel";
 import { WalletPanel } from "./WalletPanel";
 import { MyOpinionsPanel, MyPostsPanel } from "./MyCommunityPanels";
 
+const REVIEW_GROUP: Tab[] = ["reviews", "comments", "posts", "opinions"];
+
 /** 마이페이지: 내 서비스·저장한 서비스·내가 쓴 리뷰·프로필 수정 */
 export function MyPageScreen({
   tab: tabParam,
@@ -114,19 +116,13 @@ export function MyPageScreen({
         />
         <Tabs<Tab>
           // 리뷰와 댓글은 한 탭("리뷰·댓글")으로 묶고, 안에서 하위 탭으로 나눈다
-          value={tab === "comments" ? "reviews" : tab}
+          value={REVIEW_GROUP.includes(tab) ? "reviews" : tab}
           onChange={goTab}
           dividerStarts={["saved", "analytics"]}
           items={[
             ["services", "내 서비스", mine.length],
             ["reflections", "개발 일지"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
-            ...(realAuth
-              ? ([
-                  ["posts", "내가 쓴 글"],
-                  ["opinions", "내가 쓴 의견"],
-                ] as const)
-              : []),
             ["saved", "저장한 서비스", saved.length],
             ["collections", "저장한 컬렉션"],
             ["analytics", "리포트"],
@@ -134,7 +130,7 @@ export function MyPageScreen({
             ["settings", "프로필 설정"],
           ]}
         />
-        {(tab === "reviews" || tab === "comments") && (
+        {REVIEW_GROUP.includes(tab) && (
           <div className="mt-2">
             <Tabs<Tab>
               sub
@@ -143,6 +139,12 @@ export function MyPageScreen({
               items={[
                 ["reviews", "내가 쓴 리뷰", myReviews.length],
                 ["comments", "내가 쓴 댓글", myComments.length],
+                ...(realAuth
+                  ? ([
+                      ["posts", "내가 쓴 글"],
+                      ["opinions", "내가 쓴 의견"],
+                    ] as const)
+                  : []),
               ]}
             />
           </div>

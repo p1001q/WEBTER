@@ -13,7 +13,9 @@ import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
-import { BOARD_LABEL } from "@/domain/community";
+import { BOARD_LABEL, noteColor } from "@/domain/community";
+import { AuthorChip } from "@/components/community/AuthorChip";
+import { cx } from "@/lib/cx";
 import { fmtRelative } from "@/domain/format";
 import type { Board } from "@/api/community";
 import { LoadView } from "@/components/layout/LoadView";
@@ -48,8 +50,8 @@ export function MyPostsPanel() {
           );
         return (
           <div>
+            {/* 3단계 탭: 마이페이지 > 리뷰·댓글 > 내가 쓴 글 > 게시판. 밑줄은 맨 위 탭과 같은 노랑 */}
             <Tabs<Board>
-              sub
               value={board}
               onChange={setBoard}
               items={BOARDS.map(
@@ -121,6 +123,7 @@ function OpinionList({
   sort: Sort;
   onSort: (s: Sort) => void;
 }) {
+  const me = useWt().me;
   const groups = useMemo(() => {
     const sorted = [...all].sort((a, b) =>
       sort === "latest"
@@ -156,31 +159,52 @@ function OpinionList({
             <h3 className="m-0 border-b border-border pb-2 text-16 font-extrabold">
               {day}
             </h3>
-            <ul className="m-0 grid list-none gap-3 p-0 pt-3">
+            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 pt-3 @max-[620px]/app:grid-cols-1">
               {items.map((o) => (
-                <li key={o.id}>
+                <li
+                  key={o.id}
+                  className={cx(
+                    "relative flex flex-col gap-2 p-3.5",
+                    noteColor(o.id),
+                  )}
+                >
                   <RouteLink
                     to="communityPost"
                     params={{ id: o.postId }}
-                    className="grid gap-2 rounded-md border border-border bg-card p-4 hover:border-border-strong"
+                    className="flex min-w-0 items-center gap-2 text-12 text-muted no-underline"
                   >
-                    <span className="flex items-center gap-2 text-12 text-muted">
-                      <span className="rounded-pill bg-light px-2 py-0.5 font-semibold text-text-2">
-                        {BOARD_LABEL[o.board]}
-                      </span>
-                      <Icon name="chevRight" size={12} />
-                      <b className="min-w-0 truncate text-13 text-ink">
-                        {o.postTitle}
-                      </b>
-                      <time dateTime={o.createdAt} className="ml-auto shrink-0">
-                        {fmtRelative(o.createdAt)}
-                      </time>
+                    <span className="shrink-0 rounded-pill bg-light px-2.5 py-1 font-semibold text-text-2">
+                      {BOARD_LABEL[o.board]}
                     </span>
-                    <p className="m-0 text-14 leading-[1.6] break-words whitespace-pre-wrap">
-                      {o.content}
-                    </p>
-                    {o.service && <OpinionServiceBlock s={o.service} />}
+                    <Icon name="chevRight" size={12} />
+                    <b className="min-w-0 truncate text-13 text-ink">
+                      {o.postTitle}
+                    </b>
                   </RouteLink>
+                  <p className="m-0 text-14 leading-[1.55] break-words whitespace-pre-wrap">
+                    {o.content}
+                  </p>
+                  {o.service && <OpinionServiceBlock s={o.service} />}
+                  <div className="mt-auto flex items-center gap-2 text-12 text-muted">
+                    {me && (
+                      <AuthorChip
+                        author={{
+                          id: me.id,
+                          handle: me.handle,
+                          nickname: me.nick,
+                          avatarUrl: me.avatarImg ?? null,
+                          moderated: false,
+                        }}
+                        size={18}
+                      />
+                    )}
+                    <time
+                      dateTime={o.createdAt}
+                      className="ml-auto self-end text-12 text-muted"
+                    >
+                      {fmtRelative(o.createdAt)}
+                    </time>
+                  </div>
                 </li>
               ))}
             </ul>

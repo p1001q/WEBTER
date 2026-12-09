@@ -40,6 +40,7 @@ export function NotificationMenu() {
       document.removeEventListener("keydown", key);
     };
   }, []);
+  const [ring, setRing] = useState(0);
   const unread = wt.notifications
     .filter((n) => !n.read)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -53,9 +54,15 @@ export function NotificationMenu() {
         }
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setRing((n) => n + 1);
+          setOpen((o) => !o);
+        }}
       >
-        <Icon name="bell" size={21} />
+        {/* 누를 때마다 종이 딸랑딸랑 흔들린다(key 가 바뀌어 애니메이션이 다시 시작) */}
+        <span key={ring} className={cx("inline-grid", ring > 0 && "bell-ring")}>
+          <Icon name="bell" size={21} />
+        </span>
         {unreadCount > 0 && (
           <span
             className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-[#cc3a46] px-1 font-mono text-[10px] leading-4 font-bold text-white"
