@@ -1107,19 +1107,37 @@ h3 {
 
 /* 알림 종: 위쪽 고정점에서 좌우로 줄어들며 흔들린다 */
 @keyframes bell-ring {
-  0% { transform: rotate(0); }
-  15% { transform: rotate(18deg); }
-  30% { transform: rotate(-16deg); }
-  45% { transform: rotate(12deg); }
-  60% { transform: rotate(-9deg); }
-  75% { transform: rotate(5deg); }
-  90% { transform: rotate(-2deg); }
-  100% { transform: rotate(0); }
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(18deg);
+  }
+  30% {
+    transform: rotate(-16deg);
+  }
+  45% {
+    transform: rotate(12deg);
+  }
+  60% {
+    transform: rotate(-9deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
 }
 .bell-ring {
   transform-origin: 50% 12%;
   animation: bell-ring 0.7s ease-in-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .bell-ring { animation: none; }
+  .bell-ring {
+    animation: none;
+  }
 }
