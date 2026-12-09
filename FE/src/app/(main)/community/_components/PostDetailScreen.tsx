@@ -29,7 +29,6 @@ import { useWt } from "@/providers/context";
 import { LaunchedCard, LaunchPanel } from "./LaunchPanel";
 import { OpinionSection } from "./OpinionSection";
 import { PollSection } from "./PollSection";
-import { RelatedServices } from "./RelatedServices";
 
 /** 글 상세. 본문·이미지, 반응, 게시판별 기능(관련 서비스·투표·출시 알림·공식 답변)과 의견을 보여 준다 */
 export function PostDetailScreen({ id }: { id: string }) {
@@ -319,9 +318,6 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
         )}
         {post.board === "DEVELOPER" && mine && !post.launched && (
           <LaunchPanel postId={post.id} onSent={reload} />
-        )}
-        {post.board === "USER" && (
-          <RelatedServices post={post} onChanged={() => reload()} />
         )}
         <OpinionSection post={post} onChanged={reload} />
       </div>

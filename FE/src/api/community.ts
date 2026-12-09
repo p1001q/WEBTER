@@ -85,6 +85,8 @@ export interface MyOpinion {
   id: string;
   content: string;
   visibility: string;
+  /** 의견에 첨부한 서비스 */
+  service?: ServiceCardData | null;
 }
 
 export interface PostDetail {
@@ -121,6 +123,8 @@ export interface OpinionData {
   author: PostAuthor;
   createdAt: string;
   mine: boolean;
+  /** 의견에 첨부한 서비스(공개 서비스만) */
+  service?: ServiceCardData | null;
 }
 
 export interface OpinionPage {
@@ -269,9 +273,12 @@ export const communityApi = {
           `${base}/posts/${id}/opinions?limit=30${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
         )
       : Promise.resolve({ items: [], nextCursor: null }),
-  saveOpinion: (id: string, content: string) =>
+  saveOpinion: (id: string, content: string, serviceId?: string) =>
     realAuth
-      ? putJson<OpinionData>(`${base}/posts/${id}/opinions/mine`, { content })
+      ? putJson<OpinionData>(`${base}/posts/${id}/opinions/mine`, {
+          content,
+          serviceId: serviceId ? Number(serviceId) : undefined,
+        })
       : previewOnly<OpinionData>(),
   deleteOpinion: (id: string) =>
     realAuth

@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import {
   communityApi,
   type OpinionData,
+  type ServiceCardData,
   type PostDetail,
 } from "@/api/community";
 import { failureText, toApiError } from "@/api/errors";
 import { AuthorChip } from "@/components/community/AuthorChip";
+import {
+  OpinionServiceBlock,
+  OpinionServicePicker,
+} from "@/components/community/OpinionService";
 import { ReportButton } from "@/components/modals/ReportButton";
 import { Button } from "@/components/ui/Button";
 import { counterClass, textareaClass } from "@/components/ui/field";
@@ -33,6 +38,9 @@ export function OpinionSection({
   const [items, setItems] = useState<OpinionData[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [text, setText] = useState(post.myOpinion?.content ?? "");
+  const [attached, setAttached] = useState<ServiceCardData | null>(
+    post.myOpinion?.service ?? null,
+  );
   const [editing, setEditing] = useState(!post.myOpinion);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -76,7 +84,7 @@ export function OpinionSection({
     wt.requireLogin(async () => {
       setBusy(true);
       try {
-        await communityApi.saveOpinion(post.id, text.trim());
+        await communityApi.saveOpinion(post.id, text.trim(), attached?.id);
         setEditing(false);
         onChanged();
         await load();
@@ -91,6 +99,7 @@ export function OpinionSection({
     try {
       await communityApi.deleteOpinion(post.id);
       setText("");
+      setAttached(null);
       setEditing(true);
       onChanged();
       await load();
@@ -119,9 +128,12 @@ export function OpinionSection({
         <div className="rounded-md border border-border bg-card p-3">
           {mine && !editing ? (
             <div className="flex items-start justify-between gap-3">
-              <p className="m-0 text-14 break-words whitespace-pre-wrap">
-                <b>내 의견</b> · {mine.content}
-              </p>
+              <div className="grid min-w-0 gap-2">
+                <p className="m-0 text-14 break-words whitespace-pre-wrap">
+                  <b>내 의견</b> · {mine.content}
+                </p>
+                {mine.service && <OpinionServiceBlock s={mine.service} />}
+              </div>
               <span className="flex shrink-0 gap-0.5">
                 <RowActionIcon
                   kind="edit"
@@ -160,6 +172,9 @@ export function OpinionSection({
                   placeholder="짧게 의견을 남겨 주세요"
                 />
               </label>
+              <div className="mt-2">
+                <OpinionServicePicker value={attached} onChange={setAttached} />
+              </div>
               <div className="mt-2 flex gap-2">
                 <Button type="submit" size="sm" disabled={busy || !text.trim()}>
                   {mine ? "의견 수정" : "의견 남기기"}
@@ -171,6 +186,7 @@ export function OpinionSection({
                     variant="ghost"
                     onClick={() => {
                       setText(mine.content);
+                      setAttached(mine.service ?? null);
                       setEditing(false);
                     }}
                   >
@@ -209,6 +225,7 @@ export function OpinionSection({
               <p className="m-0 text-14 leading-[1.55] break-words whitespace-pre-wrap">
                 {o.content}
               </p>
+              {o.service && <OpinionServiceBlock s={o.service} />}
               <div className="mt-auto flex items-center gap-2 text-12 text-muted">
                 <AuthorChip author={o.author} size={18} />
                 {!o.mine && (
