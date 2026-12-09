@@ -115,7 +115,7 @@ export function MyPageScreen({
           // 리뷰와 댓글은 한 탭("리뷰·댓글")으로 묶고, 안에서 하위 탭으로 나눈다
           value={tab === "comments" ? "reviews" : tab}
           onChange={goTab}
-          dividerStarts={["saved", "wallet", "settings"]}
+          dividerStarts={["saved", "analytics"]}
           items={[
             ["services", "내 서비스", mine.length],
             ["reflections", "개발 일지"],

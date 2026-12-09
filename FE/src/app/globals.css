@@ -621,6 +621,18 @@
 [role="menu"].animate-unfold > :nth-child(9) {
   animation-delay: 250ms;
 }
+[role="menu"].animate-unfold > :nth-child(10) {
+  animation-delay: 280ms;
+}
+[role="menu"].animate-unfold > :nth-child(11) {
+  animation-delay: 310ms;
+}
+[role="menu"].animate-unfold > :nth-child(12) {
+  animation-delay: 340ms;
+}
+[role="menu"].animate-unfold > :nth-child(13) {
+  animation-delay: 370ms;
+}
 @keyframes wtMenuItem {
   from {
     opacity: 0;
@@ -1078,4 +1090,17 @@
   .note-sway-r {
     animation: none;
   }
+}
+
+/* 한글은 단어 단위로 줄을 바꾸고, 마지막 줄에 한 글자만 남지 않게 한다 */
+p,
+li,
+dd,
+label,
+h1,
+h2,
+h3 {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }

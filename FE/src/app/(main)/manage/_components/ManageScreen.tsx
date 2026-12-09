@@ -254,14 +254,6 @@ export function ManageScreen() {
                       <Icon name="history" size={14} />
                       버전
                     </MiniButton>
-                    {s.team && !s.team.moderated && (
-                      <MiniButton
-                        className={miniAction}
-                        onClick={() => wt.go("team", { id: s.team!.id })}
-                      >
-                        <Icon name="user" size={14} />팀
-                      </MiniButton>
-                    )}
                     <MiniButton
                       className={cx(miniAction, "text-price-free!")}
                       onClick={() => wt.go("edit", { id: s.id })}

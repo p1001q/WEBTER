@@ -34,11 +34,14 @@ const SIDE_COLOR: Record<string, string> = {
   tools: "#2f9150",
   etc: "#6b6b6b",
 };
-const itemClass = (on: boolean) =>
+const itemClass = (on: boolean, ink?: string) =>
   cx(
     itemBase,
     on
-      ? "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]"
+      ? cx(
+          "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]",
+          ink,
+        )
       : "font-medium hover:bg-ink/5",
   );
 
@@ -298,7 +301,10 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
         type="button"
         className={cx(
           "shrink-0",
-          itemClass(route.name === "mypage" && route.query.tab === "saved"),
+          itemClass(
+            route.name === "mypage" && route.query.tab === "saved",
+            "text-price-free",
+          ),
         )}
         onClick={() => {
           onNavigate?.();
@@ -316,7 +322,10 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
       </button>
       <button
         type="button"
-        className={cx("shrink-0", itemClass(route.name === "manage"))}
+        className={cx(
+          "shrink-0",
+          itemClass(route.name === "manage", "text-[#2f63d0]"),
+        )}
         onClick={() => {
           onNavigate?.();
           wt.requireLogin(

@@ -150,6 +150,7 @@ export function NotificationsScreen() {
                 }
                 desc="내 서비스에 리뷰나 댓글이 달리거나 팔로우한 제작자가 새 서비스를 공개하면 여기에 알려 드려요."
                 icon="info"
+                nubi="notFound"
               />
             </div>
           )}
