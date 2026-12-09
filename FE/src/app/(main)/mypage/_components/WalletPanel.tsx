@@ -12,6 +12,7 @@ import {
   type WalletKind,
   type WalletTx,
 } from "@/api/walletTypes";
+import { ServiceCard } from "@/components/service/ServiceCard";
 import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
@@ -308,30 +309,41 @@ function HypeSection({
       {mine.length === 0 ? (
         <PanelEmpty>하입할 수 있는 운영 중인 서비스가 없어요.</PanelEmpty>
       ) : (
-        <ul className={cx(boxClass, "m-0 list-none divide-y divide-light p-0")}>
+        <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
           {mine.map((s) => {
             const h = active.get(s.id);
             return (
-              <li
-                key={s.id}
-                className="flex items-center gap-3 px-4 py-3 text-14"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s.name}</span>
-                  <span className="block text-12 text-text-3">
-                    {h
-                      ? `하입 중 · ${when(h.endsAt)}까지 · 노출 ${won(h.impressions)} · 상세 ${won(h.detailMoves)} · 이용하기 ${won(h.launches)}`
-                      : "하입 안 함"}
-                  </span>
-                </span>
-                <Button
-                  size="sm"
-                  variant={h ? "ghost" : "primary"}
-                  disabled={busy !== null || !prices.hypeOnSale}
-                  onClick={() => void buy(s.id)}
-                >
-                  {h ? "24시간 연장" : "하입하기"} · {prices.hype}웹전
-                </Button>
+              <li key={s.id} className="min-w-0">
+                <ServiceCard
+                  s={s}
+                  heading="h3"
+                  actionNote={
+                    <span className="min-w-0 text-12 leading-[1.4] text-text-3">
+                      {h ? (
+                        <>
+                          <span className="block">{when(h.endsAt)}까지</span>
+                          <span className="block truncate">
+                            노출 {won(h.impressions)} · 상세{" "}
+                            {won(h.detailMoves)} · 이용하기 {won(h.launches)}
+                          </span>
+                        </>
+                      ) : (
+                        "-"
+                      )}
+                    </span>
+                  }
+                  action={
+                    <Button
+                      size="sm"
+                      variant={h ? "ghost" : "primary"}
+                      className="shrink-0"
+                      disabled={busy !== null || !prices.hypeOnSale}
+                      onClick={() => void buy(s.id)}
+                    >
+                      {h ? "하입 연장" : "하입하기"} · {prices.hype}웹전
+                    </Button>
+                  }
+                />
               </li>
             );
           })}
