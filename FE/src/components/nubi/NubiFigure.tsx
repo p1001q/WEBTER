@@ -103,7 +103,7 @@ export function NubiFigure() {
           <path
             data-part="mouth-ink"
             d={MOUTH_PATH}
-            fill="#1a1210"
+            fill="#4a2810"
             opacity="0"
           />
           {eye("l", EYE_L)}

@@ -100,9 +100,10 @@ export function createRig(svg: SVGSVGElement) {
     mouth?.setAttribute("transform", mouthTransform);
     mouthInk?.setAttribute("transform", mouthTransform);
     // 붉어질수록 눈·입을 까맣게 해서 붉은 몸 위에서도 또렷하게 보이게 한다
-    const dark = Math.min(1, p.heat * 1.6);
-    const eyeInk = mixHex("#cf7f00", "#1a1210", dark);
-    mouthInk?.setAttribute("opacity", String(dark));
+    // 몸이 꽤 붉어진 뒤(heat 0.5 이상)부터 서서히 짙어지고, 가장 짙어도 검정이 아니라 진한 갈색이다
+    const dark = Math.min(1, Math.max(0, (p.heat - 0.5) / 0.5));
+    const eyeInk = mixHex("#cf7f00", "#4a2810", dark);
+    mouthInk?.setAttribute("opacity", String(dark * 0.9));
     eyes.forEach((e) => {
       e.g?.setAttribute(
         "transform",
