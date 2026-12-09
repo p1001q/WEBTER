@@ -1,6 +1,8 @@
 package com.webter.domain.webservice.service;
 
 import jakarta.annotation.PreDestroy;
+import com.webter.domain.webservice.exception.ServiceErrorCode;
+import com.webter.global.exception.BusinessException;
 import java.net.URI;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class HttpUrlProbe implements UrlProbe {
 
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(HttpUrlProbe.class);
 	private final CloseableHttpClient client;
 	private final WebRiskClient webRisk;
 
@@ -40,11 +43,11 @@ public class HttpUrlProbe implements UrlProbe {
 				.http1Config(org.apache.hc.core5.http.config.Http1Config.custom().setMaxHeaderCount(MAX_HEADER_COUNT)
 					.setMaxLineLength(MAX_HEADER_LINE).build()).build())
 			.setDnsResolver(resolver)
-			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(Timeout.ofSeconds(2))
-				.setSocketTimeout(Timeout.ofSeconds(2)).build())
+			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(Timeout.ofSeconds(5))
+				.setSocketTimeout(Timeout.ofSeconds(8)).build())
 			.setMaxConnTotal(8).setMaxConnPerRoute(4).build())
 		.setDefaultRequestConfig(RequestConfig.custom().setConnectionRequestTimeout(Timeout.ofSeconds(1))
-			.setResponseTimeout(Timeout.ofSeconds(2)).build())
+			.setResponseTimeout(Timeout.ofSeconds(8)).build())
 		.disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build(); }
 
 	private final ThreadPoolExecutor workers = new ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS,
@@ -57,14 +60,15 @@ public class HttpUrlProbe implements UrlProbe {
 		var active = new java.util.concurrent.atomic.AtomicReference<HttpGet>();
 		try {
 			task = workers.submit(() -> probe(url, active));
-			return task.get(5, TimeUnit.SECONDS);
+			return task.get(15, TimeUnit.SECONDS);
 		}
 		catch (InterruptedException ex) { Thread.currentThread().interrupt(); return false; }
 		catch (java.util.concurrent.ExecutionException ex) {
 			if (ex.getCause() instanceof com.webter.global.exception.BusinessException failure) throw failure;
-			return false;
+			throw failure(url, ex.getCause());
 		}
-		catch (Exception ex) { return false; }
+		catch (java.util.concurrent.RejectedExecutionException ex) { throw new BusinessException(ServiceErrorCode.URL_CHECK_BUSY); }
+		catch (Exception ex) { throw failure(url, ex); }
 		finally {
 			if (task != null && !task.isDone()) {
 				task.cancel(true);
@@ -76,7 +80,7 @@ public class HttpUrlProbe implements UrlProbe {
 
 	private boolean probe(String url, java.util.concurrent.atomic.AtomicReference<HttpGet> active) throws Exception {
 		URI target = URI.create(ServiceUrlPolicy.validateServiceUrl(url));
-		for (int hop = 0; hop <= 3; hop++) {
+		for (int hop = 0; hop <= 5; hop++) {
 			if (hop > 0 && webRisk.check(target.toString()).unsafe())
 				throw new com.webter.global.exception.BusinessException(com.webter.domain.webservice.exception.ServiceErrorCode.UNSAFE_URL);
 			HttpGet request = new HttpGet(target);
@@ -95,12 +99,32 @@ public class HttpUrlProbe implements UrlProbe {
 				closeAfterCancel(response);
 			}
 			finally { request.cancel(); }
-			// 로그인·권한이 필요한 서비스의 기존 등록 허용은 유지한다. 404·429·5xx는 거절한다.
-			if ((status >= 200 && status < 300) || status == 401 || status == 403) return true;
-			if (hop == 3 || !isRedirect(status) || location == null) return false;
+			// 429도 사이트의 응답으로 인정한다. Web Risk 검사는 별도로 반드시 통과해야 한다.
+			if ((status >= 200 && status < 300) || status == 401 || status == 403 || status == 429) return true;
+			if (status == 404 || status == 410) throw new BusinessException(ServiceErrorCode.URL_NOT_FOUND);
+			if (status >= 500) throw new BusinessException(ServiceErrorCode.URL_SERVER_ERROR);
+			if (hop == 5 || !isRedirect(status) || location == null) {
+				log.warn("URL probe rejected host={} status={} hop={}", target.getHost(), status, hop);
+				throw new BusinessException(ServiceErrorCode.URL_REDIRECT_FAILED);
+			}
 			target = URI.create(ServiceUrlPolicy.validateServiceUrl(target.resolve(location.getValue()).toString()));
 		}
 		return false;
+	}
+
+	private static BusinessException failure(String url, Throwable cause) {
+		ServiceErrorCode code = ServiceErrorCode.URL_UNREACHABLE;
+		for (Throwable current = cause; current != null; current = current.getCause()) {
+			if (current instanceof javax.net.ssl.SSLException) { code = ServiceErrorCode.URL_TLS_FAILED; break; }
+			if (current instanceof java.net.UnknownHostException) { code = ServiceErrorCode.URL_DNS_FAILED; break; }
+			if (current instanceof java.util.concurrent.TimeoutException || current instanceof java.io.InterruptedIOException)
+				code = ServiceErrorCode.URL_CHECK_TIMEOUT;
+		}
+		// 쿼리·경로·외부 예외 메시지는 기록하지 않는다.
+		String host;
+		try { host = URI.create(url).getHost(); } catch (Exception ignored) { host = "invalid"; }
+		log.warn("URL probe failed host={} reason={} exception={}", host, code.name(), cause.getClass().getSimpleName());
+		return new BusinessException(code);
 	}
 
 	/**
