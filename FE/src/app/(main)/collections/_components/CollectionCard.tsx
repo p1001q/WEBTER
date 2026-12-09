@@ -159,7 +159,12 @@ export function CollectionCard({
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 pt-3 pb-2">
+        <div className="relative z-[1] -mt-4 flex min-w-0 flex-1 flex-col gap-1 rounded-t-[14px] bg-card px-4 pt-4 pb-2">
+          {/* 폴더 윗면의 탭 */}
+          <span
+            aria-hidden="true"
+            className="absolute -top-3 left-4 h-3 w-[92px] bg-card [clip-path:polygon(0_100%,0_35%,8%_0,84%_0,94%_100%)]"
+          />
           <div className="flex h-4 items-center gap-2 text-12 text-muted">
             {flags}
             <span className="ml-auto font-semibold text-navy opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden">
