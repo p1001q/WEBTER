@@ -41,7 +41,7 @@ type Tab = "reviews" | "comments" | "reflections";
 
 const banner = "mb-6 flex items-center gap-2.5 rounded-md px-4 py-3 text-14";
 const statCell =
-  "flex flex-col items-center gap-1 border-border px-2 py-4 text-center";
+  "flex flex-col items-center gap-1 border-border bg-shell px-2 py-4 text-center";
 const statValue =
   "text-18 font-extrabold tabular-nums @max-[560px]/app:text-16";
 const statKey = "text-12";

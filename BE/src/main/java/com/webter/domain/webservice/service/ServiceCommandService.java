@@ -56,7 +56,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ServiceCommandService {
 
 	/** 한 계정이 하루에 등록할 수 있는 서비스 수(정책서 4.7) */
-	static final int DAILY_REGISTRATION_LIMIT = 5;
+	static final int DAILY_REGISTRATION_LIMIT = 20;
 
 	/** 서비스 하나에 붙일 수 있는 태그 수 */
 	static final int MAX_TAGS = 10;

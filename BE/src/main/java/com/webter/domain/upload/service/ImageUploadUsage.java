@@ -36,8 +36,8 @@ public class ImageUploadUsage {
 
 	public ImageUploadUsage(JdbcClient jdbc, UserRepository users, TransactionTemplate tx,
 			ObjectProvider<S3Client> clients, ImageStorageProperties storage,
-			@Value("${app.image.daily-upload-limit:20}") int countLimit,
-			@Value("${app.image.daily-upload-bytes:104857600}") long byteLimit,
+			@Value("${app.image.daily-upload-limit:100}") int countLimit,
+			@Value("${app.image.daily-upload-bytes:1073741824}") long byteLimit,
 			@Value("${app.image.unused-retention-days:7}") int days) {
 		if (countLimit < 1 || byteLimit < 1 || days < 1) throw new IllegalArgumentException("Invalid image limits");
 		this.jdbc = jdbc; this.users = users; this.tx = tx; this.clients = clients;
