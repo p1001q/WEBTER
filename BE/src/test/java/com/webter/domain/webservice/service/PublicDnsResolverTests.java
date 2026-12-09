@@ -24,6 +24,26 @@ class PublicDnsResolverTests {
 	}
 
 	@Test
+	void acceptsKoreanDomainWithoutChangingPathButRejectsMalformedAuthorities() {
+		assertThat(ServiceUrlPolicy.validateServiceUrl("https://건설올인원.kr/path?q=ABC"))
+			.isEqualTo("https://xn--z69a950boud0sah0a.kr/path?q=ABC");
+		assertThat(ServiceUrlPolicy.validateServiceUrl("https://xn--z69a950boud0sah0a.kr/"))
+			.isEqualTo("https://xn--z69a950boud0sah0a.kr/");
+		for (String url : java.util.List.of("https://user@건설올인원.kr/", "https://건설올인원.kr:8443/", "https://건설올인원.kr:/", "https://건설올인원.kr%2f.evil/"))
+			assertThatThrownBy(() -> ServiceUrlPolicy.validateServiceUrl(url)).isInstanceOf(com.webter.global.exception.BusinessException.class);
+	}
+
+	@Test
+	void prefersIpv4OnlyAfterValidatingEveryDnsAnswer() throws Exception {
+		var ipv6 = InetAddress.getByName("2606:4700:4700::1111");
+		var ipv4 = InetAddress.getByName("8.8.8.8");
+		assertThat(PublicDnsResolver.checkedAddresses(new InetAddress[] { ipv6, ipv4 })).containsExactly(ipv4, ipv6);
+		assertThat(PublicDnsResolver.checkedAddresses(new InetAddress[] { ipv6 })).containsExactly(ipv6);
+		assertThatThrownBy(() -> PublicDnsResolver.checkedAddresses(new InetAddress[] { ipv4, InetAddress.getByName("127.0.0.1") }))
+			.isInstanceOf(java.net.UnknownHostException.class);
+	}
+
+	@Test
 	void rejectsNonHttpsUserInfoAndAlternativePortsBeforeConnecting() {
 		for (String url : java.util.List.of("http://example.com", "https://user@example.com", "https://example.com:8443", "https://example.com:/"))
 			assertThatThrownBy(() -> ServiceUrlPolicy.validateServiceUrl(url)).isInstanceOf(com.webter.global.exception.BusinessException.class);
