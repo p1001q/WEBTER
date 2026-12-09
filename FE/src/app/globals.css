@@ -54,30 +54,30 @@
   --color-focus: rgb(53 68 92 / 0.28);
 
   /* color — 평가 등급 배지 8종 */
-  --color-grade-vpos-bg: var(--color-navy-100);
-  --color-grade-vpos-fg: var(--color-navy-700);
-  --color-grade-pos-bg: var(--color-navy-50);
-  --color-grade-pos-fg: var(--color-navy);
-  --color-grade-mpos-bg: var(--color-navy-25);
-  --color-grade-mpos-fg: var(--color-navy);
+  --color-grade-vpos-bg: color-mix(in srgb, var(--color-like) 22%, white);
+  --color-grade-vpos-fg: color-mix(in srgb, var(--color-like) 85%, black);
+  --color-grade-pos-bg: color-mix(in srgb, var(--color-like) 14%, white);
+  --color-grade-pos-fg: var(--color-like);
+  --color-grade-mpos-bg: color-mix(in srgb, var(--color-like) 7%, white);
+  --color-grade-mpos-fg: var(--color-like);
   --color-grade-mixed-bg: var(--color-butter-50);
   --color-grade-mixed-fg: var(--color-butter-ink);
-  --color-grade-mneg-bg: var(--color-wine-25);
-  --color-grade-mneg-fg: var(--color-wine);
-  --color-grade-neg-bg: var(--color-wine-50);
-  --color-grade-neg-fg: var(--color-wine);
-  --color-grade-vneg-bg: var(--color-wine-100);
-  --color-grade-vneg-fg: var(--color-wine-700);
+  --color-grade-mneg-bg: color-mix(in srgb, var(--color-sorry) 7%, white);
+  --color-grade-mneg-fg: var(--color-sorry);
+  --color-grade-neg-bg: color-mix(in srgb, var(--color-sorry) 14%, white);
+  --color-grade-neg-fg: var(--color-sorry);
+  --color-grade-vneg-bg: color-mix(in srgb, var(--color-sorry) 22%, white);
+  --color-grade-vneg-fg: color-mix(in srgb, var(--color-sorry) 85%, black);
   --color-grade-few-bg: var(--color-light);
   --color-grade-few-fg: var(--color-muted);
   /* 서비스 카드의 평가는 배경 없이 글자 색만 쓴다. 긍정(파랑)·부정(빨강) 양끝으로 갈수록 진하다 */
-  --color-grade-vpos-ink: #1747c4;
-  --color-grade-pos-ink: #2f63d0;
-  --color-grade-mpos-ink: #4a74c4;
+  --color-grade-vpos-ink: color-mix(in srgb, var(--color-like) 85%, black);
+  --color-grade-pos-ink: var(--color-like);
+  --color-grade-mpos-ink: color-mix(in srgb, var(--color-like) 75%, white);
   --color-grade-mixed-ink: #9a6f00;
-  --color-grade-mneg-ink: #b8532e;
-  --color-grade-neg-ink: #c0392b;
-  --color-grade-vneg-ink: #9f1239;
+  --color-grade-mneg-ink: color-mix(in srgb, var(--color-sorry) 75%, white);
+  --color-grade-neg-ink: var(--color-sorry);
+  --color-grade-vneg-ink: color-mix(in srgb, var(--color-sorry) 85%, black);
   --color-grade-few-ink: #6b6b6b;
 
   /* color — 서비스 상태 배지 */
