@@ -159,8 +159,19 @@ export function CommentItem({
           <p className={text}>{c.text}</p>
         </>
       )}
-      {(canReply || (c.reaction && !isReply)) && (
+      {(canReply ||
+        (c.reaction && !isReply) ||
+        (realAuth && !isReply && !!c.replyCount)) && (
         <div className="flex items-center gap-1 self-start">
+          {realAuth && !isReply && !!c.replyCount && (
+            <MiniButton
+              aria-expanded={showReplies}
+              onClick={() => setOpened(!showReplies)}
+            >
+              답글 {c.replyCount}개
+              <Icon name={showReplies ? "chevUp" : "chevDown"} size={14} />
+            </MiniButton>
+          )}
           {canReply && (
             <MiniButton
               aria-expanded={replying}
@@ -226,16 +237,6 @@ export function CommentItem({
           />
         </div>
       )}
-      {realAuth && !isReply && !!c.replyCount && (
-        <MiniButton
-          className="self-start"
-          aria-expanded={showReplies}
-          onClick={() => setOpened(!showReplies)}
-        >
-          답글 {c.replyCount}개
-          <Icon name={showReplies ? "chevUp" : "chevDown"} size={14} />
-        </MiniButton>
-      )}
       {!isReply && (loadedReplies.length || showReplies) ? (
         <div className="flex flex-col gap-3">
           {loadedReplies.map((r) => (
@@ -245,6 +246,17 @@ export function CommentItem({
             <p className="text-14 text-muted" role="status">
               답글을 불러오고 있어요.
             </p>
+          )}
+          {realAuth && showReplies && !!loadedReplies.length && (
+            // 아래에서도 접을 수 있게 답글 목록 끝에 접기 버튼을 둔다
+            <MiniButton
+              className="self-start"
+              aria-label="답글 접기"
+              onClick={() => setOpened(false)}
+            >
+              <Icon name="chevUp" size={14} />
+              답글 접기
+            </MiniButton>
           )}
           {realAuth && showReplies && (
             <CursorListControls
