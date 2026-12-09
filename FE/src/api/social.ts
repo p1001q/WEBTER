@@ -39,7 +39,8 @@ export type OptionalNotificationType =
   | "POST_NEW_OPINION"
   | "SUGGESTION_STATUS"
   | "NOTICE_GENERAL"
-  | "SERVICE_NEWS";
+  | "SERVICE_NEWS"
+  | "NEW_FOLLOWER";
 
 export interface NotificationSettings {
   optional: { type: OptionalNotificationType; enabled: boolean }[];
@@ -78,6 +79,10 @@ export const OPTIONAL_NOTIFICATION_LABEL: Record<
   NOTICE_GENERAL: {
     label: "일반 공지",
     desc: "웹터의 일반 공지사항을 알려 줘요.",
+  },
+  NEW_FOLLOWER: {
+    label: "새 팔로워",
+    desc: "누군가 나를 팔로우하면 알려 줘요.",
   },
   SERVICE_NEWS: {
     label: "구독한 서비스의 새소식",

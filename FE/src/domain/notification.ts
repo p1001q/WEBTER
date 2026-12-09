@@ -59,6 +59,8 @@ export function notificationText(
       return n.team
         ? `팔로우한 ${team} 팀이 새 서비스 ${service}을(를) 공개했어요.`
         : `팔로우한 ${actor} 님이 새 서비스 ${service}을(를) 공개했어요.`;
+    case "new-follower":
+      return `${actor} 님이 나를 팔로우했어요.`;
     case "service-news":
       return n.targetKind === "VERSION"
         ? `구독한 서비스 ${service}에 새 버전이 추가됐어요${n.title ? `: ${n.title}` : "."}`
@@ -96,6 +98,7 @@ export function notificationText(
 export const ACCESS_CHECKED_KINDS: ReadonlySet<Notification["kind"]> = new Set([
   "follow-service",
   "service-news",
+  "new-follower",
   "redeploy-request",
   "redeploy-done",
   "community-launch",
@@ -169,6 +172,10 @@ export function notificationTarget(n: Notification): {
     case "follow-service":
     case "redeploy-done":
       return { to: "detail", params: { id: n.sid } };
+    case "new-follower":
+      return n.actor
+        ? { to: "profile", params: { id: n.actor } }
+        : { to: "notifications", params: {} };
     case "service-news":
       return {
         to: "detail",
