@@ -80,7 +80,7 @@ public class CommunityOpinionService {
 		boolean globalOff = jdbc.sql("SELECT opinions_disabled FROM community_settings WHERE settings_id = 1")
 			.query(Boolean.class)
 			.single();
-		if (!post.opinionEnabled() || post.forceDisabled() || globalOff) {
+		if (post.forceDisabled() || globalOff) {
 			throw new BusinessException(CommunityErrorCode.OPINION_DISABLED);
 		}
 		var saved = jdbc.sql("""

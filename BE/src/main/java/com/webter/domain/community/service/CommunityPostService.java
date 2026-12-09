@@ -232,7 +232,7 @@ public class CommunityPostService {
 			.optional()
 			.orElse(null);
 		return new Detail(d.id(), d.board(), d.title(), d.body(), d.images(), d.author(), d.createdAt(), d.updatedAt(),
-				isAuthor, d.viewerReacted(), d.reactions(), d.opinions(), d.opinionEnabled() && !blocked, blocked,
+				isAuthor, d.viewerReacted(), d.reactions(), d.opinions(), !blocked, blocked,
 				d.surveyUrl(), developer ? poll(postIdValue, d.pollClosedAt() == null, viewer) : null,
 				developer && d.hasVotes(), developer ? launch(postIdValue) : null, launched,
 				"USER".equals(d.board()) ? services(postIdValue, viewer, d.authorId(), viewerAdmin) : List.of(),
