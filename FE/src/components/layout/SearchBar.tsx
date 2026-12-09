@@ -14,6 +14,7 @@ export function SearchBar({
   onActivate,
   onBlurEmpty,
   onEscape,
+  onQueryChange,
 }: {
   initial?: string;
   size?: "sm";
@@ -23,6 +24,8 @@ export function SearchBar({
   onBlurEmpty?: () => void;
   /** Esc 를 눌렀을 때 */
   onEscape?: () => void;
+  /** 입력이 바뀔 때마다 현재 검색어를 알린다 */
+  onQueryChange?: (q: string) => void;
 }) {
   const wt = useWtUi();
   const recent = useRecentKeywords();
@@ -74,7 +77,10 @@ export function SearchBar({
         id={id}
         ref={input}
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          setQ(e.target.value);
+          onQueryChange?.(e.target.value);
+        }}
         autoComplete="off"
         placeholder="서비스, 회원 아이디·닉네임 검색"
         autoFocus={autoFocus}
@@ -107,6 +113,7 @@ export function SearchBar({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setQ("");
+            onQueryChange?.("");
             input.current?.blur();
           }}
         >
