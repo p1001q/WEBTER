@@ -9,11 +9,16 @@ public final class PublicDnsResolver implements DnsResolver {
 
 	@Override
 	public InetAddress[] resolve(String host) throws UnknownHostException {
-		InetAddress[] addresses = InetAddress.getAllByName(host);
+		return checkedAddresses(InetAddress.getAllByName(host));
+	}
+
+	static InetAddress[] checkedAddresses(InetAddress[] addresses) throws UnknownHostException {
 		if (addresses.length == 0) throw new UnknownHostException("Empty DNS result");
 		for (InetAddress address : addresses) {
 			if (!isPublic(address)) throw new UnknownHostException("Non-public address");
 		}
+		// 모든 주소의 공개 여부를 먼저 검증하고 같은 DNS 결과 안에서 IPv4 연결을 우선한다.
+		java.util.Arrays.sort(addresses, java.util.Comparator.comparingInt(a -> a instanceof java.net.Inet4Address ? 0 : 1));
 		return addresses;
 	}
 
