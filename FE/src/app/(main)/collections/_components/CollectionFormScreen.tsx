@@ -181,6 +181,55 @@ function Form({
       />
       <div className={formClass}>
         <div className={sectionClass}>
+          <div className={fieldClass}>
+            <span className={labelClass}>
+              대표 이미지 <span className={optionalClass}>선택</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <div className="aspect-[16/7] w-[200px] overflow-hidden rounded-md border border-border bg-navy-50">
+                {cover && (
+                  <SafeImg
+                    src={cover}
+                    className="size-full object-cover"
+                    fallback={null}
+                  />
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  className={cx(
+                    buttonClass({ variant: "ghost", size: "sm" }),
+                    saving ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                  )}
+                >
+                  이미지 선택
+                  <input
+                    type="file"
+                    accept={POLICY.imageTypes.join(",")}
+                    className="sr-only"
+                    disabled={saving}
+                    onChange={pickCover}
+                  />
+                </label>
+                {cover && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    onClick={() => setCover(null)}
+                  >
+                    기본 이미지로
+                  </Button>
+                )}
+              </div>
+            </div>
+            {coverErr ? (
+              <FieldMessage state="err">{coverErr}</FieldMessage>
+            ) : (
+              <span className={helpClass}>
+                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하.
+              </span>
+            )}
+          </div>
           {!c && (
             <div className={fieldClass}>
               <label className={labelClass} htmlFor={P + "own"}>
@@ -260,56 +309,6 @@ function Form({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-          </div>
-          <div className={fieldClass}>
-            <span className={labelClass}>
-              대표 이미지 <span className={optionalClass}>선택</span>
-            </span>
-            <div className="flex items-center gap-3">
-              <div className="aspect-[16/7] w-[200px] overflow-hidden rounded-md border border-border bg-navy-50">
-                {cover && (
-                  <SafeImg
-                    src={cover}
-                    className="size-full object-cover"
-                    fallback={null}
-                  />
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label
-                  className={cx(
-                    buttonClass({ variant: "ghost", size: "sm" }),
-                    saving ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-                  )}
-                >
-                  이미지 선택
-                  <input
-                    type="file"
-                    accept={POLICY.imageTypes.join(",")}
-                    className="sr-only"
-                    disabled={saving}
-                    onChange={pickCover}
-                  />
-                </label>
-                {cover && (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    onClick={() => setCover(null)}
-                  >
-                    기본 이미지로
-                  </Button>
-                )}
-              </div>
-            </div>
-            {coverErr ? (
-              <FieldMessage state="err">{coverErr}</FieldMessage>
-            ) : (
-              <span className={helpClass}>
-                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하. 없으면 기본
-                이미지를 써요.
-              </span>
-            )}
           </div>
           {!c && (
             <div className={fieldClass}>

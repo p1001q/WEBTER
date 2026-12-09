@@ -29,6 +29,9 @@ import {
   optionRowClass,
 } from "../../_components/formStyles";
 import { ListHead } from "../../_components/ListHead";
+import { sectionClass } from "../../_components/formStyles";
+import { Icon } from "@/components/ui/Icon";
+import { RouteLink } from "@/components/ui/RouteLink";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
 
@@ -118,12 +121,20 @@ function Form({
 
   return (
     <div className="page-wrap">
+      <RouteLink
+        to="community"
+        params={{ board }}
+        className="mt-5 inline-flex w-fit items-center gap-1 text-13 text-muted hover:text-ink"
+      >
+        <Icon name="chevLeft" size={16} />
+        {BOARD_LABEL[board]}
+      </RouteLink>
       <ListHead
         title={editing ? "글 수정" : "글 올리기"}
         desc={BOARD_DESC[board]}
       />
       <form
-        className="flex max-w-[720px] flex-col gap-6 pb-12"
+        className={`${sectionClass} mb-12`}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();

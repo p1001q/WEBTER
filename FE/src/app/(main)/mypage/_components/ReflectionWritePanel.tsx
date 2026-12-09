@@ -7,6 +7,7 @@ import {
 } from "@/api/real/reflectionApi";
 import type { Service } from "@/api/types";
 import { toApiError } from "@/api/errors";
+import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { POLICY } from "@/domain/policy";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
@@ -72,7 +73,10 @@ export function VisibilityField({
               onChange={() => onChange(v)}
             />
             <span>
-              <b className="block text-14">{label}</b>
+              <b className="flex items-center gap-1.5 text-14">
+                <Icon name={v === "PUBLIC" ? "unlock" : "lock"} size={14} />
+                {label}
+              </b>
               <span className="text-12 text-muted">{desc}</span>
             </span>
           </label>
