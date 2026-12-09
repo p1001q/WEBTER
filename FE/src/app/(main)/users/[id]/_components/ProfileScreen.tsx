@@ -176,7 +176,7 @@ export function ProfileScreen({
                   params={{ tab: "settings" }}
                   className="text-13 font-medium text-muted underline underline-offset-[3px] hover:text-ink"
                 >
-                  프로필 설정
+                  프로필 수정
                 </RouteLink>
               )}
             </h1>
