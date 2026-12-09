@@ -422,8 +422,8 @@ class TeamApiTests extends DomainFixtureTest {
 				String.class)).isEqualTo("OWNER");
 		// 팀이 새로 생기면 정리 대상에서 빠진다
 		assertThat(jdbc.queryForObject("SELECT empty_since FROM teams WHERE public_id = 'brand_new_team'", Object.class)).isNull();
-		// 개인·기존 팀·신규 팀 등록은 하루 5개를 합산한다(위에서 1개 사용)
-		for (int i = 0; i < 2; i++) {
+		// 개인·기존 팀·신규 팀 등록은 하루 20개를 합산한다(위에서 1개 사용)
+		for (int i = 0; i < 17; i++) {
 			json(post("/api/services"), maker, serviceBody("개인 " + i, "https://p" + i + ".example.test",
 					"{\"type\":\"PERSONAL\"}", "true")).andExpect(status().isCreated());
 		}
@@ -431,7 +431,7 @@ class TeamApiTests extends DomainFixtureTest {
 			json(post("/api/services"), maker, serviceBody("팀 " + i, "https://t" + i + ".example.test",
 					"{\"type\":\"TEAM\",\"teamId\":" + team + "}", "true")).andExpect(status().isCreated());
 		}
-		json(post("/api/services"), maker, serviceBody("여섯째", "https://six.example.test",
+		json(post("/api/services"), maker, serviceBody("스물한째", "https://last.example.test",
 				"{\"type\":\"NEW_TEAM\",\"team\":" + teamBody("여섯 팀", "sixth_team") + "}", "true"))
 			.andExpect(status().is4xxClientError());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM teams WHERE public_id = 'sixth_team'", Integer.class)).isZero();
