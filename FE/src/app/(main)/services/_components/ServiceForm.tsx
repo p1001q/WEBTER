@@ -4,7 +4,8 @@ import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { failureText, toApiError } from "@/api/errors";
-import type { CategoryId } from "@/api/types";
+import type { CategoryId, User } from "@/api/types";
+import { teamApi } from "@/api/teams";
 import { Footer } from "@/components/layout/Footer";
 import { isMaker } from "@/domain/maker";
 import { Restricted } from "@/components/layout/Restricted";
@@ -144,6 +145,8 @@ export function ServiceFormEditor({
   /** 등록·수정 요청을 보냈는지. 화면이 넘어가기 전에 버튼을 또 눌러도 한 번만 보낸다 */
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
+  // 새 팀과 함께 초대할 회원(등록에 성공하면 초대를 보낸다)
+  const [invitees, setInvitees] = useState<User[]>([]);
   const [saveFailed, setSaveFailed] = useState(false);
   // 선택한 모든 카테고리의 공개·운영 중 서비스에서 2개 이상에 쓰인 태그(같은 서비스는 한 번만 센다).
   // 조회 범위는 고정이라 태그를 추가해도 다시 받지 않고, 추가한 태그를 뺀 뒤 10개로 줄인다
@@ -273,6 +276,19 @@ export function ServiceFormEditor({
     } else {
       const s = await wt.createService(data);
       if (s) {
+        // 새 팀을 함께 만들었다면 고른 회원에게 초대를 보낸다(실패해도 등록은 그대로 완료)
+        if (readyForm.teamChoice === "new" && invitees.length && s.team) {
+          const teamId = s.team.id;
+          const results = await Promise.allSettled(
+            invitees.map((u) => teamApi.invite(teamId, u.handle)),
+          );
+          const failed = results.filter((r) => r.status === "rejected").length;
+          wt.toast(
+            failed
+              ? `팀 초대 ${invitees.length - failed}명을 보내고 ${failed}명은 보내지 못했어요. 팀 관리에서 다시 초대할 수 있어요.`
+              : `팀원 ${invitees.length}명에게 초대를 보냈어요.`,
+          );
+        }
         await draftSave
           .complete()
           .catch(() =>
@@ -591,6 +607,8 @@ export function ServiceFormEditor({
                   handleCheck={newTeamHandleCheck}
                   takenHandle={takenHandle}
                   setTakenHandle={setTakenHandle}
+                  invitees={invitees}
+                  setInvitees={setInvitees}
                 />
               )}
             </section>
