@@ -5,6 +5,7 @@ import {
   type AnalyticsSettings,
 } from "./analyticsPolicy";
 import { externalEvent, type ExternalEvent } from "./analyticsEvents";
+import { ClarityRuntime } from "./clarityRuntime";
 
 type FrameWindow = Window & {
   dataLayer?: unknown[];
@@ -12,7 +13,7 @@ type FrameWindow = Window & {
   [key: `ga-disable-${string}`]: boolean;
 };
 
-/** Destroyable vendor execution context. Raw application URL/title/DOM never enter it. */
+/** GA는 격리 프레임, Clarity는 별도 동의·화면 제한·마스킹을 적용한 수명으로 관리한다. */
 export class AnalyticsRuntime {
   private frame: HTMLIFrameElement | null = null;
   private initialized = false;
@@ -21,6 +22,7 @@ export class AnalyticsRuntime {
   private pageKey = "";
   private safePage = "";
   private pending: ExternalEvent[] = [];
+  private clarity: ClarityRuntime | null = null;
 
   constructor(
     private settings: AnalyticsSettings,
@@ -28,6 +30,7 @@ export class AnalyticsRuntime {
     private win: Window,
     private doc: Document,
     private permitted: () => boolean = () => false,
+    private anonymous = false,
   ) {}
 
   private allowed() {
@@ -42,10 +45,17 @@ export class AnalyticsRuntime {
 
   page(url: URL) {
     const page = analyticsPage(url.pathname);
-    if (!page || !this.settings.gaId || url.origin !== ANALYTICS_ORIGIN) return;
+    if (!page || url.origin !== ANALYTICS_ORIGIN) return;
     this.pageKey = url.href;
     this.safePage = ANALYTICS_ORIGIN + page;
     if (!this.allowed() || this.frame) return;
+    if (this.anonymous && !this.clarity) {
+      this.clarity = new ClarityRuntime(this.settings, this.win, this.doc, () =>
+        this.allowed(),
+      );
+      this.clarity.start(url);
+    }
+    if (!this.settings.gaId) return;
     const frame = this.doc.createElement("iframe");
     frame.id = "webter-analytics-frame";
     frame.title = "선택적 외부 분석";
@@ -106,6 +116,8 @@ export class AnalyticsRuntime {
   stop() {
     if (this.stopped) return;
     this.stopped = true;
+    this.clarity?.stop();
+    this.clarity = null;
     this.pending = [];
     const frame = this.frame;
     this.frame = null;

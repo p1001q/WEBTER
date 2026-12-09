@@ -17,6 +17,9 @@ importers:
       '@milkdown/kit':
         specifier: 7.23.0
         version: 7.23.0(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)(typescript@5.9.3)
+      clarity-js:
+        specifier: 0.8.78
+        version: 0.8.78
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1226,6 +1229,9 @@ packages:
 
   character-reference-invalid@2.0.1:
     resolution: {integrity: sha512-iBZ4F4wRbyORVsu0jPV7gXkOsGYjGHPmAyv+HiHG8gi5PtC9KI2j1+v8/tlibRvjoWX027ypmG/n0HtO5t7unw==}
+
+  clarity-js@0.8.78:
+    resolution: {integrity: sha512-XVvMUX1NvtWpmiaeJ0UAmeaqiw6gcAr8Mrrw2wu+IqVag0CBY9J2BrzX0j4Rm+WGIgAWYve9CPel17JqVNOnbw==}
 
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
@@ -4385,6 +4391,8 @@ snapshots:
   character-entities@2.0.2: {}
 
   character-reference-invalid@2.0.1: {}
+
+  clarity-js@0.8.78: {}
 
   client-only@0.0.1: {}
 

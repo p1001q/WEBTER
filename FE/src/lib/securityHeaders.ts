@@ -3,7 +3,12 @@ type PolicyOptions = {
   development: boolean;
   apiBase?: string;
   uploadOrigins?: string;
-  analytics?: { gaId: string; clarityId: string; enabled: boolean };
+  analytics?: {
+    gaId: string;
+    clarityId: string;
+    enabled: boolean;
+    clarityEnabled?: boolean;
+  };
   /** 토스페이먼츠 테스트 결제위젯 허용(테스트 클라이언트 키가 설정된 환경만) */
   tossWidget?: boolean;
 };
@@ -44,7 +49,13 @@ export function securityHeaders({
     throw new Error("CSP nonce 형식이 올바르지 않습니다.");
   const connections = new Set(["'self'", "data:", "blob:"]);
   if (apiBase) connections.add(originOf(apiBase, development));
-  void analytics; // Vendor connections are allowed only by the disposable frame response.
+  // GA는 격리 프레임만 사용한다. Clarity는 SDK 전송 콜백이 동의를 재검증한다.
+  if (
+    analytics?.enabled &&
+    analytics.clarityEnabled &&
+    /^[a-z0-9]{5,30}$/.test(analytics.clarityId)
+  )
+    connections.add("https://www.clarity.ms");
   for (const value of (uploadOrigins ?? "").split(",").filter((v) => v.trim()))
     connections.add(originOf(value.trim(), development));
   if (tossWidget) TOSS_ORIGINS.forEach((o) => connections.add(o));

@@ -10,7 +10,7 @@ export function analyticsFrameScript(gaId: string): string {
   let active = true;
   let tagReady = false;
   const allowedPage = value => typeof value === "string" &&
-    /^https:\\/\\/app\\.webter\\.store\\/(?:trending|popular|latest|search|services\\/detail)?$/.test(value);
+    /^https:\\/\\/app\\.webter\\.store\\/(?:trending|popular|latest|search|random|services\\/detail)?$/.test(value);
   const validEvent = data => {
     if (!Object.hasOwn(rules, data.name) || !data.params || typeof data.params !== "object") return false;
     const schema = rules[data.name], entries = Object.entries(data.params);
