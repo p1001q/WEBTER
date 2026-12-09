@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { aiApi, type AutofillResult } from "@/api/real/aiApi";
 import { failureText, toApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
+import { ProgressButton } from "@/components/ui/ProgressButton";
+import { useFakeProgress } from "@/lib/useFakeProgress";
 import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -190,6 +192,7 @@ export function AutofillModal({
   };
 
   const running = state.kind === "running";
+  const pct = useFakeProgress(running, 25_000);
   const result = state.kind === "result" ? state.result : null;
   const plan = result ? planApply(form, result, true) : null;
   return (
@@ -391,9 +394,14 @@ export function AutofillModal({
             <Button variant="ghost" onClick={onClose} disabled={running}>
               닫기
             </Button>
-            <Button onClick={() => run(false)} disabled={running || !!ghErr}>
-              {running ? "분석 중" : "분석하기"}
-            </Button>
+            <ProgressButton
+              busy={running}
+              pct={pct}
+              idle="분석하기"
+              running="분석 중"
+              disabled={!!ghErr}
+              onClick={() => run(false)}
+            />
           </div>
         </div>
       )}

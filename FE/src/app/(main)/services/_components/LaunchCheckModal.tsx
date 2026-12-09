@@ -9,6 +9,8 @@ import {
 } from "@/api/real/qualityApi";
 import { QualityScoreGuide } from "@/components/service/QualityScoreGuide";
 import { Button } from "@/components/ui/Button";
+import { ProgressButton } from "@/components/ui/ProgressButton";
+import { useFakeProgress } from "@/lib/useFakeProgress";
 import { Modal } from "@/components/ui/Modal";
 import { Note } from "@/components/ui/Note";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -29,6 +31,7 @@ export function LaunchCheckModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [report, setReport] = useState<QualityReport | null>(null);
+  const pct = useFakeProgress(busy, 35_000);
   const run = async (force: boolean) => {
     setBusy(true);
     setError("");
@@ -65,13 +68,13 @@ export function LaunchCheckModal({
               ["DESKTOP", "데스크톱"],
             ]}
           />
-          <Button disabled={busy} onClick={() => void run(!!shown)}>
-            {busy
-              ? "측정 중… 최대 1분 걸려요"
-              : shown
-                ? "다시 측정"
-                : "측정하기"}
-          </Button>
+          <ProgressButton
+            busy={busy}
+            pct={pct}
+            idle={shown ? "다시 측정" : "측정하기"}
+            running="측정 중"
+            onClick={() => void run(!!shown)}
+          />
         </div>
         {error && (
           <Note tone="wine" role="alert">
