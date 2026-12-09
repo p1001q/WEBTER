@@ -189,6 +189,18 @@ export const IC = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  trendUp: (
+    <>
+      <path d="M3 17l6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </>
+  ),
+  coin: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 9l1.6 6 2.4-5 2.4 5L16 9" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="9" />

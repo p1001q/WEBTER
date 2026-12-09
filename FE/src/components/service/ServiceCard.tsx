@@ -37,6 +37,8 @@ interface ServiceCardProps extends ServiceItemProps {
   footerStart?: ReactNode;
   /** 이용하기 버튼 자리에 대신 놓을 버튼(하입 관리 같은 관리 화면). 주면 하단 평가·좋아요·저장 줄도 뺀다 */
   action?: ReactNode;
+  /** 호버할 때 보이는 무료·유료 표시를 숨긴다(관리 화면) */
+  hidePrice?: boolean;
   /** `action` 위에 놓을 보조 정보 */
   actionNote?: ReactNode;
 }
@@ -53,6 +55,7 @@ export function ServiceCard({
   confirmUnsave,
   action,
   actionNote,
+  hidePrice,
 }: ServiceCardProps) {
   const wt = useWt();
   const impressionRef = useOwnImpressionRef(s.id, previewOnly);
@@ -86,6 +89,7 @@ export function ServiceCard({
               {down && <StatusBadge kind="stop" />}
               <span
                 className={cx(
+                  hidePrice && "hidden",
                   PRICE_COLOR[s.price],
                   "ml-auto font-semibold opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-data-[hover]/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden",
                 )}

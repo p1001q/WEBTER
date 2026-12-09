@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChargeModal } from "./ChargeModal";
 import { toApiError } from "@/api/errors";
 import { walletApi } from "@/api/real/walletApi";
@@ -13,6 +13,7 @@ import {
   type WalletTx,
 } from "@/api/walletTypes";
 import { ServiceCard } from "@/components/service/ServiceCard";
+import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Note } from "@/components/ui/Note";
@@ -64,19 +65,22 @@ function WalletBody({
   return (
     <div className="grid gap-8">
       <section aria-label="웹전 잔액" className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-18 font-bold">내 웹전</h2>
-          {canCharge && (
-            <Button size="sm" onClick={() => setCharge({})}>
-              충전하기
-            </Button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Balance label="내 웹전" value={wallet.operatingBalance} />
+        <h2 className="m-0 text-18 font-bold">내 웹전</h2>
+        <div className="flex flex-wrap items-stretch gap-3">
           {wallet.testBalance !== null && (
-            <Balance label="테스트 웹전" value={wallet.testBalance} test />
+            <Balance label="테스트 웹전" value={wallet.testBalance} />
           )}
+          <Balance
+            label="유료 웹전"
+            value={wallet.operatingBalance}
+            action={
+              canCharge ? (
+                <Button size="sm" onClick={() => setCharge({})}>
+                  충전하기
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
         <p className="m-0 text-13 text-muted">
           웹전은 WEBTER 안에서만 쓰는 포인트예요. 현금으로 바꾸거나 다른
@@ -106,24 +110,27 @@ function WalletBody({
 function Balance({
   label,
   value,
-  test,
+  action,
 }: {
   label: string;
   value: number;
-  test?: boolean;
+  action?: ReactNode;
 }) {
   return (
-    <div className={cx(boxClass, "px-4 py-3.5 shadow-card")}>
-      <div className="text-13 text-muted">{label}</div>
-      <div className="mt-1 text-[26px] font-extrabold tracking-[-0.02em] text-ink">
-        {won(value)}
-        <span className="ml-1 text-14 font-semibold text-muted">웹전</span>
-      </div>
-      {test && (
-        <div className="mt-0.5 text-12 text-text-3">
-          테스트 충전 전용 · 하입(실제 노출)에는 쓸 수 없어요
-        </div>
+    <div
+      className={cx(
+        boxClass,
+        "flex min-w-[200px] items-center gap-4 px-5 py-4 shadow-card",
       )}
+    >
+      <div>
+        <div className="text-13 text-muted">{label}</div>
+        <div className="mt-1 flex items-center gap-1.5 text-[26px] font-extrabold tracking-[-0.02em] text-ink tabular-nums">
+          <Icon name="coin" size={24} className="text-gold-deep" />
+          {won(value)}
+        </div>
+      </div>
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   );
 }
@@ -251,6 +258,27 @@ function useRequestKeys() {
   };
 }
 
+/** 하입 종료까지 남은 시간(시:분:초). 끝나면 "종료"로 보인다 */
+function Countdown({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(
+    0,
+    Math.floor((new Date(endsAt).getTime() - now) / 1000),
+  );
+  const p = (n: number) => String(n).padStart(2, "0");
+  return (
+    <span className="block font-mono text-13 font-semibold text-ink tabular-nums">
+      {left > 0
+        ? `${p(Math.floor(left / 3600))}:${p(Math.floor((left % 3600) / 60))}:${p(left % 60)}`
+        : "종료"}
+    </span>
+  );
+}
+
 function HypeSection({
   data,
   reload,
@@ -295,12 +323,26 @@ function HypeSection({
   };
   return (
     <section aria-label="하입" className="grid gap-3">
-      <h2 className="m-0 text-18 font-bold">하입</h2>
-      <p className="m-0 text-13 text-muted">
-        공개되어 있고 운영 중인 내 서비스를 홈 간절한 공간 탭에 {prices.hype}
-        웹전으로 24시간 노출해요(광고 표시). 이미 하입 중이면 종료 시각에서
-        24시간이 늘어나요. 노출·클릭 횟수는 보장하지 않고, 구매해도 추천·저장·
-        인기 점수는 오르지 않아요. 구매 후에는 취소·반환되지 않아요.
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="m-0 flex items-center gap-2 text-20 font-extrabold">
+          <Icon name="trendUp" size={22} className="text-gold-deep" />
+          하입
+        </h2>
+        <span className="inline-flex items-center gap-1.5 text-16 font-extrabold tabular-nums">
+          <Icon name="coin" size={20} className="text-gold-deep" />
+          {prices.hype}
+        </span>
+      </div>
+      <p className="m-0 text-13 leading-[1.7] text-muted">
+        공개되어 있고 운영 중인 내 서비스를 홈 간절한 공간 탭에 24시간
+        노출해요(광고 표시).
+        <br />
+        이미 하입 중이면 종료 시각에서 24시간이 늘어나요.
+        <br />
+        노출·클릭 횟수는 보장하지 않고, 구매해도 추천·저장·인기 점수는 오르지
+        않아요.
+        <br />
+        구매 후에는 취소·반환되지 않아요.
       </p>
       {!prices.hypeOnSale && (
         <Note>지금은 하입을 새로 신청하거나 연장할 수 없어요.</Note>
@@ -316,19 +358,20 @@ function HypeSection({
       {mine.length === 0 ? (
         <PanelEmpty>하입할 수 있는 운영 중인 서비스가 없어요.</PanelEmpty>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1">
+        <ul className="m-0 flex list-none snap-x gap-4 overflow-x-auto p-0 pb-3">
           {mine.map((s) => {
             const h = active.get(s.id);
             return (
-              <li key={s.id} className="min-w-0">
+              <li key={s.id} className="w-[280px] shrink-0 snap-start">
                 <ServiceCard
+                  hidePrice
                   s={s}
                   heading="h3"
                   actionNote={
                     <span className="min-w-0 text-12 leading-[1.4] text-text-3">
                       {h ? (
                         <>
-                          <span className="block">{when(h.endsAt)}까지</span>
+                          <Countdown endsAt={h.endsAt} />
                           <span className="block truncate">
                             노출 {won(h.impressions)} · 상세{" "}
                             {won(h.detailMoves)} · 이용하기 {won(h.launches)}
