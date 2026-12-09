@@ -5,14 +5,9 @@ import { failureText, toApiError } from "@/api/errors";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { fmtDate } from "@/domain/format";
-import {
-  noteColor,
-  reactionLabel,
-  SUGGESTION_STATUS_LABEL,
-} from "@/domain/community";
+import { noteColor, SUGGESTION_STATUS_LABEL } from "@/domain/community";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
-import { AuthorChip } from "./AuthorChip";
 
 /**
  * 소통터 목록의 포스트잇 카드. 제목이 중심이고 본문·이미지는 상세에서 본다.
@@ -70,10 +65,7 @@ export function PostCard({
       >
         {post.title}
       </RouteLink>
-      <div className="mt-3 flex items-center gap-2 text-12 text-muted">
-        <AuthorChip author={post.author} size={20} />
-        <span className="shrink-0">{fmtDate(post.createdAt)}</span>
-      </div>
+      <div className="mt-3 text-12 text-muted">{fmtDate(post.createdAt)}</div>
       <div className="mt-3 flex items-center gap-3 text-13 text-text-2">
         <button
           type="button"
@@ -88,11 +80,15 @@ export function PostCard({
           }
           aria-disabled={blocked}
           aria-pressed={post.viewerReacted}
-          aria-label={
-            post.board === "DEVELOPER" && post.viewerReacted
-              ? "출시 알림 신청 취소"
-              : undefined
-          }
+          aria-label={`${
+            post.board === "DEVELOPER"
+              ? post.viewerReacted
+                ? "출시 알림 신청 취소"
+                : "출시 알림 신청"
+              : post.viewerReacted
+                ? "공감 취소"
+                : "공감"
+          } ${post.reactionCount}`}
           title={
             mine
               ? "내 글에는 반응할 수 없어요"
@@ -101,18 +97,23 @@ export function PostCard({
                 : undefined
           }
           className={cx(
-            "inline-flex h-8 items-center gap-1.5 rounded-pill border px-3 text-13 font-semibold",
-            post.viewerReacted
-              ? "border-navy bg-navy text-white"
-              : "border-border-strong bg-card hover:border-navy",
+            "inline-flex h-8 items-center gap-1.5 rounded-pill px-2 text-13 font-semibold hover:bg-card/60",
             "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
           )}
         >
           <Icon
             name={post.board === "DEVELOPER" ? "bell" : "heart"}
-            size={14}
+            size={16}
+            stroke={1.9}
+            fill={post.viewerReacted}
+            className={
+              post.viewerReacted
+                ? post.board === "DEVELOPER"
+                  ? "text-gold"
+                  : "text-like"
+                : undefined
+            }
           />
-          {reactionLabel(post.board, post.viewerReacted)}
           <span className="font-mono text-12">{post.reactionCount}</span>
         </button>
         <span className="inline-flex items-center gap-1" title="의견">
