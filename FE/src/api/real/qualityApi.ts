@@ -50,6 +50,13 @@ export interface QualityOverview {
 const MEASURE_TIMEOUT_MS = 100_000;
 
 export const qualityApi = {
+  /** 서비스 등록 전 주소를 직접 측정한다(Launch Check) */
+  check: (url: string, device: QualityDevice, force: boolean) =>
+    postJson<QualityReport>(
+      "/api/quality/check",
+      { url, device, force },
+      MEASURE_TIMEOUT_MS,
+    ),
   overview: (serviceId: number, device: QualityDevice) =>
     getJson<QualityOverview>(
       `/api/services/${serviceId}/quality?device=${device}`,

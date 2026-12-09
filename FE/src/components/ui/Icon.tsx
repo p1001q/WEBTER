@@ -189,6 +189,12 @@ export const IC = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  gauge: (
+    <>
+      <path d="M4 17a8 8 0 1 1 16 0" />
+      <path d="M12 17l4-5" />
+    </>
+  ),
   trendUp: (
     <>
       <path d="M3 17l6-6 4 4 8-8" />

@@ -8,6 +8,7 @@ import {
   type QualityOverview,
   type QualityReport,
 } from "@/api/real/qualityApi";
+import { QualityScoreGuide } from "@/components/service/QualityScoreGuide";
 import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -29,16 +30,6 @@ const when = (iso: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-
-/** 점수 색: 90 이상 초록, 50 이상 노랑, 그 아래 빨강(Lighthouse 기준). 점수가 없으면 회색 */
-const scoreInk = (v: number | null) =>
-  v == null
-    ? "text-text-3"
-    : v >= 90
-      ? "text-price-free"
-      : v >= 50
-        ? "text-gold-deep"
-        : "text-wine";
 
 /**
  * 리포트의 배포 URL 품질 진단(개별 분석 전용). 서비스에 등록된 배포 주소를 PageSpeed Insights(Lighthouse)로 측정한 결과를
@@ -151,29 +142,12 @@ export function ReportQuality({ serviceId }: { serviceId: number }) {
           )}
           {shown?.scores && shown.details ? (
             <div className={cx(boxClass, "grid gap-4 p-5 shadow-card")}>
-              <div className="grid grid-cols-4 gap-3 @max-[560px]/app:grid-cols-2">
-                {CATEGORY.map(([k, label]) => {
-                  const v =
-                    shown.scores?.[
-                      k === "best-practices"
-                        ? "bestPractices"
-                        : (k as "performance" | "accessibility" | "seo")
-                    ] ?? null;
-                  return (
-                    <div key={k} className="grid gap-0.5">
-                      <span className="text-12 text-muted">{label}</span>
-                      <b
-                        className={cx(
-                          "text-28 font-extrabold tabular-nums",
-                          scoreInk(v),
-                        )}
-                      >
-                        {v == null ? "-" : v}
-                      </b>
-                    </div>
-                  );
-                })}
-              </div>
+              <QualityScoreGuide
+                url={shown.url}
+                device={shown.device}
+                scores={shown.scores}
+                measuredAt={shown.measuredAt}
+              />
               <dl className="m-0 grid gap-1 text-12 text-text-3">
                 <div className="flex flex-wrap gap-x-2">
                   <dt>측정 주소</dt>
