@@ -29,7 +29,7 @@ export interface ServiceSearchQuery {
 }
 
 /** 한 번에 받아 오는 검색 결과 수. 다음 결과는 「더 보기」로 이어서 받는다 */
-export const SEARCH_PAGE_SIZE = 20;
+export const SEARCH_PAGE_SIZE = 24;
 
 const SORT_CODE: Record<SearchSort, string> = {
   rel: "RELEVANCE",
