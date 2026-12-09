@@ -219,6 +219,7 @@ async function context({
       )
     ) {
       attempts.push({
+        provider: url.hostname.includes("clarity") ? "clarity" : "ga",
         kind: url.hostname.includes("googletagmanager") ? "script" : "collect",
         body: request.postData() || "",
         frame: request.frame().url(),
@@ -293,7 +294,88 @@ try {
     headless: true,
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
-  if (process.env.ANALYTICS_EXPECT_DISABLED === "true") {
+  if (process.env.ANALYTICS_TEST_CLARITY === "true") {
+    await test("Clarity 실제 SDK: 동의 전 전송 0, 동의 후 마스킹한 공개 화면만 전송", async () => {
+      const b = await context();
+      await b.open();
+      await b.page.waitForTimeout(1200);
+      assert.equal(b.attempts.length, 0);
+      await b.allow();
+      await b.page.waitForFunction(() =>
+        document.querySelector("#webter-analytics-frame"),
+      );
+      for (
+        let n = 0;
+        n < 100 && !b.attempts.some((x) => x.provider === "clarity");
+        n++
+      )
+        await b.page.waitForTimeout(100);
+      const clarity = b.attempts.filter((x) => x.provider === "clarity");
+      assert.ok(clarity.length > 0, "실제 SDK에서 수집 콜백이 호출되어야 한다");
+      assert.doesNotMatch(
+        JSON.stringify(clarity),
+        /SYNTHETIC_PRIVATE_TITLE|fixture@example|\/users\/private/,
+      );
+      assert.equal(b.unexpected.length, 0);
+      await b.revoke();
+      const before = b.attempts.length;
+      await b.page.evaluate(() =>
+        window.scrollTo(0, document.body.scrollHeight),
+      );
+      await b.page.waitForTimeout(1500);
+      assert.equal(
+        b.attempts.length,
+        before,
+        "철회 이후에는 종료 flush도 전송하지 않는다",
+      );
+      await b.context.close();
+    });
+    await test("Clarity 실제 SDK: 공개 탐색에서 서비스 상세로 이동하면 녹화 전송 중단", async () => {
+      const b = await context();
+      await b.open();
+      await b.allow();
+      for (
+        let n = 0;
+        n < 100 && !b.attempts.some((x) => x.provider === "clarity");
+        n++
+      )
+        await b.page.waitForTimeout(100);
+      assert.ok(b.attempts.some((x) => x.provider === "clarity"));
+      await b.page.locator('a[href="/services/123"]').first().click();
+      await b.page.waitForURL("**/services/123");
+      const before = b.attempts.filter((x) => x.provider === "clarity").length;
+      await b.page.waitForTimeout(1500);
+      assert.equal(
+        b.attempts.filter((x) => x.provider === "clarity").length,
+        before,
+      );
+      assert.doesNotMatch(
+        JSON.stringify(b.attempts.filter((x) => x.provider === "clarity")),
+        /SYNTHETIC_PRIVATE_TITLE/,
+      );
+      await b.context.close();
+    });
+    for (const path of ["/?q=SYNTHETIC_PRIVATE", "/services/123"]) {
+      await test(`Clarity 실제 SDK: 쿼리·상세 페이지에서 녹화하지 않는다 ${path}`, async () => {
+        const b = await context();
+        await b.open(path);
+        await b.allow();
+        await b.page.waitForTimeout(1500);
+        assert.equal(
+          b.attempts.filter((x) => x.provider === "clarity").length,
+          0,
+        );
+        await b.context.close();
+      });
+    }
+    await test("관리자 계정은 두 외부 분석 모두 시작하지 않는다", async () => {
+      const b = await context({ mode: "admin" });
+      await b.open();
+      await b.page.waitForTimeout(1200);
+      assert.equal(b.attempts.length, 0);
+      await b.context.close();
+    });
+  } else if (process.env.ANALYTICS_EXPECT_DISABLED === "true") {
     await test("실제 Preview 빌드: 운영 origin 모사에서도 수집 0, noindex·robots·빈 sitemap·프레임 404", async () => {
       const b = await context();
       await b.page.goto(ORIGIN);

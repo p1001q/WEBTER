@@ -76,7 +76,7 @@ test("공개 상태를 별도로 확인하며 외부 URL은 자산ID·쿼리·�
     "/notifications",
   ])
     assert.equal(analyticsPage(path), null);
-  assert.equal(clarityPage(new URL("https://app.webter.store/")), false);
+  assert.equal(clarityPage(new URL("https://app.webter.store/")), true);
   assert.deepEqual(
     analyticsCampaign(
       new URL("https://app.webter.store/?utm_source=01012345678"),
@@ -224,5 +224,41 @@ test("프레임도 잘못된 message 출처·이벤트·원문 필드를 거부�
   assert.equal(
     window.dataLayer.find((x) => x[0] === "config")[2].send_page_view,
     false,
+  );
+});
+
+test("랜덤 발견 화면도 격리 프레임에서 GA 초기화가 실행된다", () => {
+  let handler;
+  const scripts = [];
+  const parent = {};
+  const window = {
+    addEventListener: (_name, fn) => (handler = fn),
+  };
+  vm.runInNewContext(analyticsFrameScript("G-TEST1234"), {
+    window,
+    parent,
+    document: {
+      currentScript: { nonce: "nonce" },
+      createElement: () => ({}),
+      head: { appendChild: (script) => scripts.push(script) },
+    },
+    history: { replaceState() {} },
+    location: { origin: "https://app.webter.store" },
+    Date,
+    URL,
+  });
+  handler({
+    source: parent,
+    origin: "https://app.webter.store",
+    data: {
+      kind: "init",
+      page: "https://app.webter.store/random",
+      entry_channel: "direct_or_unknown",
+    },
+  });
+  assert.equal(scripts.length, 1);
+  assert.equal(
+    window.dataLayer.find((x) => x[0] === "config")[2].page_location,
+    "https://app.webter.store/random",
   );
 });

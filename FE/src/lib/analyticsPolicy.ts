@@ -46,10 +46,14 @@ export function analyticsEntryChannel(referrer: string): string {
   }
 }
 
-/** Body recording stays blocked until vendor/privacy verification is complete. */
-export function clarityPage(_url: URL): boolean {
-  void _url;
-  return false;
+/** 화면 녹화는 식별자·검색어가 없는 정적 공개 탐색 화면으로 제한한다. */
+export function clarityPage(url: URL): boolean {
+  return (
+    url.origin === ANALYTICS_ORIGIN &&
+    !url.search &&
+    !url.hash &&
+    ["/", "/trending", "/popular", "/latest", "/random"].includes(url.pathname)
+  );
 }
 
 /** Unapproved UTM/campaign values are not exported. P1 campaign design is separate. */
@@ -62,6 +66,7 @@ export type AnalyticsSettings = {
   enabled: boolean;
   gaId: string;
   clarityId: string;
+  clarityEnabled?: boolean;
 };
 export const ANALYTICS_ORIGIN = "https://app.webter.store";
 
@@ -69,6 +74,7 @@ export function analyticsSettings(env: {
   enabled?: string;
   gaId?: string;
   clarityId?: string;
+  clarityEnabled?: string;
   production: boolean;
   vercelEnv?: string;
   siteUrl?: string;
@@ -85,6 +91,7 @@ export function analyticsSettings(env: {
     clarityId: /^[a-z0-9]{5,30}$/.test(env.clarityId ?? "")
       ? env.clarityId!
       : "",
+    clarityEnabled: env.clarityEnabled === "true",
   };
 }
 
