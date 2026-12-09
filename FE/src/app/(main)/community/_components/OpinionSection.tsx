@@ -217,10 +217,7 @@ export function OpinionSection({
           {items.map((o) => (
             <li
               key={o.id}
-              className={cx(
-                "flex flex-col gap-2 p-3.5",
-                noteColor(o.id),
-              )}
+              className={cx("flex flex-col gap-2 p-3.5", noteColor(o.id))}
             >
               <p className="m-0 text-14 leading-[1.55] break-words whitespace-pre-wrap">
                 {o.content}
