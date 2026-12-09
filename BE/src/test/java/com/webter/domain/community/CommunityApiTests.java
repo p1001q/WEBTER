@@ -447,6 +447,17 @@ class CommunityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void myOpinionsListOnlyMyPublicOpinionsWithTheirPost() throws Exception {
+		long id = newPost(author, "USER", "내 의견 목록");
+		send(put("/api/community/posts/" + id + "/opinions/mine").content("{\"content\":\"내 의견\"}"), fan).andExpect(status().isOk());
+		send(put("/api/community/posts/" + id + "/opinions/mine").content("{\"content\":\"다른 의견\"}"), other).andExpect(status().isOk());
+		mvc.perform(get("/api/community/my/opinions").with(as(fan))).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].content").value("내 의견"))
+			.andExpect(jsonPath("$.data[0].postTitle").value("내 의견 목록")).andExpect(jsonPath("$.data[0].board").value("USER"));
+		mvc.perform(get("/api/community/my/opinions")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void opinionsCanAttachAPublicServiceAndTheCardCountsThem() throws Exception {
 		long id = newPost(author, "USER", "이런 서비스 없나요");
 		long service = createService(other, "https://opinion-attach.example.test").getId();

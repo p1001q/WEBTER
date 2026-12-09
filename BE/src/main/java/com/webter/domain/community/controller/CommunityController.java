@@ -249,6 +249,15 @@ public class CommunityController {
 
 	// ---- 내 정보가 필요한 조회 ----
 
+	@GetMapping("/my/opinions")
+	@Operation(operationId = "Community_myOpinions",
+		summary = "내 소통터 의견 조회",
+		description = "가입을 완료한 회원의 로그인 세션이 필요하다. 내가 소통터 글에 남긴 의견을 최신순으로 조회한다.",
+		security = @SecurityRequirement(name = "sessionCookie"))
+	public ApiResponse<List<com.webter.domain.community.dto.CommunityView.MyOpinionItem>> myOpinions(Authentication auth) {
+		return ApiResponse.ok(opinions.mine(CurrentViewer.require(auth)));
+	}
+
 	@GetMapping("/my/posts")
 	@Operation(operationId = "Community_myPosts",
 		summary = "내 소통터 글 조회",

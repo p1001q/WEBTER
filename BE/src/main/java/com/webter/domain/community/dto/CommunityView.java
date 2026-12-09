@@ -46,6 +46,11 @@ public final class CommunityView {
 			String officialAnswer, Instant answeredAt, MyOpinion myOpinion, String visibility) {
 	}
 
+	/** 내가 쓴 의견 한 건과 그 의견이 달린 글(마이페이지 목록용). */
+	public record MyOpinionItem(String id, String content, Instant createdAt, ServiceCard service, String postId,
+			String postTitle, String board) {
+	}
+
 	public record Opinion(String id, String content, Author author, Instant createdAt, boolean mine,
 			ServiceCard service) {
 	}

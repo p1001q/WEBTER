@@ -1,6 +1,7 @@
 package com.webter.domain.community.service;
 
 import com.webter.domain.community.dto.CommunityView.Author;
+import com.webter.domain.community.dto.CommunityView.MyOpinionItem;
 import com.webter.domain.community.dto.CommunityView.Opinion;
 import com.webter.domain.community.dto.CommunityView.ServiceCard;
 import com.webter.domain.community.exception.CommunityErrorCode;
@@ -125,6 +126,29 @@ public class CommunityOpinionService {
 					"PUBLIC".equals(rs.getString(4)) ? rs.getString(3) : null, !"PUBLIC".equals(rs.getString(4))))
 			.single();
 		return new Opinion(String.valueOf(opinionId), text, user, (Instant) saved[2], true, attached);
+	}
+
+	/** 내가 쓴 의견(최신순, 100개). 공개된 의견만, 글이 공개이거나 내 글일 때만 글 정보와 함께 돌려준다. */
+	@Transactional(readOnly = true)
+	public List<MyOpinionItem> mine(UUID me) {
+		members.find(me);
+		return jdbc.sql("""
+				SELECT o.opinion_id, o.content, o.created_at, p.post_id, p.title, p.board,
+				       s.service_id, s.name AS s_name, s.tagline AS s_tagline, s.icon_url AS s_icon
+				FROM community_opinions o
+				JOIN community_posts p ON p.post_id = o.post_id
+				LEFT JOIN services s ON s.service_id = o.service_id AND s.visibility_status = 'PUBLIC'
+				WHERE o.author_id = :u AND o.visibility_status = 'PUBLIC'
+				  AND (p.visibility_status = 'PUBLIC' OR p.author_id = :u)
+				ORDER BY o.created_at DESC, o.opinion_id DESC LIMIT 100""")
+			.param("u", me)
+			.query((rs, i) -> new MyOpinionItem(rs.getString("opinion_id"), rs.getString("content"),
+					rs.getTimestamp("created_at").toInstant(),
+					rs.getString("service_id") == null ? null
+							: new ServiceCard(rs.getString("service_id"), rs.getString("s_name"), rs.getString("s_tagline"),
+									rs.getString("s_icon")),
+					rs.getString("post_id"), rs.getString("title"), rs.getString("board")))
+			.list();
 	}
 
 	/** 내 의견을 지운다. 의견 받기가 꺼져 있어도 삭제는 막지 않는다. 운영 검토로 숨겨진 의견은 지울 수 없다(재작성 회피 방지). */
