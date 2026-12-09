@@ -4,7 +4,6 @@ import { collectionApi } from "@/api/collections";
 import { LoadView } from "@/components/layout/LoadView";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Note } from "@/components/ui/Note";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
@@ -19,10 +18,6 @@ export function MyCollectionsPanel() {
       {(data) => (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <Note className="m-0 min-w-0 flex-1">
-              컬렉션은 하루에 {data.personalLimit}개까지 만들 수 있어요(오늘{" "}
-              {data.personalCount}개)
-            </Note>
             <RouteLink
               to="collectionNew"
               className={`${buttonClass({ size: "sm" })} ml-auto`}
