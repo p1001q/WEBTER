@@ -41,6 +41,17 @@ export interface PostCardData {
   answered: boolean;
 }
 
+/** 내가 쓴 의견 한 건과 그 의견이 달린 글 */
+export interface MyOpinionItem {
+  id: string;
+  content: string;
+  createdAt: string;
+  service: ServiceCardData | null;
+  postId: string;
+  postTitle: string;
+  board: Board;
+}
+
 export interface PostPage {
   items: PostCardData[];
   nextCursor: string | null;
@@ -226,6 +237,16 @@ export const communityApi = {
     if (opts.cursor) p.set("cursor", opts.cursor);
     return getJson<PostPage>(`${base}/posts?${p}`);
   },
+  /** 내가 쓴 소통터 글(운영 조치로 숨겨진 글도 본인에게는 보인다) */
+  myPosts: (): Promise<PostCardData[]> =>
+    realAuth
+      ? getJson<PostCardData[]>(`${base}/my/posts`)
+      : Promise.resolve([]),
+  /** 내가 소통터 글에 남긴 의견(최신순) */
+  myOpinions: (): Promise<MyOpinionItem[]> =>
+    realAuth
+      ? getJson<MyOpinionItem[]>(`${base}/my/opinions`)
+      : Promise.resolve([]),
   detail: (id: string): Promise<PostDetail> =>
     realAuth
       ? getJson<PostDetail>(`${base}/posts/${id}`)

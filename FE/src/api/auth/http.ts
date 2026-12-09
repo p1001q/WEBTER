@@ -93,7 +93,33 @@ async function send<T>(
       body?.data,
     );
   }
-  return body.data;
+  return demoBlank(path, init, body.data);
+}
+
+/**
+ * 시연용 "빈 화면" 모드(운영진 리모콘). 켜져 있으면 목록 조회 응답을 비워서 보여 준다.
+ * 화면에서만 비어 보일 뿐 서버 데이터는 바뀌지 않는다. 로그인·내 정보·환경 설정 응답은 그대로 둔다.
+ */
+export const DEMO_BLANK_KEY = "webter:demo:blank";
+const DEMO_KEEP = /^\/api\/(auth|csrf|users\/me$|users\/me\?|config|health)/;
+function demoBlank<T>(path: string, init: RequestInit, data: T): T {
+  if (typeof window === "undefined" || (init.method ?? "GET") !== "GET")
+    return data;
+  try {
+    if (sessionStorage.getItem(DEMO_BLANK_KEY) !== "1") return data;
+  } catch {
+    return data;
+  }
+  if (DEMO_KEEP.test(path)) return data;
+  if (Array.isArray(data)) return [] as unknown as T;
+  if (
+    data &&
+    typeof data === "object" &&
+    Array.isArray((data as { items?: unknown }).items)
+  ) {
+    return { ...data, items: [], nextCursor: null, total: 0 } as T;
+  }
+  return data;
 }
 
 /** `cancel` 을 넘기면 화면이 바뀔 때 요청을 취소할 수 있다 */

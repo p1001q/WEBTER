@@ -26,6 +26,7 @@ import { MyCollectionsPanel } from "./MyCollectionsPanel";
 import { SavedCollectionsPanel } from "./SavedCollectionsPanel";
 import { ReportPanel } from "./ReportPanel";
 import { WalletPanel } from "./WalletPanel";
+import { MyOpinionsPanel, MyPostsPanel } from "./MyCommunityPanels";
 
 /** 마이페이지: 내 서비스·저장한 서비스·내가 쓴 리뷰·프로필 수정 */
 export function MyPageScreen({
@@ -120,6 +121,12 @@ export function MyPageScreen({
             ["services", "내 서비스", mine.length],
             ["reflections", "개발 일지"],
             ["reviews", "리뷰·댓글", myReviews.length + myComments.length],
+            ...(realAuth
+              ? ([
+                  ["posts", "내가 쓴 글"],
+                  ["opinions", "내가 쓴 의견"],
+                ] as const)
+              : []),
             ["saved", "저장한 서비스", saved.length],
             ["collections", "저장한 컬렉션"],
             ["analytics", "리포트"],
@@ -234,6 +241,8 @@ export function MyPageScreen({
                 icon="reply"
               />
             ))}
+          {tab === "posts" && realAuth && <MyPostsPanel />}
+          {tab === "opinions" && realAuth && <MyOpinionsPanel />}
           {tab === "settings" && <SettingsPanel />}
         </div>
         <div hidden={tab !== "reflections"} className="mt-2">
