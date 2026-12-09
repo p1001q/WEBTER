@@ -159,7 +159,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
               }
             >
               <Icon name="thumbUp" size={14} />
-              추천 {r.votes.up}
+              {r.votes.up}
             </MiniButton>
           </div>
         )}

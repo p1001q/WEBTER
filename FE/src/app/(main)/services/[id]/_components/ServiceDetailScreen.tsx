@@ -43,7 +43,7 @@ const statCell =
   "flex flex-col items-center gap-1 border-border px-2 py-4 text-center";
 const statValue =
   "text-18 font-extrabold tabular-nums @max-[560px]/app:text-16";
-const statKey = "text-12 text-muted";
+const statKey = "text-12";
 
 /** 서비스 상세. 없는 서비스·비공개 서비스는 안내 화면을 본문으로 보여 준다(HTTP 200) */
 export function ServiceDetailScreen({
@@ -110,10 +110,10 @@ export function ServiceDetailScreen({
   const down = s.use === "stop";
   /** [값, 이름, 아이콘] 조회수·이용하기 클릭 · 평가 요약 · 추천·저장 순서 */
   const stats = {
-    views: [fmtNum(s.views), "조회 수", "eye"],
-    clicks: [fmtNum(s.clicks), "이용하기 클릭 수", "click"],
-    recommendations: [fmtNum(agg.up), "좋아요", "heart"],
-    saves: [fmtNum(s.saves), "저장", "bookmark"],
+    views: [fmtNum(s.views), "조회 수", "eye", undefined],
+    clicks: [fmtNum(s.clicks), "이용하기 클릭 수", "click", undefined],
+    recommendations: [fmtNum(agg.up), "좋아요", "heart", "text-like"],
+    saves: [fmtNum(s.saves), "저장", "bookmark", "text-save"],
   } as const;
   const cells = [
     stats.views,
@@ -219,7 +219,11 @@ export function ServiceDetailScreen({
                 <>
                   <span className={statValue}>{c[0]}</span>
                   <span
-                    className={cx(statKey, "inline-flex items-center gap-1")}
+                    className={cx(
+                      statKey,
+                      "inline-flex items-center gap-1",
+                      c[3] ?? "text-muted",
+                    )}
                   >
                     <Icon name={c[2]} size={13} />
                     {c[1]}

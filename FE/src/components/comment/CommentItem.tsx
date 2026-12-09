@@ -156,12 +156,27 @@ export function CommentItem({
             )}
           </div>
           <p className={text}>{c.text}</p>
+        </>
+      )}
+      {(canReply || (c.reaction && !isReply)) && (
+        <div className="flex items-center gap-1 self-start">
+          {canReply && (
+            <MiniButton
+              aria-expanded={replying}
+              onClick={() =>
+                wt.requireLogin(
+                  () => setReplying((v) => !v),
+                  "답글을 남기려면 로그인이 필요해요.",
+                )
+              }
+            >
+              <Icon name="cornerDownRight" size={13} />
+              답글
+            </MiniButton>
+          )}
           {c.reaction && !isReply && (
             <MiniButton
-              className={cx(
-                "self-start",
-                c.reaction.mine && "bg-navy-50 text-navy",
-              )}
+              className={cx(c.reaction.mine && "bg-navy-50 text-navy")}
               disabled={reacting || (!!wt.me && !c.reaction.canReact)}
               aria-pressed={c.reaction.mine}
               aria-label={`댓글 추천 ${c.reaction.count}`}
@@ -180,25 +195,10 @@ export function CommentItem({
               }
             >
               <Icon name="thumbUp" size={13} />
-              추천 {c.reaction.count}
+              {c.reaction.count}
             </MiniButton>
           )}
-        </>
-      )}
-      {canReply && (
-        <MiniButton
-          className="self-start"
-          aria-expanded={replying}
-          onClick={() =>
-            wt.requireLogin(
-              () => setReplying((v) => !v),
-              "답글을 남기려면 로그인이 필요해요.",
-            )
-          }
-        >
-          <Icon name="cornerDownRight" size={13} />
-          답글
-        </MiniButton>
+        </div>
       )}
       {realAuth && !isReply && !!c.replyCount && (
         <MiniButton
