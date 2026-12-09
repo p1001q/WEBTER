@@ -52,36 +52,44 @@ public class QualityReportService {
 
 	public Overview overview(long serviceId, UUID viewer, String device) {
 		String url = serviceUrl(serviceId, viewer);
-		Optional<Report> latest = latest(serviceId, device, url, false);
-		Optional<Report> lastSuccess = latest(serviceId, device, url, true);
+		Optional<Report> latest = latest(serviceId, viewer, device, url, false);
+		Optional<Report> lastSuccess = latest(serviceId, viewer, device, url, true);
 		Instant next = latest.map(r -> r.measuredAt().plus(COOLDOWN)).filter(t -> t.isAfter(Instant.now())).orElse(null);
 		return new Overview(pageSpeed.available(), url, latest.orElse(null), lastSuccess.orElse(null), next,
-				Math.max(0, SERVICE_DAILY_SUCCESS - successesToday(serviceId)));
+				Math.max(0, SERVICE_DAILY_SUCCESS - successesToday(serviceId, viewer)));
 	}
 
 	public Report measure(long serviceId, UUID viewer, String device, boolean force) {
-		String url = serviceUrl(serviceId, viewer);
+		return run(serviceId, viewer, serviceUrl(serviceId, viewer), device, force);
+	}
+
+	/** 서비스 등록 전 Launch Check. 아직 서비스가 없는 주소를 회원이 직접 측정한다(회원·주소·기기별로 24시간 재사용). */
+	public Report check(UUID viewer, String rawUrl, String device, boolean force) {
+		return run(null, viewer, ServiceUrlPolicy.validateServiceUrl(rawUrl), device, force);
+	}
+
+	private Report run(Long serviceId, UUID viewer, String url, String device, boolean force) {
 		if (!pageSpeed.available()) {
 			throw new BusinessException(QualityErrorCode.NOT_CONFIGURED);
 		}
 		if (!force) {
-			Optional<Report> fresh = latest(serviceId, device, url, true)
+			Optional<Report> fresh = latest(serviceId, viewer, device, url, true)
 				.filter(r -> r.measuredAt().isAfter(Instant.now().minus(REUSE)));
 			if (fresh.isPresent()) {
 				return fresh.get().asCached();
 			}
 		}
-		Optional<Report> last = latest(serviceId, device, url, false);
+		Optional<Report> last = latest(serviceId, viewer, device, url, false);
 		if (last.isPresent() && last.get().measuredAt().isAfter(Instant.now().minus(COOLDOWN))) {
 			throw new BusinessException(QualityErrorCode.TOO_SOON);
 		}
-		if (successesToday(serviceId) >= SERVICE_DAILY_SUCCESS) {
+		if (successesToday(serviceId, viewer) >= SERVICE_DAILY_SUCCESS) {
 			throw new BusinessException(QualityErrorCode.SERVICE_LIMIT);
 		}
 		if (callsToday() >= SYSTEM_DAILY_CALLS) {
 			throw new BusinessException(QualityErrorCode.SYSTEM_LIMIT);
 		}
-		String key = serviceId + ":" + device;
+		String key = (serviceId == null ? "u" + viewer : "s" + serviceId) + ":" + device;
 		if (!running.add(key)) {
 			throw new BusinessException(QualityErrorCode.IN_PROGRESS);
 		}
@@ -117,7 +125,7 @@ public class QualityReportService {
 		return ServiceUrlPolicy.validateServiceUrl(url.get());
 	}
 
-	private Report save(long serviceId, UUID viewer, String url, String device, Measurement m, String failure) {
+	private Report save(Long serviceId, UUID viewer, String url, String device, Measurement m, String failure) {
 		long id = jdbc.sql("""
 				INSERT INTO service_quality_reports (service_id, requested_by, url, device, status, failure_code,
 				  performance_score, accessibility_score, best_practices_score, seo_score, details)
@@ -146,21 +154,30 @@ public class QualityReportService {
 			.single();
 	}
 
-	private Optional<Report> latest(long serviceId, String device, String url, boolean successOnly) {
-		return jdbc.sql("""
-				SELECT * FROM service_quality_reports WHERE service_id = :s AND device = :d AND url = :url
-				""" + (successOnly ? " AND status = 'SUCCESS'" : "") + " ORDER BY measured_at DESC, report_id DESC LIMIT 1")
+	private Optional<Report> latest(Long serviceId, UUID viewer, String device, String url, boolean successOnly) {
+		return jdbc.sql("SELECT * FROM service_quality_reports WHERE " + scope(serviceId)
+				+ " AND device = :d AND url = :url" + (successOnly ? " AND status = 'SUCCESS'" : "")
+				+ " ORDER BY measured_at DESC, report_id DESC LIMIT 1")
 			.param("s", serviceId)
+			.param("u", viewer)
 			.param("d", device)
 			.param("url", url)
 			.query(this::map)
 			.optional();
 	}
 
-	private int successesToday(long serviceId) {
-		return jdbc.sql("""
-				SELECT count(*) FROM service_quality_reports WHERE service_id = :s AND status = 'SUCCESS'
-				AND measured_at >= now() - interval '24 hours'""").param("s", serviceId).query(Integer.class).single();
+	private int successesToday(Long serviceId, UUID viewer) {
+		return jdbc.sql("SELECT count(*) FROM service_quality_reports WHERE " + scope(serviceId)
+				+ " AND status = 'SUCCESS' AND measured_at >= now() - interval '24 hours'")
+			.param("s", serviceId)
+			.param("u", viewer)
+			.query(Integer.class)
+			.single();
+	}
+
+	/** 서비스가 있으면 서비스 기준, 없으면(등록 전 Launch Check) 요청한 회원 기준으로 센다. */
+	private static String scope(Long serviceId) {
+		return serviceId == null ? "(service_id IS NULL AND requested_by = :u)" : "service_id = :s";
 	}
 
 	private int callsToday() {

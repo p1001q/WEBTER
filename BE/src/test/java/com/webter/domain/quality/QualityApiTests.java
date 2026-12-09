@@ -117,6 +117,26 @@ class QualityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void launchCheckMeasuresAnUnregisteredAddressForTheMemberAndReusesIt() throws Exception {
+		when(pageSpeed.run(anyString(), anyString())).thenReturn(sample());
+		String body = "{\"url\":\"https://before-register.example.test\",\"device\":\"DESKTOP\"}";
+		mvc.perform(post("/api/quality/check").with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/quality/check").with(as(other)).with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.scores.performance").value(88))
+			.andExpect(jsonPath("$.data.cached").value(false));
+		mvc.perform(post("/api/quality/check").with(as(other)).with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+			.andExpect(jsonPath("$.data.cached").value(true));
+		verify(pageSpeed, times(1)).run(anyString(), anyString());
+		// 다른 회원의 결과는 재사용하지 않는다
+		mvc.perform(post("/api/quality/check").with(as(maker)).with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+			.andExpect(jsonPath("$.data.cached").value(false));
+		// 대형 서비스 주소는 측정하지 않는다
+		mvc.perform(post("/api/quality/check").with(as(other)).with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+			.content("{\"url\":\"https://www.naver.com\"}")).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void unreachableOrUnsafeUrlsAreNeverMeasured() throws Exception {
 		when(probe.isReachable(anyString())).thenReturn(false);
 		mvc.perform(post(url()).with(as(maker)).with(csrf())).andExpect(status().is4xxClientError());
