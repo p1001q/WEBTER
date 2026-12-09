@@ -59,9 +59,10 @@ export function Header() {
     label: string,
     fn: () => void,
     extra?: number,
+    danger = false,
   ) => (
     <button
-      className={popItem}
+      className={cx(popItem, danger && "hover:bg-[#f6e3e3]!")}
       role="menuitem"
       onClick={() => {
         setOpen(false);
@@ -206,9 +207,15 @@ export function Header() {
                   )}
                   {item("info", "1:1 문의", () => wt.go("support"))}
                   <div className={popSep} />
-                  {item("logout", "로그아웃", () => {
-                    wt.logout();
-                  })}
+                  {item(
+                    "logout",
+                    "로그아웃",
+                    () => {
+                      wt.logout();
+                    },
+                    undefined,
+                    true,
+                  )}
                 </div>
               )}
             </div>
