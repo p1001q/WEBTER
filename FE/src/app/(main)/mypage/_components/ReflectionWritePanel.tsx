@@ -121,6 +121,7 @@ export function ReflectionWritePanel({
     return { stored, auto, d, service: preselect || keep };
   });
   const [serviceId, setService] = useState(start.service);
+  const [picking, setPicking] = useState(false);
   const [title, setTitle] = useState(start.d?.title ?? "");
   const [body, setBody] = useState(start.d?.body ?? "");
   const [visibility, setVisibility] = useState<ReflectionVisibility | "">(
@@ -263,14 +264,27 @@ export function ReflectionWritePanel({
         </div>
       )}
       <div className="flex flex-col gap-5" aria-busy={busy}>
-        <div className="grid grid-cols-[minmax(0,440px)_minmax(0,1fr)] items-end gap-4 @max-[860px]/app:grid-cols-1">
-          <label className={`${labelClass} flex-col! items-stretch!`}>
-            서비스 선택
+        <div className="grid max-w-[560px] gap-1.5">
+          <span className={labelClass}>서비스 선택</span>
+          {selected && !picking ? (
+            <button
+              type="button"
+              disabled={busy}
+              aria-label="서비스 다시 고르기"
+              onClick={() => setPicking(true)}
+              className="w-full cursor-pointer rounded-md border-0 bg-transparent p-0 text-left"
+            >
+              <ServiceMiniCard s={selected} />
+            </button>
+          ) : (
             <select
               className={`${selectClass} bg-card!`}
               value={serviceId}
               disabled={busy}
-              onChange={(event) => setService(event.target.value)}
+              onChange={(event) => {
+                setService(event.target.value);
+                setPicking(false);
+              }}
             >
               <option value="">어떤 서비스에 대한 개발 일지인가요?</option>
               {services.map((service) => (
@@ -280,8 +294,12 @@ export function ReflectionWritePanel({
                 </option>
               ))}
             </select>
-          </label>
-          {selected ? <ServiceMiniCard s={selected} /> : null}
+          )}
+          {selected && !picking && (
+            <span className="text-12 text-muted">
+              누르면 다른 서비스로 바꿀 수 있어요
+            </span>
+          )}
         </div>
         {!services.length && (
           <p className="text-13 text-muted">
