@@ -238,7 +238,7 @@ public class CommunityPostService {
 			.orElse(null);
 		return new Detail(d.id(), d.board(), d.title(), d.body(), d.images(), d.author(), d.createdAt(), d.updatedAt(),
 				isAuthor, d.viewerReacted(), d.reactions(), d.opinions(), !blocked, blocked,
-				d.surveyUrl(), developer ? poll(postIdValue, d.pollClosedAt() == null, viewer) : null,
+				d.surveyUrl(), developer && pollEnabled(postIdValue) ? poll(postIdValue, d.pollClosedAt() == null, viewer) : null,
 				developer && d.hasVotes(), developer ? launch(postIdValue) : null, launched,
 				"USER".equals(d.board()) ? services(postIdValue, viewer, d.authorId(), viewerAdmin) : List.of(),
 				d.suggestionStatus(), d.officialAnswer(), d.answeredAt(), mine, d.visibility());
@@ -344,8 +344,8 @@ public class CommunityPostService {
 			throw new BusinessException(CommunityErrorCode.POST_COOLDOWN);
 		}
 		long id = jdbc.sql("""
-				INSERT INTO community_posts (board, author_id, title, body, images, opinion_enabled, survey_url, suggestion_status)
-				VALUES (:board, :u, :title, :body, CAST(:images AS jsonb), :op, :survey, CASE WHEN :board = 'SUGGESTION' THEN 'RECEIVED' END)
+				INSERT INTO community_posts (board, author_id, title, body, images, opinion_enabled, survey_url, poll_enabled, suggestion_status)
+				VALUES (:board, :u, :title, :body, CAST(:images AS jsonb), :op, :survey, :poll, CASE WHEN :board = 'SUGGESTION' THEN 'RECEIVED' END)
 				RETURNING post_id""")
 			.param("board", board)
 			.param("u", me)
@@ -353,6 +353,7 @@ public class CommunityPostService {
 			.param("body", in.body() == null ? "" : in.body())
 			.param("images", json(urls))
 			.param("op", in.opinionEnabled() == null || in.opinionEnabled())
+			.param("poll", in.pollEnabled() == null || in.pollEnabled())
 			.param("survey", survey)
 			.query(Long.class)
 			.single();
@@ -487,6 +488,9 @@ public class CommunityPostService {
 		if (!"DEVELOPER".equals(post.board())) {
 			throw new BusinessException(CommunityErrorCode.WRONG_BOARD);
 		}
+		if (!pollEnabled(postId)) {
+			throw new BusinessException(CommunityErrorCode.POLL_DISABLED);
+		}
 		if (me.equals(post.authorId())) {
 			throw new BusinessException(CommunityErrorCode.SELF_REACTION);
 		}
@@ -510,6 +514,9 @@ public class CommunityPostService {
 		requirePublic(post);
 		if (!"DEVELOPER".equals(post.board())) {
 			throw new BusinessException(CommunityErrorCode.WRONG_BOARD);
+		}
+		if (!pollEnabled(postId)) {
+			throw new BusinessException(CommunityErrorCode.POLL_DISABLED);
 		}
 		if (post.pollClosed()) {
 			throw new BusinessException(CommunityErrorCode.POLL_CLOSED);
@@ -543,6 +550,11 @@ public class CommunityPostService {
 		PostRow post = read(postId, "FOR SHARE");
 		requirePublic(post);
 		return post;
+	}
+
+	private boolean pollEnabled(long postId) {
+		return jdbc.sql("SELECT poll_enabled FROM community_posts WHERE post_id = :p").param("p", postId).query(Boolean.class)
+			.optional().orElse(true);
 	}
 
 	private PostRow read(long postId, String lock) {

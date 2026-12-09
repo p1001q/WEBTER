@@ -36,6 +36,7 @@ public enum CommunityErrorCode implements ErrorCode {
 	LAUNCH_CLOSED(HttpStatus.CONFLICT, "COMMUNITY_409_10", "출시 알림이 발송된 글은 새로 신청할 수 없어요."),
 	LAUNCH_RECIPIENTS_CHANGED(HttpStatus.CONFLICT, "COMMUNITY_409_11", "수신 인원이 바뀌었어요. 다시 확인해 주세요."),
 	ANSWERED_DELETE(HttpStatus.CONFLICT, "COMMUNITY_409_12", "공식 답변이 달린 건의는 삭제할 수 없어요."),
+	POLL_DISABLED(HttpStatus.CONFLICT, "COMMUNITY_409_14", "이 글에는 투표가 없어요."),
 	OPINION_MODERATED(HttpStatus.CONFLICT, "COMMUNITY_409_13", "운영 검토로 숨겨진 의견은 바꿀 수 없어요.");
 
 	private final HttpStatus status;

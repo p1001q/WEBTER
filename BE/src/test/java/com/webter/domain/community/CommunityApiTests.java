@@ -434,6 +434,19 @@ class CommunityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void developerPostsCanSkipThePollAndThenNobodyCanVote() throws Exception {
+		String body = send(post("/api/community/posts").content("{\"board\":\"DEVELOPER\",\"title\":\"투표 없음\",\"body\":\"\",\"pollEnabled\":false}"), author)
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		long id = Long.parseLong(com.jayway.jsonpath.JsonPath.read(body, "$.data.id"));
+		mvc.perform(get("/api/community/posts/" + id)).andExpect(jsonPath("$.data.poll").doesNotExist());
+		send(put("/api/community/posts/" + id + "/vote").content("{\"choice\":\"YES\"}"), fan).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("COMMUNITY_409_14"));
+		// 기본값은 투표가 붙는다
+		long withPoll = newPost(author, "DEVELOPER", "투표 있음");
+		mvc.perform(get("/api/community/posts/" + withPoll)).andExpect(jsonPath("$.data.poll").exists());
+	}
+
+	@Test
 	void opinionsCanAttachAPublicServiceAndTheCardCountsThem() throws Exception {
 		long id = newPost(author, "USER", "이런 서비스 없나요");
 		long service = createService(other, "https://opinion-attach.example.test").getId();

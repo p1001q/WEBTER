@@ -94,7 +94,7 @@ class CommunityConcurrencyTests extends IntegrationTest {
 		UUID author = user("cc_author");
 		UUID attacher = user("cc_attacher");
 		UUID maker = user("cc_maker");
-		long post = Long.parseLong(posts.create(author, new CreatePost(Board.USER, "첨부", "", List.of(), true, null)).id());
+		long post = Long.parseLong(posts.create(author, new CreatePost(Board.USER, "첨부", "", List.of(), true, null, null)).id());
 		List<Long> ids = new ArrayList<>();
 		for (int i = 0; i < 6; i++) {
 			ids.add(service(maker, "cc-att-" + i + ".example.com"));
@@ -129,7 +129,7 @@ class CommunityConcurrencyTests extends IntegrationTest {
 		UUID s1 = user("cc_sub1");
 		UUID s2 = user("cc_sub2");
 		long serviceId = service(author, "cc-launch.example.com");
-		long post = Long.parseLong(posts.create(author, new CreatePost(Board.DEVELOPER, "출시", "", List.of(), true, null)).id());
+		long post = Long.parseLong(posts.create(author, new CreatePost(Board.DEVELOPER, "출시", "", List.of(), true, null, null)).id());
 		posts.subscribe(s1, post, true);
 		posts.subscribe(s2, post, true);
 		// 같은 논리의 발송이 동시에 와도 기록은 한 건, 알림은 수신자마다 한 번
