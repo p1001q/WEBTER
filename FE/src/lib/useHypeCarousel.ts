@@ -10,6 +10,7 @@ import {
   type ServiceSearchPage,
 } from "@/api/real/serviceSearchApi";
 import type { BackendServicePage } from "@/api/real/serviceApi";
+import { liveServices } from "@/lib/liveServices";
 import { useWt } from "@/providers/context";
 
 interface HypeCarouselResponse {
@@ -78,12 +79,14 @@ export function useHypeCarousel(cats: readonly string[]) {
     return () => ctl.abort();
   }, [catsKey]);
   const current = state?.key === catsKey ? state : null;
+  const svc = wt.svc;
   return useMemo(() => {
     if (!realAuth) return undefined;
     return {
       status: current?.failed ? "failed" : current?.items ? "ready" : "loading",
-      items: (current?.items ?? []).map((item) => wt.svc(item.id) ?? item),
+      // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다
+      items: liveServices(current?.items ?? [], svc),
       hypeIds: current?.hypeIds ?? {},
     } as const;
-  }, [current, wt]);
+  }, [current, svc]);
 }

@@ -56,7 +56,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ServiceCommandService {
 
 	/** 한 계정이 하루에 등록할 수 있는 서비스 수(정책서 4.7) */
-	static final int DAILY_REGISTRATION_LIMIT = 5;
+	static final int DAILY_REGISTRATION_LIMIT = 20;
 
 	/** 서비스 하나에 붙일 수 있는 태그 수 */
 	static final int MAX_TAGS = 10;
@@ -88,6 +88,8 @@ public class ServiceCommandService {
 	private final RegistrationDraftService drafts;
 
 	private final FollowNotifier followNotifier;
+
+	private final com.webter.domain.servicenews.service.ServiceNewsService serviceNews;
 
 	private final RedeployService redeploys;
 
@@ -258,7 +260,10 @@ public class ServiceCommandService {
 			}
 			rows.add(new VersionRow(versionId, r.version().trim(), r.title().trim(), r.content().trim()));
 		}
-		writes.replaceVersions(id, rows);
+		// 새로 추가된 버전만 새소식 구독자에게 알린다(고치거나 그대로 다시 저장한 기록은 알리지 않는다)
+		for (VersionRow added : writes.replaceVersions(id, rows)) {
+			serviceNews.versionAdded(id, added.id(), added.version(), added.title(), viewer.userId());
+		}
 	}
 
 	// 이미 서비스에 연결된 이미지(수정 때 다시 확인하지 않는다). 관리 권한이 없으면 서비스가 없는 것처럼 404로 답한다.

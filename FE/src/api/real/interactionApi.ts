@@ -27,6 +27,8 @@ export interface CursorPage<T> {
 type BackendRate = "RECOMMEND" | "NOT_RECOMMEND" | "NONE";
 type BackendVote = "UP" | "DOWN";
 export type ReviewSort = "RECOMMENDED" | "LATEST" | "OLDEST";
+/** 리뷰 평가 필터. ALL은 미설정 평가를 포함한 전체 */
+export type ReviewRatingFilter = "ALL" | "RECOMMEND" | "NOT_RECOMMEND";
 /** 댓글 정렬(서버가 서비스의 전체 댓글에 적용한다). 답글 목록에는 적용되지 않는다 */
 export type CommentSort = ReviewSort;
 export type ReactionType = "LIKE" | "SAVE";
@@ -214,8 +216,14 @@ export const interactionApi = {
     analyticsLinkRejected(res);
     return res;
   },
-  async reviews(sid: string, sort: ReviewSort, cursor?: string) {
+  async reviews(
+    sid: string,
+    sort: ReviewSort,
+    cursor?: string,
+    rating: ReviewRatingFilter = "ALL",
+  ) {
     const query = new URLSearchParams({ sort });
+    if (rating !== "ALL") query.set("rating", rating);
     if (cursor) query.set("cursor", cursor);
     const page = await getJson<CursorPage<BackendReview>>(
       `${base(sid)}/reviews?${query}`,

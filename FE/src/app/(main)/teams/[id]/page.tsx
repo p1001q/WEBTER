@@ -35,7 +35,7 @@ export default async function TeamPage({
   const services =
     team && !team.moderated
       ? await fetchPublicJson<Page<BackendService>>(
-          `/api/teams/${encodeURIComponent(id)}/services?page=0&size=20`,
+          `/api/teams/${encodeURIComponent(id)}/services?page=0&size=24`,
         )
       : null;
   return (

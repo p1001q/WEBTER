@@ -97,7 +97,7 @@ class ImageUploadApiTests extends IntegrationTest {
 	void dailyQuotaCountsIssuedTicketsEvenWhenFilesAreNotUploaded() throws Exception {
 		User owner = users.save(User.builder().username("quota_" + UUID.randomUUID().toString().substring(0, 8)).nickname("할당량").build());
 		String body = "{\"contentType\":\"image/png\",\"size\":5242880}";
-		for (int i = 0; i < 20; i++) mockMvc.perform(post("/api/uploads/images").with(member(owner.getId())).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+		for (int i = 0; i < 100; i++) mockMvc.perform(post("/api/uploads/images").with(member(owner.getId())).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isOk());
 		mockMvc.perform(post("/api/uploads/images").with(member(owner.getId())).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("UPLOAD_429_01"));

@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import { boxClass } from "@/components/ui/box";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Note } from "@/components/ui/Note";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { selectClass } from "@/components/ui/field";
+import { Icon } from "@/components/ui/Icon";
+import { ServiceIcon } from "@/components/service/ServiceIcon";
+import { useWt } from "@/providers/context";
 import { Tabs } from "@/components/ui/Tabs";
 import {
   COUNT_METRICS,
@@ -26,6 +29,8 @@ import {
 } from "@/domain/creatorReport";
 import { cx } from "@/lib/cx";
 import { ReportChart } from "./ReportChart";
+import { ReportQuality } from "./ReportQuality";
+import { ReportCampaigns } from "./ReportCampaigns";
 import { ReportEvents } from "./ReportEvents";
 import { useReport, type ReportScope } from "./useReport";
 
@@ -110,19 +115,67 @@ function ServicePicker({
   value: number | null;
   onChange: (id: number) => void;
 }) {
-  return (
-    <select
-      aria-label="서비스"
-      value={value ?? ""}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className={cx(selectClass, "w-auto max-w-[260px] min-w-40")}
-    >
-      {services.map((s) => (
-        <option key={s.id} value={s.id}>
+  const wt = useWt();
+  const [open, setOpen] = useState(false);
+  const full = (id: number) => wt.services.find((x) => x.id === String(id));
+  const row = (s: TargetService, pressed?: boolean) => {
+    const svc = full(s.id);
+    return (
+      <>
+        {svc ? (
+          <ServiceIcon s={svc} size={32} />
+        ) : (
+          <span className="inline-grid size-8 shrink-0 place-items-center rounded-md bg-light text-13 font-bold">
+            {s.name.slice(0, 1)}
+          </span>
+        )}
+        <span className="min-w-0 flex-1 truncate text-left text-14 font-semibold">
           {s.name}
-        </option>
-      ))}
-    </select>
+        </span>
+        {pressed !== undefined && (
+          <Icon name={pressed ? "chevUp" : "chevDown"} size={16} />
+        )}
+      </>
+    );
+  };
+  const current = services.find((s) => s.id === value) ?? services[0];
+  return (
+    <div className="relative w-[280px] max-w-full">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="서비스 선택"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-2.5 rounded-md border border-border bg-field px-2.5 py-2"
+      >
+        {row(current, open)}
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute top-full left-0 z-20 mt-1 grid max-h-[320px] w-full list-none gap-0.5 overflow-y-auto rounded-md border border-border bg-card p-1 shadow-pop"
+        >
+          {services.map((s) => (
+            <li key={s.id} role="option" aria-selected={s.id === value}>
+              <button
+                type="button"
+                className={cx(
+                  "flex w-full items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.5 hover:bg-light",
+                  s.id === value && "bg-light",
+                )}
+                onClick={() => {
+                  onChange(s.id);
+                  setOpen(false);
+                }}
+              >
+                {row(s)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -215,12 +268,22 @@ export function ReportPanel() {
           />
         </div>
       )}
+      {r.scope === "each" && r.serviceId && r.data && !r.loading && (
+        <ReportCampaigns
+          serviceId={r.serviceId}
+          from={r.data.period.from}
+          to={r.data.period.to}
+        />
+      )}
       <ReportEvents
         key={`${r.scope}:${r.serviceId}`}
         scope={r.scope}
         serviceId={r.serviceId}
         registered={registered}
       />
+      {r.scope === "each" && r.serviceId && (
+        <ReportQuality serviceId={r.serviceId} />
+      )}
     </div>
   );
 }

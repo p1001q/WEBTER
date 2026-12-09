@@ -81,8 +81,8 @@ export function ListToolbar({
       >
         <div className="flex flex-wrap items-center gap-2 @max-[560px]/app:order-1">
           {sort}
-          {sortExtra}
           {!filterRight && filterButton}
+          {sortExtra}
           {showCount && (
             <span className="text-14 text-muted">
               <b className="font-bold text-ink">{count}</b>개

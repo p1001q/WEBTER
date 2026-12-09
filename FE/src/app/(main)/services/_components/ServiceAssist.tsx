@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { AutofillModal } from "./AutofillModal";
+import { LaunchCheckModal } from "./LaunchCheckModal";
 import type { FormState } from "./serviceFormState";
 import { useAiUsage } from "./useAiUsage";
 
@@ -29,21 +30,29 @@ export function ServiceAssist({
 }) {
   const { usage, reload } = useAiUsage(enabled);
   const [open, setOpen] = useState(false);
-  if (!enabled || !urlOk || !usage) return null;
-  if (!usage.aiAvailable) return null;
+  const [check, setCheck] = useState(false);
+  if (!enabled || !urlOk) return null;
+  const ai = !!usage?.aiAvailable;
   return (
     <div
       className="flex flex-wrap items-center gap-2 pt-1"
       data-component="service-assist"
     >
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        <Icon name="spark" size={14} />
-        AI 자동 채우기
+      {ai && (
+        <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+          <Icon name="spark" size={14} />
+          AI 자동 채우기
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={() => setCheck(true)}>
+        <Icon name="gauge" size={14} />
+        Launch Check
       </Button>
       <span className="text-12 text-muted">
         선택 기능이에요. 쓰지 않아도 등록할 수 있어요.
       </span>
-      {open && (
+      {check && <LaunchCheckModal url={url} onClose={() => setCheck(false)} />}
+      {ai && usage && open && (
         <AutofillModal
           url={url}
           serviceId={serviceId}

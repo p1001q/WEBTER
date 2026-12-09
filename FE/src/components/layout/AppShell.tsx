@@ -11,6 +11,7 @@ import { NetworkBanner } from "./NetworkBanner";
 import { ScrollDock } from "./ScrollDock";
 import { Sidebar } from "./Sidebar";
 import { ToastHost } from "./ToastHost";
+import { DemoRemote } from "./DemoRemote";
 
 /**
  * 헤더 · 본문 · 사이드바 · 모달 · 토스트로 이루어진 앱 셸. provider 안쪽에 둔다.
@@ -52,6 +53,7 @@ export function AppShell({
       <ScrollDock />
       <ModalHost />
       <ToastHost />
+      <DemoRemote />
       <Suspense fallback={null}>
         <Analytics settings={ANALYTICS_SETTINGS} nonce={analyticsNonce} />
       </Suspense>

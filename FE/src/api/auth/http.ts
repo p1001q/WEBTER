@@ -1,3 +1,4 @@
+import { DEMO_KEYS, demoGet } from "@/lib/demoMode";
 import { ApiError, type ApiErrorKind } from "../errors";
 import { API_BASE } from "./config";
 
@@ -55,12 +56,33 @@ export function withTimeout(
   };
 }
 
+/** 시연 리모콘에서 고른 오류 상황을 만든다(로그인·내 정보·시연 요청은 제외) */
+async function demoFault(path: string) {
+  const f = demoGet(DEMO_KEYS.fault);
+  if (!f || DEMO_KEEP.test(path)) return;
+  if (f === "slow") {
+    await new Promise((r) => setTimeout(r, 4000));
+    return;
+  }
+  if (f === "network") throw new ApiError("network");
+  if (f === "server") throw new ApiError("server");
+  if (f === "forbidden") throw new ApiError("forbidden");
+  if (f === "notFound") throw new ApiError("notFound");
+  if (f === "tooMany")
+    throw new ApiError(
+      "rule",
+      "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
+      "COMMON_429_01",
+    );
+}
+
 async function send<T>(
   path: string,
   init: RequestInit = {},
   cancel?: AbortSignal,
   timeoutMs?: number,
 ): Promise<T> {
+  await demoFault(path);
   let res: Response;
   const guard = withTimeout(cancel, timeoutMs);
   try {
@@ -93,7 +115,72 @@ async function send<T>(
       body?.data,
     );
   }
-  return body.data;
+  return demoBlank(path, init, body.data);
+}
+
+/**
+ * 시연용 "빈 화면" 모드(운영진 리모콘). 켜져 있으면 목록 조회 응답을 비워서 보여 준다.
+ * 화면에서만 비어 보일 뿐 서버 데이터는 바뀌지 않는다. 로그인·내 정보·환경 설정 응답은 그대로 둔다.
+ */
+const DEMO_KEEP =
+  /^\/api\/(auth|csrf|users\/me$|users\/me\?|config|health|admin\/demo)/;
+function demoBlank<T>(path: string, init: RequestInit, data: T): T {
+  if (typeof window === "undefined" || (init.method ?? "GET") !== "GET")
+    return data;
+  if (demoGet(DEMO_KEYS.blank) !== "1" || demoGet(DEMO_KEYS.admin) !== "1")
+    return data;
+  if (DEMO_KEEP.test(path)) return data;
+  return blankValue(data, "") as T;
+}
+
+/** 서비스의 이름·사진·설명 같은 소개 정보는 남기고, 이용자가 만든 반응 데이터만 비운다 */
+const KEEP_LISTS = new Set([
+  "categories",
+  "tags",
+  "devices",
+  "languages",
+  "previewImages",
+  "images",
+  "links",
+  "interests",
+  "mappedCategories",
+]);
+const COUNT_KEYS = new Set([
+  "views",
+  "clicks",
+  "likes",
+  "saves",
+  "total",
+  "count",
+  "replyCount",
+  "opinionCount",
+  "reactionCount",
+  "serviceCount",
+  "unreadCount",
+  "reviewCount",
+  "commentCount",
+  "saveCount",
+  "likeCount",
+  "followerCount",
+  "followingCount",
+  "threeDays",
+  "week",
+  "month",
+  "day",
+]);
+function blankValue(v: unknown, key: string): unknown {
+  if (Array.isArray(v)) return KEEP_LISTS.has(key) ? v : [];
+  if (!v || typeof v !== "object") {
+    return typeof v === "number" && COUNT_KEYS.has(key) ? 0 : v;
+  }
+  const o = v as Record<string, unknown>;
+  if (Array.isArray(o.items))
+    return { ...o, items: [], nextCursor: null, total: 0 };
+  // 리뷰 평가 집계({up, down, none})와 점수 집계는 0으로
+  if ("up" in o && "down" in o) return { ...o, up: 0, down: 0, none: 0 };
+  return Object.fromEntries(
+    Object.entries(o).map(([k, val]) => [k, blankValue(val, k)]),
+  );
 }
 
 /** `cancel` 을 넘기면 화면이 바뀔 때 요청을 취소할 수 있다 */

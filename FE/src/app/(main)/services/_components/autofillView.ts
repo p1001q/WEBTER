@@ -17,7 +17,7 @@ export interface ApplyPlan {
   status: Record<"name" | "tagline" | "desc" | "cats" | "tags", ApplyStatus>;
 }
 
-const hasValue = (v: string | readonly unknown[]) =>
+export const hasValue = (v: string | readonly unknown[]) =>
   typeof v === "string" ? v.trim().length > 0 : v.length > 0;
 
 /** 백엔드 카테고리 코드를 화면 id 로 바꾸고 모르는 코드·중복은 버린다(최대 개수 안에서) */
@@ -35,7 +35,24 @@ export function categoryIds(codes: string[]): CategoryId[] {
  * 제안 값을 양식에 반영하는 계획. 사용자가 이미 쓴 항목은 그대로 두고(kept), 비어 있는 항목만 채운다(apply).
  * AI 가 확인하지 못해 비워 둔 항목은 blank 이며 아무것도 바꾸지 않는다.
  */
-export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
+/**
+ * 줄바꿈 없이 한 줄로 온 Markdown(제목·목록이 이어 붙은 경우)의 제목·목록 앞에 줄바꿈을 넣어 구조를 살린다.
+ * 이미 줄바꿈이 있는 글은 그대로 둔다.
+ */
+export function withMarkdownBreaks(text: string): string {
+  if (text.includes("\n")) return text;
+  return text
+    .replace(/\s+(#{2,3}\s)/g, "\n\n$1")
+    .replace(/(#{2,3}\s[^-\n]*?)\s+-\s/g, "$1\n- ")
+    .replace(/\s+-\s(?=\S)/g, "\n- ");
+}
+
+export function planApply(
+  form: FormState,
+  r: AutofillResult,
+  /** true 이면 이미 입력한 값도 AI 제안으로 바꾼다(항목별로 사용자가 반영 여부를 고른다) */
+  overwrite = false,
+): ApplyPlan {
   const patch: Partial<FormState> = {};
   const status = {} as ApplyPlan["status"];
   const text = (
@@ -45,7 +62,7 @@ export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   ) => {
     const value = suggested.trim();
     if (!value || (max && value.length > max)) status[key] = "blank";
-    else if (hasValue(form[key])) status[key] = "kept";
+    else if (!overwrite && hasValue(form[key])) status[key] = "kept";
     else {
       status[key] = "apply";
       patch[key] = value;
@@ -53,17 +70,17 @@ export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   };
   text("name", r.name);
   text("tagline", r.tagline);
-  text("desc", r.description);
+  text("desc", withMarkdownBreaks(r.description));
   const cats = categoryIds(r.categories);
   if (!cats.length) status.cats = "blank";
-  else if (hasValue(form.cats)) status.cats = "kept";
+  else if (!overwrite && hasValue(form.cats)) status.cats = "kept";
   else {
     status.cats = "apply";
     patch.cats = cats;
   }
   const tags = r.tags.slice(0, POLICY.maxTags);
   if (!tags.length) status.tags = "blank";
-  else if (hasValue(form.tags)) status.tags = "kept";
+  else if (!overwrite && hasValue(form.tags)) status.tags = "kept";
   else {
     status.tags = "apply";
     patch.tags = tags;

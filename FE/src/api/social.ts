@@ -38,7 +38,9 @@ export type OptionalNotificationType =
   | "REDEPLOY_COMPLETED"
   | "POST_NEW_OPINION"
   | "SUGGESTION_STATUS"
-  | "NOTICE_GENERAL";
+  | "NOTICE_GENERAL"
+  | "SERVICE_NEWS"
+  | "NEW_FOLLOWER";
 
 export interface NotificationSettings {
   optional: { type: OptionalNotificationType; enabled: boolean }[];
@@ -77,6 +79,14 @@ export const OPTIONAL_NOTIFICATION_LABEL: Record<
   NOTICE_GENERAL: {
     label: "일반 공지",
     desc: "웹터의 일반 공지사항을 알려 줘요.",
+  },
+  NEW_FOLLOWER: {
+    label: "새 팔로워",
+    desc: "누군가 나를 팔로우하면 알려 줘요.",
+  },
+  SERVICE_NEWS: {
+    label: "구독한 서비스의 새소식",
+    desc: "알림을 받기로 한 서비스에 제작 일지가 공개되거나 버전이 추가되면 알려 줘요.",
   },
 };
 
@@ -238,6 +248,34 @@ export const redeployApi = {
       );
     mockRedeploy.delete(sid);
     return redeployApi.summary(sid);
+  },
+};
+
+const mockNews = new Set<string>();
+
+/** 서비스별 새소식(제작 일지 신규 공개·버전 추가) 알림 받기 */
+export const serviceNewsApi = {
+  status: (sid: string): Promise<{ subscribed: boolean }> =>
+    realAuth
+      ? getJson<{ subscribed: boolean }>(
+          `/api/services/${sid}/news-subscription`,
+        )
+      : Promise.resolve({ subscribed: mockNews.has(sid) }),
+  subscribe: (sid: string): Promise<{ subscribed: boolean }> => {
+    if (realAuth)
+      return putJson<{ subscribed: boolean }>(
+        `/api/services/${sid}/news-subscription`,
+      );
+    mockNews.add(sid);
+    return Promise.resolve({ subscribed: true });
+  },
+  unsubscribe: (sid: string): Promise<{ subscribed: boolean }> => {
+    if (realAuth)
+      return deleteJson<{ subscribed: boolean }>(
+        `/api/services/${sid}/news-subscription`,
+      );
+    mockNews.delete(sid);
+    return Promise.resolve({ subscribed: false });
   },
 };
 

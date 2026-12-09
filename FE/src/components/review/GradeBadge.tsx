@@ -6,9 +6,9 @@ import { cx } from "@/lib/cx";
 const TONE: Record<Grade, string> = {
   vpos: "bg-grade-vpos-bg text-grade-vpos-fg",
   pos: "bg-grade-pos-bg text-grade-pos-fg",
-  mpos: "border border-navy-50 bg-grade-mpos-bg text-grade-mpos-fg",
+  mpos: "border border-like-50 bg-grade-mpos-bg text-grade-mpos-fg",
   mixed: "bg-grade-mixed-bg text-grade-mixed-fg",
-  mneg: "border border-wine-50 bg-grade-mneg-bg text-grade-mneg-fg",
+  mneg: "border border-sorry-50 bg-grade-mneg-bg text-grade-mneg-fg",
   neg: "bg-grade-neg-bg text-grade-neg-fg",
   vneg: "bg-grade-vneg-bg text-grade-vneg-fg",
   few: "bg-grade-few-bg text-grade-few-fg",

@@ -21,6 +21,8 @@ interface Props {
   placeholder?: string;
   submitLabel?: string;
   minHeight?: number;
+  /** 입력칸 기본 줄 수(답글처럼 작게 쓸 때 1) */
+  rows?: number;
   /** 저장에 성공하면 true. false 면 입력한 내용을 그대로 둔다 */
   onSubmit: (v: CommentInput) => Promise<boolean>;
   onCancel?: () => void;
@@ -34,6 +36,7 @@ export function CommentForm({
   placeholder = "서비스에 대한 이야기를 자유롭게 남겨 주세요.",
   submitLabel = "댓글 남기기",
   minHeight = 80,
+  rows,
   onSubmit,
   onCancel,
 }: Props) {
@@ -62,6 +65,7 @@ export function CommentForm({
       <textarea
         id={id}
         className={cx(composerTextareaClass, link && "text-wine")}
+        rows={rows}
         style={{ minHeight }}
         maxLength={COMMENT_MAX}
         value={text}

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { SearchIdlePanel } from "@/app/(main)/search/_components/SearchIdlePanel";
 import { useScrollLock } from "@/lib/useScrollLock";
 import { Footer } from "./Footer";
+import { SearchLivePanel } from "./SearchLivePanel";
 
 /** 시트가 놓일 자리와, 열기 직전 화면에서 푸터가 보이던 위치(안 보였으면 null) */
 export interface SheetAnchor {
@@ -46,9 +47,12 @@ export function measureSheetAnchor(): SheetAnchor {
 export function SearchSheet({
   anchor,
   leaving,
+  query = "",
 }: {
   anchor: SheetAnchor;
   leaving: boolean;
+  /** 입력 중인 검색어. 있으면 추천·최근 검색어 대신 바로 결과를 보인다 */
+  query?: string;
 }) {
   useScrollLock();
   const footer = useRef<HTMLDivElement>(null);
@@ -99,7 +103,11 @@ export function SearchSheet({
             className={`flex-1 bg-ivory pb-4 ${leaving ? "search-paper-out" : "search-paper-in"}`}
           >
             <div className="page-wrap pt-6">
-              <SearchIdlePanel still />
+              {query.trim() ? (
+                <SearchLivePanel q={query} />
+              ) : (
+                <SearchIdlePanel still />
+              )}
             </div>
           </div>
           <div

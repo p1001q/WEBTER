@@ -103,6 +103,13 @@ export function HomeScreen() {
           </p>
         </section>
         {live.length > 0 && <HomeHero seeds={server?.data} />}
+        {server?.status === "loading" && (
+          // 카드 탐색 영역이 데이터가 온 뒤에 나타나며 아래 목록을 밀어내지 않도록 같은 높이를 미리 비워 둔다
+          <div
+            aria-hidden="true"
+            className="h-[680px] @max-[560px]/app:h-[600px]"
+          />
+        )}
         {server?.status === "loading" ? (
           <section
             className="mt-10"

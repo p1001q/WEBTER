@@ -16,6 +16,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { MarkdownViewer } from "@/components/ui/MarkdownViewer";
 import { ScrollPanel } from "@/components/ui/ScrollPanel";
 import { listScrollClass } from "@/components/ui/listPanel";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { markdownPlainText } from "@/domain/markdownText";
@@ -144,10 +145,15 @@ export function ServiceReflections({ s }: { s: Service }) {
         </div>
       ) : state.data.total === 0 ? (
         state.data.canWrite ? (
-          <PanelEmpty>
-            아직 남긴 일지가 없어요. 첫 일지를 남겨 보세요.
-            <span className="mt-2 block">{write}</span>
-          </PanelEmpty>
+          <EmptyState
+            nubi
+            title="아직 남긴 일지가 없어요"
+            desc="첫 일지를 남겨 보세요."
+            action="일지 작성"
+            onAction={() =>
+              wt.go("mypage", { tab: "reflections", service: s.id })
+            }
+          />
         ) : (
           <PanelEmpty variant="restricted">
             공개된 제작 일지가 아직 없어요. 제작자가 공개하면 이곳에 보여요.

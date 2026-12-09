@@ -4,6 +4,7 @@ import { trackAnalyticsEvent } from "@/lib/analyticsEvents";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
 import type { CategoryId, Service } from "@/api/types";
+import { AutoLoadMore } from "@/components/ui/AutoLoadMore";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Footer } from "@/components/layout/Footer";
@@ -415,24 +416,16 @@ function ResultsFrame({
           )}
           {/* 받은 항목을 화면에서 모두 걸렀더라도 다음 페이지가 있으면 더 보기를 보여 준다 */}
           {more && (
-            <div className="mt-8 text-center" data-component="search-more">
-              {more.state === "failed" && (
-                <p className="mb-3 text-text-2" role="alert">
-                  결과를 더 불러오지 못했어요.
-                </p>
-              )}
-              <Button
-                variant="ghost"
-                disabled={more.state === "loading"}
-                onClick={more.onMore}
-              >
-                {more.state === "loading"
-                  ? "불러오는 중…"
+            <AutoLoadMore
+              state={
+                more.state === "loading"
+                  ? "loading"
                   : more.state === "failed"
-                    ? "다시 시도"
-                    : "더 보기"}
-              </Button>
-            </div>
+                    ? "failed"
+                    : "idle"
+              }
+              onMore={more.onMore}
+            />
           )}
         </>
       )}

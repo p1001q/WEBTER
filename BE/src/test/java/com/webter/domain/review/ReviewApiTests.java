@@ -78,6 +78,43 @@ class ReviewApiTests extends DomainFixtureTest {
 	}
 
 	@Test
+	void ratingFilterAppliesToAllReviewsBeforePagingAndKeepsUnsetRatingInAll() throws Exception {
+		var owner = createUser("rv_f_owner");
+		long sid = createService(owner, "https://example.com/rv-filter").getId();
+		String base = "/api/services/" + sid;
+		String[] rates = {"RECOMMEND", "NOT_RECOMMEND", "NONE", "RECOMMEND", "NOT_RECOMMEND"};
+		for (int i = 0; i < rates.length; i++) {
+			var writer = createUser("rv_f_w" + i);
+			mvc.perform(post(base + "/reviews").with(as(writer)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"rate\":\"" + rates[i] + "\",\"text\":\"리뷰 " + i + "\"}")).andExpect(status().isOk());
+		}
+		assertThat(ratedTexts(base, "ALL")).hasSize(5);
+		assertThat(ratedTexts(base, "RECOMMEND")).containsExactlyInAnyOrder("리뷰 0", "리뷰 3");
+		assertThat(ratedTexts(base, "NOT_RECOMMEND")).containsExactlyInAnyOrder("리뷰 1", "리뷰 4");
+		// 정렬이 다른 필터의 커서는 쓸 수 없다
+		String first = mvc.perform(get(base + "/reviews").param("rating", "RECOMMEND").param("limit", "1"))
+			.andReturn().getResponse().getContentAsString();
+		mvc.perform(get(base + "/reviews").param("rating", "NOT_RECOMMEND").param("cursor",
+			(String) JsonPath.read(first, "$.data.nextCursor"))).andExpect(status().isBadRequest());
+	}
+
+	private java.util.List<String> ratedTexts(String base, String rating) throws Exception {
+		java.util.List<String> texts = new java.util.ArrayList<>();
+		String cursor = null;
+		do {
+			var req = get(base + "/reviews").param("rating", rating).param("limit", "1");
+			if (cursor != null) {
+				req.param("cursor", cursor);
+			}
+			String body = mvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+			texts.addAll(JsonPath.read(body, "$.data.items[*].text"));
+			cursor = JsonPath.read(body, "$.data.nextCursor");
+		}
+		while (cursor != null);
+		return texts;
+	}
+
+	@Test
 	void canChangeAndCancelStandaloneRatingButMakerOrStoppedServiceCannotRate() throws Exception {
 		var owner = createUser("rv_owner");
 		var member = createUser("rv_writer");

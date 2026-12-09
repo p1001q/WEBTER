@@ -60,7 +60,7 @@ export async function fetchTeamServices(
   page: number,
 ): Promise<Page<Service>> {
   const data = await getJson<Page<BackendService>>(
-    `/api/teams/${e(id)}/services?page=${page}&size=20`,
+    `/api/teams/${e(id)}/services?page=${page}&size=24`,
   );
   return { ...data, items: data.items.map(mapService) };
 }
@@ -72,7 +72,7 @@ export async function fetchUserServices(
   page: number,
 ): Promise<Page<Service>> {
   const data = await getJson<Page<BackendService>>(
-    `/api/users/${e(userId)}/services?scope=${scope}&page=${page}&size=20`,
+    `/api/users/${e(userId)}/services?scope=${scope}&page=${page}&size=24`,
   );
   return { ...data, items: data.items.map(mapService) };
 }

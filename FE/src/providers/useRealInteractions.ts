@@ -22,6 +22,7 @@ import { ApiError, failureText, toApiError } from "@/api/errors";
 import {
   interactionApi,
   type ReactionType,
+  type ReviewRatingFilter,
   type ReviewSort,
 } from "@/api/real/interactionApi";
 import { profileApi } from "@/api/real/profileApi";
@@ -175,10 +176,17 @@ export function useRealInteractions({
   );
 
   const loadReviews = useCallback(
-    async (sid: string, sort: ReviewSort, cursor?: string) => {
+    async (
+      sid: string,
+      sort: ReviewSort,
+      cursor?: string,
+      rating?: ReviewRatingFilter,
+    ) => {
       const epoch = viewerEpoch.current;
       const version = reviewVersions.current.get(sid);
-      const page = await call(() => interactionApi.reviews(sid, sort, cursor));
+      const page = await call(() =>
+        interactionApi.reviews(sid, sort, cursor, rating),
+      );
       if (
         epoch === viewerEpoch.current &&
         version === reviewVersions.current.get(sid)

@@ -99,6 +99,13 @@ export function NubiFigure() {
         </g>
         <g data-part="face">
           <path data-part="mouth" d={MOUTH_PATH} fill={`url(#${uid}m)`} />
+          {/* 몸이 붉어지면 입이 잘 보이도록 위에 겹쳐 까맣게 만든다 */}
+          <path
+            data-part="mouth-ink"
+            d={MOUTH_PATH}
+            fill="#4a2810"
+            opacity="0"
+          />
           {eye("l", EYE_L)}
           {eye("r", EYE_R)}
         </g>

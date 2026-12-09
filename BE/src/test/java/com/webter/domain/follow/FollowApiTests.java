@@ -99,14 +99,23 @@ class FollowApiTests extends DomainFixtureTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.items[0].handle").value("fw_maker"));
 
-		// 팔로우 자체는 상대에게 알림을 만들지 않는다
-		assertThat(jdbc.queryForObject("select count(*) from notifications", Long.class)).isZero();
+		// 새로 팔로우하면 상대에게 새 팔로워 알림이 한 건 간다(같은 요청을 반복해도 한 건)
+		assertThat(jdbc.queryForObject("select count(*) from notifications where notification_type = 'NEW_FOLLOWER' and recipient_id = ? and actor_id = ?",
+			Long.class, maker.getId(), fan.getId())).isEqualTo(1);
+		assertThat(jdbc.queryForObject("select count(*) from notifications where recipient_id = ?", Long.class, fan.getId())).isZero();
 
 		mvc.perform(delete("/api/users/" + maker.getId() + "/follow").with(as(fan)).with(csrf()))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.data.followerCount").value(0));
 		// 이미 해제한 뒤 다시 해제해도 오류가 없다
 		mvc.perform(delete("/api/users/" + maker.getId() + "/follow").with(as(fan)).with(csrf())).andExpect(status().isOk());
-		assertThat(jdbc.queryForObject("select count(*) from notifications", Long.class)).isZero();
+		// 해제 후 다시 팔로우해도 알림은 늘지 않는다
+		mvc.perform(post("/api/users/" + maker.getId() + "/follow").with(as(fan)).with(csrf())).andExpect(status().isOk());
+		assertThat(jdbc.queryForObject("select count(*) from notifications where notification_type = 'NEW_FOLLOWER'", Long.class)).isEqualTo(1);
+		// 알림을 끈 회원에게는 가지 않는다
+		mvc.perform(put("/api/notifications/settings/NEW_FOLLOWER").with(as(other)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}")).andExpect(status().isOk());
+		mvc.perform(post("/api/users/" + other.getId() + "/follow").with(as(fan)).with(csrf())).andExpect(status().isOk());
+		assertThat(jdbc.queryForObject("select count(*) from notifications where recipient_id = ?", Long.class, other.getId())).isZero();
 	}
 
 	@Test

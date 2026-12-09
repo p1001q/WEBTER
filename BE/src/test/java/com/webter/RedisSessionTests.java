@@ -84,10 +84,10 @@ class RedisSessionTests extends GoogleLoginFlowTests {
 
 		assertThat(redis.hasKey(key(id))).isTrue();
 		// 세션 속성 값은 직렬화돼 저장되므로 세션 저장소를 통해 읽는다
-		assertThat(sessions.findById(id).getMaxInactiveInterval()).isEqualTo(Duration.ofMinutes(30));
+		assertThat(sessions.findById(id).getMaxInactiveInterval()).isEqualTo(Duration.ofHours(3));
 		assertThat(redis.opsForHash().keys(key(id))).contains("sessionAttr:SPRING_SECURITY_CONTEXT");
-		// Redis 키도 비활동 만료 시간(30분) 안팎에서 사라진다
-		assertThat(redis.getExpire(key(id))).isBetween(1500L, 2200L);
+		// Redis 키도 비활동 만료 시간(3시간) 안팎에서 사라진다
+		assertThat(redis.getExpire(key(id))).isBetween(10000L, 10900L);
 		assertThat(status(browser)).isEqualTo("MEMBER");
 	}
 

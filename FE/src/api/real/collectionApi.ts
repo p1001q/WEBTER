@@ -8,7 +8,7 @@ const base = (id: string) => `/api/collections/${e(id)}`;
 export const realCollectionApi: CollectionApi = {
   list: (sort, q, page = 0, owner) =>
     getJson(
-      `/api/collections?sort=${sort}&q=${e(q)}&page=${page}&size=20${owner ? `&owner=${owner}` : ""}`,
+      `/api/collections?sort=${sort}&q=${e(q)}&page=${page}&size=24${owner ? `&owner=${owner}` : ""}`,
     ),
   get: (id) => getJson(base(id)),
   create: (input) => postJson("/api/collections", input),
@@ -40,11 +40,11 @@ export const realCollectionApi: CollectionApi = {
   savedCollections: () => getJson("/api/users/me/saved-collections"),
   mine: () => getJson("/api/users/me/collections"),
   ofTeam: (teamId, page = 0) =>
-    getJson(`/api/teams/${e(teamId)}/collections?page=${page}&size=20`),
+    getJson(`/api/teams/${e(teamId)}/collections?page=${page}&size=24`),
   ofService: (serviceId, page = 0) =>
-    getJson(`/api/services/${e(serviceId)}/collections?page=${page}&size=20`),
+    getJson(`/api/services/${e(serviceId)}/collections?page=${page}&size=24`),
   ofUser: (userId, page = 0, relation = "made") =>
     getJson(
-      `/api/users/${e(userId)}/collections?relation=${relation}&page=${page}&size=20`,
+      `/api/users/${e(userId)}/collections?relation=${relation}&page=${page}&size=24`,
     ),
 };

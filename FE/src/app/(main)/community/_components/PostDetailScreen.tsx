@@ -8,15 +8,18 @@ import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { Button } from "@/components/ui/Button";
+import { inputClass, textareaClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
 import { Note } from "@/components/ui/Note";
 import { RouteLink } from "@/components/ui/RouteLink";
+import { RowActionIcon } from "@/components/ui/RowActionIcon";
 import { SafeImg } from "@/components/ui/SafeImg";
-import { Switch } from "@/components/ui/Switch";
 import {
   BOARD_LABEL,
+  BODY_MAX,
+  TITLE_MAX,
   noteColor,
-  reactionLabel,
   SUGGESTION_STATUS_LABEL,
 } from "@/domain/community";
 import { fmtDate } from "@/domain/format";
@@ -26,7 +29,6 @@ import { useWt } from "@/providers/context";
 import { LaunchedCard, LaunchPanel } from "./LaunchPanel";
 import { OpinionSection } from "./OpinionSection";
 import { PollSection } from "./PollSection";
-import { RelatedServices } from "./RelatedServices";
 
 /** 글 상세. 본문·이미지, 반응, 게시판별 기능(관련 서비스·투표·출시 알림·공식 답변)과 의견을 보여 준다 */
 export function PostDetailScreen({ id }: { id: string }) {
@@ -54,6 +56,10 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
   const wt = useWt();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(post.title);
+  const [draftBody, setDraftBody] = useState(post.body);
+  const [saving, setSaving] = useState(false);
   const mine = post.viewerIsAuthor;
   const closed = post.board === "DEVELOPER" && post.launched;
   const react = () =>
@@ -68,15 +74,30 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
         setBusy(false);
       }
     }, "로그인하면 반응을 남길 수 있어요.");
-  const toggleOpinion = async (enabled: boolean) => {
+
+  const startEdit = () => {
+    setDraftTitle(post.title);
+    setDraftBody(post.body);
+    setEditing(true);
+  };
+  const saveEdit = async () => {
+    if (!draftTitle.trim() || saving) return;
+    setSaving(true);
     try {
-      await communityApi.setOpinionEnabled(post.id, enabled);
+      await communityApi.update(post.id, {
+        title: draftTitle.trim(),
+        body: draftBody,
+        images: post.images,
+        surveyUrl: post.surveyUrl ?? undefined,
+      });
+      setEditing(false);
       reload();
     } catch (e) {
-      wt.toast(failureText("설정을 바꾸지", toApiError(e)));
+      wt.toast(failureText("글을 수정하지", toApiError(e)));
+    } finally {
+      setSaving(false);
     }
   };
-
   return (
     <div className="page-wrap">
       <div className="mx-auto flex max-w-[820px] flex-col gap-6 py-8 @max-[560px]/app:py-5">
@@ -94,45 +115,27 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
         )}
         <article
           className={cx(
-            "flex flex-col gap-4 rounded-lg border p-6 @max-[560px]/app:p-4",
+            "flex flex-col gap-4 p-6 @max-[560px]/app:p-4",
             noteColor(post.id),
           )}
         >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-pill bg-card px-2.5 py-0.5 text-12 font-semibold">
-              {BOARD_LABEL[post.board]}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <AuthorChip author={post.author} />
             {post.suggestionStatus && (
               <span className="rounded-pill bg-ink px-2.5 py-0.5 text-12 font-semibold text-white">
                 {SUGGESTION_STATUS_LABEL[post.suggestionStatus]}
               </span>
             )}
-          </div>
-          <h1 className="m-0 text-[24px] leading-[1.35] font-extrabold break-words @max-[560px]/app:text-[20px]">
-            {post.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-3 text-13 text-muted">
-            <AuthorChip author={post.author} />
-            <span>{fmtDate(post.createdAt)}</span>
-            {mine && (
-              <span className="ml-auto flex gap-2">
-                <RouteLink
-                  to="communityEdit"
-                  params={{ id: post.id }}
-                  className="text-13 text-text-2 hover:underline"
-                >
-                  수정
-                </RouteLink>
-                <button
-                  type="button"
-                  className="text-13 text-wine hover:underline"
+            {mine ? (
+              <span className="ml-auto flex gap-0.5">
+                <RowActionIcon kind="edit" label="수정" onClick={startEdit} />
+                <RowActionIcon
+                  kind="delete"
+                  label="삭제"
                   onClick={() => setConfirmDelete(true)}
-                >
-                  삭제
-                </button>
+                />
               </span>
-            )}
-            {!mine && (
+            ) : (
               <ReportButton
                 className="ml-auto"
                 target={{
@@ -143,10 +146,63 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
               />
             )}
           </div>
-          {post.body && (
-            <p className="m-0 text-15 leading-[1.7] break-words whitespace-pre-wrap">
-              {post.body}
-            </p>
+          {editing ? (
+            <div className="flex flex-col gap-3">
+              <input
+                className={inputClass}
+                value={draftTitle}
+                maxLength={TITLE_MAX}
+                disabled={post.editLocked}
+                aria-label="제목"
+                onChange={(e) => setDraftTitle(e.target.value)}
+              />
+              <textarea
+                className={`${textareaClass} min-h-[160px]`}
+                value={draftBody}
+                maxLength={BODY_MAX}
+                disabled={post.editLocked}
+                aria-label="본문"
+                onChange={(e) => setDraftBody(e.target.value)}
+              />
+              {post.editLocked && (
+                <Note tone="butter">
+                  투표가 시작되어 제목·본문은 바꿀 수 없어요.
+                </Note>
+              )}
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={saving || post.editLocked || !draftTitle.trim()}
+                  onClick={() => void saveEdit()}
+                >
+                  {saving ? "저장 중" : "저장"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => setEditing(false)}
+                >
+                  취소
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="m-0 text-[24px] leading-[1.35] font-extrabold break-words @max-[560px]/app:text-[20px]">
+                {post.title}
+                {post.updatedAt !== post.createdAt && (
+                  <span className="ml-2 text-13 font-medium text-muted">
+                    (수정됨)
+                  </span>
+                )}
+              </h1>
+              {post.body && (
+                <p className="m-0 text-15 leading-[1.7] break-words whitespace-pre-wrap">
+                  {post.body}
+                </p>
+              )}
+            </>
           )}
           {post.images.length > 0 && (
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 @max-[560px]/app:grid-cols-2">
@@ -179,41 +235,51 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
               외부 설문 참여하기
             </a>
           )}
-          <div className="flex flex-wrap items-center gap-3 border-t border-black/5 pt-4">
+          <div className="flex items-center gap-3 border-t border-black/5 pt-4">
             <button
               type="button"
               onClick={react}
               disabled={busy || mine || (closed && !post.viewerReacted)}
               aria-pressed={post.viewerReacted}
-              aria-label={
-                post.board === "DEVELOPER" && post.viewerReacted
-                  ? "출시 알림 신청 취소"
-                  : undefined
+              aria-label={`${
+                post.board === "DEVELOPER"
+                  ? post.viewerReacted
+                    ? "출시 알림 신청 취소"
+                    : "출시 알림 신청"
+                  : post.viewerReacted
+                    ? "공감 취소"
+                    : "공감"
+              } ${post.reactionCount}`}
+              title={
+                mine
+                  ? "내 글에는 반응할 수 없어요"
+                  : closed && !post.viewerReacted
+                    ? "출시 알림이 발송되어 새로 신청할 수 없어요"
+                    : undefined
               }
-              className={cx(
-                "inline-flex h-9 items-center gap-1.5 rounded-pill border px-4 text-14 font-semibold disabled:cursor-not-allowed disabled:opacity-50",
-                post.viewerReacted
-                  ? "border-navy bg-navy text-white"
-                  : "border-border-strong bg-card hover:border-navy",
-              )}
+              className="inline-flex h-9 items-center gap-1.5 rounded-pill px-2 text-14 font-semibold hover:bg-card/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon
                 name={post.board === "DEVELOPER" ? "bell" : "heart"}
-                size={15}
+                size={18}
+                stroke={1.9}
+                fill={post.viewerReacted}
+                className={
+                  post.viewerReacted
+                    ? post.board === "DEVELOPER"
+                      ? "text-gold"
+                      : "text-like"
+                    : undefined
+                }
               />
-              {reactionLabel(post.board, post.viewerReacted)}
               <span className="font-mono text-13">{post.reactionCount}</span>
             </button>
-            {mine && (
-              <span className="text-12 text-muted">
-                내 글에는 반응할 수 없어요
-              </span>
-            )}
-            {closed && !mine && !post.viewerReacted && (
-              <span className="text-12 text-muted">
-                출시 알림이 발송되어 새로 신청할 수 없어요
-              </span>
-            )}
+            <time
+              dateTime={post.createdAt}
+              className="ml-auto self-end text-12 text-muted"
+            >
+              {fmtDate(post.createdAt)}
+            </time>
           </div>
         </article>
 
@@ -249,17 +315,6 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
         )}
         {post.board === "DEVELOPER" && mine && !post.launched && (
           <LaunchPanel postId={post.id} onSent={reload} />
-        )}
-        {post.board === "USER" && (
-          <RelatedServices post={post} onChanged={() => reload()} />
-        )}
-        {mine && !post.opinionBlockedByAdmin && (
-          <Switch
-            on={post.opinionEnabled}
-            onChange={(v) => void toggleOpinion(v)}
-            label="의견 받기"
-            desc="끄면 새 의견은 받지 않고 기존 의견은 그대로 보여요."
-          />
         )}
         <OpinionSection post={post} onChanged={reload} />
       </div>

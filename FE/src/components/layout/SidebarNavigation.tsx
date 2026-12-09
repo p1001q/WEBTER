@@ -34,11 +34,14 @@ const SIDE_COLOR: Record<string, string> = {
   tools: "#2f9150",
   etc: "#6b6b6b",
 };
-const itemClass = (on: boolean) =>
+const itemClass = (on: boolean, ink?: string) =>
   cx(
     itemBase,
     on
-      ? "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]"
+      ? cx(
+          "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]",
+          ink && cx(ink, "[&_svg]:text-current"),
+        )
       : "font-medium hover:bg-ink/5",
   );
 
@@ -60,6 +63,7 @@ function CategoryList({
   const pill = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
   const overlay = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
   /**
    * 흰 블록이 지나가는 부분의 글자·아이콘만 각 용도의 색으로 바뀌어 보이게 한다. 블록이 움직이는 동안(전환·드래그)
@@ -83,6 +87,9 @@ function CategoryList({
       const top = pr.top - or.top;
       const bottom = or.bottom - pr.bottom;
       o.style.clipPath = `inset(${Math.max(0, top)}px 0 ${Math.max(0, bottom)}px 0 round 6px)`;
+      // 돋보기처럼 블록 안에 들어온 글자만 살짝 키운다(잘라낸 창 크기는 그대로, 안쪽 내용만 확대)
+      if (lens.current)
+        lens.current.style.transformOrigin = `50% ${top + pr.height / 2}px`;
       o.style.opacity = pr.height > 0 && p.style.opacity !== "0" ? "1" : "0";
       const moving =
         "dragging" in r.dataset ||
@@ -212,21 +219,23 @@ function CategoryList({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-2 top-0 z-20 bg-card opacity-0"
       >
-        {rows.map((r) => (
-          <div
-            key={r.id}
-            className={cx(
-              itemBase,
-              "[&_svg]:text-current!",
-              value === r.id ? "font-bold" : "font-medium",
-            )}
-            style={{ color: r.fg }}
-          >
-            {r.glyph}
-            {r.label}
-            <span className={cnt}>{count(r.id) ?? ""}</span>
-          </div>
-        ))}
+        <div ref={lens} className="scale-[1.1] motion-reduce:scale-100">
+          {rows.map((r) => (
+            <div
+              key={r.id}
+              className={cx(
+                itemBase,
+                "[&_svg]:text-current!",
+                value === r.id ? "font-bold" : "font-medium",
+              )}
+              style={{ color: r.fg }}
+            >
+              {r.glyph}
+              {r.label}
+              <span className={cnt}>{count(r.id) ?? ""}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -298,7 +307,10 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
         type="button"
         className={cx(
           "shrink-0",
-          itemClass(route.name === "mypage" && route.query.tab === "saved"),
+          itemClass(
+            route.name === "mypage" && route.query.tab === "saved",
+            "text-[#2c8a52]",
+          ),
         )}
         onClick={() => {
           onNavigate?.();
@@ -316,7 +328,10 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
       </button>
       <button
         type="button"
-        className={cx("shrink-0", itemClass(route.name === "manage"))}
+        className={cx(
+          "shrink-0",
+          itemClass(route.name === "manage", "text-[#2f63d0]"),
+        )}
         onClick={() => {
           onNavigate?.();
           wt.requireLogin(

@@ -160,27 +160,28 @@ class CollectionApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void holdingLimitsAreFivePersonalAndTenPerTeamAndDeleteFreesASlot() throws Exception {
+	void collectionsHaveNoHoldingLimitOnlyADailyCreationCap() throws Exception {
 		User owner = createUser("col_limit");
 		flushAndClear();
-		List<Long> ids = new java.util.ArrayList<>();
-		for (int i = 0; i < 5; i++) {
-			ids.add(create(owner, "개인 " + i));
+		// 보유 개수 제한은 없다(예전 한도였던 개인 5개를 넘겨도 만들 수 있다)
+		for (int i = 0; i < 7; i++) {
+			create(owner, "개인 " + i);
 		}
-		json(post("/api/collections"), owner, body("여섯째", "{\"type\":\"PERSONAL\"}")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("COLLECTION_409_01"));
-		mvc.perform(delete("/api/collections/" + ids.get(0)).with(as(owner)).with(csrf())).andExpect(status().isOk());
-		create(owner, "다시 여섯째");
-
 		long team = createTeam(owner, "col_team_limit");
 		flushAndClear();
-		for (int i = 0; i < 10; i++) {
+		for (int i = 0; i < 12; i++) {
 			createForTeam(owner, team, "팀 " + i);
 		}
-		json(post("/api/collections"), owner, body("열한째", "{\"type\":\"TEAM\",\"teamId\":" + team + "}"))
-			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COLLECTION_409_01"));
-		mvc.perform(get("/api/users/me/collections").with(as(owner))).andExpect(jsonPath("$.data.items", hasSize(15)))
-			.andExpect(jsonPath("$.data.personalCount").value(5));
+		mvc.perform(get("/api/users/me/collections").with(as(owner))).andExpect(jsonPath("$.data.items", hasSize(19)))
+			.andExpect(jsonPath("$.data.personalCount").value(19)).andExpect(jsonPath("$.data.personalLimit").value(50));
+		// 하루에 만들 수 있는 수(50개)를 넘으면 막는다
+		jdbc.update("update collections set created_by = ?, created_at = now() where created_by is null or true", owner.getId());
+		for (int i = 0; i < 31; i++) {
+			jdbc.update("insert into collections (owner_user_id, title, summary, visibility, created_by) values (?, ?, '요약', 'PRIVATE', ?)",
+					owner.getId(), "채움 " + i, owner.getId());
+		}
+		json(post("/api/collections"), owner, body("오십한째", "{\"type\":\"PERSONAL\"}")).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("COLLECTION_409_01"));
 	}
 
 	@Test

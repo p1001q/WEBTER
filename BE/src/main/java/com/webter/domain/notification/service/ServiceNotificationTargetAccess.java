@@ -20,7 +20,7 @@ public class ServiceNotificationTargetAccess implements NotificationTargetAccess
 	@Override
 	public boolean supports(NotificationType type) {
 		return type == NotificationType.FOLLOWED_MAKER_SERVICE || type == NotificationType.REDEPLOY_COMPLETED
-				|| type == NotificationType.REDEPLOY_REQUESTED;
+				|| type == NotificationType.REDEPLOY_REQUESTED || type == NotificationType.SERVICE_NEWS;
 	}
 
 	@Override

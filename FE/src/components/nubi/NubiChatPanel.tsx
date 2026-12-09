@@ -62,6 +62,20 @@ export function NubiChatPanel({
     if (!farewell && availability !== "off") input.current?.focus();
   }, [farewell, availability]);
 
+  // 대화창 바깥(누비 본체 제외)을 누르면 대화창을 접는다
+  useEffect(() => {
+    if (farewell) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t) return;
+      if (t.closest('[data-component="nubi-panel"], [data-component="nubi"]'))
+        return;
+      onCollapse();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [farewell, onCollapse]);
+
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -95,26 +109,6 @@ export function NubiChatPanel({
       >
         <div className="flex items-center justify-between px-3 pt-2 pb-1">
           <span className="text-12 font-bold text-text-2">누비</span>
-          {!farewell && (
-            <span className="flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={onCollapse}
-                aria-label="대화 접기"
-                className="grid size-7 place-items-center rounded-full text-muted hover:bg-ink/6 hover:text-ink"
-              >
-                <Icon name="minus" size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={onHide}
-                aria-label="누비 숨기기"
-                className="grid size-7 place-items-center rounded-full text-muted hover:bg-ink/6 hover:text-ink"
-              >
-                <Icon name="close" size={15} />
-              </button>
-            </span>
-          )}
         </div>
         <div
           ref={log}
@@ -208,10 +202,21 @@ export function NubiChatPanel({
           </button>
         </form>
       )}
-      {!farewell && availability !== "off" && remaining !== null && (
-        <p className="m-0 px-3 text-11 text-muted">
-          오늘 남은 질문 {remaining}회
-        </p>
+      {!farewell && (
+        <div className="flex items-center justify-between px-3 text-11 text-muted">
+          <span>
+            {availability !== "off" && remaining !== null
+              ? `오늘 남은 질문 ${remaining}회`
+              : ""}
+          </span>
+          <button
+            type="button"
+            onClick={onHide}
+            className="cursor-pointer border-0 bg-transparent p-0 text-11 text-muted underline underline-offset-2 hover:text-ink"
+          >
+            누비 치우기
+          </button>
+        </div>
       )}
     </div>
   );

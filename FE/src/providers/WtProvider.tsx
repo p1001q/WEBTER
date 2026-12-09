@@ -32,6 +32,9 @@ import { shareUrl } from "@/domain/shareTarget";
 import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
+import { DEMO_KEYS, demoMe, demoSet } from "@/lib/demoMode";
+import { useDemoBlank } from "@/lib/useDemoBlank";
+import { blankedData } from "./demoBlankData";
 import { getJson } from "@/api/auth/http";
 import { teamApi } from "@/api/teams";
 import { blockedTeamsOf } from "@/domain/team";
@@ -627,9 +630,16 @@ export function WtProvider({
     },
     adoptServices: (found, makers) => {
       setServices((l) => {
-        const have = new Set(l.map((x) => x.id));
-        const added = found.filter((x) => !have.has(x.id));
-        return added.length ? [...l, ...added] : l;
+        const byId = new Map(l.map((x) => [x.id, x]));
+        const added = found.filter((x) => !byId.has(x.id));
+        // 이미 있는 서비스는 새 응답의 반응 수가 다를 때만 최신 값으로 바꾼다
+        const stale = found.filter((x) => {
+          const cur = byId.get(x.id);
+          return cur && (cur.likes !== x.likes || cur.saves !== x.saves);
+        });
+        if (!added.length && !stale.length) return l;
+        const fresh = new Map(stale.map((x) => [x.id, x]));
+        return [...l.map((x) => fresh.get(x.id) ?? x), ...added];
       });
       setUsers((prev) => ({
         ...Object.fromEntries(makers.map((u) => [u.id, u])),
@@ -1168,7 +1178,7 @@ export function WtProvider({
   );
   const session = useMemo<WtSession>(
     () => ({
-      me: store.me,
+      me: demoMe(store.me),
       sessionReady: store.sessionReady,
       analyticsSessionVerified: store.analyticsSessionVerified,
       myTeams: store.myTeams,
@@ -1186,7 +1196,30 @@ export function WtProvider({
       sessionActions,
     ],
   );
-  const data = dataOf(store);
+  const realData = dataOf(store);
+  // 시연 "싹 비움": 서비스 소개는 남기고 반응(조회·좋아요·저장·리뷰·댓글·버전)만 이 화면에서 비운다
+  const demoBlank = useDemoBlank();
+  const data = useMemo(
+    () => (demoBlank ? blankedData(realData) : realData),
+    // realData 는 렌더마다 새로 만들어지므로 원본 값이 바뀔 때만 다시 만든다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      demoBlank,
+      store.services,
+      store.reviews,
+      store.comments,
+      store.likes,
+      store.saves,
+      store.notifications,
+    ],
+  );
+  // 시연 리모콘이 보이는 계정인지 기록한다(보기 전환으로 내 정보를 가려도 리모콘은 남아 있어야 한다)
+  const realRole = store.me?.role;
+  const hasMe = !!store.me;
+  useEffect(() => {
+    if (!realAuth || !hasMe) return;
+    demoSet(DEMO_KEYS.admin, realRole === "ADMIN" ? "1" : null);
+  }, [realRole, hasMe]);
 
   return (
     <WtUiCtx.Provider value={ui}>

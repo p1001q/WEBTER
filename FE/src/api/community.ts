@@ -41,6 +41,17 @@ export interface PostCardData {
   answered: boolean;
 }
 
+/** 내가 쓴 의견 한 건과 그 의견이 달린 글 */
+export interface MyOpinionItem {
+  id: string;
+  content: string;
+  createdAt: string;
+  service: ServiceCardData | null;
+  postId: string;
+  postTitle: string;
+  board: Board;
+}
+
 export interface PostPage {
   items: PostCardData[];
   nextCursor: string | null;
@@ -85,6 +96,8 @@ export interface MyOpinion {
   id: string;
   content: string;
   visibility: string;
+  /** 의견에 첨부한 서비스 */
+  service?: ServiceCardData | null;
 }
 
 export interface PostDetail {
@@ -121,6 +134,8 @@ export interface OpinionData {
   author: PostAuthor;
   createdAt: string;
   mine: boolean;
+  /** 의견에 첨부한 서비스(공개 서비스만) */
+  service?: ServiceCardData | null;
 }
 
 export interface OpinionPage {
@@ -222,11 +237,24 @@ export const communityApi = {
     if (opts.cursor) p.set("cursor", opts.cursor);
     return getJson<PostPage>(`${base}/posts?${p}`);
   },
+  /** 내가 쓴 소통터 글(운영 조치로 숨겨진 글도 본인에게는 보인다) */
+  myPosts: (): Promise<PostCardData[]> =>
+    realAuth
+      ? getJson<PostCardData[]>(`${base}/my/posts`)
+      : Promise.resolve([]),
+  /** 내가 소통터 글에 남긴 의견(최신순) */
+  myOpinions: (): Promise<MyOpinionItem[]> =>
+    realAuth
+      ? getJson<MyOpinionItem[]>(`${base}/my/opinions`)
+      : Promise.resolve([]),
   detail: (id: string): Promise<PostDetail> =>
     realAuth
       ? getJson<PostDetail>(`${base}/posts/${id}`)
       : Promise.reject(new ApiError("notFound")),
-  create: (board: Board, input: PostInput & { opinionEnabled: boolean }) =>
+  create: (
+    board: Board,
+    input: PostInput & { opinionEnabled?: boolean; pollEnabled?: boolean },
+  ) =>
     realAuth
       ? postJson<PostDetail>(`${base}/posts`, { board, ...input })
       : previewOnly<PostDetail>(),
@@ -269,9 +297,12 @@ export const communityApi = {
           `${base}/posts/${id}/opinions?limit=30${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
         )
       : Promise.resolve({ items: [], nextCursor: null }),
-  saveOpinion: (id: string, content: string) =>
+  saveOpinion: (id: string, content: string, serviceId?: string) =>
     realAuth
-      ? putJson<OpinionData>(`${base}/posts/${id}/opinions/mine`, { content })
+      ? putJson<OpinionData>(`${base}/posts/${id}/opinions/mine`, {
+          content,
+          ...(serviceId ? { serviceId: Number(serviceId) } : {}),
+        })
       : previewOnly<OpinionData>(),
   deleteOpinion: (id: string) =>
     realAuth

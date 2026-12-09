@@ -54,30 +54,30 @@
   --color-focus: rgb(53 68 92 / 0.28);
 
   /* color — 평가 등급 배지 8종 */
-  --color-grade-vpos-bg: var(--color-navy-100);
-  --color-grade-vpos-fg: var(--color-navy-700);
-  --color-grade-pos-bg: var(--color-navy-50);
-  --color-grade-pos-fg: var(--color-navy);
-  --color-grade-mpos-bg: var(--color-navy-25);
-  --color-grade-mpos-fg: var(--color-navy);
+  --color-grade-vpos-bg: color-mix(in srgb, var(--color-like) 22%, white);
+  --color-grade-vpos-fg: color-mix(in srgb, var(--color-like) 85%, black);
+  --color-grade-pos-bg: color-mix(in srgb, var(--color-like) 14%, white);
+  --color-grade-pos-fg: var(--color-like);
+  --color-grade-mpos-bg: color-mix(in srgb, var(--color-like) 7%, white);
+  --color-grade-mpos-fg: var(--color-like);
   --color-grade-mixed-bg: var(--color-butter-50);
   --color-grade-mixed-fg: var(--color-butter-ink);
-  --color-grade-mneg-bg: var(--color-wine-25);
-  --color-grade-mneg-fg: var(--color-wine);
-  --color-grade-neg-bg: var(--color-wine-50);
-  --color-grade-neg-fg: var(--color-wine);
-  --color-grade-vneg-bg: var(--color-wine-100);
-  --color-grade-vneg-fg: var(--color-wine-700);
+  --color-grade-mneg-bg: color-mix(in srgb, var(--color-sorry) 7%, white);
+  --color-grade-mneg-fg: var(--color-sorry);
+  --color-grade-neg-bg: color-mix(in srgb, var(--color-sorry) 14%, white);
+  --color-grade-neg-fg: var(--color-sorry);
+  --color-grade-vneg-bg: color-mix(in srgb, var(--color-sorry) 22%, white);
+  --color-grade-vneg-fg: color-mix(in srgb, var(--color-sorry) 85%, black);
   --color-grade-few-bg: var(--color-light);
   --color-grade-few-fg: var(--color-muted);
   /* 서비스 카드의 평가는 배경 없이 글자 색만 쓴다. 긍정(파랑)·부정(빨강) 양끝으로 갈수록 진하다 */
-  --color-grade-vpos-ink: #1747c4;
-  --color-grade-pos-ink: #2f63d0;
-  --color-grade-mpos-ink: #4a74c4;
+  --color-grade-vpos-ink: color-mix(in srgb, var(--color-like) 85%, black);
+  --color-grade-pos-ink: var(--color-like);
+  --color-grade-mpos-ink: color-mix(in srgb, var(--color-like) 75%, white);
   --color-grade-mixed-ink: #9a6f00;
-  --color-grade-mneg-ink: #b8532e;
-  --color-grade-neg-ink: #c0392b;
-  --color-grade-vneg-ink: #9f1239;
+  --color-grade-mneg-ink: color-mix(in srgb, var(--color-sorry) 75%, white);
+  --color-grade-neg-ink: var(--color-sorry);
+  --color-grade-vneg-ink: color-mix(in srgb, var(--color-sorry) 85%, black);
   --color-grade-few-ink: #6b6b6b;
 
   /* color — 서비스 상태 배지 */
@@ -621,6 +621,18 @@
 [role="menu"].animate-unfold > :nth-child(9) {
   animation-delay: 250ms;
 }
+[role="menu"].animate-unfold > :nth-child(10) {
+  animation-delay: 280ms;
+}
+[role="menu"].animate-unfold > :nth-child(11) {
+  animation-delay: 310ms;
+}
+[role="menu"].animate-unfold > :nth-child(12) {
+  animation-delay: 340ms;
+}
+[role="menu"].animate-unfold > :nth-child(13) {
+  animation-delay: 370ms;
+}
 @keyframes wtMenuItem {
   from {
     opacity: 0;
@@ -975,4 +987,167 @@
     animation: none;
     opacity: 0.6;
   }
+}
+
+/* 포스트잇 종이: 은은한 색, 얇은 그림자, 호버하면 살짝 어두워지고 마우스가 지나간 방향으로 아래쪽이 일렁인다 */
+.note-paper {
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  background: var(--note-bg);
+  box-shadow:
+    0 1px 1px rgb(36 36 36 / 0.06),
+    0 10px 16px -10px rgb(36 36 36 / 0.28);
+}
+.note-yellow {
+  --note-bg: #fbefb5;
+}
+.note-cream {
+  --note-bg: #f6eedb;
+}
+.note-pink {
+  --note-bg: #f9d6da;
+}
+.note-blue {
+  --note-bg: #d3e5f2;
+}
+.note-green {
+  --note-bg: #d3dfca;
+}
+.note-purple {
+  --note-bg: #e0d1e6;
+}
+
+/* 누비 환영 인사: 말할 때 몸통이 넘실넘실 */
+@keyframes nubiBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg) scale(1.03, 0.97);
+  }
+}
+.nubi-bob {
+  animation: nubiBob 0.55s ease-in-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nubi-bob {
+    animation: none;
+  }
+}
+
+.note-paper {
+  transition: filter 0.2s ease;
+}
+.note-paper:hover {
+  filter: brightness(0.965);
+}
+@keyframes noteSwayLeft {
+  0% {
+    transform: skewX(0);
+  }
+  25% {
+    transform: skewX(-3deg);
+  }
+  55% {
+    transform: skewX(1.6deg);
+  }
+  80% {
+    transform: skewX(-0.6deg);
+  }
+  100% {
+    transform: skewX(0);
+  }
+}
+@keyframes noteSwayRight {
+  0% {
+    transform: skewX(0);
+  }
+  25% {
+    transform: skewX(3deg);
+  }
+  55% {
+    transform: skewX(-1.6deg);
+  }
+  80% {
+    transform: skewX(0.6deg);
+  }
+  100% {
+    transform: skewX(0);
+  }
+}
+.note-sway-l {
+  transform-origin: 50% 0;
+  animation: noteSwayLeft 0.7s ease-out;
+}
+.note-sway-r {
+  transform-origin: 50% 0;
+  animation: noteSwayRight 0.7s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-sway-l,
+  .note-sway-r {
+    animation: none;
+  }
+}
+
+/* 한글은 단어 단위로 줄을 바꾸고, 마지막 줄에 한 글자만 남지 않게 한다 */
+p,
+li,
+dd,
+label,
+h1,
+h2,
+h3 {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* 알림 종: 위쪽 고정점에서 좌우로 줄어들며 흔들린다 */
+@keyframes bell-ring {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(18deg);
+  }
+  30% {
+    transform: rotate(-16deg);
+  }
+  45% {
+    transform: rotate(12deg);
+  }
+  60% {
+    transform: rotate(-9deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+.bell-ring {
+  transform-origin: 50% 12%;
+  animation: bell-ring 0.7s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-ring {
+    animation: none;
+  }
+}
+
+/* 사이드바 떼어 내기: 점선과 < 중 어느 쪽에 올려도 둘이 함께 반응한다 */
+body:has([data-fold-toggle]:hover, [data-fold-toggle]:focus-visible)
+  [data-fold-dots] {
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+body:has([data-fold-toggle]:hover, [data-fold-toggle]:focus-visible)
+  [data-fold-chev] {
+  color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }

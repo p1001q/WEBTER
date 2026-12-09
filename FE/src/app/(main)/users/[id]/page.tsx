@@ -37,7 +37,7 @@ export default async function ProfilePage({
   const services =
     profile && !profile.moderated
       ? await fetchPublicJson<Page<BackendService>>(
-          `/api/users/${encodeURIComponent(id)}/services?scope=all&page=0&size=20`,
+          `/api/users/${encodeURIComponent(id)}/services?scope=all&page=0&size=24`,
         )
       : null;
   return (

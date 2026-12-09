@@ -33,9 +33,20 @@ export const REST: Pose = {
   heat: 0,
 };
 
-const GAZE_X = 15;
-const GAZE_Y = 11;
+const GAZE_X = 22;
+const GAZE_Y = 16;
 const TAIL_ROOT = { x: 745, y: 365 };
+
+/** 두 색(#rrggbb)을 t(0~1)만큼 섞는다 */
+function mixHex(a: string, b: string, t: number): string {
+  const ch = (h: string, i: number) =>
+    parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const m = (i: number) =>
+    Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${m(0)}${m(1)}${m(2)}`;
+}
 
 /** 누비 SVG 의 부분을 찾아 두고 자세(Pose)를 속성으로 반영하는 함수를 돌려준다. */
 export function createRig(svg: SVGSVGElement) {
@@ -45,6 +56,7 @@ export function createRig(svg: SVGSVGElement) {
   const tail = q('[data-part="tail"]');
   const hair = q('[data-part="hair"]');
   const mouth = q('[data-part="mouth"]');
+  const mouthInk = q('[data-part="mouth-ink"]');
   const face = q('[data-part="face"]');
   const eyes = (["l", "r"] as const).map((s) => {
     const g = q(`[data-part="eye-${s}"]`);
@@ -65,6 +77,8 @@ export function createRig(svg: SVGSVGElement) {
     const key = JSON.stringify(p);
     if (key === last) return;
     last = key;
+    // 화났을 때(눈이 ㅡㅡ)는 마우스를 따라가지 않고 제자리에 둔다
+    const gaze = p.face === "angry" ? { x: 0, y: 0 } : p.gaze;
     const { sx, sy, angle } = p.squash;
     // 몸은 바닥(아래쪽)을 기준으로 눌리고 늘어난다
     const squash = `translate(${cx} ${cy + BODY_TO.r * 0.6}) rotate(${angle}) scale(${sx} ${sy}) rotate(${-angle}) translate(${-cx} ${-(cy + BODY_TO.r * 0.6)})`;
@@ -72,7 +86,7 @@ export function createRig(svg: SVGSVGElement) {
     body?.setAttribute("transform", `${lift} ${squash}`);
     face?.setAttribute(
       "transform",
-      `${lift} ${squash} translate(${p.gaze.x * 5} ${p.gaze.y * 4})`,
+      `${lift} ${squash} translate(${gaze.x * 7} ${gaze.y * 5})`,
     );
     hair?.setAttribute(
       "transform",
@@ -82,16 +96,23 @@ export function createRig(svg: SVGSVGElement) {
       "transform",
       `${lift} ${squash} rotate(${p.tail} ${TAIL_ROOT.x} ${TAIL_ROOT.y})`,
     );
-    mouth?.setAttribute(
-      "transform",
-      `translate(580 414) scale(1 ${p.mouth}) translate(-580 -414)`,
-    );
+    const mouthTransform = `translate(580 414) scale(1 ${p.mouth}) translate(-580 -414)`;
+    mouth?.setAttribute("transform", mouthTransform);
+    mouthInk?.setAttribute("transform", mouthTransform);
+    // 붉어질수록 눈·입을 까맣게 해서 붉은 몸 위에서도 또렷하게 보이게 한다
+    // 몸이 꽤 붉어진 뒤(heat 0.5 이상)부터 서서히 짙어지고, 가장 짙어도 검정이 아니라 진한 갈색이다
+    const dark = Math.min(1, Math.max(0, (p.heat - 0.5) / 0.5));
+    const eyeInk = mixHex("#cf7f00", "#4a2810", dark);
+    mouthInk?.setAttribute("opacity", String(dark * 0.9));
     eyes.forEach((e) => {
       e.g?.setAttribute(
         "transform",
-        `translate(${e.base.cx + p.gaze.x * GAZE_X} ${e.base.cy + p.gaze.y * GAZE_Y})`,
+        `translate(${e.base.cx + gaze.x * GAZE_X} ${e.base.cy + gaze.y * GAZE_Y})`,
       );
       const open = p.face === "normal";
+      e.dot?.setAttribute("fill", eyeInk);
+      e.chevron?.setAttribute("stroke", eyeInk);
+      e.dash?.setAttribute("stroke", eyeInk);
       e.dot?.setAttribute("opacity", open ? "1" : "0");
       e.dot?.setAttribute(
         "ry",

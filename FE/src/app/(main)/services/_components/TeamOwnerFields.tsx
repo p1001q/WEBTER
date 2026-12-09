@@ -1,5 +1,7 @@
 "use client";
 
+import type { User } from "@/api/types";
+import { TeamInvitePicker } from "./TeamInvitePicker";
 import { teamApi } from "@/api/teams";
 import type { TeamSummary } from "@/api/teamTypes";
 import { FieldMessage } from "@/components/ui/FieldMessage";
@@ -31,6 +33,8 @@ export function TeamOwnerFields({
   handleCheck,
   takenHandle,
   setTakenHandle,
+  invitees,
+  setInvitees,
 }: {
   idPrefix: string;
   f: FormState;
@@ -42,6 +46,8 @@ export function TeamOwnerFields({
   /** 서버가 이미 쓰고 있다고 알려 준 새 팀 공개 아이디 */
   takenHandle: string;
   setTakenHandle: (handle: string) => void;
+  invitees: readonly User[];
+  setInvitees: (next: User[]) => void;
 }) {
   return (
     <div className={fieldClass} data-component="team-owner">
@@ -126,6 +132,7 @@ export function TeamOwnerFields({
               드려요.
             </p>
           </div>
+          <TeamInvitePicker value={invitees} onChange={setInvitees} />
         </div>
       )}
     </div>

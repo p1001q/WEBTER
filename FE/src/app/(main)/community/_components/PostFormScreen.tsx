@@ -30,6 +30,9 @@ import {
   optionRowClass,
 } from "../../_components/formStyles";
 import { ListHead } from "../../_components/ListHead";
+import { sectionClass } from "../../_components/formStyles";
+import { Icon } from "@/components/ui/Icon";
+import { RouteLink } from "@/components/ui/RouteLink";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
 
@@ -71,8 +74,8 @@ function Form({
   const [body, setBody] = useState(post?.body ?? "");
   const [images, setImages] = useState<string[]>(post?.images ?? []);
   const [survey, setSurvey] = useState(post?.surveyUrl ?? "");
-  const [opinion, setOpinion] = useState(post?.opinionEnabled ?? true);
   const [error, setError] = useState("");
+  const [poll, setPoll] = useState(true);
   const [busy, setBusy] = useState(false);
   const editing = post !== null;
   // 투표가 시작된 개발자 글은 제목·본문·이미지를 바꿀 수 없다
@@ -107,7 +110,7 @@ function Form({
         ? await communityApi.update(post.id, input)
         : await communityApi.create(board, {
             ...input,
-            opinionEnabled: opinion,
+            ...(board === "DEVELOPER" ? { pollEnabled: poll } : {}),
           });
       wt.toast(post ? "글을 수정했어요." : "글을 올렸어요.");
       wt.go("communityPost", { id: saved.id });
@@ -121,12 +124,20 @@ function Form({
 
   return (
     <div className="page-wrap">
+      <RouteLink
+        to="community"
+        params={{ board }}
+        className="mt-5 inline-flex w-fit items-center gap-1 text-13 text-muted hover:text-ink"
+      >
+        <Icon name="chevLeft" size={16} />
+        {BOARD_LABEL[board]}
+      </RouteLink>
       <ListHead
         title={editing ? "글 수정" : "글 올리기"}
         desc={BOARD_DESC[board]}
       />
       <form
-        className="flex max-w-[720px] flex-col gap-6 pb-12"
+        className={`${sectionClass} mb-12`}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -222,12 +233,12 @@ function Form({
             </p>
           </label>
         )}
-        {!editing && (
+        {!editing && board === "DEVELOPER" && (
           <Switch
-            on={opinion}
-            onChange={setOpinion}
-            label="의견 받기"
-            desc="켜 두면 회원이 한 줄 의견을 남길 수 있어요. 올린 뒤에도 바꿀 수 있어요."
+            on={poll}
+            onChange={setPoll}
+            label="‘써보고 싶나요?’ 투표 붙이기"
+            desc="켜면 글에 사용 의향 투표가 붙어요. 글을 올린 뒤에는 바꿀 수 없어요."
           />
         )}
         <FieldMessage state="err">{error}</FieldMessage>

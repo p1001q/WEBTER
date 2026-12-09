@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type PointerEvent,
+} from "react";
 import { realAuth } from "@/api/auth/config";
 import { collectionApi } from "@/api/collections";
 import type {
@@ -16,7 +22,10 @@ import { Restricted } from "@/components/layout/Restricted";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Note } from "@/components/ui/Note";
+import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { SafeImg } from "@/components/ui/SafeImg";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
   counterClass,
   fieldClass,
@@ -38,6 +47,13 @@ import {
   readAsURL,
 } from "@/domain/validation";
 import { cx } from "@/lib/cx";
+import {
+  COVER_BG,
+  bakeCover,
+  movePos,
+  type CoverFit,
+  type CoverPos,
+} from "@/lib/coverAdjust";
 import { useLoad } from "@/lib/useLoad";
 import { useWt } from "@/providers/context";
 import { ListHead } from "../../_components/ListHead";
@@ -96,6 +112,14 @@ function Form({
   const [description, setDescription] = useState(c?.description ?? "");
   const [cover, setCover] = useState<string | null>(c?.coverImageUrl ?? null);
   const [coverErr, setCoverErr] = useState("");
+  // 대표 이미지 조정: 맞춤 방식·위치. 바꾸면 저장할 때 16:7 이미지로 새로 만들어 올린다
+  const [fit, setFit] = useState<CoverFit>("cover");
+  const [pos, setPos] = useState<CoverPos>({ x: 0.5, y: 0.5 });
+  const [adjusting, setAdjusting] = useState(false);
+  const [adjusted, setAdjusted] = useState(false);
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const coverBox = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
   const [owner, setOwner] = useState("me");
   const [staged, setStaged] = useState<Service[]>([]);
   const [touched, setTouched] = useState(false);
@@ -113,10 +137,46 @@ function Form({
     const err = imageError(f);
     if (err) return setCoverErr(err);
     const url = await readAsURL(f);
-    if (url && (await imgSize(url))[0] > 0) {
+    const [w, h] = url ? await imgSize(url) : [0, 0];
+    if (url && w > 0) {
       setCoverErr("");
       setCover(url);
+      setNat({ w, h });
+      setFit("cover");
+      setPos({ x: 0.5, y: 0.5 });
+      setAdjusting(false);
+      setAdjusted(false);
     } else setCoverErr(IMAGE_UNREADABLE);
+  };
+
+  /** 이미 올라간 이미지를 조정할 때 필요한 원본 크기를 읽는다 */
+  const startAdjust = async () => {
+    if (adjusting) return setAdjusting(false);
+    if (!nat && cover) {
+      const [w, h] = await imgSize(cover);
+      if (!w) return setCoverErr(IMAGE_UNREADABLE);
+      setNat({ w, h });
+    }
+    setAdjusting(true);
+  };
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!adjusting || fit !== "cover") return;
+    drag.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const box = coverBox.current;
+    if (!d || !nat || !box) return;
+    const r = box.getBoundingClientRect();
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    drag.current = { x: e.clientX, y: e.clientY };
+    setPos((p) => movePos(p, dx, dy, nat, { w: r.width, h: r.height }));
+    setAdjusted(true);
+  };
+  const onUp = () => {
+    drag.current = null;
   };
 
   const submit = async () => {
@@ -125,10 +185,12 @@ function Form({
     sending.current = true;
     setSaving(true);
     try {
+      const source =
+        cover && adjusted ? await bakeCover(cover, fit, pos) : cover;
       const coverImageUrl =
-        realAuth && cover?.startsWith("data:")
-          ? await uploadDataUrl(cover)
-          : cover;
+        realAuth && source?.startsWith("data:")
+          ? await uploadDataUrl(source)
+          : source;
       const fields = {
         title: title.trim(),
         summary: summary.trim(),
@@ -181,6 +243,131 @@ function Form({
       />
       <div className={formClass}>
         <div className={sectionClass}>
+          <div className={fieldClass}>
+            <span className={labelClass}>
+              대표 이미지 <span className={optionalClass}>선택</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <div
+                ref={coverBox}
+                className={cx(
+                  "relative aspect-[16/7] w-[260px] touch-none overflow-hidden rounded-md border border-border bg-navy-50 select-none",
+                  adjusting && fit === "cover" && "cursor-grab",
+                  adjusting && "ring-2 ring-navy/40",
+                )}
+                style={
+                  fit === "contain" && cover
+                    ? { background: COVER_BG }
+                    : undefined
+                }
+                onPointerDown={onDown}
+                onPointerMove={onMove}
+                onPointerUp={onUp}
+                onPointerCancel={onUp}
+              >
+                {cover && (
+                  <SafeImg
+                    src={cover}
+                    className="size-full"
+                    style={{
+                      objectFit: fit,
+                      objectPosition: `${pos.x * 100}% ${pos.y * 100}%`,
+                      pointerEvents: "none",
+                    }}
+                    fallback={null}
+                  />
+                )}
+                {cover && (
+                  <div
+                    className="absolute top-1.5 right-1.5"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <SegmentedControl
+                      label="대표 이미지 맞춤"
+                      value={fit}
+                      onChange={(v) => {
+                        setFit(v);
+                        setAdjusted(true);
+                        if (v === "contain") setAdjusting(false);
+                      }}
+                      options={[
+                        ["cover", "꽉 채우기"],
+                        ["contain", "전체 보이기"],
+                      ]}
+                    />
+                  </div>
+                )}
+                {adjusting && fit === "cover" && (
+                  <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-pill bg-ink/60 px-2 py-0.5 text-11 text-white">
+                    드래그해서 위치를 옮겨요
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <label
+                    className={cx(
+                      buttonClass({ variant: "ghost", size: "sm" }),
+                      saving
+                        ? "cursor-not-allowed opacity-50"
+                        : "cursor-pointer",
+                    )}
+                  >
+                    이미지 선택
+                    <input
+                      type="file"
+                      accept={POLICY.imageTypes.join(",")}
+                      className="sr-only"
+                      disabled={saving}
+                      onChange={pickCover}
+                    />
+                  </label>
+                  {cover && (
+                    <IconButton
+                      shape="square"
+                      className={cx(
+                        "rounded-full!",
+                        adjusting && "border-navy! bg-navy-50!",
+                      )}
+                      aria-label={
+                        fit === "contain"
+                          ? "전체 보이기에서는 위치를 옮길 수 없어요"
+                          : "위치 조정"
+                      }
+                      aria-pressed={adjusting}
+                      disabled={saving || fit === "contain"}
+                      onClick={() => void startAdjust()}
+                    >
+                      <Icon name="move" size={18} />
+                    </IconButton>
+                  )}
+                </div>
+                {cover && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    onClick={() => {
+                      setCover(null);
+                      setNat(null);
+                      setFit("cover");
+                      setPos({ x: 0.5, y: 0.5 });
+                      setAdjusting(false);
+                      setAdjusted(false);
+                    }}
+                  >
+                    기본 이미지로
+                  </Button>
+                )}
+              </div>
+            </div>
+            {coverErr ? (
+              <FieldMessage state="err">{coverErr}</FieldMessage>
+            ) : (
+              <span className={helpClass}>
+                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하.
+              </span>
+            )}
+          </div>
           {!c && (
             <div className={fieldClass}>
               <label className={labelClass} htmlFor={P + "own"}>
@@ -200,10 +387,9 @@ function Form({
                 ))}
               </select>
               <span className={helpClass}>
-                개인은 {COLLECTION_LIMITS.personal}개, 팀은{" "}
-                {COLLECTION_LIMITS.team}개까지(공개·비공개 합산) 만들 수 있어요.
-                팀 컬렉션은 팀 소유자·팀 관리자만 만들 수 있고, 만든 뒤에는 소유
-                주체를 바꿀 수 없어요.
+                컬렉션은 하루에 50개까지 만들 수 있어요. 팀 컬렉션은 팀
+                소유자·팀 관리자만 만들 수 있고, 만든 뒤에는 소유 주체를 바꿀 수
+                없어요.
               </span>
             </div>
           )}
@@ -260,56 +446,6 @@ function Form({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-          </div>
-          <div className={fieldClass}>
-            <span className={labelClass}>
-              대표 이미지 <span className={optionalClass}>선택</span>
-            </span>
-            <div className="flex items-center gap-3">
-              <div className="aspect-[16/7] w-[200px] overflow-hidden rounded-md border border-border bg-navy-50">
-                {cover && (
-                  <SafeImg
-                    src={cover}
-                    className="size-full object-cover"
-                    fallback={null}
-                  />
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label
-                  className={cx(
-                    buttonClass({ variant: "ghost", size: "sm" }),
-                    saving ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-                  )}
-                >
-                  이미지 선택
-                  <input
-                    type="file"
-                    accept={POLICY.imageTypes.join(",")}
-                    className="sr-only"
-                    disabled={saving}
-                    onChange={pickCover}
-                  />
-                </label>
-                {cover && (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    onClick={() => setCover(null)}
-                  >
-                    기본 이미지로
-                  </Button>
-                )}
-              </div>
-            </div>
-            {coverErr ? (
-              <FieldMessage state="err">{coverErr}</FieldMessage>
-            ) : (
-              <span className={helpClass}>
-                JPG·PNG·WebP, {POLICY.imageSelectMaxMB}MB 이하. 없으면 기본
-                이미지를 써요.
-              </span>
-            )}
           </div>
           {!c && (
             <div className={fieldClass}>

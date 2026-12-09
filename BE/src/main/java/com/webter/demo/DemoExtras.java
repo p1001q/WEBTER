@@ -516,6 +516,9 @@ final class DemoExtras {
 		steps.add(() -> dispatchIf(have, Event.of(NotificationType.COMMUNITY_LAUNCH, "launch-meeting").actor(user("j"))
 			.service(services.get("meeting")).target("POST", posts.getOrDefault("dev-launch", 0L), "회의 정리 서비스 새 버전 알림 신청 받아요")
 			.reason("신청하신 서비스의 새 버전이 열렸어요."), 3.0, -1));
+		steps.add(() -> dispatchIf(have, Event.of(NotificationType.SERVICE_NEWS, "news-version").actor(user("c")).service(services.get("recipe"))
+			.target("VERSION", 0L, "v1.2 새로운 기능이 추가됐어요"), 1.2, -1));
+		steps.add(() -> dispatchIf(have, Event.of(NotificationType.NEW_FOLLOWER, "follower-new").actor(user("n")), 0.9, -1));
 		steps.add(() -> dispatchIf(have, Event.of(NotificationType.REDEPLOY_REQUESTED, "redeploy-ask").actor(user("c")).service(memo)
 			, 2.0, -1));
 		steps.add(() -> dispatchIf(have, Event.of(NotificationType.REDEPLOY_COMPLETED, "redeploy-done").service(services.get("recipe"))

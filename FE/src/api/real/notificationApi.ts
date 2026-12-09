@@ -63,6 +63,8 @@ const KIND: Record<string, NotificationKind> = {
   POST_NEW_OPINION: "post-opinion",
   SUGGESTION_STATUS: "suggestion-status",
   NOTICE_GENERAL: "notice",
+  SERVICE_NEWS: "service-news",
+  NEW_FOLLOWER: "new-follower",
   ACCOUNT_SECURITY: "account-security",
   INQUIRY_ANSWER: "inquiry-answer",
   OPERATION_NOTICE: "operation-notice",
