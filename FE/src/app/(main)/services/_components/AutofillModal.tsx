@@ -90,20 +90,12 @@ export function AutofillModal({
   onApply: (patch: Partial<FormState>) => void;
 }) {
   const hid = useId();
-  // 도움말은 열린 뒤 3초가 지나면 저절로 닫힌다
-  const [tip, setTip] = useState(false);
-  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showTip = () => {
-    setTip(true);
-    if (tipTimer.current) clearTimeout(tipTimer.current);
-    tipTimer.current = setTimeout(() => setTip(false), 3000);
-  };
-  useEffect(
-    () => () => {
-      if (tipTimer.current) clearTimeout(tipTimer.current);
-    },
-    [],
-  );
+  // 도움말은 처음에 펼쳐진 채로 2.5초 뒤 스르르 사라지고, 그 뒤로는 마우스를 올리거나 포커스할 때만 보인다
+  const [tip, setTip] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setTip(false), 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [source, setSource] = useState<Source>("text");
   const [description, setDescription] = useState("");
   const [markdown, setMarkdown] = useState("");
@@ -220,16 +212,18 @@ export function AutofillModal({
             aria-label="서비스 링크만으로 자동 채우기가 잘 안 되는 이유"
             aria-expanded={tip}
             className="grid size-5 cursor-help place-items-center rounded-full border border-border-strong bg-transparent p-0 text-muted"
-            onMouseEnter={showTip}
-            onFocus={showTip}
-            onClick={showTip}
+            onMouseEnter={() => setTip(true)}
+            onMouseLeave={() => setTip(false)}
+            onFocus={() => setTip(true)}
+            onBlur={() => setTip(false)}
+            onClick={() => setTip((v) => !v)}
           >
             <Icon name="help" size={12} />
           </button>
           <span
             role="tooltip"
             className={cx(
-              "pointer-events-none absolute top-full left-0 z-10 mt-2 w-[380px] max-w-[80vw] [text-wrap:pretty] [word-break:keep-all] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 shadow-pop transition-opacity",
+              "pointer-events-none absolute top-full left-0 z-10 mt-2 w-[380px] max-w-[80vw] [text-wrap:pretty] [word-break:keep-all] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 shadow-pop transition-opacity duration-500",
               tip ? "visible opacity-100" : "invisible opacity-0",
             )}
           >
