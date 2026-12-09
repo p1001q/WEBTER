@@ -1022,3 +1022,22 @@
   box-shadow: -3px -3px 6px -2px rgb(36 36 36 / 0.16);
   pointer-events: none;
 }
+
+/* 누비 환영 인사: 말할 때 몸통이 넘실넘실 */
+@keyframes nubiBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg) scale(1.03, 0.97);
+  }
+}
+.nubi-bob {
+  animation: nubiBob 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nubi-bob {
+    animation: none;
+  }
+}

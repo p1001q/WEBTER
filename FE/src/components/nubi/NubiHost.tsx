@@ -28,6 +28,7 @@ import {
 import { emergenceFrame, type SourceRect } from "@/lib/nubi/emergence";
 import { nubiStore } from "@/lib/nubi/singleton";
 import { NubiChatPanel } from "./NubiChatPanel";
+import { NubiWelcome } from "./NubiWelcome";
 import { NubiFigure } from "./NubiFigure";
 import { createRig, type Face } from "./nubiRig";
 
@@ -515,6 +516,7 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
   const showPanel = (chatOpen || phase === "farewell") && phase !== "swim";
   return createPortal(
     <>
+      <NubiWelcome />
       <div
         ref={wrap}
         role="button"
