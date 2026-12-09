@@ -84,7 +84,17 @@ export function Sidebar() {
         inert={wt.modal !== null || wt.sidebarFolded}
         aria-hidden={wt.sidebarFolded || undefined}
       >
-        <div className="sidebar-paper flex min-h-0 flex-1 flex-col bg-shell">
+        <div className="sidebar-paper relative flex min-h-0 flex-1 flex-col bg-shell">
+          {/* 점선 아래의 접기 버튼. 사이드바와 함께 뜯겨 나가고, 접히면 왼쪽 가장자리에 > 가 나타난다 */}
+          <button
+            type="button"
+            aria-label="사이드바 떼어 내기"
+            title="눌러서 사이드바 떼어 내기"
+            onClick={() => wt.setSidebarFolded(true)}
+            className="absolute top-0.5 right-1.5 z-10 grid h-6 w-7 cursor-pointer place-items-center border-0 bg-transparent p-0 text-border-strong transition-colors hover:text-ink/60 focus-visible:text-ink/60"
+          >
+            <Icon name="chevLeft" size={16} stroke={2.4} />
+          </button>
           <SidebarNavigation />
         </div>
       </aside>
