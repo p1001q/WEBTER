@@ -112,13 +112,14 @@ async function assist(usage) {
   return tree;
 }
 
-test("AI 사용이 꺼져 있으면 아무것도 그리지 않는다", async () => {
+test("AI 사용이 꺼져 있어도 Launch Check 는 보이고 자동 채우기 버튼은 없다", async () => {
   const off = await assist(usageOf(false));
-  assert.equal(off, null);
+  assert.match(text(off), /Launch Check/);
+  assert.doesNotMatch(text(off), /AI 자동 채우기/);
 });
 
-test("AI 사용이 켜져 있으면 자동 채우기 버튼만 보인다", async () => {
+test("AI 사용이 켜져 있으면 자동 채우기와 Launch Check 버튼이 함께 보인다", async () => {
   const on = await assist(usageOf(true));
   assert.match(text(on), /AI 자동 채우기/);
-  assert.doesNotMatch(text(on), /Launch Check/);
+  assert.match(text(on), /Launch Check/);
 });
