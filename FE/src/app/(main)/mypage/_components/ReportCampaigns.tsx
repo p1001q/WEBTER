@@ -10,6 +10,7 @@ import { cx } from "@/lib/cx";
 interface Row {
   campaign: Campaign;
   metrics: CampaignMetrics | null;
+  failed?: boolean;
 }
 
 /**
@@ -39,9 +40,10 @@ export function ReportCampaigns({
         Promise.all(
           list.map(async (campaign) => ({
             campaign,
-            metrics: await campaignApi
+            ...(await campaignApi
               .metrics(campaign.id, from, to)
-              .catch(() => null),
+              .then((metrics) => ({ metrics, failed: false }))
+              .catch(() => ({ metrics: null, failed: true }))),
           })),
         ),
       )
@@ -83,17 +85,31 @@ export function ReportCampaigns({
               </tr>
             </thead>
             <tbody>
-              {current.rows.map(({ campaign, metrics }) => (
+              {current.rows.map(({ campaign, metrics, failed }) => (
                 <tr key={campaign.id} className="border-t border-border">
-                  <td className="px-4 py-3 font-semibold">{campaign.name}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {campaignFigureText(metrics?.total.inflowEvents)}
+                  <td className="px-4 py-3 font-semibold">
+                    {campaign.name}
+                    {failed && (
+                      <span
+                        className="ml-2 text-12 font-normal text-wine"
+                        role="alert"
+                      >
+                        지표를 불러오지 못했어요
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
-                    {campaignFigureText(metrics?.total.launches)}
+                    {failed
+                      ? "-"
+                      : campaignFigureText(metrics?.total.inflowEvents)}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
-                    {campaignFigureText(metrics?.total.reactions)}
+                    {failed ? "-" : campaignFigureText(metrics?.total.launches)}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {failed
+                      ? "-"
+                      : campaignFigureText(metrics?.total.reactions)}
                   </td>
                 </tr>
               ))}

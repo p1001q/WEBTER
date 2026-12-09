@@ -216,7 +216,7 @@ export function ReportPanel() {
           />
         </div>
       )}
-      {r.scope === "each" && r.serviceId && r.data && (
+      {r.scope === "each" && r.serviceId && r.data && !r.loading && (
         <ReportCampaigns
           serviceId={r.serviceId}
           from={r.data.period.from}

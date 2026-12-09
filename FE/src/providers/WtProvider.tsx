@@ -627,9 +627,16 @@ export function WtProvider({
     },
     adoptServices: (found, makers) => {
       setServices((l) => {
-        const have = new Set(l.map((x) => x.id));
-        const added = found.filter((x) => !have.has(x.id));
-        return added.length ? [...l, ...added] : l;
+        const byId = new Map(l.map((x) => [x.id, x]));
+        const added = found.filter((x) => !byId.has(x.id));
+        // 이미 있는 서비스는 새 응답의 반응 수가 다를 때만 최신 값으로 바꾼다
+        const stale = found.filter((x) => {
+          const cur = byId.get(x.id);
+          return cur && (cur.likes !== x.likes || cur.saves !== x.saves);
+        });
+        if (!added.length && !stale.length) return l;
+        const fresh = new Map(stale.map((x) => [x.id, x]));
+        return [...l.map((x) => fresh.get(x.id) ?? x), ...added];
       });
       setUsers((prev) => ({
         ...Object.fromEntries(makers.map((u) => [u.id, u])),
