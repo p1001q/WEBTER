@@ -326,7 +326,7 @@ public class ServiceCommandService {
 		}
 		try { urlSecurity.requireChecked(url); }
 		catch (BusinessException ex) {
-			return new UrlCheckResponse(UrlCheckResponse.State.UNREACHABLE, ex.getErrorCode().getMessage());
+			return new UrlCheckResponse(UrlCheckResponse.State.UNREACHABLE, ex.getMessage());
 		}
 		return new UrlCheckResponse(UrlCheckResponse.State.OK, "접속을 확인했어요.");
 	}

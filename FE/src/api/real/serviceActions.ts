@@ -112,17 +112,23 @@ export function withRealServices(base: WebterApi): WebterApi {
       const r = await postJson<{
         state: "OK" | "FORMAT" | "DUPLICATE" | "UNREACHABLE";
         message: string;
-      }>("/api/services/url-check", {
-        url,
-        selfId: selfId && /^\d+$/.test(selfId) ? Number(selfId) : null,
-      });
+      }>(
+        "/api/services/url-check",
+        {
+          url,
+          selfId: selfId && /^\d+$/.test(selfId) ? Number(selfId) : null,
+        },
+        25_000,
+      );
       return {
         state:
           r.state === "OK"
             ? "ok"
             : r.state === "DUPLICATE"
               ? "dup"
-              : "unreachable",
+              : r.state === "FORMAT"
+                ? "format"
+                : "unreachable",
         msg: r.message,
       };
     },

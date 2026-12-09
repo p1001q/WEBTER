@@ -35,6 +35,10 @@ public final class ServiceUrlPolicy {
 	public static String validateServiceUrl(String raw) {
 		String url = raw == null ? "" : raw.trim();
 		URI uri = parse(url);
+		if (uri != null && "https".equals(uri.getScheme()) && uri.getHost() == null) {
+			url = asciiHost(url, uri);
+			uri = parse(url);
+		}
 		if (uri == null || !"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null
 				|| (uri.getPort() != -1 && uri.getPort() != 443) || uri.getRawAuthority().endsWith(":")
 				|| url.length() > MAX_LENGTH) {
@@ -78,6 +82,20 @@ public final class ServiceUrlPolicy {
 			throw new BusinessException(ServiceErrorCode.INVALID_IMAGE_URL);
 		}
 		return url;
+	}
+
+	/** 한글 호스트만 퓨니코드로 바꾸고 경로·쿼리·포트 검증은 유지한다. */
+	private static String asciiHost(String url, URI uri) {
+		String authority = uri.getRawAuthority();
+		if (authority == null || authority.contains("@") || authority.contains("%") || authority.contains("\\")) return url;
+		int portAt = authority.indexOf(':');
+		String host = portAt < 0 ? authority : authority.substring(0, portAt);
+		String port = portAt < 0 ? "" : authority.substring(portAt);
+		try {
+			String ascii = java.net.IDN.toASCII(host, java.net.IDN.USE_STD3_ASCII_RULES);
+			int start = url.indexOf("//") + 2;
+			return url.substring(0, start) + ascii + port + url.substring(start + authority.length());
+		} catch (IllegalArgumentException ex) { return url; }
 	}
 
 	private static URI parse(String url) {

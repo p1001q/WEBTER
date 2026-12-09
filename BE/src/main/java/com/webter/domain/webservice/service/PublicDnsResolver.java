@@ -9,11 +9,26 @@ public final class PublicDnsResolver implements DnsResolver {
 
 	@Override
 	public InetAddress[] resolve(String host) throws UnknownHostException {
-		InetAddress[] addresses = InetAddress.getAllByName(host);
+		return checkedAddresses(InetAddress.getAllByName(asciiHost(host)));
+	}
+
+	/** HTTP 클라이언트는 호스트를 한글(유니코드)로 넘기지만 JVM의 DNS 조회는 퓨니코드만 이해하므로 조회 전에 바꾼다. */
+	static String asciiHost(String host) throws UnknownHostException {
+		try {
+			return java.net.IDN.toASCII(host, java.net.IDN.ALLOW_UNASSIGNED);
+		}
+		catch (IllegalArgumentException ex) {
+			throw new UnknownHostException(host);
+		}
+	}
+
+	static InetAddress[] checkedAddresses(InetAddress[] addresses) throws UnknownHostException {
 		if (addresses.length == 0) throw new UnknownHostException("Empty DNS result");
 		for (InetAddress address : addresses) {
 			if (!isPublic(address)) throw new UnknownHostException("Non-public address");
 		}
+		// 모든 주소의 공개 여부를 먼저 검증하고 같은 DNS 결과 안에서 IPv4 연결을 우선한다.
+		java.util.Arrays.sort(addresses, java.util.Comparator.comparingInt(a -> a instanceof java.net.Inet4Address ? 0 : 1));
 		return addresses;
 	}
 

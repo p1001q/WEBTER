@@ -414,4 +414,5 @@ export interface SignupInput {
 export type UrlServerCheck =
   | { state: "ok"; msg: string }
   | { state: "dup"; msg: string }
-  | { state: "unreachable"; msg: string };
+  | { state: "unreachable"; msg: string }
+  | { state: "format"; msg: string };
