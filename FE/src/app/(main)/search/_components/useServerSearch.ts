@@ -61,7 +61,8 @@ export function useServerSearch(query: ServiceSearchQuery, enabled = true) {
   useEffect(() => () => more?.abort(), [more, key]);
 
   const current = state?.key === key ? state : null;
-  const received = current?.results;
+  // 조건이 바뀌어 새로 받는 동안에는 이전 결과를 그대로 두어 스켈레톤으로 비우지 않는다(깜빡임 방지)
+  const received = current ? current.results : state?.results;
   // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다(누르면 바로 바뀐다)
   const results = useMemo(
     () =>
@@ -96,7 +97,9 @@ export function useServerSearch(query: ServiceSearchQuery, enabled = true) {
   return {
     status: current?.failed ? "failed" : results ? "ready" : "loading",
     results,
-    hasMore: !!results && hasMoreResults(results),
+    hasMore: !!current && !!results && hasMoreResults(results),
+    /** 새 조건의 결과를 받는 중이라 이전 결과를 보여 주고 있다 */
+    refreshing: !current && !!results,
     more: current?.more,
     loadMore,
     retry: () => {

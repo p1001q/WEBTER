@@ -91,7 +91,8 @@ export function useHomeRankings(cats: readonly string[]) {
     return () => ctl.abort();
   }, [queries, key]);
   const current = state?.key === key ? state : null;
-  const received = current?.data;
+  // 조건이 바뀌어 새로 받는 동안에는 이전 목록을 그대로 두어(스켈레톤으로 비우지 않아) 화면이 깜빡이지 않게 한다
+  const received = current ? current.data : state?.data;
   const svc = wt.svc;
   // 받아 둔 목록의 좋아요·저장 수는 전역 서비스 상태의 최신 값으로 보여 준다. svc 는 서비스가 바뀔 때만 바뀌므로 그때만 다시 만든다
   const data = useMemo(
@@ -108,6 +109,8 @@ export function useHomeRankings(cats: readonly string[]) {
   if (!realAuth) return undefined;
   return {
     status: current?.failed ? "failed" : data ? "ready" : "loading",
+    /** 새 조건의 결과를 받는 중이라 이전 목록을 보여 주고 있다 */
+    refreshing: !current && !!data,
     data,
   } as const;
 }

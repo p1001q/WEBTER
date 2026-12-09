@@ -260,12 +260,21 @@ export function RankedListScreen({
           />
         ) : items.length ? (
           <>
-            <ServiceList
-              items={items}
-              view={st.view}
-              rankStart={ranked ? 1 : undefined}
-              heading="h2"
-            />
+            <div
+              className={
+                server.refreshing
+                  ? "opacity-60 transition-opacity duration-150"
+                  : "transition-opacity duration-150"
+              }
+              aria-busy={server.refreshing || undefined}
+            >
+              <ServiceList
+                items={items}
+                view={st.view}
+                rankStart={ranked ? 1 : undefined}
+                heading="h2"
+              />
+            </div>
             {realAuth && server.hasMore && (
               <AutoLoadMore
                 state={
