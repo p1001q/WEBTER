@@ -56,15 +56,15 @@ export function ServiceNewsToggle({ sid }: { sid: string }) {
   return (
     <Button
       size="sm"
-      variant={on ? "ghost" : "primary"}
-      className="self-start"
+      variant={on ? "primary" : "ghost"}
+      className={on ? "self-start" : "self-start bg-card"}
       aria-pressed={on}
       disabled={busy}
       onClick={act}
       data-component="service-news-toggle"
     >
       <Icon name="bell" size={14} fill={on} />
-      {on ? "새소식 알림 받는 중" : "새소식 알림 받기"}
+      {on ? "알림 받는 중" : "알림 받기"}
     </Button>
   );
 }

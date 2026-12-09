@@ -13,7 +13,6 @@ import { Gallery } from "@/components/service/Gallery";
 import { ServiceList } from "@/components/service/ServiceList";
 import { StatusBadge } from "@/components/service/StatusBadge";
 import { ReportButton } from "@/components/modals/ReportButton";
-import { ServiceNewsToggle } from "@/components/service/ServiceNewsToggle";
 import { RedeployRequest } from "@/components/redeploy/RedeployRequest";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
@@ -236,6 +235,7 @@ export function ServiceDetailScreen({
         </div>
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)_var(--spacing-detail-cta)] items-start gap-12 @max-[860px]/app:grid-cols-1 @max-[860px]/app:gap-6">
           <div className="min-w-0">
+            <ServiceVersions s={s} showNews={!isOwner} />
             <ServiceIntroduction
               key={s.id}
               description={s.desc}
@@ -263,7 +263,6 @@ export function ServiceDetailScreen({
                 <ServiceReflections s={s} />
               )}
             </div>
-            <ServiceVersions s={s} />
             <ServiceCollections serviceId={s.id} />
           </div>
           <aside className="self-stretch">
@@ -275,7 +274,6 @@ export function ServiceDetailScreen({
                 <div className={helpClass}>제작자</div>
                 <MakerCardBody s={s} />
               </div>
-              {!isOwner && <ServiceNewsToggle sid={s.id} />}
               {!isOwner && (
                 <ReportButton
                   className="self-start"
