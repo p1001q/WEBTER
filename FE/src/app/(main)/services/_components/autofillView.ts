@@ -35,6 +35,18 @@ export function categoryIds(codes: string[]): CategoryId[] {
  * 제안 값을 양식에 반영하는 계획. 사용자가 이미 쓴 항목은 그대로 두고(kept), 비어 있는 항목만 채운다(apply).
  * AI 가 확인하지 못해 비워 둔 항목은 blank 이며 아무것도 바꾸지 않는다.
  */
+/**
+ * 줄바꿈 없이 한 줄로 온 Markdown(제목·목록이 이어 붙은 경우)의 제목·목록 앞에 줄바꿈을 넣어 구조를 살린다.
+ * 이미 줄바꿈이 있는 글은 그대로 둔다.
+ */
+export function withMarkdownBreaks(text: string): string {
+  if (text.includes("\n")) return text;
+  return text
+    .replace(/\s+(#{2,3}\s)/g, "\n\n$1")
+    .replace(/(#{2,3}\s[^-\n]*?)\s+-\s/g, "$1\n- ")
+    .replace(/\s+-\s(?=\S)/g, "\n- ");
+}
+
 export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   const patch: Partial<FormState> = {};
   const status = {} as ApplyPlan["status"];
@@ -53,7 +65,7 @@ export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   };
   text("name", r.name);
   text("tagline", r.tagline);
-  text("desc", r.description);
+  text("desc", withMarkdownBreaks(r.description));
   const cats = categoryIds(r.categories);
   if (!cats.length) status.cats = "blank";
   else if (hasValue(form.cats)) status.cats = "kept";
