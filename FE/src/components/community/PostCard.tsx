@@ -4,7 +4,7 @@ import { communityApi, type PostCardData } from "@/api/community";
 import { failureText, toApiError } from "@/api/errors";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLink } from "@/components/ui/RouteLink";
-import { fmtDate } from "@/domain/format";
+import { fmtRelative } from "@/domain/format";
 import { noteColor, SUGGESTION_STATUS_LABEL } from "@/domain/community";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
@@ -65,7 +65,6 @@ export function PostCard({
       >
         {post.title}
       </RouteLink>
-      <div className="mt-3 text-12 text-muted">{fmtDate(post.createdAt)}</div>
       <div className="mt-3 flex items-center gap-3 text-13 text-text-2">
         <button
           type="button"
@@ -126,6 +125,12 @@ export function PostCard({
             {post.serviceCount}
           </span>
         )}
+        <time
+          dateTime={post.createdAt}
+          className="ml-auto self-end text-12 text-muted"
+        >
+          {fmtRelative(post.createdAt)}
+        </time>
       </div>
     </li>
   );

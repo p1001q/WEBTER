@@ -11,9 +11,9 @@ import { AuthorChip } from "@/components/community/AuthorChip";
 import { ReportButton } from "@/components/modals/ReportButton";
 import { Button } from "@/components/ui/Button";
 import { counterClass, textareaClass } from "@/components/ui/field";
-import { MiniButton } from "@/components/ui/MiniButton";
+import { RowActionIcon } from "@/components/ui/RowActionIcon";
 import { Note } from "@/components/ui/Note";
-import { fmtDate } from "@/domain/format";
+import { fmtRelative } from "@/domain/format";
 import { noteColor, OPINION_MAX } from "@/domain/community";
 import { cx } from "@/lib/cx";
 import { useWt } from "@/providers/context";
@@ -107,11 +107,11 @@ export function OpinionSection({
           {post.opinionCount}
         </span>
       </h2>
-      {!post.opinionEnabled && (
+      {post.opinionBlockedByAdmin && (
         <Note tone="butter">
           {post.opinionBlockedByAdmin
             ? "운영 사정으로 이 글의 의견을 받지 않아요. 이미 남긴 의견은 계속 볼 수 있어요."
-            : "작성자가 의견 받기를 껐어요. 이미 남긴 의견은 계속 볼 수 있어요."}
+            : "의견을 받지 않아요."}
         </Note>
       )}
       {moderated && <Note tone="wine">운영 검토로 내 의견이 숨겨졌어요.</Note>}
@@ -122,9 +122,17 @@ export function OpinionSection({
               <p className="m-0 text-14 break-words whitespace-pre-wrap">
                 <b>내 의견</b> · {mine.content}
               </p>
-              <span className="flex shrink-0 gap-1">
-                <MiniButton onClick={() => setEditing(true)}>수정</MiniButton>
-                <MiniButton onClick={() => void remove()}>삭제</MiniButton>
+              <span className="flex shrink-0 gap-0.5">
+                <RowActionIcon
+                  kind="edit"
+                  label="수정"
+                  onClick={() => setEditing(true)}
+                />
+                <RowActionIcon
+                  kind="delete"
+                  label="삭제"
+                  onClick={() => void remove()}
+                />
               </span>
             </div>
           ) : (
@@ -179,7 +187,11 @@ export function OpinionSection({
           <p className="m-0 text-14 break-words whitespace-pre-wrap">
             <b>내 의견</b> · {mine.content}
           </p>
-          <MiniButton onClick={() => void remove()}>삭제</MiniButton>
+          <RowActionIcon
+            kind="delete"
+            label="삭제"
+            onClick={() => void remove()}
+          />
         </div>
       )}
       {loading ? null : items.length === 0 ? (
@@ -199,10 +211,9 @@ export function OpinionSection({
               </p>
               <div className="mt-auto flex items-center gap-2 text-12 text-muted">
                 <AuthorChip author={o.author} size={18} />
-                <span>{fmtDate(o.createdAt)}</span>
                 {!o.mine && (
                   <ReportButton
-                    className="ml-auto"
+                    className="ml-1"
                     target={{
                       targetType: "COMMUNITY_OPINION",
                       targetId: o.id,
@@ -210,6 +221,12 @@ export function OpinionSection({
                     }}
                   />
                 )}
+                <time
+                  dateTime={o.createdAt}
+                  className="ml-auto self-end text-12 text-muted"
+                >
+                  {fmtRelative(o.createdAt)}
+                </time>
               </div>
             </li>
           ))}

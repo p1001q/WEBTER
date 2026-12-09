@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/field";
 import { FieldMessage } from "@/components/ui/FieldMessage";
 import { Note } from "@/components/ui/Note";
-import { Switch } from "@/components/ui/Switch";
 import {
   BOARD_DESC,
   BOARD_LABEL,
@@ -71,7 +70,6 @@ function Form({
   const [body, setBody] = useState(post?.body ?? "");
   const [images, setImages] = useState<string[]>(post?.images ?? []);
   const [survey, setSurvey] = useState(post?.surveyUrl ?? "");
-  const [opinion, setOpinion] = useState(post?.opinionEnabled ?? true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const editing = post !== null;
@@ -107,7 +105,6 @@ function Form({
         ? await communityApi.update(post.id, input)
         : await communityApi.create(board, {
             ...input,
-            opinionEnabled: opinion,
           });
       wt.toast(post ? "글을 수정했어요." : "글을 올렸어요.");
       wt.go("communityPost", { id: saved.id });
@@ -221,14 +218,6 @@ function Form({
               설문 결과는 웹터가 모으지 않아요. https 주소만 넣을 수 있어요.
             </p>
           </label>
-        )}
-        {!editing && (
-          <Switch
-            on={opinion}
-            onChange={setOpinion}
-            label="의견 받기"
-            desc="켜 두면 회원이 한 줄 의견을 남길 수 있어요. 올린 뒤에도 바꿀 수 있어요."
-          />
         )}
         <FieldMessage state="err">{error}</FieldMessage>
         <div className="flex gap-2">
