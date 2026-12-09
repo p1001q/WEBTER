@@ -5,12 +5,14 @@ import type { AutofillResult } from "@/api/real/aiApi";
 import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Note";
 import { Icon } from "@/components/ui/Icon";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { boxClass } from "@/components/ui/box";
 import { CATEGORIES } from "@/domain/options";
 import { cx } from "@/lib/cx";
+import type { FormState } from "./serviceFormState";
 import {
   categoryIds,
-  hasAnythingToApply,
+  hasValue,
   type ApplyPlan,
   type ApplyStatus,
 } from "./autofillView";
@@ -20,28 +22,46 @@ const STATUS_TEXT: Record<ApplyStatus, string> = {
   kept: "이미 입력한 값이 있어 그대로 둬요",
   blank: "확인할 수 없어 비워 뒀어요",
 };
+type Key = "name" | "tagline" | "desc" | "cats" | "tags";
 
 function Row({
   label,
   status,
   children,
+  filled,
+  on,
+  onToggle,
 }: {
   label: string;
   status: ApplyStatus;
   children: ReactNode;
+  /** 양식에 이미 입력한 값이 있어 반영하면 바뀌는지 */
+  filled?: boolean;
+  on: boolean;
+  onToggle: (on: boolean) => void;
 }) {
   return (
     <div className="grid gap-1 px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <b className="text-13">{label}</b>
-        <span
-          className={cx(
-            "text-12",
-            status === "apply" ? "font-semibold text-navy" : "text-muted",
-          )}
-        >
-          {STATUS_TEXT[status]}
-        </span>
+        {status === "blank" ? (
+          <span className="text-12 text-muted">{STATUS_TEXT.blank}</span>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            {filled && on && (
+              <span className="text-12 text-muted">입력한 값이 바뀌어요</span>
+            )}
+            <SegmentedControl<"on" | "off">
+              label={`${label} 반영 여부`}
+              value={on ? "on" : "off"}
+              onChange={(v) => onToggle(v === "on")}
+              options={[
+                ["on", "반영"],
+                ["off", "미반영"],
+              ]}
+            />
+          </span>
+        )}
       </div>
       {status !== "blank" && (
         <div className="text-14 leading-[1.6] break-words whitespace-pre-wrap text-text-2">
@@ -64,7 +84,14 @@ export function AutofillResultView({
   onApply,
   onRetryForce,
   onBack,
+  off,
+  onToggle,
+  form,
 }: {
+  /** 반영하지 않기로 한 항목 */
+  off: ReadonlySet<string>;
+  onToggle: (key: Key, on: boolean) => void;
+  form: FormState;
   result: AutofillResult;
   plan: ApplyPlan;
   /** 서버가 가져온 OG 이미지 후보(data 주소) */
@@ -88,20 +115,16 @@ export function AutofillResultView({
         ? "apply"
         : "blank"
       : "blank";
-  const canApply = hasAnythingToApply(plan) || pickedImage != null;
+  const canApply =
+    (Object.entries(plan.status) as [Key, ApplyStatus][]).some(
+      ([k, v]) => v === "apply" && !off.has(k),
+    ) || pickedImage != null;
   return (
     <div className="grid gap-4" data-component="autofill-result">
       {result.cached && (
         <Note>
           <Icon name="info" size={16} />
-          24시간 이내에 같은 자료로 분석한 결과예요.
-          <button
-            type="button"
-            className="ml-auto font-semibold text-navy underline underline-offset-2"
-            onClick={onRetryForce}
-          >
-            강제 재분석 (횟수 차감)
-          </button>
+          이전에 분석한 결과예요. 다시 반영하거나 새로 분석할 수 있어요.
         </Note>
       )}
       {result.notices.map((n) => (
@@ -111,19 +134,49 @@ export function AutofillResultView({
         </Note>
       ))}
       <div className={cx(boxClass, "divide-y divide-border")}>
-        <Row label="서비스 이름" status={plan.status.name}>
+        <Row
+          label="서비스 이름"
+          status={plan.status.name}
+          filled={hasValue(form.name)}
+          on={!off.has("name")}
+          onToggle={(v) => onToggle("name", v)}
+        >
           {result.name}
         </Row>
-        <Row label="한 줄 소개" status={plan.status.tagline}>
+        <Row
+          label="한 줄 소개"
+          status={plan.status.tagline}
+          filled={hasValue(form.tagline)}
+          on={!off.has("tagline")}
+          onToggle={(v) => onToggle("tagline", v)}
+        >
           {result.tagline}
         </Row>
-        <Row label="상세 설명" status={plan.status.desc}>
+        <Row
+          label="상세 설명"
+          status={plan.status.desc}
+          filled={hasValue(form.desc)}
+          on={!off.has("desc")}
+          onToggle={(v) => onToggle("desc", v)}
+        >
           <div className="max-h-40 overflow-y-auto">{result.description}</div>
         </Row>
-        <Row label="서비스 용도" status={plan.status.cats}>
+        <Row
+          label="서비스 용도"
+          status={plan.status.cats}
+          filled={hasValue(form.cats)}
+          on={!off.has("cats")}
+          onToggle={(v) => onToggle("cats", v)}
+        >
           {catNames.join(" · ")}
         </Row>
-        <Row label="태그" status={plan.status.tags}>
+        <Row
+          label="태그"
+          status={plan.status.tags}
+          filled={hasValue(form.tags)}
+          on={!off.has("tags")}
+          onToggle={(v) => onToggle("tags", v)}
+        >
           {result.tags.map((t) => `#${t}`).join("  ")}
         </Row>
         <div className="grid gap-2 px-4 py-3">
@@ -183,6 +236,9 @@ export function AutofillResultView({
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onBack}>
           자료 다시 입력
+        </Button>
+        <Button variant="ghost" onClick={onRetryForce}>
+          재분석 (횟수 차감)
         </Button>
         <Button onClick={onApply} disabled={!canApply}>
           양식에 반영

@@ -17,7 +17,7 @@ export interface ApplyPlan {
   status: Record<"name" | "tagline" | "desc" | "cats" | "tags", ApplyStatus>;
 }
 
-const hasValue = (v: string | readonly unknown[]) =>
+export const hasValue = (v: string | readonly unknown[]) =>
   typeof v === "string" ? v.trim().length > 0 : v.length > 0;
 
 /** 백엔드 카테고리 코드를 화면 id 로 바꾸고 모르는 코드·중복은 버린다(최대 개수 안에서) */
@@ -47,7 +47,12 @@ export function withMarkdownBreaks(text: string): string {
     .replace(/\s+-\s(?=\S)/g, "\n- ");
 }
 
-export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
+export function planApply(
+  form: FormState,
+  r: AutofillResult,
+  /** true 이면 이미 입력한 값도 AI 제안으로 바꾼다(항목별로 사용자가 반영 여부를 고른다) */
+  overwrite = false,
+): ApplyPlan {
   const patch: Partial<FormState> = {};
   const status = {} as ApplyPlan["status"];
   const text = (
@@ -57,7 +62,7 @@ export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   ) => {
     const value = suggested.trim();
     if (!value || (max && value.length > max)) status[key] = "blank";
-    else if (hasValue(form[key])) status[key] = "kept";
+    else if (!overwrite && hasValue(form[key])) status[key] = "kept";
     else {
       status[key] = "apply";
       patch[key] = value;
@@ -68,14 +73,14 @@ export function planApply(form: FormState, r: AutofillResult): ApplyPlan {
   text("desc", withMarkdownBreaks(r.description));
   const cats = categoryIds(r.categories);
   if (!cats.length) status.cats = "blank";
-  else if (hasValue(form.cats)) status.cats = "kept";
+  else if (!overwrite && hasValue(form.cats)) status.cats = "kept";
   else {
     status.cats = "apply";
     patch.cats = cats;
   }
   const tags = r.tags.slice(0, POLICY.maxTags);
   if (!tags.length) status.tags = "blank";
-  else if (hasValue(form.tags)) status.tags = "kept";
+  else if (!overwrite && hasValue(form.tags)) status.tags = "kept";
   else {
     status.tags = "apply";
     patch.tags = tags;

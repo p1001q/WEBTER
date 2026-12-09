@@ -30,6 +30,40 @@ import type { FormState } from "./serviceFormState";
 
 type Source = "text" | "md" | "github";
 
+const saveKey = (url: string) => `webter:autofill:${url}`;
+
+/** 같은 주소의 마지막 분석 결과를 이 브라우저에 기억해 둔다(닫았다 열어도 다시 분석하지 않고 재반영할 수 있다) */
+function loadSaved(
+  url: string,
+): { result: AutofillResult; images: string[] } | null {
+  try {
+    const raw = localStorage.getItem(saveKey(url));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(url: string, result: AutofillResult, images: string[]) {
+  try {
+    const size = images.reduce((n, i) => n + i.length, 0);
+    localStorage.setItem(
+      saveKey(url),
+      JSON.stringify({ result, images: size < 1_500_000 ? images : [] }),
+    );
+  } catch {
+    // 저장 공간이 없으면 기억하지 않는다
+  }
+}
+
+const HELP = [
+  "공개되지 않았거나 로그인해야 볼 수 있는 페이지는 읽을 수 없어요",
+  "화면이 자바스크립트로만 그려지면 글을 읽지 못할 수 있어요",
+  "접속을 막거나 느린 사이트는 가져오지 못할 수 있어요",
+  "소개 글이 짧거나 없으면 확실한 내용만 채우고 비워 둬요",
+  "가격·유형·버전은 주소만으로 알 수 없어 직접 입력해야 해요",
+];
+
 /**
  * AI 자동 채우기 모달(A-1). 서비스 주소(필수)와 선택 자료(설명·MD 파일·공개 GitHub)로 초안을 만들고,
  * 빈 항목만 기존 등록 양식에 반영한다. 분석이 실패해도 수동 등록은 그대로 할 수 있다.
@@ -59,13 +93,20 @@ export function AutofillModal({
   const [fileName, setFileName] = useState("");
   const [fileError, setFileError] = useState("");
   const [github, setGithub] = useState("");
+  const [saved] = useState(() => loadSaved(url));
   const [state, setState] = useState<
     | { kind: "input" }
     | { kind: "running" }
     | { kind: "error"; message: string }
     | { kind: "result"; result: AutofillResult }
-  >({ kind: "input" });
-  const [images, setImages] = useState<string[]>([]);
+  >(
+    saved
+      ? { kind: "result", result: { ...saved.result, cached: true } }
+      : { kind: "input" },
+  );
+  const [images, setImages] = useState<string[]>(saved?.images ?? []);
+  // 반영하지 않기로 한 항목(기본은 모두 반영)
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [imagesLoading, setImagesLoading] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const alive = useRef(true);
@@ -112,6 +153,8 @@ export function AutofillModal({
       });
       if (!alive.current) return;
       setState({ kind: "result", result });
+      setOff(new Set());
+      save(url, result, []);
       // OG 이미지 후보는 서버가 안전하게 가져온 data 주소로 받아 미리 보여 준다(가져오지 못한 후보는 뺀다)
       if (thumbEmpty && result.images.length) {
         setImagesLoading(true);
@@ -124,8 +167,10 @@ export function AutofillModal({
           ),
         );
         if (alive.current) {
-          setImages(loaded.filter((d): d is string => !!d));
+          const ok = loaded.filter((d): d is string => !!d);
+          setImages(ok);
           setImagesLoading(false);
+          save(url, result, ok);
         }
       }
     } catch (e) {
@@ -146,10 +191,34 @@ export function AutofillModal({
 
   const running = state.kind === "running";
   const result = state.kind === "result" ? state.result : null;
-  const plan = result ? planApply(form, result) : null;
+  const plan = result ? planApply(form, result, true) : null;
   return (
     <Modal onClose={onClose} labelledBy={hid} width={680} locked={running}>
-      <h3 id={hid}>AI 자동 채우기</h3>
+      <h3 id={hid} className="flex items-center gap-2">
+        AI 자동 채우기
+        <span className="group relative inline-grid">
+          <button
+            type="button"
+            aria-label="서비스 링크만으로 자동 채우기가 잘 안 되는 이유"
+            className="grid size-5 cursor-help place-items-center rounded-full border border-border-strong bg-transparent p-0 text-muted"
+          >
+            <Icon name="help" size={12} />
+          </button>
+          <span
+            role="tooltip"
+            className="pointer-events-none invisible absolute top-full left-0 z-10 mt-2 w-[320px] max-w-[80vw] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 opacity-0 shadow-pop transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+          >
+            <b className="mb-1 block text-12 text-ink">
+              링크만으로 잘 안 채워지는 이유
+            </b>
+            {HELP.map((h) => (
+              <span key={h} className="block">
+                - {h}
+              </span>
+            ))}
+          </span>
+        </span>
+      </h3>
       {result && plan ? (
         <AutofillResultView
           result={result}
@@ -161,9 +230,21 @@ export function AutofillModal({
           onPickImage={setPicked}
           onRetryForce={() => run(true)}
           onBack={() => setState({ kind: "input" })}
+          off={off}
+          form={form}
+          onToggle={(key, on) =>
+            setOff((prev) => {
+              const next = new Set(prev);
+              if (on) next.delete(key);
+              else next.add(key);
+              return next;
+            })
+          }
           onApply={() => {
+            const patch = { ...plan.patch } as Record<string, unknown>;
+            for (const key of off) delete patch[key];
             onApply({
-              ...plan.patch,
+              ...(patch as Partial<FormState>),
               ...(picked != null && images[picked]
                 ? { thumbImg: images[picked] }
                 : {}),
