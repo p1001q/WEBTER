@@ -104,7 +104,11 @@ export function NubiWelcome() {
       aria-label="누비 환영 인사"
       aria-live="polite"
     >
-      <div className="flex animate-pop flex-col items-center gap-3">
+      <div
+        className="flex animate-pop cursor-pointer flex-col items-center gap-3"
+        // 누르면 다음 말풍선으로 넘어가고, 마지막이면 닫는다
+        onClick={() => (step < LINES.length - 1 ? setStep(step + 1) : close())}
+      >
         {/* 말풍선이 바뀔 때마다 몸통이 꿍실 한다(key 가 바뀌어 모션이 다시 시작) */}
         <div
           key={step}
@@ -123,7 +127,10 @@ export function NubiWelcome() {
             {LINES[step]}
           </span>
         </div>
-        <label className="flex cursor-pointer items-center justify-center gap-2 text-[15px] text-muted">
+        <label
+          className="flex cursor-pointer items-center justify-center gap-2 text-[15px] text-muted"
+          onClick={(e) => e.stopPropagation()}
+        >
           <input
             type="checkbox"
             checked={never}

@@ -94,6 +94,7 @@ export function LaunchCheckModal({
               url={shown.url}
               device={shown.device}
               scores={shown.scores}
+              metrics={shown.details.metrics}
               measuredAt={shown.measuredAt}
             />
           </>

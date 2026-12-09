@@ -146,6 +146,7 @@ export function ReportQuality({ serviceId }: { serviceId: number }) {
                 url={shown.url}
                 device={shown.device}
                 scores={shown.scores}
+                metrics={shown.details.metrics}
                 measuredAt={shown.measuredAt}
               />
               <dl className="m-0 grid gap-1 text-12 text-text-3">

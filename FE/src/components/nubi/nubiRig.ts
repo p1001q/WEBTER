@@ -37,6 +37,17 @@ const GAZE_X = 22;
 const GAZE_Y = 16;
 const TAIL_ROOT = { x: 745, y: 365 };
 
+/** 두 색(#rrggbb)을 t(0~1)만큼 섞는다 */
+function mixHex(a: string, b: string, t: number): string {
+  const ch = (h: string, i: number) =>
+    parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const m = (i: number) =>
+    Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${m(0)}${m(1)}${m(2)}`;
+}
+
 /** 누비 SVG 의 부분을 찾아 두고 자세(Pose)를 속성으로 반영하는 함수를 돌려준다. */
 export function createRig(svg: SVGSVGElement) {
   const q = (sel: string) => svg.querySelector<SVGElement>(sel);
@@ -45,6 +56,7 @@ export function createRig(svg: SVGSVGElement) {
   const tail = q('[data-part="tail"]');
   const hair = q('[data-part="hair"]');
   const mouth = q('[data-part="mouth"]');
+  const mouthInk = q('[data-part="mouth-ink"]');
   const face = q('[data-part="face"]');
   const eyes = (["l", "r"] as const).map((s) => {
     const g = q(`[data-part="eye-${s}"]`);
@@ -82,16 +94,22 @@ export function createRig(svg: SVGSVGElement) {
       "transform",
       `${lift} ${squash} rotate(${p.tail} ${TAIL_ROOT.x} ${TAIL_ROOT.y})`,
     );
-    mouth?.setAttribute(
-      "transform",
-      `translate(580 414) scale(1 ${p.mouth}) translate(-580 -414)`,
-    );
+    const mouthTransform = `translate(580 414) scale(1 ${p.mouth}) translate(-580 -414)`;
+    mouth?.setAttribute("transform", mouthTransform);
+    mouthInk?.setAttribute("transform", mouthTransform);
+    // 붉어질수록 눈·입을 까맣게 해서 붉은 몸 위에서도 또렷하게 보이게 한다
+    const dark = Math.min(1, p.heat * 1.6);
+    const eyeInk = mixHex("#cf7f00", "#1a1210", dark);
+    mouthInk?.setAttribute("opacity", String(dark));
     eyes.forEach((e) => {
       e.g?.setAttribute(
         "transform",
         `translate(${e.base.cx + p.gaze.x * GAZE_X} ${e.base.cy + p.gaze.y * GAZE_Y})`,
       );
       const open = p.face === "normal";
+      e.dot?.setAttribute("fill", eyeInk);
+      e.chevron?.setAttribute("stroke", eyeInk);
+      e.dash?.setAttribute("stroke", eyeInk);
       e.dot?.setAttribute("opacity", open ? "1" : "0");
       e.dot?.setAttribute(
         "ry",

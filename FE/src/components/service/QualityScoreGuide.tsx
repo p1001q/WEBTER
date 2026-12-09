@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { QualityDevice, QualityScores } from "@/api/real/qualityApi";
+import type {
+  QualityDetails,
+  QualityDevice,
+  QualityScores,
+} from "@/api/real/qualityApi";
+import { LighthouseReport } from "./LighthouseReport";
 import { Button } from "@/components/ui/Button";
 import { boxClass } from "@/components/ui/box";
 import {
@@ -24,11 +29,14 @@ export function QualityScoreGuide({
   device,
   scores,
   measuredAt,
+  metrics,
 }: {
   url: string;
   device: QualityDevice;
   scores: QualityScores;
   measuredAt: string;
+  /** 있으면 Lighthouse 와 같은 원형 점수·측정 항목을 먼저 보여 준다 */
+  metrics?: QualityDetails["metrics"];
 }) {
   const [copied, setCopied] = useState(false);
   const prompt = buildQualityPrompt({ url, device, scores, measuredAt });
@@ -43,6 +51,7 @@ export function QualityScoreGuide({
   };
   return (
     <div className="grid gap-4" data-component="quality-guide">
+      {metrics && <LighthouseReport scores={scores} metrics={metrics} />}
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 @max-[560px]/app:grid-cols-1">
         {SCORE_GUIDE.map((g) => {
           const v = scores[g.key];
