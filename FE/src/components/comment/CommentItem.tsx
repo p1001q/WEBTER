@@ -219,7 +219,8 @@ export function CommentItem({
             label="답글 내용"
             placeholder="답글을 남겨 주세요."
             submitLabel="답글 남기기"
-            minHeight={44}
+            minHeight={24}
+            rows={1}
             onCancel={() => setReplying(false)}
             onSubmit={async (v) => {
               const mention = isReply && u ? `@${u.nick} ` : "";
