@@ -80,8 +80,8 @@ public class CommunityPostService {
 			       u.visibility_status AS a_vis,
 			       (SELECT count(*) FROM community_opinions o
 			         WHERE o.post_id = p.post_id AND o.visibility_status = 'PUBLIC') AS opinions,
-			       (SELECT count(*) FROM community_post_services s JOIN services sv ON sv.service_id = s.service_id
-			         WHERE s.post_id = p.post_id AND s.visibility_status = 'PUBLIC' AND sv.visibility_status = 'PUBLIC') AS services,
+			       (SELECT count(*) FROM community_opinions co JOIN services sv ON sv.service_id = co.service_id
+			         WHERE co.post_id = p.post_id AND co.visibility_status = 'PUBLIC' AND sv.visibility_status = 'PUBLIC') AS services,
 			       CASE WHEN p.board = 'DEVELOPER'
 			            THEN (SELECT count(*) FROM community_launch_subscriptions l WHERE l.post_id = p.post_id)
 			            ELSE (SELECT count(*) FROM community_empathies e WHERE e.post_id = p.post_id) END AS reactions,
@@ -225,10 +225,15 @@ public class CommunityPostService {
 		boolean blocked = d.forceDisabled() || d.globalOff();
 		boolean launched = developer && launched(postIdValue);
 		MyOpinion mine = viewer == null ? null : jdbc.sql("""
-				SELECT opinion_id, content, visibility_status FROM community_opinions WHERE post_id = :p AND author_id = :u""")
+				SELECT o.opinion_id, o.content, o.visibility_status, s.service_id, s.name, s.tagline, s.icon_url
+				FROM community_opinions o
+				LEFT JOIN services s ON s.service_id = o.service_id AND s.visibility_status = 'PUBLIC'
+				WHERE o.post_id = :p AND o.author_id = :u""")
 			.param("p", postIdValue)
 			.param("u", viewer)
-			.query((rs, i) -> new MyOpinion(rs.getString(1), rs.getString(2), rs.getString(3)))
+			.query((rs, i) -> new MyOpinion(rs.getString(1), rs.getString(2), rs.getString(3),
+					rs.getString(4) == null ? null
+							: new ServiceCard(rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7))))
 			.optional()
 			.orElse(null);
 		return new Detail(d.id(), d.board(), d.title(), d.body(), d.images(), d.author(), d.createdAt(), d.updatedAt(),

@@ -36,7 +36,7 @@ public final class CommunityView {
 	public record Launch(ServiceCard service, String message, Instant sentAt) {
 	}
 
-	public record MyOpinion(String id, String content, String visibility) {
+	public record MyOpinion(String id, String content, String visibility, ServiceCard service) {
 	}
 
 	public record Detail(String id, String board, String title, String body, List<String> images, Author author,
@@ -46,7 +46,8 @@ public final class CommunityView {
 			String officialAnswer, Instant answeredAt, MyOpinion myOpinion, String visibility) {
 	}
 
-	public record Opinion(String id, String content, Author author, Instant createdAt, boolean mine) {
+	public record Opinion(String id, String content, Author author, Instant createdAt, boolean mine,
+			ServiceCard service) {
 	}
 
 	public record Reaction(boolean active, long count) {

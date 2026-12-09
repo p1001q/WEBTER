@@ -198,7 +198,7 @@ public class CommunityController {
 		security = @SecurityRequirement(name = "sessionCookie"))
 	public ApiResponse<Opinion> saveOpinion(Authentication auth, @PathVariable long id,
 			@Valid @RequestBody OpinionBody body) {
-		return ApiResponse.ok(opinions.save(CurrentViewer.require(auth), id, body.content()));
+		return ApiResponse.ok(opinions.save(CurrentViewer.require(auth), id, body.content(), body.serviceId()));
 	}
 
 	@DeleteMapping("/posts/{id}/opinions/mine")

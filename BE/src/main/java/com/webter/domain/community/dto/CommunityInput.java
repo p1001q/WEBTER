@@ -42,7 +42,7 @@ public final class CommunityInput {
 	public record Vote(@NotNull Choice choice) {
 	}
 
-	public record OpinionBody(@NotBlank @Size(max = 300) @Clean String content) {
+	public record OpinionBody(@NotBlank @Size(max = 300) @Clean String content, Long serviceId) {
 	}
 
 	public record Attach(@NotNull Long serviceId) {

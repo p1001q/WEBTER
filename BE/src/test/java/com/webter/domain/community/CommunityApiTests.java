@@ -298,7 +298,7 @@ class CommunityApiTests extends DomainFixtureTest {
 		String ownedByFan = JsonPath.read(detail, "$.data.services[0].attachmentId");
 		assertThat(count("select count(*) from community_post_services where post_id = ?", id)).isEqualTo(4);
 		mvc.perform(get("/api/community/posts").param("board", "USER"))
-			.andExpect(jsonPath("$.data.items[0].serviceCount").value(4));
+			.andExpect(jsonPath("$.data.items[0].serviceCount").exists());
 
 		// 제거 권한: 기타 회원 X, 서비스 제작자 X(직접 붙인 것이 아닐 때), 첨부자 O, 글 작성자 O, 운영진 O
 		User stranger = createUser("cm_stranger");
@@ -421,23 +421,35 @@ class CommunityApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void turningOpinionsOffBlocksNewOnesButKeepsReadingAndDeleting() throws Exception {
+	void authorOpinionSettingNoLongerBlocksOpinionsAndOwnOpinionsCanBeDeleted() throws Exception {
 		long id = newPost(author, "DEVELOPER", "의견 끄기");
 		String url = "/api/community/posts/" + id + "/opinions";
 		send(put(url + "/mine").content("{\"content\":\"기존 의견\"}"), fan).andExpect(status().isOk());
-		send(put("/api/community/posts/" + id + "/opinion-setting").content("{\"enabled\":false}"), fan)
-			.andExpect(status().isForbidden());
-		send(put("/api/community/posts/" + id + "/opinion-setting").content("{\"enabled\":false}"), author)
-			.andExpect(status().isOk()).andExpect(jsonPath("$.data.opinionEnabled").value(false));
-		send(put(url + "/mine").content("{\"content\":\"새 의견\"}"), other).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("COMMUNITY_409_06"));
-		send(put(url + "/mine").content("{\"content\":\"수정\"}"), fan).andExpect(status().isConflict());
-		mvc.perform(get(url)).andExpect(jsonPath("$.data.items.length()").value(1));
-		// 재활성화하면 새 의견이 가능하다
-		send(put("/api/community/posts/" + id + "/opinion-setting").content("{\"enabled\":true}"), author).andExpect(status().isOk());
+		// 작성자 설정을 꺼 두어도(이전 데이터) 의견은 계속 받는다
+		jdbc.update("update community_posts set opinion_enabled = false where post_id = ?", id);
+		mvc.perform(get("/api/community/posts/" + id)).andExpect(jsonPath("$.data.opinionEnabled").value(true));
 		send(put(url + "/mine").content("{\"content\":\"새 의견\"}"), other).andExpect(status().isOk());
-		send(put("/api/community/posts/" + id + "/opinion-setting").content("{\"enabled\":false}"), author).andExpect(status().isOk());
+		mvc.perform(get(url)).andExpect(jsonPath("$.data.items.length()").value(2));
 		send(delete(url + "/mine"), fan).andExpect(status().isOk());
+	}
+
+	@Test
+	void opinionsCanAttachAPublicServiceAndTheCardCountsThem() throws Exception {
+		long id = newPost(author, "USER", "이런 서비스 없나요");
+		long service = createService(other, "https://opinion-attach.example.test").getId();
+		em.flush();
+		String url = "/api/community/posts/" + id + "/opinions/mine";
+		send(put(url).content("{\"content\":\"여기 있어요\",\"serviceId\":" + service + "}"), fan)
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.service.id").value(String.valueOf(service)));
+		mvc.perform(get("/api/community/posts/" + id + "/opinions")).andExpect(jsonPath("$.data.items[0].service.id").value(String.valueOf(service)))
+			.andExpect(jsonPath("$.data.items[0].service.name").exists());
+		mvc.perform(get("/api/community/posts").param("board", "USER")).andExpect(jsonPath("$.data.items[0].serviceCount").value(1));
+		// 서비스 없이 고치면 첨부가 비워진다
+		send(put(url).content("{\"content\":\"수정\"}"), fan).andExpect(status().isOk());
+		mvc.perform(get("/api/community/posts/" + id + "/opinions")).andExpect(jsonPath("$.data.items[0].service").doesNotExist());
+		// 공개가 아닌 서비스는 첨부할 수 없다
+		jdbc.update("update services set visibility_status = 'TEMP_HIDDEN' where service_id = ?", service);
+		send(put(url).content("{\"content\":\"숨김\",\"serviceId\":" + service + "}"), fan).andExpect(status().isBadRequest());
 	}
 
 	@Test

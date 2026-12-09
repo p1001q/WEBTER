@@ -71,7 +71,7 @@ function WalletBody({
             <Balance label="테스트 웹전" value={wallet.testBalance} />
           )}
           <Balance
-            label="유료 웹전"
+            label="웹전"
             value={wallet.operatingBalance}
             action={
               canCharge ? (

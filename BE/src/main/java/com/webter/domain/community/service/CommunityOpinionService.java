@@ -2,6 +2,7 @@ package com.webter.domain.community.service;
 
 import com.webter.domain.community.dto.CommunityView.Author;
 import com.webter.domain.community.dto.CommunityView.Opinion;
+import com.webter.domain.community.dto.CommunityView.ServiceCard;
 import com.webter.domain.community.exception.CommunityErrorCode;
 import com.webter.domain.notification.entity.NotificationType;
 import com.webter.domain.notification.service.NotificationDispatcher;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 의견 포스트잇(정책 Q186~191 변경안·Q353). 회원당 글별 1개, 최대 300자, 본인 수정·삭제, 최신순. 답글·멘션·좋아요는 없다.
- * 의견 받기가 꺼져 있거나(작성자 설정) 운영진이 강제로 껐으면 새 의견과 수정은 막고, 기존 의견의 열람과 본인 삭제는 유지한다.
+ * 운영진이 강제로 껐으면 새 의견과 수정은 막고, 기존 의견의 열람과 본인 삭제는 유지한다.
  * 운영진 강제 비활성화는 작성자 설정보다 우선하고, 소통터 전체 차단도 같은 효과다.
  */
 @Service
@@ -43,8 +44,9 @@ public class CommunityOpinionService {
 		Position after = Position.decode(cursor, scope);
 		List<Opinion> rows = jdbc.sql("""
 				SELECT o.opinion_id, o.content, o.created_at, o.author_id, u.username, u.nickname, u.avatar_url,
-				       u.visibility_status AS vis
+				       u.visibility_status AS vis, s.service_id, s.name AS s_name, s.tagline AS s_tagline, s.icon_url AS s_icon
 				FROM community_opinions o JOIN users u ON u.user_id = o.author_id
+				LEFT JOIN services s ON s.service_id = o.service_id AND s.visibility_status = 'PUBLIC'
 				WHERE o.post_id = :p AND o.visibility_status = 'PUBLIC'
 				  AND (o.created_at < :date OR (o.created_at = :date AND o.opinion_id < :id))
 				ORDER BY o.created_at DESC, o.opinion_id DESC LIMIT :n""")
@@ -59,7 +61,10 @@ public class CommunityOpinionService {
 						new Author(authorId.toString(), moderated ? null : rs.getString("username"),
 								moderated ? "비공개 닉네임" : rs.getString("nickname"),
 								moderated ? null : rs.getString("avatar_url"), moderated),
-						rs.getTimestamp("created_at").toInstant(), authorId.equals(viewer));
+						rs.getTimestamp("created_at").toInstant(), authorId.equals(viewer),
+						rs.getString("service_id") == null ? null
+								: new ServiceCard(rs.getString("service_id"), rs.getString("s_name"),
+										rs.getString("s_tagline"), rs.getString("s_icon")));
 			})
 			.list();
 		List<Opinion> shown = rows.subList(0, Math.min(rows.size(), limit));
@@ -70,7 +75,7 @@ public class CommunityOpinionService {
 
 	/** 내 의견을 남기거나 고친다. 처음 남길 때만 글 작성자에게 알린다. */
 	@Transactional
-	public Opinion save(UUID me, long postId, String content) {
+	public Opinion save(UUID me, long postId, String content, Long serviceId) {
 		members.requireWriter(me);
 		var post = posts.lockShared(postId);
 		String text = content.strip();
@@ -83,15 +88,25 @@ public class CommunityOpinionService {
 		if (post.forceDisabled() || globalOff) {
 			throw new BusinessException(CommunityErrorCode.OPINION_DISABLED);
 		}
+		// 첨부할 서비스는 공개 서비스만 쓸 수 있다
+		ServiceCard attached = null;
+		if (serviceId != null) {
+			attached = jdbc.sql("SELECT service_id, name, tagline, icon_url FROM services WHERE service_id = :s AND visibility_status = 'PUBLIC'")
+				.param("s", serviceId)
+				.query((rs, i) -> new ServiceCard(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)))
+				.optional()
+				.orElseThrow(() -> new BusinessException(com.webter.global.exception.CommonErrorCode.INVALID_INPUT_VALUE));
+		}
 		var saved = jdbc.sql("""
-				INSERT INTO community_opinions (post_id, author_id, content) VALUES (:p, :u, :c)
+				INSERT INTO community_opinions (post_id, author_id, content, service_id) VALUES (:p, :u, :c, :sv)
 				ON CONFLICT (post_id, author_id)
-				DO UPDATE SET content = EXCLUDED.content, updated_at = now()
+				DO UPDATE SET content = EXCLUDED.content, service_id = EXCLUDED.service_id, updated_at = now()
 				WHERE community_opinions.visibility_status = 'PUBLIC'
 				RETURNING opinion_id, (xmax = 0) AS inserted, created_at""")
 			.param("p", postId)
 			.param("u", me)
 			.param("c", text)
+			.param("sv", serviceId)
 			.query((rs, i) -> new Object[] { rs.getLong(1), rs.getBoolean(2), rs.getTimestamp(3).toInstant() })
 			.optional()
 			.orElseThrow(() -> new BusinessException(CommunityErrorCode.OPINION_MODERATED));
@@ -109,7 +124,7 @@ public class CommunityOpinionService {
 					"PUBLIC".equals(rs.getString(4)) ? rs.getString(2) : "비공개 닉네임",
 					"PUBLIC".equals(rs.getString(4)) ? rs.getString(3) : null, !"PUBLIC".equals(rs.getString(4))))
 			.single();
-		return new Opinion(String.valueOf(opinionId), text, user, (Instant) saved[2], true);
+		return new Opinion(String.valueOf(opinionId), text, user, (Instant) saved[2], true, attached);
 	}
 
 	/** 내 의견을 지운다. 의견 받기가 꺼져 있어도 삭제는 막지 않는다. 운영 검토로 숨겨진 의견은 지울 수 없다(재작성 회피 방지). */
