@@ -32,6 +32,7 @@ import { shareUrl } from "@/domain/shareTarget";
 import { ownTrack } from "@/components/analytics/OwnAnalytics";
 import { HIDDEN_NICKNAME, reportKey } from "@/domain/report";
 import { realAuth } from "@/api/auth/config";
+import { DEMO_KEYS, demoMe, demoSet } from "@/lib/demoMode";
 import { getJson } from "@/api/auth/http";
 import { teamApi } from "@/api/teams";
 import { blockedTeamsOf } from "@/domain/team";
@@ -1175,7 +1176,7 @@ export function WtProvider({
   );
   const session = useMemo<WtSession>(
     () => ({
-      me: store.me,
+      me: demoMe(store.me),
       sessionReady: store.sessionReady,
       analyticsSessionVerified: store.analyticsSessionVerified,
       myTeams: store.myTeams,
@@ -1194,6 +1195,13 @@ export function WtProvider({
     ],
   );
   const data = dataOf(store);
+  // 시연 리모콘이 보이는 계정인지 기록한다(보기 전환으로 내 정보를 가려도 리모콘은 남아 있어야 한다)
+  const realRole = store.me?.role;
+  const hasMe = !!store.me;
+  useEffect(() => {
+    if (!realAuth || !hasMe) return;
+    demoSet(DEMO_KEYS.admin, realRole === "ADMIN" ? "1" : null);
+  }, [realRole, hasMe]);
 
   return (
     <WtUiCtx.Provider value={ui}>

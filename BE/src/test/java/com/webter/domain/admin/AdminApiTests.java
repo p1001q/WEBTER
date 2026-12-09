@@ -104,6 +104,19 @@ class AdminApiTests extends DomainFixtureTest {
 			"/api/admin/notices", "/api/admin/inquiries", "/api/admin/campaigns");
 
 	@Test
+	void demoRemoteSendsEveryNotificationTypeToTheAdminAndResetsOnlyTheirLimits() throws Exception {
+		jdbc.update("insert into daily_usage (actor_key, usage_date, usage_type, user_id, used_count) values (?, current_date, 'SERVICE_REGISTRATION', ?, 3)",
+				"u:" + admin.getId(), admin.getId());
+		asAdmin(post("/api/admin/demo/notifications").content("{}")).andExpect(status().isOk());
+		Integer total = jdbc.queryForObject("select count(*) from notifications where recipient_id = ?", Integer.class, admin.getId());
+		assertThat(total).isEqualTo(com.webter.domain.notification.entity.NotificationType.values().length);
+		asAdmin(post("/api/admin/demo/reset-limits")).andExpect(status().isOk());
+		assertThat(jdbc.queryForObject("select count(*) from daily_usage where user_id = ?", Integer.class, admin.getId())).isZero();
+		asMember(post("/api/admin/demo/notifications").content("{}"), member).andExpect(status().isForbidden());
+		asMember(post("/api/admin/demo/reset-limits"), member).andExpect(status().isForbidden());
+	}
+
+	@Test
 	void everyAdminEndpointChecksTheServerSideCurrentRole() throws Exception {
 		User suspendedAdmin = createUser("ad_susp");
 		em.flush();

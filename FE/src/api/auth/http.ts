@@ -1,3 +1,4 @@
+import { DEMO_KEYS, demoGet } from "@/lib/demoMode";
 import { ApiError, type ApiErrorKind } from "../errors";
 import { API_BASE } from "./config";
 
@@ -55,12 +56,33 @@ export function withTimeout(
   };
 }
 
+/** 시연 리모콘에서 고른 오류 상황을 만든다(로그인·내 정보·시연 요청은 제외) */
+async function demoFault(path: string) {
+  const f = demoGet(DEMO_KEYS.fault);
+  if (!f || DEMO_KEEP.test(path)) return;
+  if (f === "slow") {
+    await new Promise((r) => setTimeout(r, 4000));
+    return;
+  }
+  if (f === "network") throw new ApiError("network");
+  if (f === "server") throw new ApiError("server");
+  if (f === "forbidden") throw new ApiError("forbidden");
+  if (f === "notFound") throw new ApiError("notFound");
+  if (f === "tooMany")
+    throw new ApiError(
+      "rule",
+      "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
+      "COMMON_429_01",
+    );
+}
+
 async function send<T>(
   path: string,
   init: RequestInit = {},
   cancel?: AbortSignal,
   timeoutMs?: number,
 ): Promise<T> {
+  await demoFault(path);
   let res: Response;
   const guard = withTimeout(cancel, timeoutMs);
   try {
@@ -100,16 +122,12 @@ async function send<T>(
  * 시연용 "빈 화면" 모드(운영진 리모콘). 켜져 있으면 목록 조회 응답을 비워서 보여 준다.
  * 화면에서만 비어 보일 뿐 서버 데이터는 바뀌지 않는다. 로그인·내 정보·환경 설정 응답은 그대로 둔다.
  */
-export const DEMO_BLANK_KEY = "webter:demo:blank";
-const DEMO_KEEP = /^\/api\/(auth|csrf|users\/me$|users\/me\?|config|health)/;
+const DEMO_KEEP =
+  /^\/api\/(auth|csrf|users\/me$|users\/me\?|config|health|admin\/demo)/;
 function demoBlank<T>(path: string, init: RequestInit, data: T): T {
   if (typeof window === "undefined" || (init.method ?? "GET") !== "GET")
     return data;
-  try {
-    if (sessionStorage.getItem(DEMO_BLANK_KEY) !== "1") return data;
-  } catch {
-    return data;
-  }
+  if (demoGet(DEMO_KEYS.blank) !== "1") return data;
   if (DEMO_KEEP.test(path)) return data;
   if (Array.isArray(data)) return [] as unknown as T;
   if (
