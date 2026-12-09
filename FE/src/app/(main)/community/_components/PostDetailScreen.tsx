@@ -8,6 +8,8 @@ import { Footer } from "@/components/layout/Footer";
 import { LoadView } from "@/components/layout/LoadView";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { ReportButton } from "@/components/modals/ReportButton";
+import { Button } from "@/components/ui/Button";
+import { inputClass, textareaClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/Icon";
 import { Note } from "@/components/ui/Note";
 import { RouteLink } from "@/components/ui/RouteLink";
@@ -15,6 +17,8 @@ import { RowActionIcon } from "@/components/ui/RowActionIcon";
 import { SafeImg } from "@/components/ui/SafeImg";
 import {
   BOARD_LABEL,
+  BODY_MAX,
+  TITLE_MAX,
   noteColor,
   SUGGESTION_STATUS_LABEL,
 } from "@/domain/community";
@@ -53,6 +57,10 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
   const wt = useWt();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(post.title);
+  const [draftBody, setDraftBody] = useState(post.body);
+  const [saving, setSaving] = useState(false);
   const mine = post.viewerIsAuthor;
   const closed = post.board === "DEVELOPER" && post.launched;
   const react = () =>
@@ -68,6 +76,29 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
       }
     }, "로그인하면 반응을 남길 수 있어요.");
 
+  const startEdit = () => {
+    setDraftTitle(post.title);
+    setDraftBody(post.body);
+    setEditing(true);
+  };
+  const saveEdit = async () => {
+    if (!draftTitle.trim() || saving) return;
+    setSaving(true);
+    try {
+      await communityApi.update(post.id, {
+        title: draftTitle.trim(),
+        body: draftBody,
+        images: post.images,
+        surveyUrl: post.surveyUrl ?? undefined,
+      });
+      setEditing(false);
+      reload();
+    } catch (e) {
+      wt.toast(failureText("글을 수정하지", toApiError(e)));
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <div className="page-wrap">
       <div className="mx-auto flex max-w-[820px] flex-col gap-6 py-8 @max-[560px]/app:py-5">
@@ -101,11 +132,7 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
             <AuthorChip author={post.author} />
             {mine ? (
               <span className="ml-auto flex gap-0.5">
-                <RowActionIcon
-                  kind="edit"
-                  label="수정"
-                  onClick={() => wt.go("communityEdit", { id: post.id })}
-                />
+                <RowActionIcon kind="edit" label="수정" onClick={startEdit} />
                 <RowActionIcon
                   kind="delete"
                   label="삭제"
@@ -123,18 +150,63 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
               />
             )}
           </div>
-          <h1 className="m-0 text-[24px] leading-[1.35] font-extrabold break-words @max-[560px]/app:text-[20px]">
-            {post.title}
-            {post.updatedAt !== post.createdAt && (
-              <span className="ml-2 text-13 font-medium text-muted">
-                (수정됨)
-              </span>
-            )}
-          </h1>
-          {post.body && (
-            <p className="m-0 text-15 leading-[1.7] break-words whitespace-pre-wrap">
-              {post.body}
-            </p>
+          {editing ? (
+            <div className="flex flex-col gap-3">
+              <input
+                className={inputClass}
+                value={draftTitle}
+                maxLength={TITLE_MAX}
+                disabled={post.editLocked}
+                aria-label="제목"
+                onChange={(e) => setDraftTitle(e.target.value)}
+              />
+              <textarea
+                className={`${textareaClass} min-h-[160px]`}
+                value={draftBody}
+                maxLength={BODY_MAX}
+                disabled={post.editLocked}
+                aria-label="본문"
+                onChange={(e) => setDraftBody(e.target.value)}
+              />
+              {post.editLocked && (
+                <Note tone="butter">
+                  투표가 시작되어 제목·본문은 바꿀 수 없어요.
+                </Note>
+              )}
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={saving || post.editLocked || !draftTitle.trim()}
+                  onClick={() => void saveEdit()}
+                >
+                  {saving ? "저장 중" : "저장"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => setEditing(false)}
+                >
+                  취소
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="m-0 text-[24px] leading-[1.35] font-extrabold break-words @max-[560px]/app:text-[20px]">
+                {post.title}
+                {post.updatedAt !== post.createdAt && (
+                  <span className="ml-2 text-13 font-medium text-muted">
+                    (수정됨)
+                  </span>
+                )}
+              </h1>
+              {post.body && (
+                <p className="m-0 text-15 leading-[1.7] break-words whitespace-pre-wrap">
+                  {post.body}
+                </p>
+              )}
+            </>
           )}
           {post.images.length > 0 && (
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 @max-[560px]/app:grid-cols-2">
