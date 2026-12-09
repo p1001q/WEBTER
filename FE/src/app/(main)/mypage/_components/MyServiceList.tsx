@@ -62,7 +62,6 @@ export function MyServiceList({
         divider={false}
         showCount={false}
         hideCategories={bySidebar}
-        filterRight={bySidebar}
         sortExtra={
           mine ? (
             <RouteLink
