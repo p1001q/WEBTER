@@ -159,22 +159,24 @@ export function CollectionCard({
             />
           )}
         </div>
-        <div className="relative z-[1] -mt-4 flex min-w-0 flex-1 flex-col gap-1 rounded-t-[14px] bg-card px-4 pt-4 pb-2">
-          {/* 폴더 윗면의 탭 */}
+        {/* 폴더: 뒤판(어두운 면)과 앞판(밝은 면)으로 나눠 윗면 탭이 보이게 한다. 좌측은 가장자리까지 채운다 */}
+        <div className="relative z-[1] -mt-5 flex min-w-0 flex-1 flex-col bg-[#e6e2d8] pt-2.5">
           <span
             aria-hidden="true"
-            className="absolute -top-3 left-4 h-3 w-[92px] bg-card [clip-path:polygon(0_100%,0_35%,8%_0,84%_0,94%_100%)]"
+            className="absolute -top-3 left-0 h-3.5 w-[104px] rounded-tl-[14px] bg-[#e6e2d8] [clip-path:polygon(0_100%,0_0,82%_0,100%_100%)]"
           />
-          <div className="flex h-4 items-center gap-2 text-12 text-muted">
-            {flags}
-            <span className="ml-auto font-semibold text-navy opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden">
-              {c.serviceCount}개의 서비스
+          <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-t-[12px] bg-card px-4 pt-3 pb-2 shadow-[0_-2px_5px_rgb(36_36_36/0.06)]">
+            <div className="flex h-4 items-center gap-2 text-12 text-muted">
+              {flags}
+              <span className="ml-auto font-semibold text-navy opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden">
+                {c.serviceCount}개의 서비스
+              </span>
+            </div>
+            <b className="truncate text-16">{c.title}</b>
+            <span className="line-clamp-2 min-h-[2lh] text-13 text-text-2">
+              {c.summary}
             </span>
           </div>
-          <b className="truncate text-16">{c.title}</b>
-          <span className="line-clamp-2 min-h-[2lh] text-13 text-text-2">
-            {c.summary}
-          </span>
         </div>
       </RouteLink>
       <div className="flex min-h-11 items-center gap-2 border-t border-light px-4 py-2 text-12 text-muted">

@@ -977,7 +977,7 @@
   }
 }
 
-/* 포스트잇 종이: 은은한 색, 얇은 그림자, 접힌 모서리(sticky-curl) */
+/* 포스트잇 종이: 은은한 색, 얇은 그림자, 호버하면 살짝 어두워지고 마우스가 지나간 방향으로 아래쪽이 일렁인다 */
 .note-paper {
   position: relative;
   border: 0;
@@ -1005,23 +1005,6 @@
 .note-purple {
   --note-bg: #e0d1e6;
 }
-.note-curl::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 28px;
-  height: 28px;
-  border-top-left-radius: 8px;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 0.75) 0%,
-    var(--note-bg) 55%,
-    rgb(36 36 36 / 0.1) 100%
-  );
-  box-shadow: -3px -3px 6px -2px rgb(36 36 36 / 0.16);
-  pointer-events: none;
-}
 
 /* 누비 환영 인사: 말할 때 몸통이 넘실넘실 */
 @keyframes nubiBob {
@@ -1038,6 +1021,61 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .nubi-bob {
+    animation: none;
+  }
+}
+
+.note-paper {
+  transition: filter 0.2s ease;
+}
+.note-paper:hover {
+  filter: brightness(0.965);
+}
+@keyframes noteSwayLeft {
+  0% {
+    transform: skewX(0);
+  }
+  25% {
+    transform: skewX(-3deg);
+  }
+  55% {
+    transform: skewX(1.6deg);
+  }
+  80% {
+    transform: skewX(-0.6deg);
+  }
+  100% {
+    transform: skewX(0);
+  }
+}
+@keyframes noteSwayRight {
+  0% {
+    transform: skewX(0);
+  }
+  25% {
+    transform: skewX(3deg);
+  }
+  55% {
+    transform: skewX(-1.6deg);
+  }
+  80% {
+    transform: skewX(0.6deg);
+  }
+  100% {
+    transform: skewX(0);
+  }
+}
+.note-sway-l {
+  transform-origin: 50% 0;
+  animation: noteSwayLeft 0.7s ease-out;
+}
+.note-sway-r {
+  transform-origin: 50% 0;
+  animation: noteSwayRight 0.7s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-sway-l,
+  .note-sway-r {
     animation: none;
   }
 }

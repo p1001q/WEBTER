@@ -206,7 +206,7 @@ export function AutofillModal({
           </button>
           <span
             role="tooltip"
-            className="pointer-events-none invisible absolute top-full left-0 z-10 mt-2 w-[320px] max-w-[80vw] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 opacity-0 shadow-pop transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            className="pointer-events-none invisible absolute top-full left-0 z-10 mt-2 w-[380px] max-w-[80vw] [text-wrap:pretty] [word-break:keep-all] rounded-md border border-border bg-card p-3 text-left text-12 leading-[1.6] font-normal text-text-2 opacity-0 shadow-pop transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
           >
             <b className="mb-1 block text-12 text-ink">
               링크만으로 잘 안 채워지는 이유

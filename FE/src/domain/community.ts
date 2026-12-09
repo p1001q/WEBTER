@@ -84,11 +84,11 @@ export const SANCTION_ACTION_LABEL: Record<string, string> = {
 
 /** 포스트잇 종이 색(노랑·크림·분홍·하늘·연두·보라). 글 번호로 정해 새로고침해도 같은 색을 쓴다. 일부는 모서리가 접혀 있다 */
 const NOTE_COLORS = [
-  "note-paper note-yellow note-curl",
+  "note-paper note-yellow",
   "note-paper note-cream",
-  "note-paper note-pink note-curl",
+  "note-paper note-pink",
   "note-paper note-blue",
-  "note-paper note-green note-curl",
+  "note-paper note-green",
   "note-paper note-purple",
 ] as const;
 

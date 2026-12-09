@@ -120,15 +120,12 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
           )}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-pill bg-card px-2.5 py-0.5 text-12 font-semibold">
-              {BOARD_LABEL[post.board]}
-            </span>
+            <AuthorChip author={post.author} />
             {post.suggestionStatus && (
               <span className="rounded-pill bg-ink px-2.5 py-0.5 text-12 font-semibold text-white">
                 {SUGGESTION_STATUS_LABEL[post.suggestionStatus]}
               </span>
             )}
-            <AuthorChip author={post.author} />
             {mine ? (
               <span className="ml-auto flex gap-0.5">
                 <RowActionIcon kind="edit" label="수정" onClick={startEdit} />

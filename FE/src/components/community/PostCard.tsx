@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { communityApi, type PostCardData } from "@/api/community";
 import { failureText, toApiError } from "@/api/errors";
 import { Icon } from "@/components/ui/Icon";
@@ -21,6 +22,7 @@ export function PostCard({
   onChange: (next: PostCardData) => void;
 }) {
   const wt = useWt();
+  const [sway, setSway] = useState<"l" | "r" | null>(null);
   const mine = wt.me?.id === post.author.id;
   // 출시 알림이 발송된 글에는 새로 신청할 수 없다(이미 신청한 회원의 취소는 가능)
   const closed = post.board === "DEVELOPER" && post.launched;
@@ -39,7 +41,23 @@ export function PostCard({
       className={cx(
         "flex min-h-[176px] flex-col p-4",
         noteColor(post.id),
+        sway && `note-sway-${sway}`,
       )}
+      onMouseEnter={(e) => {
+        // 마우스가 들어온 방향(오른쪽→왼쪽이면 왼쪽)으로 아래쪽이 쓸리듯 흔들린다
+        const rect = e.currentTarget.getBoundingClientRect();
+        const dir =
+          e.movementX !== 0
+            ? e.movementX < 0
+              ? "l"
+              : "r"
+            : e.clientX > rect.left + rect.width / 2
+              ? "l"
+              : "r";
+        setSway(null);
+        requestAnimationFrame(() => setSway(dir));
+      }}
+      onAnimationEnd={() => setSway(null)}
     >
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {post.suggestionStatus && (
@@ -61,9 +79,9 @@ export function PostCard({
       <RouteLink
         to="communityPost"
         params={{ id: post.id }}
-        className="line-clamp-3 flex-1 text-[17px] leading-[1.45] font-bold break-words hover:underline"
+        className="flex flex-1 items-center justify-center text-center text-[17px] leading-[1.45] font-bold break-words"
       >
-        {post.title}
+        <span className="line-clamp-3">{post.title}</span>
       </RouteLink>
       <div className="mt-3 flex items-center gap-3 text-13 text-text-2">
         <button
