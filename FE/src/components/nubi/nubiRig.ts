@@ -77,6 +77,8 @@ export function createRig(svg: SVGSVGElement) {
     const key = JSON.stringify(p);
     if (key === last) return;
     last = key;
+    // 화났을 때(눈이 ㅡㅡ)는 마우스를 따라가지 않고 제자리에 둔다
+    const gaze = p.face === "angry" ? { x: 0, y: 0 } : p.gaze;
     const { sx, sy, angle } = p.squash;
     // 몸은 바닥(아래쪽)을 기준으로 눌리고 늘어난다
     const squash = `translate(${cx} ${cy + BODY_TO.r * 0.6}) rotate(${angle}) scale(${sx} ${sy}) rotate(${-angle}) translate(${-cx} ${-(cy + BODY_TO.r * 0.6)})`;
@@ -84,7 +86,7 @@ export function createRig(svg: SVGSVGElement) {
     body?.setAttribute("transform", `${lift} ${squash}`);
     face?.setAttribute(
       "transform",
-      `${lift} ${squash} translate(${p.gaze.x * 7} ${p.gaze.y * 5})`,
+      `${lift} ${squash} translate(${gaze.x * 7} ${gaze.y * 5})`,
     );
     hair?.setAttribute(
       "transform",
@@ -104,7 +106,7 @@ export function createRig(svg: SVGSVGElement) {
     eyes.forEach((e) => {
       e.g?.setAttribute(
         "transform",
-        `translate(${e.base.cx + p.gaze.x * GAZE_X} ${e.base.cy + p.gaze.y * GAZE_Y})`,
+        `translate(${e.base.cx + gaze.x * GAZE_X} ${e.base.cy + gaze.y * GAZE_Y})`,
       );
       const open = p.face === "normal";
       e.dot?.setAttribute("fill", eyeInk);
