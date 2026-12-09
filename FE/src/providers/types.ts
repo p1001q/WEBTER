@@ -16,7 +16,11 @@ import type {
   UrlServerCheck,
   User,
 } from "@/api/types";
-import type { CursorPage, ReviewSort } from "@/api/real/interactionApi";
+import type {
+  CursorPage,
+  ReviewRatingFilter,
+  ReviewSort,
+} from "@/api/real/interactionApi";
 import type { ToastContent } from "@/components/ui/Toast";
 import type { FilterState } from "@/domain/filter";
 import type { ReviewAgg } from "@/domain/review";
@@ -148,6 +152,7 @@ export interface WtStore {
     sid: string,
     sort: ReviewSort,
     cursor?: string,
+    rating?: ReviewRatingFilter,
   ) => Promise<CursorPage<string>>;
   loadComments: (
     sid: string,

@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { realAuth } from "@/api/auth/config";
-import type { ReviewSort } from "@/api/real/interactionApi";
+import type { ReviewRatingFilter, ReviewSort } from "@/api/real/interactionApi";
 import { CursorListControls } from "@/components/ui/CursorListControls";
 import { useCursorList } from "@/lib/useCursorList";
 import { includeFresh } from "@/lib/revealFresh";
@@ -47,13 +47,14 @@ export function ReviewSection({
   const downShown = useTween(agg.down, 600);
   const noneShown = useTween(agg.none, 600);
   const [sort, setSort] = useState<ReviewSort>("RECOMMENDED");
+  const [rating, setRating] = useState<ReviewRatingFilter>("ALL");
   const loadReviews = wt.loadReviews;
   const load = useCallback(
-    (cursor?: string) => loadReviews(s.id, sort, cursor),
-    [loadReviews, s.id, sort],
+    (cursor?: string) => loadReviews(s.id, sort, cursor, rating),
+    [loadReviews, s.id, sort, rating],
   );
   const page = useCursorList(
-    `${s.id}:${sort}:${wt.me?.id ?? "guest"}`,
+    `${s.id}:${sort}:${rating}:${wt.me?.id ?? "guest"}`,
     wt.reviewRevision(s.id),
     realAuth && wt.sessionReady,
     load,
@@ -93,12 +94,17 @@ export function ReviewSection({
     pinnedReview && !base.some((r) => r.id === pinnedReview.id)
       ? [pinnedReview, ...base]
       : base;
+  // 평가 필터: 서버가 전체 리뷰에 적용해 주고, 방금 쓴 리뷰처럼 화면에서 보태진 것도 같은 기준으로 거른다
+  const filtered =
+    rating === "ALL"
+      ? list
+      : list.filter((r) => r.rate === (rating === "RECOMMEND" ? "up" : "down"));
   // 목업은 화면에 있는 리뷰를 직접 정렬한다(서버 연동은 서버가 정렬해 준 순서를 그대로 쓴다)
   const shown = realAuth
-    ? list
+    ? filtered
     : sort === "RECOMMENDED"
-      ? [...list].sort(byRecommendation)
-      : [...list].sort((a, b) =>
+      ? [...filtered].sort(byRecommendation)
+      : [...filtered].sort((a, b) =>
           sort === "OLDEST"
             ? a.date.localeCompare(b.date)
             : b.date.localeCompare(a.date),
@@ -260,7 +266,7 @@ export function ReviewSection({
         <RatingVote s={s} />
       </div>
       {form}
-      <div className="flex justify-start pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
         <SegmentedControl<ReviewSort>
           label="리뷰 정렬"
           value={sort}
@@ -271,11 +277,23 @@ export function ReviewSection({
             ["OLDEST", "과거순"],
           ]}
         />
+        <SegmentedControl<ReviewRatingFilter>
+          label="리뷰 평가 필터"
+          value={rating}
+          onChange={setRating}
+          compact
+          iconOnlyOnNarrow
+          options={[
+            ["ALL", "All"],
+            ["RECOMMEND", "좋아요", "heart"],
+            ["NOT_RECOMMEND", "아쉬워요", "heartBroken"],
+          ]}
+        />
       </div>
       {loading ||
       (realAuth && (!wt.sessionReady || page.loading) && !list.length) ? (
         <ReviewListSkeleton />
-      ) : list.length || (!realAuth && agg.total) ? (
+      ) : filtered.length || (!realAuth && rating === "ALL" && agg.total) ? (
         <ScrollPanel className={listScrollClass} data-component="review-list">
           {shown.map((r) => (
             <ReviewItem key={r.id} r={r} s={s} />
@@ -294,9 +312,11 @@ export function ReviewSection({
         </ScrollPanel>
       ) : !page.error ? (
         <PanelEmpty>
-          {isOwner
-            ? "아직 리뷰가 없어요. 리뷰가 등록되면 답글을 남길 수 있어요."
-            : "아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요."}
+          {rating !== "ALL"
+            ? "이 평가의 리뷰가 아직 없어요."
+            : isOwner
+              ? "아직 리뷰가 없어요. 리뷰가 등록되면 답글을 남길 수 있어요."
+              : "아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요."}
         </PanelEmpty>
       ) : realAuth ? (
         // 첫 조회가 실패하면 빈 목록 대신 오류와 다시 시도를 보인다
