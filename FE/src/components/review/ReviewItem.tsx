@@ -146,7 +146,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
               disabled={voting || (!!wt.me && !r.permissions?.canVote)}
               aria-pressed={r.votes.mine === "up"}
               aria-label={`추천 ${r.votes.up}`}
-              className={cx(r.votes.mine === "up" && "bg-navy-50 text-navy")}
+              className={cx(r.votes.mine === "up" && "text-navy")}
               onClick={() =>
                 wt.requireLogin(async () => {
                   setVoting(true);
@@ -158,7 +158,7 @@ export function ReviewItem({ r, s }: { r: Review; s: Service }) {
                 }, "리뷰를 추천하려면 로그인이 필요해요.")
               }
             >
-              <Icon name="thumbUp" size={14} />
+              <Icon name="thumbUp" size={14} fill={r.votes.mine === "up"} />
               {r.votes.up}
             </MiniButton>
           </div>
