@@ -1141,3 +1141,13 @@ h3 {
     animation: none;
   }
 }
+
+/* 사이드바 떼어 내기: 점선과 < 중 어느 쪽에 올려도 둘이 함께 반응한다 */
+body:has([data-fold-toggle]:hover, [data-fold-toggle]:focus-visible)
+  [data-fold-dots] {
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+body:has([data-fold-toggle]:hover, [data-fold-toggle]:focus-visible)
+  [data-fold-chev] {
+  color: color-mix(in srgb, var(--color-ink) 60%, transparent);
+}

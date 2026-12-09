@@ -91,6 +91,8 @@ export function Sidebar() {
             aria-label="사이드바 떼어 내기"
             title="눌러서 사이드바 떼어 내기"
             onClick={() => wt.setSidebarFolded(true)}
+            data-fold-toggle=""
+            data-fold-chev=""
             className="absolute top-0.5 right-1.5 z-10 grid h-6 w-7 cursor-pointer place-items-center border-0 bg-transparent p-0 text-border-strong transition-colors hover:text-ink/60 focus-visible:text-ink/60"
           >
             <Icon name="chevLeft" size={16} stroke={2.4} />

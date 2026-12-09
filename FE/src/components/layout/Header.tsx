@@ -92,11 +92,16 @@ export function Header() {
             : "눌러서 사이드바 떼어 내기"
         }
         onClick={() => wt.setSidebarFolded(!wt.sidebarFolded)}
+        data-fold-toggle=""
         className="group absolute -bottom-0.5 left-0 z-10 hidden h-5 w-[calc(max(0px,(100%-1680px)/2)+256px)] cursor-pointer items-end border-0 bg-transparent p-0 @min-[1180px]/shell:flex"
       >
-        <span className="block w-full border-b-[3px] border-dotted border-border-strong transition-colors group-hover:border-ink/45 group-focus-visible:border-ink/45" />
+        <span
+          data-fold-dots=""
+          className="block w-full border-b-[3px] border-dotted border-border-strong transition-colors group-hover:border-ink/45 group-focus-visible:border-ink/45"
+        />
         <span
           aria-hidden="true"
+          data-fold-chev=""
           className={`absolute top-full left-1.5 mt-0.5 grid h-6 w-7 place-items-center text-border-strong transition-opacity duration-300 group-hover:text-ink/60 ${wt.sidebarFolded ? "opacity-100 delay-200" : "pointer-events-none opacity-0"}`}
         >
           <Icon name="chevRight" size={16} stroke={2.4} />
