@@ -346,12 +346,27 @@ function HypeSection({
           {mine.map((s) => {
             const h = active.get(s.id);
             return (
-              <li key={s.id} className="w-[280px] shrink-0 snap-start">
+              <li
+                key={s.id}
+                className="flex w-[280px] shrink-0 snap-start flex-col [&>article]:flex-1"
+              >
                 <ServiceCard
                   hidePrice
                   s={s}
                   heading="h3"
-                  actionNote={h ? <Countdown endsAt={h.endsAt} /> : undefined}
+                  actionNote={
+                    h ? (
+                      <Countdown endsAt={h.endsAt} />
+                    ) : (
+                      // 하입 중인 카드와 높이를 맞추려고 같은 크기의 빈 자리를 둔다
+                      <span
+                        aria-hidden="true"
+                        className="invisible font-mono text-13"
+                      >
+                        00:00:00
+                      </span>
+                    )
+                  }
                   action={
                     <Button
                       size="sm"

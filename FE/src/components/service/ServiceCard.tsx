@@ -108,32 +108,34 @@ export function ServiceCard({
             </p>
           </div>
         </RouteLink>
-        <div
-          className={cx(
-            "flex px-4 pb-3.5",
-            actionNote ? "flex-col items-end gap-1.5" : "justify-end",
-          )}
-          inert={previewOnly}
-        >
-          {actionNote}
-          {action ?? (
-            <button
-              type="button"
-              className={cx(
-                "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
-                top ? "rank-launch" : "bg-launch-bg hover:bg-navy-700",
-              )}
-              disabled={down}
-              aria-label={`${s.name} 이용하기 (새 탭)`}
-              title={down ? "지금은 이용할 수 없어요" : undefined}
-              onClick={(e) => {
-                e.stopPropagation();
-                wt.launch(s, "card");
-              }}
-            >
-              이용하기 <Icon name="external" size={13} stroke={2} />
-            </button>
-          )}
+        <div className="flex justify-end px-4 pb-3.5" inert={previewOnly}>
+          {actionNote ? (
+            // 시간 같은 보조 정보는 버튼과 가운데를 맞춘다
+            <div className="flex flex-col items-center gap-1.5">
+              {actionNote}
+              {action}
+            </div>
+          ) : null}
+          {actionNote
+            ? null
+            : (action ?? (
+                <button
+                  type="button"
+                  className={cx(
+                    "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
+                    top ? "rank-launch" : "bg-launch-bg hover:bg-navy-700",
+                  )}
+                  disabled={down}
+                  aria-label={`${s.name} 이용하기 (새 탭)`}
+                  title={down ? "지금은 이용할 수 없어요" : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    wt.launch(s, "card");
+                  }}
+                >
+                  이용하기 <Icon name="external" size={13} stroke={2} />
+                </button>
+              ))}
         </div>
       </div>
       <ServiceCardImage s={s} down={down} inert={previewOnly} ranked={top} />
