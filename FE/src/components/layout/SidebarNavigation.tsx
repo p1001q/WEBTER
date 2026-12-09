@@ -40,7 +40,7 @@ const itemClass = (on: boolean, ink?: string) =>
     on
       ? cx(
           "bg-card font-bold shadow-[0_0_0_1px_#e8e2d4,0_3px_8px_rgb(36_36_36/0.1)]",
-          ink,
+          ink && cx(ink, "[&_svg]:text-current"),
         )
       : "font-medium hover:bg-ink/5",
   );
@@ -309,7 +309,7 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
           "shrink-0",
           itemClass(
             route.name === "mypage" && route.query.tab === "saved",
-            "text-price-free",
+            "text-[#2c8a52]",
           ),
         )}
         onClick={() => {
