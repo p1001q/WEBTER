@@ -13,7 +13,7 @@ const LINES = [
   "웹터에 대해 궁금한 점이 있으면 절 눌러주세요!",
   "그럼, 즐거운 서핑 시간 되시길!",
 ];
-const STEP_MS = 1500;
+const STEP_MS = 3000;
 const SIZE = 120;
 
 /** 환영 인사가 떠 있는 동안 평소 누비를 가리라고 호스트에 알린다 */
@@ -80,14 +80,13 @@ export function NubiWelcome() {
     });
   };
 
-  // 줄이 하나씩 나타나고, 다 나온 뒤에는 확인할 시간을 두었다가 스스로 닫힌다
+  // 말풍선이 3초마다 다음 줄로 넘어가고, 마지막 줄이 끝나면 닫히며 누비가 제자리로 이동한다
   useEffect(() => {
     if (step === null) return;
-    const wait = step < LINES.length ? STEP_MS : 6000;
     const t = setTimeout(() => {
-      if (step < LINES.length) setStep(step + 1);
+      if (step < LINES.length - 1) setStep(step + 1);
       else close();
-    }, wait);
+    }, STEP_MS);
     return () => clearTimeout(t);
     // close 는 렌더마다 새로 만들어지므로 step 이 바뀔 때만 다시 건다
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,13 +101,14 @@ export function NubiWelcome() {
       aria-live="polite"
     >
       <div className="flex animate-pop flex-col items-center gap-3">
-        <div className="nubi-bob size-[120px]">
+        {/* 말풍선이 바뀔 때마다 몸통이 꿍실 한다(key 가 바뀌어 모션이 다시 시작) */}
+        <div key={step} className="nubi-bob size-[120px]">
           <NubiFigure />
         </div>
         <div className="grid max-w-[340px] gap-1 rounded-[14px] border border-border bg-shell px-4 py-3 text-center text-15 font-semibold shadow-[0_6px_22px_rgba(36,36,36,.12)]">
-          {LINES.slice(0, Math.min(step + 1, LINES.length)).map((l) => (
-            <span key={l}>{l}</span>
-          ))}
+          <span key={step} className="animate-pop">
+            {LINES[step]}
+          </span>
           <label className="mt-2 flex cursor-pointer items-center justify-center gap-1.5 text-12 font-normal text-muted">
             <input
               type="checkbox"

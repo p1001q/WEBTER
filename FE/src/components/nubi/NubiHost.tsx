@@ -195,14 +195,18 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
       prevVel = vel;
       jelly = createJelly();
       setMode("emerge", now);
-      store.consumeSummon();
     }
-    const pending = store.getState().summon;
-    if (pending) startEmerge(pending.from, last);
-    const unsub = store.subscribe(() => {
+    // 호출 신호는 나오는 모션이 끝난 뒤에 지운다. 효과가 개발 모드에서 두 번 실행돼도(StrictMode) 모션이 사라지지 않고,
+    // 같은 호출로 모션을 다시 시작하지도 않는다(호출 번호로 구분).
+    let handledSummon = 0;
+    const takeSummon = (now: number) => {
       const sm = store.getState().summon;
-      if (sm) startEmerge(sm.from, performance.now());
-    });
+      if (!sm || sm.id === handledSummon) return;
+      handledSummon = sm.id;
+      startEmerge(sm.from, now);
+    };
+    takeSummon(last);
+    const unsub = store.subscribe(() => takeSummon(performance.now()));
 
     api.current = {
       open() {
@@ -273,6 +277,7 @@ function NubiStage({ setLeaving }: { setLeaving: (v: boolean) => void }) {
         if (pose.done) {
           emerge = null;
           emergeScale = 1;
+          store.consumeSummon();
           setMode("idle", now);
           vel = { x: 0, y: 0 };
           jelly = { ...jelly, vy: jelly.vy + (reduced ? 0 : 1.2) };
