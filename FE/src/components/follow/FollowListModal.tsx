@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { failureText, toApiError } from "@/api/errors";
 import { followApi, type FollowPage, type FollowProfile } from "@/api/social";
 import { Button } from "@/components/ui/Button";
@@ -65,7 +66,8 @@ export function FollowListModal({
     // 열릴 때 한 번만 첫 페이지를 받는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return (
+  // 프로필 머리말은 컨테이너 쿼리 안에 있어 fixed 가 그 영역 기준이 되므로 body 에 직접 그린다
+  return createPortal(
     <Modal onClose={onClose} labelledBy={hid} width={460}>
       <h3 id={hid}>{mode === "followers" ? "팔로워" : "팔로잉"}</h3>
       {state.status === "loading" ? (
@@ -92,7 +94,7 @@ export function FollowListModal({
         </p>
       ) : (
         <>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 flex max-h-[60vh] list-none flex-col gap-1 overflow-y-auto p-0">
             {state.items.map((p) => (
               <li key={`${p.kind}:${p.id}`}>
                 <Row p={p} onNavigate={onClose} />
@@ -118,7 +120,8 @@ export function FollowListModal({
           )}
         </>
       )}
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 
