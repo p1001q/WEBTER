@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useWtUi } from "@/providers/context";
+import { useWt } from "@/providers/context";
 import { NubiFigure } from "./NubiFigure";
 
 const SEEN = "webter:nubi:welcomed:";
@@ -15,7 +15,7 @@ const STEP_MS = 1500;
 
 /** 처음 방문한 브라우저에서 한 번만, 화면 가운데에서 누비가 인사하고 사라진다(이후 누비는 평소 자리에 있다) */
 export function NubiWelcome() {
-  const wt = useWtUi();
+  const wt = useWt();
   const userId = wt.me?.id;
   const [step, setStep] = useState<number | null>(null);
   useEffect(() => {
