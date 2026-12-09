@@ -277,7 +277,7 @@ export const communityApi = {
     realAuth
       ? putJson<OpinionData>(`${base}/posts/${id}/opinions/mine`, {
           content,
-          serviceId: serviceId ? Number(serviceId) : undefined,
+          ...(serviceId ? { serviceId: Number(serviceId) } : {}),
         })
       : previewOnly<OpinionData>(),
   deleteOpinion: (id: string) =>
