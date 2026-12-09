@@ -22,7 +22,8 @@ class HttpUrlProbeTests {
 		HttpUrlProbe probe = new HttpUrlProbe(client, mock(WebRiskClient.class));
 		try {
 			assertThat(probe.isReachable("https://example.test/")).isTrue();
-			assertThat(probe.isReachable("https://example.test/missing")).isFalse();
+			assertThatThrownBy(() -> probe.isReachable("https://example.test/missing"))
+				.isInstanceOf(com.webter.global.exception.BusinessException.class).hasMessageContaining("404");
 			assertThat(probe.isReachable("https://example.test/private")).isTrue();
 		} finally { probe.close(); }
 	}
@@ -42,8 +43,67 @@ class HttpUrlProbeTests {
 		try {
 			assertThat(probe.isReachable("https://example.test/")).isTrue();
 			assertThat(probe.isReachable("https://example.test/moved")).isTrue();
-			assertThat(probe.isReachable("https://example.test/missing")).isFalse();
+			assertThatThrownBy(() -> probe.isReachable("https://example.test/missing"))
+				.isInstanceOf(com.webter.global.exception.BusinessException.class).hasMessageContaining("404");
 		} finally { probe.close(); }
+	}
+
+	@Test
+	void rateLimitedSiteIsReachableButServerFailureHasSpecificMessage() throws Exception {
+		var client = mock(CloseableHttpClient.class);
+		when(client.executeOpen(any(), any(), any())).thenReturn(new BasicClassicHttpResponse(429), new BasicClassicHttpResponse(503));
+		var probe = new HttpUrlProbe(client, mock(WebRiskClient.class));
+		try {
+			assertThat(probe.isReachable("https://example.test/")).isTrue();
+			assertThatThrownBy(() -> probe.isReachable("https://example.test/"))
+				.isInstanceOf(com.webter.global.exception.BusinessException.class).hasMessageContaining("5xx");
+		} finally { probe.close(); }
+	}
+
+	@Test
+	void connectionFailuresHaveSpecificMessages() throws Exception {
+		for (var failure : java.util.List.of(new java.net.UnknownHostException(), new javax.net.ssl.SSLHandshakeException("private detail"), new java.net.SocketTimeoutException())) {
+			var client = mock(CloseableHttpClient.class);
+			when(client.executeOpen(any(), any(), any())).thenThrow(failure);
+			var probe = new HttpUrlProbe(client, mock(WebRiskClient.class));
+			try {
+				assertThatThrownBy(() -> probe.isReachable("https://example.test/"))
+					.isInstanceOf(com.webter.global.exception.BusinessException.class)
+					.hasMessageContaining(failure instanceof java.net.UnknownHostException ? "도메인" : failure instanceof javax.net.ssl.SSLException ? "인증서" : "응답이 늦어")
+					.hasMessageNotContaining("private detail");
+			} finally { probe.close(); }
+		}
+	}
+
+	@Test
+	void followsFourRedirectsButRejectsALoop() throws Exception {
+		var client = mock(CloseableHttpClient.class);
+		var redirect = new BasicClassicHttpResponse(302);
+		redirect.addHeader("Location", "/next");
+		when(client.executeOpen(any(), any(), any())).thenReturn(redirect, redirect, redirect, redirect, new BasicClassicHttpResponse(200), redirect);
+		var risk = mock(WebRiskClient.class);
+		when(risk.check(any())).thenReturn(new WebRiskClient.Result(false, Instant.now().plusSeconds(600)));
+		var probe = new HttpUrlProbe(client, risk);
+		try {
+			assertThat(probe.isReachable("https://example.test/")).isTrue();
+			assertThatThrownBy(() -> probe.isReachable("https://example.test/"))
+				.isInstanceOf(com.webter.global.exception.BusinessException.class).hasMessageContaining("이동 경로");
+		} finally { probe.close(); }
+	}
+
+	@Test
+	void defaultClientAcceptsHeadersSlowerThanThePreviousTwoSecondLimit() throws Exception {
+		var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", exchange -> {
+			try { Thread.sleep(2_200); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+			exchange.sendResponseHeaders(200, -1); exchange.close();
+		});
+		server.start();
+		try (var client = HttpUrlProbe.defaultClient(org.apache.hc.client5.http.SystemDefaultDnsResolver.INSTANCE)) {
+			try (var response = client.executeOpen(null, new org.apache.hc.client5.http.classic.methods.HttpGet("http://127.0.0.1:" + server.getAddress().getPort()), null)) {
+				assertThat(response.getCode()).isEqualTo(200);
+			}
+		} finally { server.stop(0); }
 	}
 
 	private static ClassicHttpResponse closingFails(int status, String location) throws Exception {
