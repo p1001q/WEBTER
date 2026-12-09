@@ -57,7 +57,14 @@ export function Analytics({
   const [opened, setOpened] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const instance = useRef<AnalyticsRuntime | null>(null);
-  const enabled = settings.enabled && Boolean(settings.gaId) && realAuth;
+  const anonymous = wt.me === null;
+  const enabled =
+    settings.enabled &&
+    Boolean(
+      settings.gaId ||
+      (settings.clarityEnabled && settings.clarityId && anonymous),
+    ) &&
+    realAuth;
   const serviceId = /^\/services\/(\d+)$/.exec(path)?.[1];
   const verificationKey = `${serviceId ?? ""}|${search}|${wt.me?.id ?? "anonymous"}`;
   const [publicPage, setPublicPage] = useState<{
@@ -198,6 +205,7 @@ export function Analytics({
       window,
       document,
       () => store.canCollect(),
+      anonymous,
     );
     instance.current = runtime;
     setAnalyticsRuntime(runtime);
@@ -223,6 +231,7 @@ export function Analytics({
     settings,
     serviceId,
     wt.me?.id,
+    anonymous,
   ]);
 
   useEffect(() => {
@@ -268,7 +277,11 @@ export function Analytics({
         선택적 이용 분석
       </h2>
       <p className="mt-3 mb-0 text-14 leading-relaxed text-ink">
-        WEBTER를 개선하기 위해 Google Analytics로 방문·이용 통계를 분석해요.
+        WEBTER를 개선하기 위해
+        {settings.gaId ? " Google Analytics로 방문·이용 통계를 분석하고" : ""}
+        {settings.clarityEnabled && settings.clarityId
+          ? " Microsoft Clarity로 비회원의 공개 탐색 화면 이용을 마스킹해 분석해요."
+          : " 이용 흐름을 확인해요."}
         허용하면 분석 쿠키를 사용할 수 있어요. 검색어와 작성 내용은 보내지
         않으며, 거부해도 모든 기본 기능을 이용할 수 있어요.
       </p>
