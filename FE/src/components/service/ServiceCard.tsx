@@ -111,7 +111,7 @@ export function ServiceCard({
         <div
           className={cx(
             "flex px-4 pb-3.5",
-            actionNote ? "items-end justify-between gap-2" : "justify-end",
+            actionNote ? "flex-col items-end gap-1.5" : "justify-end",
           )}
           inert={previewOnly}
         >

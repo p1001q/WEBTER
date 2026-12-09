@@ -19,7 +19,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Note } from "@/components/ui/Note";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { Switch } from "@/components/ui/Switch";
-import { Tabs } from "@/components/ui/Tabs";
 import { boxClass } from "@/components/ui/box";
 import { isMaker } from "@/domain/maker";
 import { cx } from "@/lib/cx";
@@ -67,9 +66,6 @@ function WalletBody({
       <section aria-label="웹전 잔액" className="grid gap-3">
         <h2 className="m-0 text-18 font-bold">내 웹전</h2>
         <div className="flex flex-wrap items-stretch gap-3">
-          {wallet.testBalance !== null && (
-            <Balance label="테스트 웹전" value={wallet.testBalance} />
-          )}
           <Balance
             label="웹전"
             value={wallet.operatingBalance}
@@ -84,7 +80,7 @@ function WalletBody({
         </div>
         <p className="m-0 text-13 text-muted">
           웹전은 WEBTER 안에서만 쓰는 포인트예요. 현금으로 바꾸거나 다른
-          회원에게 보낼 수 없고, 무료로 받은 웹전은 만료되지 않아요.
+          회원에게 보낼 수 없어요.
         </p>
       </section>
       <HypeSection data={data} reload={reload} />
@@ -95,7 +91,7 @@ function WalletBody({
           onCharge={(product) => setCharge({ product })}
         />
       )}
-      <History testAccount={wallet.testAccount} />
+      <History />
       {charge && (
         <ChargeModal
           products={products}
@@ -135,23 +131,11 @@ function Balance({
   );
 }
 
-function History({ testAccount }: { testAccount: boolean }) {
-  const [kind, setKind] = useState<WalletKind>("OPERATING");
+function History() {
   return (
     <section aria-label="거래 내역" className="grid gap-3">
       <h2 className="m-0 text-18 font-bold">거래 내역</h2>
-      {testAccount && (
-        <Tabs<WalletKind>
-          sub
-          value={kind}
-          onChange={setKind}
-          items={[
-            ["OPERATING", "내 웹전"],
-            ["TEST", "테스트 웹전"],
-          ]}
-        />
-      )}
-      <TxList key={kind} kind={kind} />
+      <TxList kind="OPERATING" />
     </section>
   );
 }
@@ -323,13 +307,13 @@ function HypeSection({
   };
   return (
     <section aria-label="하입" className="grid gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
         <h2 className="m-0 flex items-center gap-2 text-20 font-extrabold">
           <Icon name="trendUp" size={22} className="text-gold-deep" />
           하입
         </h2>
-        <span className="inline-flex items-center gap-1.5 text-16 font-extrabold tabular-nums">
-          <Icon name="coin" size={20} className="text-gold-deep" />
+        <span className="inline-flex items-center gap-1 text-16 font-extrabold tabular-nums">
+          <Icon name="coin" size={18} className="text-gold-deep" />
           {prices.hype}
         </span>
       </div>
@@ -367,21 +351,7 @@ function HypeSection({
                   hidePrice
                   s={s}
                   heading="h3"
-                  actionNote={
-                    <span className="min-w-0 text-12 leading-[1.4] text-text-3">
-                      {h ? (
-                        <>
-                          <Countdown endsAt={h.endsAt} />
-                          <span className="block truncate">
-                            노출 {won(h.impressions)} · 상세{" "}
-                            {won(h.detailMoves)} · 이용하기 {won(h.launches)}
-                          </span>
-                        </>
-                      ) : (
-                        "-"
-                      )}
-                    </span>
-                  }
+                  actionNote={h ? <Countdown endsAt={h.endsAt} /> : undefined}
                   action={
                     <Button
                       size="sm"
@@ -390,10 +360,20 @@ function HypeSection({
                       disabled={busy !== null || !prices.hypeOnSale}
                       onClick={() => void buy(s.id)}
                     >
-                      {h ? "하입 연장" : "하입하기"} · {prices.hype}웹전
+                      {h ? "하입 연장" : "하입하기"}
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Icon name="coin" size={14} />
+                        {prices.hype}
+                      </span>
                     </Button>
                   }
                 />
+                {/* 노출·상세·이용하기 성과는 카드 바깥 아래에 둔다 */}
+                <p className="m-0 mt-2 px-1 text-12 text-text-3 tabular-nums">
+                  {h
+                    ? `노출 ${won(h.impressions)} · 상세 ${won(h.detailMoves)} · 이용하기 ${won(h.launches)}`
+                    : "-"}
+                </p>
               </li>
             );
           })}

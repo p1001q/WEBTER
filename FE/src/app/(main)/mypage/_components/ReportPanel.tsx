@@ -268,9 +268,6 @@ export function ReportPanel() {
           />
         </div>
       )}
-      {r.scope === "each" && r.serviceId && (
-        <ReportQuality serviceId={r.serviceId} />
-      )}
       {r.scope === "each" && r.serviceId && r.data && !r.loading && (
         <ReportCampaigns
           serviceId={r.serviceId}
@@ -284,6 +281,9 @@ export function ReportPanel() {
         serviceId={r.serviceId}
         registered={registered}
       />
+      {r.scope === "each" && r.serviceId && (
+        <ReportQuality serviceId={r.serviceId} />
+      )}
     </div>
   );
 }
