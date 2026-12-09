@@ -15,6 +15,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { Note } from "@/components/ui/Note";
+import { cx } from "@/lib/cx";
 import { RouteLink } from "@/components/ui/RouteLink";
 import { SafeImg } from "@/components/ui/SafeImg";
 import { TeamAvatar } from "@/components/ui/TeamAvatar";
@@ -159,8 +160,19 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
     <RouteLink
       to="profile"
       params={{ id: c.owner.id }}
-      className="hover:underline"
+      className="inline-flex items-center gap-1.5 hover:underline"
     >
+      <span className="inline-grid size-[22px] shrink-0 place-items-center overflow-hidden rounded-full border border-ink/6 bg-light text-11 font-bold text-ink">
+        {c.ownerAvatarUrl ? (
+          <SafeImg
+            src={c.ownerAvatarUrl}
+            className="size-full object-cover"
+            fallback={c.owner.nickname.slice(0, 1)}
+          />
+        ) : (
+          c.owner.nickname.slice(0, 1)
+        )}
+      </span>
       {c.owner.nickname}
     </RouteLink>
   ) : null;
@@ -199,7 +211,14 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
   const saveBlocked = !!wt.me && !c.canSave && !c.saved;
   return (
     <div className="page-wrap">
-      <div className="pt-8 pb-6">
+      <div className="pt-6 pb-6">
+        <RouteLink
+          to="collections"
+          className="mb-4 inline-flex w-fit items-center gap-1 text-13 text-muted hover:text-ink"
+        >
+          <Icon name="chevLeft" size={16} />
+          모음터
+        </RouteLink>
         {c.coverImageUrl && (
           <div className="mb-5 aspect-[16/5] w-full overflow-hidden rounded-lg bg-navy-50">
             <SafeImg
@@ -220,14 +239,21 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
         <p className="mt-1.5 mb-0 text-15 text-text-2">{c.summary}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-14 text-muted">
           {maker}
-          <span>서비스 {visible}</span>
-          <span>좋아요 {c.likeCount}</span>
-          <Button
-            variant={c.liked ? "soft" : "ghost"}
-            size="sm"
+          <span className="inline-flex items-center gap-1" title="서비스">
+            <Icon name="layers" size={15} />
+            {visible}
+          </span>
+          <button
+            type="button"
+            className={cx(
+              "inline-flex items-center gap-1 rounded-pill px-1.5 py-1 tabular-nums transition-colors hover:bg-light disabled:opacity-50",
+              c.liked ? "font-bold text-like" : "text-muted",
+            )}
             disabled={likeBusy}
             aria-disabled={likeBlocked}
             aria-pressed={c.liked}
+            aria-label={`좋아요 ${c.likeCount}`}
+            title={c.liked ? "좋아요 취소" : "좋아요"}
             onClick={() =>
               likeBlocked
                 ? wt.toast(
@@ -236,16 +262,20 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
                 : toggleLike()
             }
           >
-            <Icon name="heart" size={14} />
-            {c.liked ? "좋아요 취소" : "좋아요"}
-          </Button>
-          <span>저장 {c.saveCount}</span>
-          <Button
-            variant={c.saved ? "soft" : "ghost"}
-            size="sm"
+            <Icon name="heart" size={16} stroke={1.9} fill={c.liked} />
+            {c.likeCount}
+          </button>
+          <button
+            type="button"
+            className={cx(
+              "inline-flex items-center gap-1 rounded-pill px-1.5 py-1 tabular-nums transition-colors hover:bg-light disabled:opacity-50",
+              c.saved ? "font-bold text-save" : "text-muted",
+            )}
             disabled={saveBusy}
             aria-disabled={saveBlocked}
             aria-pressed={c.saved}
+            aria-label={`저장 ${c.saveCount}`}
+            title={c.saved ? "저장 취소" : "저장"}
             onClick={() =>
               saveBlocked
                 ? wt.toast(
@@ -254,10 +284,11 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
                 : toggleSave()
             }
           >
-            <Icon name="bookmark" size={14} />
-            {c.saved ? "저장 취소" : "저장"}
-          </Button>
+            <Icon name="bookmark" size={16} stroke={1.9} fill={c.saved} />
+            {c.saveCount}
+          </button>
           <ShareButton
+            iconOnly
             target={{
               type: "collection",
               id: c.id,
@@ -287,6 +318,7 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           )}
           {!c.manage && (
             <ReportButton
+              className="ml-auto"
               target={{
                 targetType: "COLLECTION",
                 targetId: c.id,
