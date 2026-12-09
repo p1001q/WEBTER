@@ -37,7 +37,7 @@ export function PostCard({
   return (
     <li
       className={cx(
-        "relative flex min-h-[176px] flex-col rounded-md border p-4 shadow-card",
+        "flex min-h-[176px] flex-col p-4",
         noteColor(post.id),
       )}
     >

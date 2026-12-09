@@ -82,12 +82,14 @@ export const SANCTION_ACTION_LABEL: Record<string, string> = {
   DISMISS: "신고 기각",
 };
 
-/** 저채도 포스트잇 색. 글 번호로 정해 새로고침해도 같은 색을 쓴다 */
+/** 포스트잇 종이 색(노랑·크림·분홍·하늘·연두·보라). 글 번호로 정해 새로고침해도 같은 색을 쓴다. 일부는 모서리가 접혀 있다 */
 const NOTE_COLORS = [
-  "bg-butter-50 border-butter",
-  "bg-navy-50 border-navy-100",
-  "bg-wine-25 border-wine-100",
-  "bg-ivory border-border-strong",
+  "sticky sticky-yellow sticky-curl",
+  "sticky sticky-cream",
+  "sticky sticky-pink sticky-curl",
+  "sticky sticky-blue",
+  "sticky sticky-green sticky-curl",
+  "sticky sticky-purple",
 ] as const;
 
 export const noteColor = (id: string) =>

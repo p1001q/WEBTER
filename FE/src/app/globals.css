@@ -976,3 +976,49 @@
     opacity: 0.6;
   }
 }
+
+/* 포스트잇 종이: 은은한 색, 얇은 그림자, 접힌 모서리(sticky-curl) */
+.sticky {
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  background: var(--sticky-bg);
+  box-shadow:
+    0 1px 1px rgb(36 36 36 / 0.06),
+    0 10px 16px -10px rgb(36 36 36 / 0.28);
+}
+.sticky-yellow {
+  --sticky-bg: #fbefb5;
+}
+.sticky-cream {
+  --sticky-bg: #f6eedb;
+}
+.sticky-pink {
+  --sticky-bg: #f9d6da;
+}
+.sticky-blue {
+  --sticky-bg: #d3e5f2;
+}
+.sticky-green {
+  --sticky-bg: #d3dfca;
+}
+.sticky-purple {
+  --sticky-bg: #e0d1e6;
+}
+.sticky-curl::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  border-top-left-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.75) 0%,
+    var(--sticky-bg) 55%,
+    rgb(36 36 36 / 0.1) 100%
+  );
+  box-shadow: -3px -3px 6px -2px rgb(36 36 36 / 0.16);
+  pointer-events: none;
+}

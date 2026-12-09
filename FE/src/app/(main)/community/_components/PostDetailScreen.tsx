@@ -115,7 +115,7 @@ function Detail({ post, reload }: { post: PostDetail; reload: () => void }) {
         )}
         <article
           className={cx(
-            "flex flex-col gap-4 rounded-lg border p-6 @max-[560px]/app:p-4",
+            "flex flex-col gap-4 p-6 @max-[560px]/app:p-4",
             noteColor(post.id),
           )}
         >

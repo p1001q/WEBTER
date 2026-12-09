@@ -218,7 +218,7 @@ export function OpinionSection({
             <li
               key={o.id}
               className={cx(
-                "flex flex-col gap-2 rounded-md border p-3.5",
+                "flex flex-col gap-2 p-3.5",
                 noteColor(o.id),
               )}
             >
