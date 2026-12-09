@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useState } from "react";
 import { collectionApi } from "@/api/collections";
 import type { CollectionDetail, ServiceBrief } from "@/api/collectionTypes";
@@ -330,7 +331,11 @@ function Detail({ c, reload }: { c: CollectionDetail; reload: () => void }) {
           <ViewToggle value={view} onChange={setView} />
         </div>
         {items.length === 0 ? (
-          <p className="text-muted">조건에 맞는 서비스가 없어요.</p>
+          <EmptyState
+            nubi
+            title="조건에 맞는 서비스가 없어요"
+            desc="필터를 바꿔 보세요."
+          />
         ) : (
           <ul
             className={`m-0 grid list-none gap-4 p-0 ${view === "card" ? "grid-cols-3 @max-[1100px]/app:grid-cols-2 @max-[560px]/app:grid-cols-1" : "grid-cols-1"}`}

@@ -14,6 +14,7 @@ import {
 } from "@/api/walletTypes";
 import { ServiceCard } from "@/components/service/ServiceCard";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Note } from "@/components/ui/Note";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { Switch } from "@/components/ui/Switch";
@@ -180,7 +181,13 @@ function TxList({ kind }: { kind: WalletKind }) {
       </Note>
     );
   if (!state.items.length)
-    return <PanelEmpty>아직 웹전 거래 내역이 없어요.</PanelEmpty>;
+    return (
+      <EmptyState
+        nubi
+        title="아직 웹전 거래 내역이 없어요"
+        desc="웹전을 쓰면 이곳에 기록돼요."
+      />
+    );
   return (
     <div className="grid gap-2">
       <ul className={cx(boxClass, "m-0 list-none divide-y divide-light p-0")}>
