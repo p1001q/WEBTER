@@ -77,10 +77,15 @@ function WalletBody({
               ) : undefined
             }
           />
+          {wallet.testAccount && (
+            <Balance label="테스트 웹전" value={wallet.testBalance ?? 0} />
+          )}
         </div>
         <p className="m-0 text-13 text-muted">
           웹전은 WEBTER 안에서만 쓰는 포인트예요. 현금으로 바꾸거나 다른
           회원에게 보낼 수 없어요.
+          {wallet.testAccount &&
+            " 테스트 결제로 충전한 웹전은 내 웹전이 아니라 테스트 웹전에 쌓여요."}
         </p>
       </section>
       <HypeSection data={data} reload={reload} />
