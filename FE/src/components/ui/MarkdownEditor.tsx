@@ -49,6 +49,17 @@ export function MarkdownEditor({
   const [mode, setMode] = useState<Mode>("preview");
   // 미리보기 편집기는 처음 값만 읽으므로, 모드를 오갈 때 최신 문자열로 새로 만든다
   const [mounts, setMounts] = useState(0);
+  // 편집기가 낸 값이 아닌 값이 밖에서 들어오면(AI 자동 채우기 반영 등) 편집기를 새로 만들어 바로 보이게 한다
+  const [emitted, setEmitted] = useState(value);
+  const [external, setExternal] = useState(0);
+  if (value !== emitted) {
+    setEmitted(value);
+    setExternal((n) => n + 1);
+  }
+  const emit = (next: string) => {
+    setEmitted(next);
+    onChange(next);
+  };
   const change = (next: Mode) => {
     setMounts((n) => n + 1);
     setMode(next);
@@ -73,9 +84,9 @@ export function MarkdownEditor({
       <div className="rounded-md border border-border bg-card">
         {mode === "preview" ? (
           <CrepeMarkdown
-            key={`${mounts}|${resetKey ?? ""}`}
+            key={`${mounts}|${external}|${resetKey ?? ""}`}
             value={value}
-            onChange={onChange}
+            onChange={emit}
             readOnly={disabled}
             labelledBy={id}
             placeholder={placeholder}
@@ -87,7 +98,7 @@ export function MarkdownEditor({
             value={value}
             disabled={disabled}
             spellCheck={false}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => emit(e.target.value)}
             placeholder={placeholder}
           />
         )}

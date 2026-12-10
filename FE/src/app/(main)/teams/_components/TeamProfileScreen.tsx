@@ -256,7 +256,7 @@ function Profile({
               <RouteLink
                 to="teamManage"
                 params={{ id: team.id }}
-                className="text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
+                className="ml-2 text-13 font-medium whitespace-nowrap text-muted underline underline-offset-[3px] hover:text-ink"
               >
                 팀 관리
               </RouteLink>

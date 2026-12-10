@@ -28,7 +28,7 @@ public final class CommunityInput {
 
 	public record CreatePost(@NotNull Board board, @NotBlank @Size(max = 60) @Clean String title, @Size(max = 5000) @Clean String body,
 			@Size(max = 5) List<@NotBlank @Size(max = 2048) String> images, Boolean opinionEnabled,
-			@Size(max = 500) String surveyUrl) {
+			@Size(max = 500) String surveyUrl, Boolean pollEnabled) {
 	}
 
 	/** 게시판 유형은 바꿀 수 없으므로 수정 요청에는 없다. */
@@ -42,7 +42,7 @@ public final class CommunityInput {
 	public record Vote(@NotNull Choice choice) {
 	}
 
-	public record OpinionBody(@NotBlank @Size(max = 300) @Clean String content) {
+	public record OpinionBody(@NotBlank @Size(max = 300) @Clean String content, Long serviceId) {
 	}
 
 	public record Attach(@NotNull Long serviceId) {

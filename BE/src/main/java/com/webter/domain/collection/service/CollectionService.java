@@ -33,9 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CollectionService {
 
-	public static final int PERSONAL_LIMIT = 5;
-
-	public static final int TEAM_LIMIT = 10;
+	/** 한 회원이 하루에 만들 수 있는 컬렉션 수. 보유 개수 제한은 없고 비정상적인 대량 생성만 막는다. */
+	public static final int DAILY_CREATE_LIMIT = 50;
 
 	public static final int ITEM_LIMIT = 200;
 
@@ -61,6 +60,20 @@ public class CollectionService {
 
 	private final CollectionReactions reactions;
 
+	/** 오늘(한국 시간) 이 회원이 만든 컬렉션 수 */
+	public long createdToday(UUID userId) {
+		return jdbc.sql("SELECT count(*) FROM collections WHERE created_by = :u AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'")
+			.param("u", userId)
+			.query(Long.class)
+			.single();
+	}
+
+	private void requireDailyRoom(UUID userId) {
+		if (createdToday(userId) >= DAILY_CREATE_LIMIT) {
+			throw new BusinessException(CollectionErrorCode.COLLECTION_LIMIT);
+		}
+	}
+
 	@Transactional
 	public Detail create(UUID userId, CollectionRequests.Create request) {
 		teams.lockActiveUser(userId);
@@ -75,17 +88,11 @@ public class CollectionService {
 			}
 			teams.requireManager(ownership.teamId(), userId);
 			teams.lockTeam(ownership.teamId());
-			long count = jdbc.sql("SELECT count(*) FROM collections WHERE owner_team_id = :t").param("t", ownership.teamId()).query(Long.class).single();
-			if (count >= TEAM_LIMIT) {
-				throw new BusinessException(CollectionErrorCode.COLLECTION_LIMIT);
-			}
+			requireDailyRoom(userId);
 			ownerTeam = ownership.teamId();
 		}
 		else {
-			long count = jdbc.sql("SELECT count(*) FROM collections WHERE owner_user_id = :u").param("u", userId).query(Long.class).single();
-			if (count >= PERSONAL_LIMIT) {
-				throw new BusinessException(CollectionErrorCode.COLLECTION_LIMIT);
-			}
+			requireDailyRoom(userId);
 			ownerUser = userId;
 		}
 		// 새 컬렉션에는 서비스가 없으므로 처음부터 공개로 만들 수 없다(서비스를 담은 뒤 공개로 바꾼다)
@@ -244,10 +251,7 @@ public class CollectionService {
 			CollectionRequests.Visibility visibility, CopyNode root) {
 		teams.lockActiveUser(userId);
 		Fields f = Fields.of(rawTitle, rawSummary, rawDescription);
-		long count = jdbc.sql("SELECT count(*) FROM collections WHERE owner_user_id = :u").param("u", userId).query(Long.class).single();
-		if (count >= PERSONAL_LIMIT) {
-			throw new BusinessException(CollectionErrorCode.COLLECTION_LIMIT);
-		}
+		requireDailyRoom(userId);
 		if (visibility == CollectionRequests.Visibility.PUBLIC && plannedServices(root) < 1) {
 			throw new BusinessException(CollectionErrorCode.PUBLISH_NEEDS_SERVICE);
 		}

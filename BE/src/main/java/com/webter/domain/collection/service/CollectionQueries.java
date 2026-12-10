@@ -143,8 +143,12 @@ class CollectionQueries {
 			.param("viewer", userId)
 			.query(CollectionSql::summary)
 			.list();
-		long personal = jdbc.sql("SELECT count(*) FROM collections WHERE owner_user_id = :u").param("u", userId).query(Long.class).single();
-		return new Mine(list, CollectionService.PERSONAL_LIMIT, personal, CollectionService.TEAM_LIMIT);
+		// 보유 개수 제한은 없고 하루에 만들 수 있는 수만 제한한다(한도 필드는 오늘 기준으로 채운다)
+		long today = jdbc.sql("SELECT count(*) FROM collections WHERE created_by = :u AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'")
+			.param("u", userId)
+			.query(Long.class)
+			.single();
+		return new Mine(list, CollectionService.DAILY_CREATE_LIMIT, today, CollectionService.DAILY_CREATE_LIMIT);
 	}
 
 	/** 한 회원의 공개 개인 컬렉션과 그 회원이 소유자·관리자인 팀의 공개 컬렉션. */

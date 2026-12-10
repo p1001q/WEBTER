@@ -31,6 +31,8 @@ export function RegistrationDraftGate({
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  // 로그인 만료(401)로 실패하면 다시 시도 대신 로그인 버튼을 보인다
+  const [expired, setExpired] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -43,7 +45,10 @@ export function RegistrationDraftGate({
         if (!saved || takeRegistrationResume()) setReady(true);
       },
       (error: unknown) => {
-        if (alive) setError(toApiError(error).message);
+        if (!alive) return;
+        const failure = toApiError(error);
+        setExpired(failure.kind === "auth");
+        setError(failure.message);
       },
     );
     return () => {
@@ -114,9 +119,15 @@ export function RegistrationDraftGate({
           <p className="mb-4 text-wine">
             임시 저장 내용을 확인하지 못했어요. {error}
           </p>
-          <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
-            다시 시도
-          </Button>
+          {expired ? (
+            <Button onClick={() => wt.go("login", { back: wt.currentPath() })}>
+              로그인
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
+              다시 시도
+            </Button>
+          )}
         </div>
       ) : (
         <p role="status" className="text-muted">

@@ -35,6 +35,12 @@ interface ServiceCardProps extends ServiceItemProps {
   /** 서비스 등록 미리보기처럼 아직 평가가 있을 수 없는 카드에서는 평가 표시를 뺀다 */
   hideRating?: boolean;
   footerStart?: ReactNode;
+  /** 이용하기 버튼 자리에 대신 놓을 버튼(하입 관리 같은 관리 화면). 주면 하단 평가·좋아요·저장 줄도 뺀다 */
+  action?: ReactNode;
+  /** 호버할 때 보이는 무료·유료 표시를 숨긴다(관리 화면) */
+  hidePrice?: boolean;
+  /** `action` 위에 놓을 보조 정보 */
+  actionNote?: ReactNode;
 }
 
 /** 카드형 서비스 항목 */
@@ -47,6 +53,9 @@ export function ServiceCard({
   hideRating,
   footerStart,
   confirmUnsave,
+  action,
+  actionNote,
+  hidePrice,
 }: ServiceCardProps) {
   const wt = useWt();
   const impressionRef = useOwnImpressionRef(s.id, previewOnly);
@@ -80,6 +89,7 @@ export function ServiceCard({
               {down && <StatusBadge kind="stop" />}
               <span
                 className={cx(
+                  hidePrice && "hidden",
                   PRICE_COLOR[s.price],
                   "ml-auto font-semibold opacity-0 transition-opacity duration-[180ms] group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-data-[hover]/card:opacity-100 @max-[560px]/app:hidden [@media(hover:none)]:hidden",
                 )}
@@ -99,43 +109,56 @@ export function ServiceCard({
           </div>
         </RouteLink>
         <div className="flex justify-end px-4 pb-3.5" inert={previewOnly}>
-          <button
-            type="button"
-            className={cx(
-              "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
-              top ? "rank-launch" : "bg-launch-bg hover:bg-navy-700",
-            )}
-            disabled={down}
-            aria-label={`${s.name} 이용하기 (새 탭)`}
-            title={down ? "지금은 이용할 수 없어요" : undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              wt.launch(s, "card");
-            }}
-          >
-            이용하기 <Icon name="external" size={13} stroke={2} />
-          </button>
+          {actionNote ? (
+            // 시간 같은 보조 정보는 버튼과 가운데를 맞춘다
+            <div className="flex flex-col items-center gap-1.5">
+              {actionNote}
+              {action}
+            </div>
+          ) : null}
+          {actionNote
+            ? null
+            : (action ?? (
+                <button
+                  type="button"
+                  className={cx(
+                    "inline-flex h-ctl-sm items-center gap-1 rounded-pill border-0 px-3 text-[12.5px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#8d8d8d]",
+                    top ? "rank-launch" : "bg-launch-bg hover:bg-navy-700",
+                  )}
+                  disabled={down}
+                  aria-label={`${s.name} 이용하기 (새 탭)`}
+                  title={down ? "지금은 이용할 수 없어요" : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    wt.launch(s, "card");
+                  }}
+                >
+                  이용하기 <Icon name="external" size={13} stroke={2} />
+                </button>
+              ))}
         </div>
       </div>
       <ServiceCardImage s={s} down={down} inert={previewOnly} ranked={top} />
-      <div className="order-3 flex min-h-11 items-center gap-1 border-t border-light px-4 py-2 text-[12.5px]">
-        {/* 미리보기 카드에서도 footerStart(임시 저장 버튼 등)는 눌러야 하므로 inert 로 막지 않는다 */}
-        {footerStart}
-        <div
-          className="flex min-w-0 flex-1 items-center gap-1"
-          inert={previewOnly}
-        >
-          {top && <span className="sr-only">{rank}위</span>}
-          {!hideRating && (
-            <GradeBadge grade={agg.grade} count={agg.total} size="lg" />
-          )}
-          <ServiceReactions
-            s={s}
-            confirmUnsave={confirmUnsave}
-            className="-mr-1.5 ml-auto"
-          />
+      {!action && (
+        <div className="order-3 flex min-h-11 items-center gap-1 border-t border-light px-4 py-2 text-[12.5px]">
+          {/* 미리보기 카드에서도 footerStart(임시 저장 버튼 등)는 눌러야 하므로 inert 로 막지 않는다 */}
+          {footerStart}
+          <div
+            className="flex min-w-0 flex-1 items-center gap-1"
+            inert={previewOnly}
+          >
+            {top && <span className="sr-only">{rank}위</span>}
+            {!hideRating && (
+              <GradeBadge grade={agg.grade} count={agg.total} size="lg" />
+            )}
+            <ServiceReactions
+              s={s}
+              confirmUnsave={confirmUnsave}
+              className="-mr-1.5 ml-auto"
+            />
+          </div>
         </div>
-      </div>
+      )}
     </article>
   );
 }

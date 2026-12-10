@@ -5,6 +5,7 @@ import static com.webter.domain.reaction.service.ServiceInteractionAccess.viewer
 
 import com.webter.domain.reaction.dto.CursorPage;
 import com.webter.domain.review.dto.ReviewInput;
+import com.webter.domain.review.dto.ReviewRatingFilter;
 import com.webter.domain.review.dto.ReviewSort;
 import com.webter.domain.review.dto.ReviewView.Votes;
 import com.webter.domain.review.dto.ReviewView;
@@ -43,11 +44,12 @@ public class ReviewController {
 	@GetMapping("/reviews")
 	@Operation(operationId = "Review_list",
 		summary = "서비스 리뷰 목록 조회",
-		description = "로그인 없이 호출할 수 있다. 정렬 조건과 cursor로 리뷰를 조회한다. 다음 페이지는 응답의 커서를 사용하고 limit의 기본값은 20이다.")
+		description = "로그인 없이 호출할 수 있다. 정렬 조건·평가 필터(rating: ALL 기본·RECOMMEND·NOT_RECOMMEND)와 cursor로 리뷰를 조회한다. 필터는 전체 리뷰에 적용한 뒤 정렬한다. 다음 페이지는 응답의 커서를 사용하고 limit의 기본값은 20이다.")
 	public ApiResponse<CursorPage<ReviewView>> list(@PathVariable long serviceId,
-			@RequestParam(defaultValue = "RECOMMENDED") ReviewSort sort, @RequestParam(required = false) String cursor,
+			@RequestParam(defaultValue = "RECOMMENDED") ReviewSort sort,
+			@RequestParam(defaultValue = "ALL") ReviewRatingFilter rating, @RequestParam(required = false) String cursor,
 			@RequestParam(defaultValue = "20") int limit, @AuthenticationPrincipal SessionPrincipal.Member member) {
-		return ApiResponse.ok(reviews.list(serviceId, viewerId(member), sort, cursor, limit));
+		return ApiResponse.ok(reviews.list(serviceId, viewerId(member), sort, rating, cursor, limit));
 	}
 
 	@GetMapping("/reviews/{reviewId}")

@@ -42,14 +42,14 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 소통터 게시글(정책 Q109~149·Q353). To.제작자·To.사용자·웹터 공개 건의가 같은 구조를 쓴다. 비회원은 열람만 하고,
  * 쓰기는 가입을 마친 비정지 회원이 개인 명의로만 한다. 게시판 유형은 만든 뒤 바꿀 수 없고(DB 트리거로도 막는다), 임시저장·팀 명의는
- * 없다. 게시글은 도배를 막기 위해 회원당 일정 간격(기본 3분)으로만 올릴 수 있고, 하루 개수 제한은 없다(공개 건의도 같은 간격을 쓴다).
+ * 없다. 게시글은 도배를 막기 위해 회원당 일정 간격(기본 10초)으로만 올릴 수 있고, 하루 개수 제한은 없다(공개 건의도 같은 간격을 쓴다).
  */
 @Service
 @RequiredArgsConstructor
 public class CommunityPostService {
 
 	/** 게시글 등록 간격(초)의 기본값. 도배를 막기 위해 같은 회원은 이 간격 안에 다시 올릴 수 없다 */
-	public static final int DEFAULT_COOLDOWN_SECONDS = 180;
+	public static final int DEFAULT_COOLDOWN_SECONDS = 10;
 
 	@Value("${app.community.post-cooldown-seconds:" + DEFAULT_COOLDOWN_SECONDS + "}")
 	private int cooldownSeconds;
@@ -80,8 +80,8 @@ public class CommunityPostService {
 			       u.visibility_status AS a_vis,
 			       (SELECT count(*) FROM community_opinions o
 			         WHERE o.post_id = p.post_id AND o.visibility_status = 'PUBLIC') AS opinions,
-			       (SELECT count(*) FROM community_post_services s JOIN services sv ON sv.service_id = s.service_id
-			         WHERE s.post_id = p.post_id AND s.visibility_status = 'PUBLIC' AND sv.visibility_status = 'PUBLIC') AS services,
+			       (SELECT count(*) FROM community_opinions co JOIN services sv ON sv.service_id = co.service_id
+			         WHERE co.post_id = p.post_id AND co.visibility_status = 'PUBLIC' AND sv.visibility_status = 'PUBLIC') AS services,
 			       CASE WHEN p.board = 'DEVELOPER'
 			            THEN (SELECT count(*) FROM community_launch_subscriptions l WHERE l.post_id = p.post_id)
 			            ELSE (SELECT count(*) FROM community_empathies e WHERE e.post_id = p.post_id) END AS reactions,
@@ -125,7 +125,9 @@ public class CommunityPostService {
 				+ (term == null ? "0" : Integer.toHexString(term.hashCode()));
 		Position after = Position.decode(cursor, scope);
 		String where = " WHERE p.visibility_status = 'PUBLIC'" + (board == null ? "" : " AND p.board = :board")
-				+ (term == null ? "" : " AND (p.title ILIKE :q ESCAPE '\\' OR p.body ILIKE :q ESCAPE '\\')");
+				+ (term == null ? "" : " AND (p.title ILIKE :q ESCAPE '\\' OR p.body ILIKE :q ESCAPE '\\'"
+						// 작성자 닉네임도 찾되, 비공개 처리된 작성자의 닉네임은 검색 대상이 아니다
+						+ " OR (u.visibility_status = 'PUBLIC' AND u.nickname ILIKE :q ESCAPE '\\'))");
 		String seek = byReactions ? """
 				 WHERE (c.reactions < :rank OR (c.reactions = :rank AND (c.created_at < :date
 				        OR (c.created_at = :date AND c.post_id < :id))))
@@ -223,15 +225,20 @@ public class CommunityPostService {
 		boolean blocked = d.forceDisabled() || d.globalOff();
 		boolean launched = developer && launched(postIdValue);
 		MyOpinion mine = viewer == null ? null : jdbc.sql("""
-				SELECT opinion_id, content, visibility_status FROM community_opinions WHERE post_id = :p AND author_id = :u""")
+				SELECT o.opinion_id, o.content, o.visibility_status, s.service_id, s.name, s.tagline, s.icon_url
+				FROM community_opinions o
+				LEFT JOIN services s ON s.service_id = o.service_id AND s.visibility_status = 'PUBLIC'
+				WHERE o.post_id = :p AND o.author_id = :u""")
 			.param("p", postIdValue)
 			.param("u", viewer)
-			.query((rs, i) -> new MyOpinion(rs.getString(1), rs.getString(2), rs.getString(3)))
+			.query((rs, i) -> new MyOpinion(rs.getString(1), rs.getString(2), rs.getString(3),
+					rs.getString(4) == null ? null
+							: new ServiceCard(rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7))))
 			.optional()
 			.orElse(null);
 		return new Detail(d.id(), d.board(), d.title(), d.body(), d.images(), d.author(), d.createdAt(), d.updatedAt(),
-				isAuthor, d.viewerReacted(), d.reactions(), d.opinions(), d.opinionEnabled() && !blocked, blocked,
-				d.surveyUrl(), developer ? poll(postIdValue, d.pollClosedAt() == null, viewer) : null,
+				isAuthor, d.viewerReacted(), d.reactions(), d.opinions(), !blocked, blocked,
+				d.surveyUrl(), developer && pollEnabled(postIdValue) ? poll(postIdValue, d.pollClosedAt() == null, viewer) : null,
 				developer && d.hasVotes(), developer ? launch(postIdValue) : null, launched,
 				"USER".equals(d.board()) ? services(postIdValue, viewer, d.authorId(), viewerAdmin) : List.of(),
 				d.suggestionStatus(), d.officialAnswer(), d.answeredAt(), mine, d.visibility());
@@ -337,8 +344,8 @@ public class CommunityPostService {
 			throw new BusinessException(CommunityErrorCode.POST_COOLDOWN);
 		}
 		long id = jdbc.sql("""
-				INSERT INTO community_posts (board, author_id, title, body, images, opinion_enabled, survey_url, suggestion_status)
-				VALUES (:board, :u, :title, :body, CAST(:images AS jsonb), :op, :survey, CASE WHEN :board = 'SUGGESTION' THEN 'RECEIVED' END)
+				INSERT INTO community_posts (board, author_id, title, body, images, opinion_enabled, survey_url, poll_enabled, suggestion_status)
+				VALUES (:board, :u, :title, :body, CAST(:images AS jsonb), :op, :survey, :poll, CASE WHEN :board = 'SUGGESTION' THEN 'RECEIVED' END)
 				RETURNING post_id""")
 			.param("board", board)
 			.param("u", me)
@@ -346,6 +353,7 @@ public class CommunityPostService {
 			.param("body", in.body() == null ? "" : in.body())
 			.param("images", json(urls))
 			.param("op", in.opinionEnabled() == null || in.opinionEnabled())
+			.param("poll", in.pollEnabled() == null || in.pollEnabled())
 			.param("survey", survey)
 			.query(Long.class)
 			.single();
@@ -480,6 +488,9 @@ public class CommunityPostService {
 		if (!"DEVELOPER".equals(post.board())) {
 			throw new BusinessException(CommunityErrorCode.WRONG_BOARD);
 		}
+		if (!pollEnabled(postId)) {
+			throw new BusinessException(CommunityErrorCode.POLL_DISABLED);
+		}
 		if (me.equals(post.authorId())) {
 			throw new BusinessException(CommunityErrorCode.SELF_REACTION);
 		}
@@ -503,6 +514,9 @@ public class CommunityPostService {
 		requirePublic(post);
 		if (!"DEVELOPER".equals(post.board())) {
 			throw new BusinessException(CommunityErrorCode.WRONG_BOARD);
+		}
+		if (!pollEnabled(postId)) {
+			throw new BusinessException(CommunityErrorCode.POLL_DISABLED);
 		}
 		if (post.pollClosed()) {
 			throw new BusinessException(CommunityErrorCode.POLL_CLOSED);
@@ -536,6 +550,11 @@ public class CommunityPostService {
 		PostRow post = read(postId, "FOR SHARE");
 		requirePublic(post);
 		return post;
+	}
+
+	private boolean pollEnabled(long postId) {
+		return jdbc.sql("SELECT poll_enabled FROM community_posts WHERE post_id = :p").param("p", postId).query(Boolean.class)
+			.optional().orElse(true);
 	}
 
 	private PostRow read(long postId, String lock) {

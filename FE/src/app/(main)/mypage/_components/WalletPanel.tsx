@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChargeModal } from "./ChargeModal";
 import { toApiError } from "@/api/errors";
 import { walletApi } from "@/api/real/walletApi";
@@ -12,11 +12,13 @@ import {
   type WalletKind,
   type WalletTx,
 } from "@/api/walletTypes";
+import { ServiceCard } from "@/components/service/ServiceCard";
+import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Note } from "@/components/ui/Note";
 import { PanelEmpty } from "@/components/ui/PanelEmpty";
 import { Switch } from "@/components/ui/Switch";
-import { Tabs } from "@/components/ui/Tabs";
 import { boxClass } from "@/components/ui/box";
 import { isMaker } from "@/domain/maker";
 import { cx } from "@/lib/cx";
@@ -62,23 +64,23 @@ function WalletBody({
   return (
     <div className="grid gap-8">
       <section aria-label="웹전 잔액" className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-18 font-bold">내 웹전</h2>
-          {canCharge && (
-            <Button size="sm" onClick={() => setCharge({})}>
-              충전하기
-            </Button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Balance label="내 웹전" value={wallet.operatingBalance} />
-          {wallet.testBalance !== null && (
-            <Balance label="테스트 웹전" value={wallet.testBalance} test />
-          )}
+        <h2 className="m-0 text-18 font-bold">내 웹전</h2>
+        <div className="flex flex-wrap items-stretch gap-3">
+          <Balance
+            label="웹전"
+            value={wallet.operatingBalance}
+            action={
+              canCharge ? (
+                <Button size="sm" onClick={() => setCharge({})}>
+                  충전하기
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
         <p className="m-0 text-13 text-muted">
           웹전은 WEBTER 안에서만 쓰는 포인트예요. 현금으로 바꾸거나 다른
-          회원에게 보낼 수 없고, 무료로 받은 웹전은 만료되지 않아요.
+          회원에게 보낼 수 없어요.
         </p>
       </section>
       <HypeSection data={data} reload={reload} />
@@ -89,7 +91,7 @@ function WalletBody({
           onCharge={(product) => setCharge({ product })}
         />
       )}
-      <History testAccount={wallet.testAccount} />
+      <History />
       {charge && (
         <ChargeModal
           products={products}
@@ -104,45 +106,36 @@ function WalletBody({
 function Balance({
   label,
   value,
-  test,
+  action,
 }: {
   label: string;
   value: number;
-  test?: boolean;
+  action?: ReactNode;
 }) {
   return (
-    <div className={cx(boxClass, "px-4 py-3.5 shadow-card")}>
-      <div className="text-13 text-muted">{label}</div>
-      <div className="mt-1 text-[26px] font-extrabold tracking-[-0.02em] text-ink">
-        {won(value)}
-        <span className="ml-1 text-14 font-semibold text-muted">웹전</span>
-      </div>
-      {test && (
-        <div className="mt-0.5 text-12 text-text-3">
-          테스트 충전 전용 · 하입(실제 노출)에는 쓸 수 없어요
-        </div>
+    <div
+      className={cx(
+        boxClass,
+        "flex min-w-[200px] items-center gap-4 px-5 py-4 shadow-card",
       )}
+    >
+      <div>
+        <div className="text-13 text-muted">{label}</div>
+        <div className="mt-1 flex items-center gap-1.5 text-[26px] font-extrabold tracking-[-0.02em] text-ink tabular-nums">
+          <Icon name="coin" size={24} className="text-gold-deep" />
+          {won(value)}
+        </div>
+      </div>
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   );
 }
 
-function History({ testAccount }: { testAccount: boolean }) {
-  const [kind, setKind] = useState<WalletKind>("OPERATING");
+function History() {
   return (
     <section aria-label="거래 내역" className="grid gap-3">
       <h2 className="m-0 text-18 font-bold">거래 내역</h2>
-      {testAccount && (
-        <Tabs<WalletKind>
-          sub
-          value={kind}
-          onChange={setKind}
-          items={[
-            ["OPERATING", "내 웹전"],
-            ["TEST", "테스트 웹전"],
-          ]}
-        />
-      )}
-      <TxList key={kind} kind={kind} />
+      <TxList kind="OPERATING" />
     </section>
   );
 }
@@ -179,7 +172,13 @@ function TxList({ kind }: { kind: WalletKind }) {
       </Note>
     );
   if (!state.items.length)
-    return <PanelEmpty>아직 웹전 거래 내역이 없어요.</PanelEmpty>;
+    return (
+      <EmptyState
+        nubi
+        title="아직 웹전 거래 내역이 없어요"
+        desc="웹전을 쓰면 이곳에 기록돼요."
+      />
+    );
   return (
     <div className="grid gap-2">
       <ul className={cx(boxClass, "m-0 list-none divide-y divide-light p-0")}>
@@ -243,6 +242,27 @@ function useRequestKeys() {
   };
 }
 
+/** 하입 종료까지 남은 시간(시:분:초). 끝나면 "종료"로 보인다 */
+function Countdown({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(
+    0,
+    Math.floor((new Date(endsAt).getTime() - now) / 1000),
+  );
+  const p = (n: number) => String(n).padStart(2, "0");
+  return (
+    <span className="block font-mono text-13 font-semibold text-ink tabular-nums">
+      {left > 0
+        ? `${p(Math.floor(left / 3600))}:${p(Math.floor((left % 3600) / 60))}:${p(left % 60)}`
+        : "종료"}
+    </span>
+  );
+}
+
 function HypeSection({
   data,
   reload,
@@ -287,12 +307,26 @@ function HypeSection({
   };
   return (
     <section aria-label="하입" className="grid gap-3">
-      <h2 className="m-0 text-18 font-bold">하입</h2>
-      <p className="m-0 text-13 text-muted">
-        공개되어 있고 운영 중인 내 서비스를 홈 간절한 공간 탭에 {prices.hype}
-        웹전으로 24시간 노출해요(광고 표시). 이미 하입 중이면 종료 시각에서
-        24시간이 늘어나요. 노출·클릭 횟수는 보장하지 않고, 구매해도 추천·저장·
-        인기 점수는 오르지 않아요. 구매 후에는 취소·반환되지 않아요.
+      <div className="flex items-center gap-3">
+        <h2 className="m-0 flex items-center gap-2 text-20 font-extrabold">
+          <Icon name="trendUp" size={22} className="text-gold-deep" />
+          하입
+        </h2>
+        <span className="inline-flex items-center gap-1 text-16 font-extrabold tabular-nums">
+          <Icon name="coin" size={18} className="text-gold-deep" />
+          {prices.hype}
+        </span>
+      </div>
+      <p className="m-0 text-13 leading-[1.7] text-muted">
+        공개되어 있고 운영 중인 내 서비스를 홈 간절한 공간 탭에 24시간
+        노출해요(광고 표시).
+        <br />
+        이미 하입 중이면 종료 시각에서 24시간이 늘어나요.
+        <br />
+        노출·클릭 횟수는 보장하지 않고, 구매해도 추천·저장·인기 점수는 오르지
+        않아요.
+        <br />
+        구매 후에는 취소·반환되지 않아요.
       </p>
       {!prices.hypeOnSale && (
         <Note>지금은 하입을 새로 신청하거나 연장할 수 없어요.</Note>
@@ -308,30 +342,53 @@ function HypeSection({
       {mine.length === 0 ? (
         <PanelEmpty>하입할 수 있는 운영 중인 서비스가 없어요.</PanelEmpty>
       ) : (
-        <ul className={cx(boxClass, "m-0 list-none divide-y divide-light p-0")}>
+        <ul className="m-0 flex list-none snap-x gap-4 overflow-x-auto p-0 pb-3">
           {mine.map((s) => {
             const h = active.get(s.id);
             return (
               <li
                 key={s.id}
-                className="flex items-center gap-3 px-4 py-3 text-14"
+                className="flex w-[280px] shrink-0 snap-start flex-col [&>article]:flex-1"
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s.name}</span>
-                  <span className="block text-12 text-text-3">
-                    {h
-                      ? `하입 중 · ${when(h.endsAt)}까지 · 노출 ${won(h.impressions)} · 상세 ${won(h.detailMoves)} · 이용하기 ${won(h.launches)}`
-                      : "하입 안 함"}
-                  </span>
-                </span>
-                <Button
-                  size="sm"
-                  variant={h ? "ghost" : "primary"}
-                  disabled={busy !== null || !prices.hypeOnSale}
-                  onClick={() => void buy(s.id)}
-                >
-                  {h ? "24시간 연장" : "하입하기"} · {prices.hype}웹전
-                </Button>
+                <ServiceCard
+                  hidePrice
+                  s={s}
+                  heading="h3"
+                  actionNote={
+                    h ? (
+                      <Countdown endsAt={h.endsAt} />
+                    ) : (
+                      // 하입 중인 카드와 높이를 맞추려고 같은 크기의 빈 자리를 둔다
+                      <span
+                        aria-hidden="true"
+                        className="invisible font-mono text-13"
+                      >
+                        00:00:00
+                      </span>
+                    )
+                  }
+                  action={
+                    <Button
+                      size="sm"
+                      variant={h ? "ghost" : "primary"}
+                      className="shrink-0"
+                      disabled={busy !== null || !prices.hypeOnSale}
+                      onClick={() => void buy(s.id)}
+                    >
+                      {h ? "하입 연장" : "하입하기"}
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Icon name="coin" size={14} />
+                        {prices.hype}
+                      </span>
+                    </Button>
+                  }
+                />
+                {/* 노출·상세·이용하기 성과는 카드 바깥 아래에 둔다 */}
+                <p className="m-0 mt-2 px-1 text-12 text-text-3 tabular-nums">
+                  {h
+                    ? `노출 ${won(h.impressions)} · 상세 ${won(h.detailMoves)} · 이용하기 ${won(h.launches)}`
+                    : "-"}
+                </p>
               </li>
             );
           })}
@@ -400,7 +457,7 @@ function TestSection({
       <Switch
         on={wallet.testMode}
         label="테스트 모드로 분석 권한 확인하기"
-        desc="켜면 성과 분석·리포트에 이용권이 필요해요. 끄면 평소처럼 무료로 쓸 수 있어요."
+        desc="켜면 리포트에 이용권이 필요해요. 끄면 평소처럼 무료로 쓸 수 있어요."
         onChange={(on) =>
           void run("mode", async () => {
             await walletApi.setTestMode(on);

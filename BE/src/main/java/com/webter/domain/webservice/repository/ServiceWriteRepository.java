@@ -56,9 +56,11 @@ public class ServiceWriteRepository {
 	/**
 	 * 버전 기록을 보낸 목록으로 맞춘다. id가 있는 기록은 내용을 고치고(최초 일시는 유지), 없는 기록은 추가하며,
 	 * 목록에 없는 기존 기록은 삭제한다.
+	 * 새로 추가된 기록을 돌려준다.
 	 */
-	public void replaceVersions(long serviceId, List<VersionRow> rows) {
+	public List<VersionRow> replaceVersions(long serviceId, List<VersionRow> rows) {
 		List<Long> keep = new ArrayList<>();
+		List<VersionRow> added = new ArrayList<>();
 		for (VersionRow row : rows) {
 			MapSqlParameterSource params = new MapSqlParameterSource("sid", serviceId)
 				.addValue("version", row.version())
@@ -74,6 +76,7 @@ public class ServiceWriteRepository {
 				Long id = jdbc.queryForObject("INSERT INTO service_versions (service_id, version, title, content) "
 						+ "VALUES (:sid, :version, :title, :content) RETURNING service_version_id", params, Long.class);
 				keep.add(id);
+				added.add(new VersionRow(id, row.version(), row.title(), row.content()));
 			}
 		}
 		if (keep.isEmpty()) {
@@ -83,6 +86,7 @@ public class ServiceWriteRepository {
 			jdbc.update("DELETE FROM service_versions WHERE service_id = :sid AND service_version_id NOT IN (:keep)",
 					new MapSqlParameterSource("sid", serviceId).addValue("keep", keep));
 		}
+		return added;
 	}
 
 	/**

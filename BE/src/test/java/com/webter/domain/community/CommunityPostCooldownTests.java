@@ -52,7 +52,7 @@ class CommunityPostCooldownTests extends IntegrationTest {
 	}
 
 	CreatePost post(String title) {
-		return new CreatePost(Board.USER, title, "본문", List.of(), true, null);
+		return new CreatePost(Board.USER, title, "본문", List.of(), true, null, null);
 	}
 
 	@Test

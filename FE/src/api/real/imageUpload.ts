@@ -36,7 +36,11 @@ export async function uploadDataUrl(dataUrl: string): Promise<string> {
       credentials: "omit",
     });
   } catch {
-    throw new ApiError("network");
+    // 인터넷 문제가 아니라 이미지 저장소에 닿지 못한 경우가 많아 원인을 구분해 안내한다
+    throw new ApiError(
+      "rule",
+      "이미지 저장소에 연결하지 못했어요. 잠시 뒤 다시 시도하거나, 이미지를 직접 올려 보세요.",
+    );
   }
   if (!res.ok) throw new ApiError("rule", FAILED);
   await postJson("/api/uploads/images/complete", { imageUrl: ticket.imageUrl });

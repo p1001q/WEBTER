@@ -25,6 +25,8 @@ export interface AutofillResult {
   notices: string[];
   cached: boolean;
   cachedAt: string | null;
+  /** 배포 페이지의 소개 정보 준비도(페이지를 읽지 못했거나 예전 결과면 없다) */
+  readiness?: { score: number; missing: string[] } | null;
 }
 
 export interface AutofillInput {

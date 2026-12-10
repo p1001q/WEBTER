@@ -65,7 +65,7 @@ server:
   port: ${PORT:8080}
   servlet:
     session:
-      timeout: ${SESSION_TIMEOUT:30m}
+      timeout: ${SESSION_TIMEOUT:3h}
       tracking-modes: cookie
       cookie:
         name: WEBTER_SESSION
@@ -91,8 +91,8 @@ app:
     web-risk-per-day: ${WEB_RISK_LOOKUPS_PER_DAY:1000}
     writes-per-minute: ${WRITES_PER_MINUTE:60}
   image:
-    daily-upload-limit: ${IMAGE_DAILY_UPLOAD_LIMIT:20}
-    daily-upload-bytes: ${IMAGE_DAILY_UPLOAD_BYTES:104857600}
+    daily-upload-limit: ${IMAGE_DAILY_UPLOAD_LIMIT:100}
+    daily-upload-bytes: ${IMAGE_DAILY_UPLOAD_BYTES:1073741824}
     unused-retention-days: ${IMAGE_UNUSED_RETENTION_DAYS:7}
     # 이미지 저장소(S3). bucket 이 비어 있으면 이미지 업로드는 꺼진다(업로드 API는 503)
     bucket: ${IMAGE_BUCKET:}

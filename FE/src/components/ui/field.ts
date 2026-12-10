@@ -8,7 +8,7 @@ export const inputClass = `${control} h-ctl-input px-3.5 disabled:bg-light disab
 export const textareaClass = `${control} min-h-[120px] resize-y px-3.5 py-3 leading-[1.6]`;
 /** 리뷰·댓글 작성 카드: 입력창과 도구 줄이 한 박스 안에 있고, 입력 중에는 테두리만 진해진다 */
 export const composerClass =
-  "overflow-hidden rounded-lg border border-border bg-field transition-colors focus-within:border-navy";
+  "overflow-hidden rounded-lg border border-border bg-card transition-colors focus-within:border-navy";
 /** 작성 카드 안의 입력창(테두리 없음) */
 export const composerTextareaClass =
   "block w-full resize-none border-0 bg-transparent px-4 py-3.5 text-15 leading-[1.6] outline-none placeholder:text-placeholder";

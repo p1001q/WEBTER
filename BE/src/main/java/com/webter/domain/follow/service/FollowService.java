@@ -3,6 +3,9 @@ package com.webter.domain.follow.service;
 import com.webter.domain.follow.dto.FollowProfile;
 import com.webter.domain.follow.dto.FollowSummary;
 import com.webter.domain.follow.exception.FollowErrorCode;
+import com.webter.domain.notification.entity.NotificationType;
+import com.webter.domain.notification.service.NotificationDispatcher;
+import com.webter.domain.notification.service.NotificationDispatcher.Event;
 import com.webter.domain.reaction.dto.CursorPage;
 import com.webter.domain.reaction.dto.CursorPage.Position;
 import com.webter.global.exception.BusinessException;
@@ -17,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 제작자 팔로우(정책 Q074~085). 개인 회원이 개인 제작자 또는 팀을 승인 없이 즉시 팔로우한다. 자기 자신과 소속 팀은 팔로우할 수
- * 없고 팀 명의 팔로우는 없다. 팔로워·팔로잉 목록과 인원은 공개다. 팔로우·해제 자체는 알림을 만들지 않는다.
+ * 없고 팀 명의 팔로우는 없다. 팔로워·팔로잉 목록과 인원은 공개다. 개인 제작자를 새로 팔로우하면 그 제작자에게 NEW_FOLLOWER 알림이 간다(팀 팔로우·해제는 알림이 없다).
  * 같은 대상을 다시 팔로우하거나 이미 해제한 대상을 해제해도 오류 없이 같은 상태가 된다.
  */
 @Service
@@ -27,6 +30,8 @@ public class FollowService {
 	private static final Instant MAX_DATE = Instant.parse("9999-12-31T23:59:59Z");
 
 	private final JdbcClient jdbc;
+
+	private final NotificationDispatcher dispatcher;
 
 	/** 개인 제작자를 팔로우한다. 공개 상태가 아닌 프로필에는 새로 팔로우할 수 없다. */
 	@Transactional
@@ -42,12 +47,16 @@ public class FollowService {
 		if (!visible) {
 			throw new BusinessException(FollowErrorCode.TARGET_NOT_FOUND);
 		}
-		jdbc.sql("""
+		int inserted = jdbc.sql("""
 				INSERT INTO user_follows (follower_id, target_user_id) VALUES (:f, :t)
 				ON CONFLICT (follower_id, target_user_id) WHERE target_user_id IS NOT NULL DO NOTHING""")
 			.param("f", me)
 			.param("t", target)
 			.update();
+		if (inserted > 0) {
+			// 새로 팔로우했을 때만 알린다. 이벤트 키가 팔로워·대상 쌍이라 해제 후 다시 팔로우해도 중복되지 않는다.
+			dispatcher.dispatch(Event.of(NotificationType.NEW_FOLLOWER, "follow:" + me + ":" + target).actor(me), target);
+		}
 	}
 
 	/** 팀을 팔로우한다. 소속 팀은 불가이고, 팀 가입이 동시에 일어나도 어긋나지 않게 팀 행을 공유 잠금으로 읽는다. */

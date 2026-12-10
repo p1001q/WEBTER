@@ -12,6 +12,13 @@ public final class ServiceUrlPolicy {
 	// 소스 보관 사이트는 서비스 주소로 받지 않는다(github.io는 허용)
 	private static final List<String> SOURCE_HOSTS = List.of("github.com", "gitlab.com", "bitbucket.org");
 
+	// 누구나 아는 대형 서비스의 대표 주소는 다른 사람의 서비스로 등록할 수 없다(www·m 표기 포함, 그 밖의 하위 주소는 제외)
+	private static final List<String> FAMOUS_HOSTS = List.of("naver.com", "google.com", "youtube.com", "youtu.be",
+			"kakao.com", "daum.net", "facebook.com", "instagram.com", "twitter.com", "x.com", "tiktok.com", "apple.com",
+			"microsoft.com", "amazon.com", "netflix.com", "wikipedia.org", "namu.wiki", "coupang.com", "openai.com",
+			"chatgpt.com", "linkedin.com", "reddit.com", "discord.com", "twitch.tv", "baidu.com", "yahoo.com", "bing.com",
+			"naver.me", "tistory.com", "danawa.com", "11st.co.kr", "gmarket.co.kr", "auction.co.kr");
+
 	private static final Pattern GITHUB_REPOSITORY = Pattern.compile("^https://github\\.com/[\\w.-]+/[\\w.-]+/?$");
 
 	private static final int MAX_LENGTH = 2000;
@@ -40,6 +47,9 @@ public final class ServiceUrlPolicy {
 		String host = uri.getHost().toLowerCase().replaceFirst("^www\\.", "");
 		if (SOURCE_HOSTS.contains(host)) {
 			throw new BusinessException(ServiceErrorCode.SOURCE_HOST_URL);
+		}
+		if (FAMOUS_HOSTS.contains(host.replaceFirst("^m\\.", ""))) {
+			throw new BusinessException(ServiceErrorCode.FAMOUS_HOST_URL);
 		}
 		return url;
 	}

@@ -26,6 +26,8 @@ public class ReflectionService {
 
 	private final JdbcClient jdbc;
 
+	private final com.webter.domain.servicenews.service.ServiceNewsService serviceNews;
+
 	public enum Visibility {
 		PUBLIC, PRIVATE
 	}
@@ -117,6 +119,7 @@ public class ReflectionService {
 			.param("actor", userId).param("service", serviceId)
 			.param("title", title.strip()).param("body", body).param("revision", UUID.randomUUID()).update();
 		if (inserted == 0) throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		if (visibility == Visibility.PUBLIC) serviceNews.reflectionPublished(serviceId, id, title.strip(), userId);
 		return get(userId, id);
 	}
 
@@ -141,6 +144,11 @@ public class ReflectionService {
 			.param("service", serviceId).param("name", serviceName).param("title", title.strip())
 			.param("body", body).param("next", UUID.randomUUID()).update();
 		if (changed == 0) throw new BusinessException(ReflectionError.CONFLICT);
+		// 비공개였던 일지가 처음 공개될 때만 알린다(같은 일지는 한 번만 저장되므로 되풀이해도 중복되지 않는다)
+		boolean nowPublic = (visibility == null ? current.visibility() : visibility) == Visibility.PUBLIC;
+		if (nowPublic && current.visibility() != Visibility.PUBLIC && serviceId != null) {
+			serviceNews.reflectionPublished(serviceId, id, title.strip(), userId);
+		}
 		return get(userId, id);
 	}
 

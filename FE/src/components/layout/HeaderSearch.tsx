@@ -22,6 +22,7 @@ export function HeaderSearch() {
   }, [router]);
   const [anchor, setAnchor] = useState<SheetAnchor | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [query, setQuery] = useState("");
   const close = () => {
     if (!anchor || leaving) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -62,8 +63,11 @@ export function HeaderSearch() {
         }}
         onBlurEmpty={close}
         onEscape={close}
+        onQueryChange={setQuery}
       />
-      {anchor && <SearchSheet anchor={anchor} leaving={leaving} />}
+      {anchor && (
+        <SearchSheet anchor={anchor} leaving={leaving} query={query} />
+      )}
     </>
   );
 }

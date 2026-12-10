@@ -44,8 +44,8 @@ export function MyServiceList({
   const [sort, setSort] = useState<MySort>("new");
   const mine = kind === "mine";
   const wt = useWtUi();
-  // 내 서비스·저장한 서비스에서는 사이드바의 용도 선택이 이 목록의 필터로 동작한다(프로필 목록은 자체 필터)
-  const bySidebar = kind !== "profile";
+  // 내 서비스·저장한 서비스·다른 회원의 프로필에서는 사이드바의 용도 선택이 이 목록의 필터로 동작한다
+  const bySidebar = true;
   const filtered = applyFilter(
     items,
     bySidebar ? { ...st.f, cats: wt.listFilter.cats } : st.f,
@@ -62,7 +62,6 @@ export function MyServiceList({
         divider={false}
         showCount={false}
         hideCategories={bySidebar}
-        filterRight={bySidebar}
         sortExtra={
           mine ? (
             <RouteLink

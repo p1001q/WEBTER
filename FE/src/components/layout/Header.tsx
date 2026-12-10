@@ -59,9 +59,10 @@ export function Header() {
     label: string,
     fn: () => void,
     extra?: number,
+    danger = false,
   ) => (
     <button
-      className={popItem}
+      className={cx(popItem, danger && "hover:bg-[#f6e3e3]!")}
       role="menuitem"
       onClick={() => {
         setOpen(false);
@@ -91,9 +92,20 @@ export function Header() {
             : "눌러서 사이드바 떼어 내기"
         }
         onClick={() => wt.setSidebarFolded(!wt.sidebarFolded)}
+        data-fold-toggle=""
         className="group absolute -bottom-0.5 left-0 z-10 hidden h-5 w-[calc(max(0px,(100%-1680px)/2)+256px)] cursor-pointer items-end border-0 bg-transparent p-0 @min-[1180px]/shell:flex"
       >
-        <span className="block w-full border-b-[3px] border-dotted border-border-strong transition-colors group-hover:border-ink/45 group-focus-visible:border-ink/45" />
+        <span
+          data-fold-dots=""
+          className="block w-full border-b-[3px] border-dotted border-border-strong transition-colors group-hover:border-ink/45 group-focus-visible:border-ink/45"
+        />
+        <span
+          aria-hidden="true"
+          data-fold-chev=""
+          className={`absolute top-full left-1.5 mt-0.5 grid h-6 w-7 place-items-center text-border-strong transition-opacity duration-300 group-hover:text-ink/60 ${wt.sidebarFolded ? "opacity-100 delay-200" : "pointer-events-none opacity-0"}`}
+        >
+          <Icon name="chevRight" size={16} stroke={2.4} />
+        </span>
       </button>
       <div className="shell-header grid min-h-[calc(var(--spacing-header)-1px)] @min-[1180px]/shell:min-h-(--spacing-header) grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 @max-[860px]/app:grid-cols-[auto_1fr_auto] @max-[860px]/app:gap-x-2 @max-[860px]/app:pt-3 @max-[860px]/app:pb-4 @min-[1180px]/shell:grid-cols-[minmax(240px,1fr)_minmax(0,640px)_minmax(240px,1fr)]">
         <div className="flex items-center gap-3 @max-[860px]/app:col-span-2 @max-[560px]/app:h-12 @min-[1180px]/shell:-ml-8 @min-[1180px]/shell:w-56 @min-[1180px]/shell:justify-center">
@@ -200,9 +212,15 @@ export function Header() {
                   )}
                   {item("info", "1:1 문의", () => wt.go("support"))}
                   <div className={popSep} />
-                  {item("logout", "로그아웃", () => {
-                    wt.logout();
-                  })}
+                  {item(
+                    "logout",
+                    "로그아웃",
+                    () => {
+                      wt.logout();
+                    },
+                    undefined,
+                    true,
+                  )}
                 </div>
               )}
             </div>

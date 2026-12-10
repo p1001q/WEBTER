@@ -254,11 +254,11 @@ class ServiceCommandApiTests extends DomainFixtureTest {
 	}
 
 	@Test
-	void fiveServicesPerDayThenRejected() throws Exception {
-		for (int i = 1; i <= 5; i++) {
+	void twentyServicesPerDayThenRejected() throws Exception {
+		for (int i = 1; i <= 20; i++) {
 			createOk(maker, "https://limit" + i + ".example.test");
 		}
-		create(maker, body("https://limit6.example.test")).andExpect(status().isTooManyRequests())
+		create(maker, body("https://limit21.example.test")).andExpect(status().isTooManyRequests())
 			.andExpect(jsonPath("$.code").value("SERVICE_429_01"));
 		// 다른 계정의 한도에는 영향이 없다
 		createOk(other, "https://limit-other.example.test");

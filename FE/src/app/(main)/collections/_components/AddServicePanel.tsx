@@ -7,6 +7,7 @@ import { searchMembers } from "@/api/real/memberSearchApi";
 import { fetchSearchPage } from "@/api/real/serviceSearchApi";
 import { fetchUserServices } from "@/api/real/teamApi";
 import type { Service, User } from "@/api/types";
+import { ServiceIcon } from "@/components/service/ServiceIcon";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { fieldClass, inputClass, labelClass } from "@/components/ui/field";
@@ -23,7 +24,7 @@ export const makerLabel = (s: Service, users: Record<string, User>): string => {
   return u ? `${u.nick} @${u.handle}` : "";
 };
 
-/** 컬렉션에 담을 공개 서비스를 서비스명 또는 제작자(회원)로 찾는다. 이미 담은 서비스는 표시만 하고 누를 수 없다 */
+/** 컬렉션에 담을 공개 서비스를 서비스명 또는 회원으로 찾는다. 이미 담은 서비스는 표시만 하고 누를 수 없다 */
 export function AddServicePanel({
   taken,
   onAdd,
@@ -132,7 +133,7 @@ export function AddServicePanel({
         }}
         items={[
           ["service", "서비스명으로 찾기"],
-          ["member", "제작자(회원)로 찾기"],
+          ["member", "회원으로 찾기"],
         ]}
       />
       <div className={fieldClass}>
@@ -173,12 +174,13 @@ export function AddServicePanel({
           </Button>
         </p>
       )}
-      <ul className="m-0 flex max-h-[320px] list-none flex-col gap-2 overflow-y-auto p-0">
+      <ul className="m-0 grid max-h-[360px] list-none grid-cols-2 gap-2 overflow-y-auto p-0 @max-[560px]/app:grid-cols-1">
         {list.map((s) => (
           <li
             key={s.id}
             className="flex items-center gap-3 rounded-md border border-border px-3 py-2"
           >
+            <ServiceIcon s={s} size={36} />
             <span className="min-w-0 flex-1">
               <b className="block truncate">{s.name}</b>
               <span className="block truncate text-12 text-muted">

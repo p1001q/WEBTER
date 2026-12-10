@@ -44,8 +44,9 @@ export function CommentItem({
     c.permissions?.mine ?? (!!wt.me && !c.deleted && c.a.uid === wt.me.id);
   const canEdit = c.permissions?.canEdit ?? mine;
   const canDelete = c.permissions?.canDelete ?? mine;
+  // 답글에도 답글 버튼이 있다. 답글은 깊이 2까지라 답글에 단 답글은 같은 댓글의 답글 목록에 @이름과 함께 붙는다
   const canReply =
-    !isReply && !c.deleted && (!wt.me || (c.permissions?.canReply ?? true));
+    !c.deleted && (!wt.me || isReply || (c.permissions?.canReply ?? true));
   const focused = useFocusTarget("comment-" + c.id);
   // 알림으로 넘어온 경우, 가리키는 답글이 이 댓글의 답글일 때만 이 댓글의 답글을 펼친다
   const focusParam = useSearchParams().get("focus");
@@ -156,12 +157,38 @@ export function CommentItem({
             )}
           </div>
           <p className={text}>{c.text}</p>
+        </>
+      )}
+      {(canReply ||
+        (c.reaction && !isReply) ||
+        (realAuth && !isReply && !!c.replyCount)) && (
+        <div className="flex items-center gap-1 self-start">
+          {realAuth && !isReply && !!c.replyCount && (
+            <MiniButton
+              aria-expanded={showReplies}
+              onClick={() => setOpened(!showReplies)}
+            >
+              답글 {c.replyCount}개
+              <Icon name={showReplies ? "chevUp" : "chevDown"} size={14} />
+            </MiniButton>
+          )}
+          {canReply && (
+            <MiniButton
+              aria-expanded={replying}
+              onClick={() =>
+                wt.requireLogin(
+                  () => setReplying((v) => !v),
+                  "답글을 남기려면 로그인이 필요해요.",
+                )
+              }
+            >
+              <Icon name="cornerDownRight" size={13} />
+              답글
+            </MiniButton>
+          )}
           {c.reaction && !isReply && (
             <MiniButton
-              className={cx(
-                "self-start",
-                c.reaction.mine && "bg-navy-50 text-navy",
-              )}
+              className={cx(c.reaction.mine && "text-navy")}
               disabled={reacting || (!!wt.me && !c.reaction.canReact)}
               aria-pressed={c.reaction.mine}
               aria-label={`댓글 추천 ${c.reaction.count}`}
@@ -179,37 +206,39 @@ export function CommentItem({
                 }, "댓글을 추천하려면 로그인이 필요해요.")
               }
             >
-              <Icon name="thumbUp" size={13} />
-              추천 {c.reaction.count}
+              <Icon name="thumbUp" size={13} fill={c.reaction.mine} />
+              {c.reaction.count}
             </MiniButton>
           )}
-        </>
+        </div>
       )}
-      {canReply && (
-        <MiniButton
-          className="self-start"
-          aria-expanded={replying}
-          onClick={() =>
-            wt.requireLogin(
-              () => setReplying((v) => !v),
-              "답글을 남기려면 로그인이 필요해요.",
-            )
-          }
-        >
-          <Icon name="cornerDownRight" size={13} />
-          답글
-        </MiniButton>
+      {replying && (
+        <div className={isReply ? "" : "mr-4 ml-11 @max-[560px]/app:ml-5"}>
+          <CommentForm
+            s={s}
+            label="답글 내용"
+            placeholder="답글을 남겨 주세요."
+            submitLabel="답글 남기기"
+            minHeight={24}
+            rows={1}
+            onCancel={() => setReplying(false)}
+            onSubmit={async (v) => {
+              const mention = isReply && u ? `@${u.nick} ` : "";
+              const ok = await wt.addComment(
+                s,
+                { ...v, text: mention + v.text },
+                isReply ? c.parent! : c.id,
+              );
+              if (ok) {
+                setReplying(false);
+                if (!isReply) setOpened(realAuth);
+              }
+              return ok;
+            }}
+          />
+        </div>
       )}
-      {realAuth && !isReply && !!c.replyCount && (
-        <MiniButton
-          className="self-start"
-          aria-expanded={showReplies}
-          onClick={() => setOpened(!showReplies)}
-        >
-          {showReplies ? "답글 접기" : `답글 ${c.replyCount}개 보기`}
-        </MiniButton>
-      )}
-      {!isReply && (loadedReplies.length || replying || showReplies) ? (
+      {!isReply && (loadedReplies.length || showReplies) ? (
         <div className="flex flex-col gap-3">
           {loadedReplies.map((r) => (
             <CommentItem key={r.id} c={r} s={s} />
@@ -218,6 +247,17 @@ export function CommentItem({
             <p className="text-14 text-muted" role="status">
               답글을 불러오고 있어요.
             </p>
+          )}
+          {realAuth && showReplies && !!loadedReplies.length && (
+            // 아래에서도 접을 수 있게 답글 목록 끝에 접기 버튼을 둔다
+            <MiniButton
+              className="self-start"
+              aria-label="답글 접기"
+              onClick={() => setOpened(false)}
+            >
+              <Icon name="chevUp" size={14} />
+              답글 접기
+            </MiniButton>
           )}
           {realAuth && showReplies && (
             <CursorListControls
@@ -228,26 +268,6 @@ export function CommentItem({
               loadMore={page.loadMore}
               retry={page.retry}
             />
-          )}
-          {replying && (
-            <div className="ml-8 @max-[560px]/app:ml-3">
-              <CommentForm
-                s={s}
-                label="답글 내용"
-                placeholder="답글을 남겨 주세요."
-                submitLabel="답글 남기기"
-                minHeight={64}
-                onCancel={() => setReplying(false)}
-                onSubmit={async (v) => {
-                  const ok = await wt.addComment(s, v, c.id);
-                  if (ok) {
-                    setReplying(false);
-                    setOpened(realAuth);
-                  }
-                  return ok;
-                }}
-              />
-            </div>
           )}
         </div>
       ) : null}

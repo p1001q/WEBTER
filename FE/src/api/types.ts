@@ -323,6 +323,10 @@ export type NotificationKind =
   /** 팔로우한 제작자(개인·팀)의 새 서비스 */
   | "follow-service"
   | "redeploy-request"
+  /** 구독한 서비스의 제작 일지 신규 공개·버전 추가 */
+  | "service-news"
+  /** 누가 나를 팔로우함 */
+  | "new-follower"
   | "redeploy-done"
   /** 아래는 소통터·건의·공지·필수 안내(발행은 각 기능이 공통 알림 구조로 한다) */
   | "community-launch"
@@ -357,6 +361,8 @@ export interface Notification {
     | "SERVICE"
     | "REVIEW"
     | "REVIEW_REPLY"
+    | "REFLECTION"
+    | "VERSION"
     | "COMMENT"
     | "PROFILE"
     | "TEAM"

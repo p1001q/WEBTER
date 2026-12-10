@@ -52,7 +52,7 @@ export function ManageScreen() {
               {(
                 [
                   ["services", "내 서비스로 이동"],
-                  ["analytics", "성과 분석으로 이동"],
+                  ["analytics", "리포트로 이동"],
                 ] as const
               ).map(([tab, label]) => (
                 <RouteLink
@@ -254,14 +254,6 @@ export function ManageScreen() {
                       <Icon name="history" size={14} />
                       버전
                     </MiniButton>
-                    {s.team && !s.team.moderated && (
-                      <MiniButton
-                        className={miniAction}
-                        onClick={() => wt.go("team", { id: s.team!.id })}
-                      >
-                        <Icon name="user" size={14} />팀
-                      </MiniButton>
-                    )}
                     <MiniButton
                       className={cx(miniAction, "text-price-free!")}
                       onClick={() => wt.go("edit", { id: s.id })}

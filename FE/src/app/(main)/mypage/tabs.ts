@@ -4,6 +4,8 @@ export const MYPAGE_TABS = [
   "reflections",
   "reviews",
   "comments",
+  "posts",
+  "opinions",
   "saved",
   "collections",
   "analytics",

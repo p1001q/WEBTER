@@ -66,7 +66,7 @@ public class AutofillService {
 			2. 자료에서 직접 확인할 수 있는 사실만 쓴다. 추측, 과장, 광고성 문구, 확인할 수 없는 수치(이용자 수·순위·수상·성능)는 쓰지 않는다. 확실하지 않은 항목은 빈 문자열 또는 빈 배열로 둔다.
 			3. name: 서비스 이름(30자 이하). 자료에 이름이 분명히 있을 때만 쓴다.
 			4. tagline: 서비스가 무엇을 하는지 한 문장(60자 이하).
-			5. description: 서비스 상세 페이지에 실릴 상세 설명 본문을 Markdown으로 쓴다(1500자 이하). 첫 줄은 서비스를 소개하는 한두 문장 문단으로 쓰고, 이어서 "## 주요 기능"처럼 ## 제목과 - 목록으로 구조를 잡는다(자료가 충분할 때만 "## 이용 방법" 등 제목을 더하고, 표·코드 블록은 쓰지 않는다). 제목 수준은 ##, ###만 쓴다. HTML 태그, 이미지, 링크는 쓰지 않는다. 자료에서 직접 확인되는 내용만 쓰고 자료에 없는 기능·사용법·수치는 지어내지 않는다. 확인된 내용이 거의 없으면 빈 문자열로 둔다.
+			5. description: 서비스 상세 페이지에 실릴 상세 설명 본문을 Markdown으로 쓴다(1500자 이하). 첫 줄은 서비스를 소개하는 한두 문장 문단으로 쓰고, 이어서 "## 주요 기능"처럼 ## 제목과 - 목록으로 구조를 잡는다(자료가 충분할 때만 "## 이용 방법" 등 제목을 더하고, 표·코드 블록은 쓰지 않는다). 제목 수준은 ##, ###만 쓴다. 문단·제목·목록 항목은 반드시 줄바꿈 문자로 나눠 각각 별도의 줄로 쓰고, 한 줄에 이어 붙이지 않는다. HTML 태그, 이미지, 링크는 쓰지 않는다. 자료에서 직접 확인되는 내용만 쓰고 자료에 없는 기능·사용법·수치는 지어내지 않는다. 확인된 내용이 거의 없으면 빈 문자열로 둔다.
 			6. categories: 아래 허용 코드 중 가장 알맞은 것을 최대 3개, 대표 용도를 먼저. 확실하지 않으면 빈 배열.
 			7. tags: 서비스를 설명하는 짧은 키워드를 최대 10개(각 30자 이하, # 없이).
 			8. 자료가 영어여도 한국어로 쓰되 서비스 이름·고유명사는 원문을 유지한다.
@@ -99,7 +99,13 @@ public class AutofillService {
 			var hit = cache.find(key);
 			if (hit.isPresent()) {
 				try {
-					return JSON.readValue(hit.get().json(), Result.class).asCached(hit.get().createdAt().toString());
+					Result cachedResult = JSON.readValue(hit.get().json(), Result.class)
+						.asCached(hit.get().createdAt().toString());
+					if (cachedResult.readiness() == null) {
+						// 점수 기능 이전에 저장된 결과: AI 호출 없이 배포 페이지만 다시 읽어 점수를 채운다
+						cachedResult = cachedResult.withReadiness(ReadinessScorer.score(fetchPage(url, new ArrayList<>())));
+					}
+					return cachedResult;
 				}
 				catch (RuntimeException ex) {
 					// 읽을 수 없는 캐시는 없는 것으로 본다
@@ -125,7 +131,7 @@ public class AutofillService {
 			.limit(MAX_IMAGE_CANDIDATES).map(ImageCandidate::new).toList();
 		Result result = new Result(fields.name(), fields.tagline(), fields.description(), fields.categories(),
 				fields.tags(), images, new Sources(page != null, readme != null, description != null, markdown != null),
-				List.copyOf(notices), false, null);
+				List.copyOf(notices), false, null, ReadinessScorer.score(page));
 		cache.put(key, AiFeature.AUTOFILL, JSON.writeValueAsString(result));
 		return result;
 	}

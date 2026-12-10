@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { realAuth } from "@/api/auth/config";
 import { shownCount } from "@/api/real/serviceSearchApi";
 import type { CategoryId, Service } from "@/api/types";
-import { Button } from "@/components/ui/Button";
+import { AutoLoadMore } from "@/components/ui/AutoLoadMore";
 import { Footer } from "@/components/layout/Footer";
 import { NoServices } from "@/components/service/NoServices";
 import { ServiceList } from "@/components/service/ServiceList";
@@ -260,26 +260,32 @@ export function RankedListScreen({
           />
         ) : items.length ? (
           <>
-            <ServiceList
-              items={items}
-              view={st.view}
-              rankStart={ranked ? 1 : undefined}
-              heading="h2"
-            />
+            <div
+              className={
+                server.refreshing
+                  ? "opacity-60 transition-opacity duration-150"
+                  : "transition-opacity duration-150"
+              }
+              aria-busy={server.refreshing || undefined}
+            >
+              <ServiceList
+                items={items}
+                view={st.view}
+                rankStart={ranked ? 1 : undefined}
+                heading="h2"
+              />
+            </div>
             {realAuth && server.hasMore && (
-              <div className="flex justify-center py-6">
-                <Button
-                  variant="ghost"
-                  disabled={server.more === "loading"}
-                  onClick={server.loadMore}
-                >
-                  {server.more === "loading"
-                    ? "불러오는 중…"
+              <AutoLoadMore
+                state={
+                  server.more === "loading"
+                    ? "loading"
                     : server.more === "failed"
-                      ? "다시 시도"
-                      : "서비스 더 보기"}
-                </Button>
-              </div>
+                      ? "failed"
+                      : "idle"
+                }
+                onMore={server.loadMore}
+              />
             )}
           </>
         ) : !realAuth && wt.publicServices.length === 0 ? (

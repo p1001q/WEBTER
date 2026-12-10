@@ -11,6 +11,7 @@ import com.webter.domain.reaction.exception.InteractionErrorCode;
 import com.webter.domain.reaction.service.ServiceInteractionAccess;
 import com.webter.domain.reaction.service.ServiceInteractionAccess.WriteAccess;
 import com.webter.domain.review.dto.ReviewInput;
+import com.webter.domain.review.dto.ReviewRatingFilter;
 import com.webter.domain.review.dto.ReviewSort;
 import com.webter.domain.review.dto.ReviewView;
 import com.webter.domain.review.dto.ReviewView.Reply;
@@ -57,10 +58,16 @@ public class ReviewService {
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public CursorPage<ReviewView> list(long serviceId, UUID viewerId, ReviewSort sort, String cursor, int limit) {
+		return list(serviceId, viewerId, sort, ReviewRatingFilter.ALL, cursor, limit);
+	}
+
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public CursorPage<ReviewView> list(long serviceId, UUID viewerId, ReviewSort sort, ReviewRatingFilter rating,
+			String cursor, int limit) {
 		WebService service = access.read(serviceId);
 		CursorPage.checkLimit(limit);
-		String scope = "review:" + serviceId + ":" + sort;
-		var positions = pages.findPage(serviceId, sort, Position.decode(cursor, scope), limit + 1);
+		String scope = "review:" + serviceId + ":" + sort + ":" + rating;
+		var positions = pages.findPage(serviceId, sort, rating, Position.decode(cursor, scope), limit + 1);
 		if (positions.isEmpty()) {
 			return new CursorPage<>(List.of(), null);
 		}

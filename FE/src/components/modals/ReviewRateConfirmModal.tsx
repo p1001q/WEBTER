@@ -16,12 +16,12 @@ import {
 export function ReviewRateConfirmModal({
   s,
   review,
-  rate,
   onClose,
 }: {
   s: Service;
   review: Review;
-  rate: Rate;
+  /** 카드에서 누른 평가(수정 창에서는 미리 선택하지 않는다) */
+  rate?: Rate;
   onClose: () => void;
 }) {
   const wt = useWtUi();
@@ -40,12 +40,8 @@ export function ReviewRateConfirmModal({
         <Button
           className={modalActionButton}
           onClick={() =>
-            // 고른 평가가 미리 선택된 리뷰 수정 창으로 바꾼다
-            wt.setModal({
-              type: "review",
-              sid: s.id,
-              review: { ...review, rate },
-            })
+            // 지금 남긴 평가 그대로 리뷰 수정 창을 연다. 바꿀 평가는 사용자가 직접 고른다
+            wt.setModal({ type: "review", sid: s.id, review })
           }
         >
           리뷰 수정하기

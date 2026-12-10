@@ -38,7 +38,7 @@ class EndpointAccessInventoryTests extends DomainFixtureTest {
 			"GET /api/auth/csrf", "GET /api/auth/session", "GET /api/auth/login/google",
 			"GET /api/policies/current", "GET /api/policies/{documentType}", "GET /api/categories",
 			"GET /api/services", "GET /api/services/{id}", "GET /api/services/tags/popular", "GET /api/services/random",
-			"GET /api/services/{id}/similar", "GET /api/services/{id}/launch",
+			"GET /api/services/{id}/similar", "GET /api/services/{id}/launch", "GET /api/services/{id}/news-subscription",
 			"GET /api/services/category-counts", "GET /api/services/{serviceId}/comments", "GET /api/services/{serviceId}/comments/{commentId}",
 			"GET /api/services/{serviceId}/reviews", "GET /api/services/{serviceId}/reviews/{reviewId}",
 			"GET /api/services/{serviceId}/reviews/me", "GET /api/services/{serviceId}/reactions",

@@ -2,16 +2,32 @@
 
 import { useState } from "react";
 import type { Service } from "@/api/types";
+import { ServiceNewsToggle } from "@/components/service/ServiceNewsToggle";
 import { Icon } from "@/components/ui/Icon";
 import { helpClass } from "@/components/ui/field";
 import { fmtDate } from "@/domain/format";
 import { cx } from "@/lib/cx";
 
 /** 상세 하단의 접이식 버전 기록. 열고 닫을 때 높이가 부드럽게 바뀐다 */
-export function ServiceVersions({ s }: { s: Service }) {
+export function ServiceVersions({
+  s,
+  showNews = false,
+}: {
+  s: Service;
+  /** 제작자가 아닌 방문자에게 새소식 알림 받기 버튼을 보인다 */
+  showNews?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="mt-12 border-t border-border" data-component="versions">
+    <section
+      className="relative mb-8 border-y border-border"
+      data-component="versions"
+    >
+      {showNews && (
+        <div className="absolute top-1/2 right-10 z-10 -translate-y-1/2">
+          <ServiceNewsToggle sid={s.id} />
+        </div>
+      )}
       <button
         type="button"
         className="flex w-full cursor-pointer items-center gap-2 py-4 text-left text-14 font-bold"
